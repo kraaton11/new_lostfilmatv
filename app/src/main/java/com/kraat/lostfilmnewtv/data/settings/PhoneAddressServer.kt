@@ -16,11 +16,20 @@ import kotlinx.coroutines.CompletableDeferred
 class PhoneAddressServer internal constructor(private val lanAddress: () -> String?) {
     @Inject constructor() : this(::findLanIpv4)
 
+    enum class Form(val title: String, val example: String) {
+        TORRSERVE("Адрес TorrServe", "nas.local:8090"),
+        MIRROR("Адрес зеркала LostFilm", "https://mirror.example.com"),
+    }
+
     /** Listens until one response has been sent or the calling coroutine is cancelled. */
-    suspend fun receive(normalize: (String) -> String?, onReady: suspend (String) -> Unit): String {
+    suspend fun receive(
+        normalize: (String) -> String?,
+        form: Form = Form.TORRSERVE,
+        onReady: suspend (String) -> Unit,
+    ): String {
         val ip = lanAddress() ?: throw IOException("No LAN address")
         val token = ByteArray(16).also(SecureRandom()::nextBytes).joinToString("") { "%02x".format(it) }
-        val server = Session(ip, token, normalize)
+        val server = Session(ip, token, form, normalize)
         try {
             server.start(NanoHTTPD.SOCKET_READ_TIMEOUT, true)
             onReady("http://$ip:${server.listeningPort}/?t=$token")
@@ -33,6 +42,7 @@ class PhoneAddressServer internal constructor(private val lanAddress: () -> Stri
     private class Session(
         ip: String,
         private val token: String,
+        private val form: Form,
         private val normalize: (String) -> String?,
     ) : NanoHTTPD(ip, 0) {
         val address = CompletableDeferred<String>()
@@ -69,7 +79,7 @@ class PhoneAddressServer internal constructor(private val lanAddress: () -> Stri
             }
             if (!matchesToken(session)) return text(Status.UNAUTHORIZED, "Unauthorized")
             val normalized = session.parameters["address"]?.singleOrNull()?.takeIf { it.length <= 512 }?.let(normalize)
-                ?: return html(Status.BAD_REQUEST, form("Введите корректный адрес, например nas.local:8090."))
+                ?: return html(Status.BAD_REQUEST, form("Введите корректный адрес, например ${form.example}."))
             if (!accepted.compareAndSet(false, true)) return text(Status.GONE, "QR-код уже использован.")
 
             val body = page("<h1>Адрес отправлен</h1><p>Проверьте адрес и нажмите «Сохранить» на телевизоре.</p>").toByteArray()
@@ -90,10 +100,10 @@ class PhoneAddressServer internal constructor(private val lanAddress: () -> Stri
         }
 
         private fun form(error: String = "") = page(
-            """<h1>Адрес TorrServe</h1>
+            """<h1>${form.title}</h1>
                 <form method="post" action="/address">
                 <input type="hidden" name="t" value="$token">
-                <label>Адрес <input name="address" placeholder="nas.local:8090" maxlength="512"
+                <label>Адрес <input name="address" placeholder="${form.example}" maxlength="512"
                     autocapitalize="off" autocomplete="off" spellcheck="false" required></label>
                 <button type="submit">Отправить на ТВ</button>
                 </form><p>$error</p>""",
@@ -114,7 +124,7 @@ class PhoneAddressServer internal constructor(private val lanAddress: () -> Stri
 
         private fun page(body: String) = """<!doctype html><html lang="ru"><head><meta charset="utf-8">
             <meta name="viewport" content="width=device-width, initial-scale=1">
-            <title>Адрес TorrServe</title>
+            <title>${form.title}</title>
             <style>
             body{font:1rem system-ui,sans-serif;margin:1.5rem}
             main{max-width:25rem;margin:auto}

@@ -26,7 +26,8 @@ import com.kraat.lostfilmnewtv.ui.theme.BackgroundSurface
 import com.kraat.lostfilmnewtv.ui.theme.TextPrimary
 
 @Composable
-internal fun PhoneAddressDialog(state: PhoneAddressInput, onClose: () -> Unit) {
+internal fun PhoneAddressDialog(state: PhoneAddressInput, section: SettingsSection, onClose: () -> Unit) {
+    val isMirror = section == SettingsSection.SOURCE
     Dialog(onDismissRequest = onClose) {
         val closeRequester = remember { FocusRequester() }
         LaunchedEffect(closeRequester) { requestFocusWhenReady(closeRequester) }
@@ -38,7 +39,11 @@ internal fun PhoneAddressDialog(state: PhoneAddressInput, onClose: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text("Ввести адрес с телефона", color = TextPrimary, fontSize = 22.sp)
+            Text(
+                if (isMirror) "Ввести адрес зеркала с телефона" else "Ввести адрес с телефона",
+                color = TextPrimary,
+                fontSize = 22.sp,
+            )
             when (state) {
                 PhoneAddressInput.Starting -> Text("Открываем форму…", color = TextPrimary)
                 is PhoneAddressInput.Error -> Text(state.message, color = TextPrimary)
@@ -47,7 +52,8 @@ internal fun PhoneAddressDialog(state: PhoneAddressInput, onClose: () -> Unit) {
                     val qr = remember(state.url) { QrCodeGenerator.generateImageBitmap(state.url, 320) }
                     Image(
                         bitmap = qr,
-                        contentDescription = "QR-код для ввода адреса TorrServe",
+                        contentDescription = if (isMirror) "QR-код для ввода адреса зеркала LostFilm"
+                            else "QR-код для ввода адреса TorrServe",
                         modifier = Modifier.size(172.dp).testTag("settings-phone-address-qr"),
                     )
                 }

@@ -87,6 +87,7 @@ fun SettingsScreen(
     actions: SettingsActions,
     selectedTheme: AppTheme = AppTheme.CLASSIC,
     appliedLostFilmHost: String = activeLostFilmHost,
+    phoneAddressSection: SettingsSection = SettingsSection.PLAYBACK,
     phoneAddressInput: PhoneAddressInput = PhoneAddressInput.Idle,
 ) {
     val visibleSections = SettingsSection.entries
@@ -119,6 +120,7 @@ fun SettingsScreen(
             put(SettingsFocusTarget.TorrServeSave.toTag(), FocusRequester())
             put(SettingsFocusTarget.TorrServeCheck.toTag(), FocusRequester())
             put(SettingsFocusTarget.TorrServeReset.toTag(), FocusRequester())
+            put(SettingsFocusTarget.LostFilmPhoneAddress.toTag(), FocusRequester())
             put(SettingsFocusTarget.LostFilmHost.toTag(), FocusRequester())
             put(SettingsFocusTarget.LostFilmHostSave.toTag(), FocusRequester())
             put(SettingsFocusTarget.LostFilmHostReset.toTag(), FocusRequester())
@@ -152,26 +154,31 @@ fun SettingsScreen(
     }
     val showPhoneDialog = when (phoneAddressInput) {
         PhoneAddressInput.Idle, PhoneAddressInput.Received -> false
-        else -> selectedSection == SettingsSection.PLAYBACK
+        else -> selectedSection == phoneAddressSection
     }
     var phoneDialogWasOpen by remember { mutableStateOf(false) }
-    LaunchedEffect(phoneAddressInput, selectedSection) {
+    LaunchedEffect(phoneAddressInput, phoneAddressSection, selectedSection) {
         when {
             showPhoneDialog -> phoneDialogWasOpen = true
             phoneAddressInput == PhoneAddressInput.Received -> {
                 phoneDialogWasOpen = false
-                torrServeExpanded = true
+                if (phoneAddressSection == SettingsSection.PLAYBACK) torrServeExpanded = true
             }
             phoneDialogWasOpen -> {
                 phoneDialogWasOpen = false
-                if (selectedSection == SettingsSection.PLAYBACK) {
-                    requestFocusWhenReady(contentRequesters.getValue(SettingsFocusTarget.TorrServePhoneAddress.toTag()))
+                if (selectedSection == phoneAddressSection) {
+                    val target = if (phoneAddressSection == SettingsSection.SOURCE) {
+                        SettingsFocusTarget.LostFilmPhoneAddress
+                    } else {
+                        SettingsFocusTarget.TorrServePhoneAddress
+                    }
+                    requestFocusWhenReady(contentRequesters.getValue(target.toTag()))
                 }
             }
         }
     }
     if (showPhoneDialog) {
-        PhoneAddressDialog(phoneAddressInput, actions.onClosePhoneAddressInput)
+        PhoneAddressDialog(phoneAddressInput, phoneAddressSection, actions.onClosePhoneAddressInput)
     }
 
     BackHandler {
@@ -293,7 +300,8 @@ fun SettingsScreen(
                                 expanded = torrServeExpanded,
                                 onExpandedChange = { torrServeExpanded = it },
                                 onStartPhoneAddressInput = actions.onStartPhoneAddressInput,
-                                focusSaveAfterPhoneInput = phoneAddressInput == PhoneAddressInput.Received,
+                                focusSaveAfterPhoneInput = phoneAddressSection == SettingsSection.PLAYBACK &&
+                                    phoneAddressInput == PhoneAddressInput.Received,
                                 onPhoneAddressHandled = actions.onClosePhoneAddressInput,
                                 railRequester = railRequesters.getValue(SettingsSection.PLAYBACK),
                                 isTorrServeConnected = isTorrServeConnected,
@@ -341,6 +349,10 @@ fun SettingsScreen(
                         SettingsSection.SOURCE -> {
                             LostFilmServerSettingsSection(
                                 appliedLostFilmHost = appliedLostFilmHost,
+                                onStartPhoneAddressInput = actions.onStartPhoneMirrorAddressInput,
+                                focusSaveAfterPhoneInput = phoneAddressSection == SettingsSection.SOURCE &&
+                                    phoneAddressInput == PhoneAddressInput.Received,
+                                onPhoneAddressHandled = actions.onClosePhoneAddressInput,
                                 railRequester = railRequesters.getValue(SettingsSection.SOURCE),
                                 lostFilmHost = lostFilmHost,
                                 lostFilmHostStatusText = lostFilmHostStatusText,

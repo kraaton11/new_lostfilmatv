@@ -38,6 +38,7 @@ data class SettingsUiState(
     val installDownloadProgress: Int? = null,
     val installUrl: String? = null,
     val appTheme: AppTheme = AppTheme.CLASSIC,
+    val phoneAddressSection: SettingsSection = SettingsSection.PLAYBACK,
     val phoneAddressInput: PhoneAddressInput = PhoneAddressInput.Idle,
 )
 

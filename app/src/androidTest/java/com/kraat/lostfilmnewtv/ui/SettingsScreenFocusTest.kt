@@ -21,6 +21,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.kraat.lostfilmnewtv.ui.settings.PhoneAddressInput
 import com.kraat.lostfilmnewtv.ui.settings.SettingsActions
 import com.kraat.lostfilmnewtv.ui.settings.SettingsScreen
+import com.kraat.lostfilmnewtv.ui.settings.SettingsSection
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmTheme
 import com.kraat.lostfilmnewtv.updates.UpdateCheckMode
 import kotlinx.coroutines.awaitCancellation
@@ -253,7 +254,32 @@ class SettingsScreenFocusTest {
         composeRule.onNodeWithTag("settings-torrserve-save").assertIsFocused()
     }
 
+    @Test
+    fun mirrorQrReturnsFocusToSourceActions() {
+        val state = mutableStateOf<PhoneAddressInput>(PhoneAddressInput.Idle)
+        showSettings(
+            section = SettingsSection.SOURCE,
+            phoneInput = { state.value },
+            onPhoneStart = { state.value = PhoneAddressInput.Waiting("http://192.168.1.2:8765/?t=test") },
+            onPhoneClose = { state.value = PhoneAddressInput.Idle },
+        )
+        val phone = composeRule.onNodeWithTag("settings-lostfilm-phone-address")
+        phone.performScrollTo().performSemanticsAction(SemanticsActions.RequestFocus)
+        phone.assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
+        composeRule.onNodeWithTag("settings-phone-address-qr").assertIsDisplayed()
+        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
+        phone.assertIsFocused()
+
+        phone.performKeyInput { pressKey(Key.DirectionCenter) }
+        composeRule.onNodeWithTag("settings-phone-address-qr").assertIsDisplayed()
+        composeRule.runOnIdle { state.value = PhoneAddressInput.Received }
+
+        composeRule.onNodeWithTag("settings-phone-address-qr").assertDoesNotExist()
+        composeRule.onNodeWithTag("settings-lostfilm-host-save").assertIsFocused()
+    }
+
     private fun showSettings(
+        section: SettingsSection = SettingsSection.PLAYBACK,
         phoneInput: () -> PhoneAddressInput = { PhoneAddressInput.Idle },
         onPhoneStart: () -> Unit = {},
         onPhoneClose: () -> Unit = {},
@@ -263,6 +289,8 @@ class SettingsScreenFocusTest {
             InterceptPlatformTextInput(interceptor = { _, _ -> awaitCancellation() }) {
                 LostFilmTheme {
                     SettingsScreen(
+                        currentSection = section,
+                        phoneAddressSection = section,
                         phoneAddressInput = phoneInput(),
                         selectedQuality = PlaybackQualityPreference.Q1080,
                         selectedUpdateMode = UpdateCheckMode.MANUAL,
@@ -274,6 +302,7 @@ class SettingsScreenFocusTest {
                         installUrl = null,
                         actions = SettingsActions(
                             onStartPhoneAddressInput = onPhoneStart,
+                            onStartPhoneMirrorAddressInput = onPhoneStart,
                             onClosePhoneAddressInput = onPhoneClose,
                             onQualitySelected = {},
                             onUpdateModeSelected = {},
@@ -285,7 +314,7 @@ class SettingsScreenFocusTest {
                 }
             }
         }
-        composeRule.onNodeWithTag("settings-section-playback").assertIsFocused()
+        composeRule.onNodeWithTag(section.tag).assertIsFocused()
     }
 
 }

@@ -53,6 +53,7 @@ fun SettingsRoute(
         torrServeStatusText = state.value.torrServeStatusText,
         isCheckingTorrServe = state.value.isCheckingTorrServe,
         isAuthenticated = isAuthenticated,
+        phoneAddressSection = state.value.phoneAddressSection,
         phoneAddressInput = state.value.phoneAddressInput,
         installedVersionText = state.value.installedVersionText,
         latestVersionText = state.value.savedAppUpdate?.latestVersion ?: state.value.latestVersionText,
@@ -64,6 +65,7 @@ fun SettingsRoute(
         actions = SettingsActions(
             onSectionSelected = viewModel::onSectionSelected,
             onStartPhoneAddressInput = viewModel::startPhoneAddressInput,
+            onStartPhoneMirrorAddressInput = viewModel::startPhoneMirrorAddressInput,
             onClosePhoneAddressInput = viewModel::stopPhoneAddressInput,
             onNavigateBack = onNavigateBack,
             onQualitySelected = viewModel::onPlaybackQualitySelected,

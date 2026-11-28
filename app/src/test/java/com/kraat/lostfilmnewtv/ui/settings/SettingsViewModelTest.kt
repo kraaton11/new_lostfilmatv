@@ -531,6 +531,49 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun phoneMirrorAddressChangesOnlyTheMirrorDraft() = runTest(dispatcher) {
+        val viewModel = createViewModel(
+            installedVersion = "1.0.0",
+            initialPlaybackQuality = PlaybackQualityPreference.Q1080,
+            initialUpdateMode = UpdateCheckMode.MANUAL,
+            refreshSavedUpdateState = FakeUpdateRefresher()::invoke,
+            ioDispatcher = dispatcher,
+            phoneAddressServer = PhoneAddressServer(lanAddress = { "127.0.0.1" }),
+        )
+        val store = checkNotNull(lastSettingsPreferencesStore)
+        val original = store.readLostFilmBaseUrl()
+        viewModel.onSectionSelected(SettingsSection.SOURCE)
+        viewModel.startPhoneMirrorAddressInput()
+        runCurrent()
+
+        val state = viewModel.uiState.value
+        assertEquals(SettingsSection.SOURCE, state.phoneAddressSection)
+        val url = (state.phoneAddressInput as PhoneAddressInput.Waiting).url.toHttpUrl()
+        val client = OkHttpClient()
+        client.newCall(Request.Builder().url(url).build()).execute().use {
+            org.junit.Assert.assertTrue(it.body!!.string().contains("Адрес зеркала LostFilm"))
+        }
+        val submitUrl = requireNotNull(url.resolve("/address"))
+        fun submit(address: String): Int {
+            val form = FormBody.Builder().add("t", requireNotNull(url.queryParameter("t")))
+                .add("address", address).build()
+            return client.newCall(Request.Builder().url(submitUrl).post(form).build()).execute().use {
+                it.body?.string()
+                it.code
+            }
+        }
+        assertEquals(400, submit("http://mirror.example.com"))
+        assertEquals(200, submit("mirror.example.com"))
+        advanceUntilIdle()
+
+        assertEquals(PhoneAddressInput.Received, viewModel.uiState.value.phoneAddressInput)
+        assertEquals("https://mirror.example.com", viewModel.uiState.value.lostFilmHost)
+        assertEquals(original, viewModel.uiState.value.appliedLostFilmHost)
+        assertEquals(original, store.readLostFilmBaseUrl())
+        assertEquals(state.torrServeBaseUrl, viewModel.uiState.value.torrServeBaseUrl)
+    }
+
+    @Test
     fun replacingCancellingAndExpiringPhoneInputKeepTheDraft() = runTest(dispatcher) {
         val viewModel = createViewModel(
             installedVersion = "1.0.0",

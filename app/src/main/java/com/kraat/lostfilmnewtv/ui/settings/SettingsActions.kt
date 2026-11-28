@@ -9,6 +9,7 @@ import com.kraat.lostfilmnewtv.updates.UpdateCheckMode
 class SettingsActions(
     val onSectionSelected: (SettingsSection) -> Unit = {},
     val onStartPhoneAddressInput: () -> Unit = {},
+    val onStartPhoneMirrorAddressInput: () -> Unit = {},
     val onClosePhoneAddressInput: () -> Unit = {},
     val onNavigateBack: () -> Unit = {},
     val onQualitySelected: (PlaybackQualityPreference) -> Unit,

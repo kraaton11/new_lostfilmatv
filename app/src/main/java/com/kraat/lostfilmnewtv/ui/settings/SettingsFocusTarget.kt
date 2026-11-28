@@ -16,6 +16,7 @@ sealed class SettingsFocusTarget {
     data object TorrServeSave : SettingsFocusTarget()
     data object TorrServeCheck : SettingsFocusTarget()
     data object TorrServeReset : SettingsFocusTarget()
+    data object LostFilmPhoneAddress : SettingsFocusTarget()
     data object LostFilmHost : SettingsFocusTarget()
     data object LostFilmHostSave : SettingsFocusTarget()
     data class LostFilmMirror(val url: String) : SettingsFocusTarget()
@@ -47,6 +48,7 @@ fun SettingsFocusTarget.toTag(): String = when (this) {
     SettingsFocusTarget.TorrServeSave -> "settings-torrserve-save"
     SettingsFocusTarget.TorrServeCheck -> "settings-torrserve-check"
     SettingsFocusTarget.TorrServeReset -> "settings-torrserve-reset"
+    SettingsFocusTarget.LostFilmPhoneAddress -> "settings-lostfilm-phone-address"
     SettingsFocusTarget.LostFilmHost -> "settings-lostfilm-host"
     SettingsFocusTarget.LostFilmHostSave -> "settings-lostfilm-host-save"
     is SettingsFocusTarget.LostFilmMirror -> "settings-lostfilm-mirror-${url.substringAfter("://")}"

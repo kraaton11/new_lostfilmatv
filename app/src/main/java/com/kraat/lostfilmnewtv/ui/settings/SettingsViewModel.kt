@@ -140,7 +140,7 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun onSectionSelected(section: SettingsSection) {
-        if (section != SettingsSection.PLAYBACK && _uiState.value.phoneAddressInput != PhoneAddressInput.Idle) {
+        if (section != _uiState.value.phoneAddressSection && _uiState.value.phoneAddressInput != PhoneAddressInput.Idle) {
             stopPhoneAddressInput()
         }
         _uiState.update { it.copy(currentSection = section) }
@@ -213,14 +213,29 @@ class SettingsViewModel @Inject constructor(
         _uiState.update { it.copy(watchedMarkingMode = mode) }
     }
 
-    fun startPhoneAddressInput() {
+    fun startPhoneAddressInput() = startPhoneAddressInput(
+        SettingsSection.PLAYBACK, PhoneAddressServer.Form.TORRSERVE,
+        ::normalizeTorrServeBaseUrl, ::onTorrServeBaseUrlChanged,
+    )
+
+    fun startPhoneMirrorAddressInput() = startPhoneAddressInput(
+        SettingsSection.SOURCE, PhoneAddressServer.Form.MIRROR,
+        ::normalizeLostFilmHost, ::onLostFilmHostChanged,
+    )
+
+    private fun startPhoneAddressInput(
+        section: SettingsSection,
+        form: PhoneAddressServer.Form,
+        normalize: (String) -> String?,
+        onReceived: (String) -> Unit,
+    ) {
         phoneAddressJob?.cancel()
-        _uiState.update { it.copy(phoneAddressInput = PhoneAddressInput.Starting) }
+        _uiState.update { it.copy(phoneAddressInput = PhoneAddressInput.Starting, phoneAddressSection = section) }
         phoneAddressJob = viewModelScope.launch {
             val result = try {
                 val address = withContext(ioDispatcher) {
                     withTimeoutOrNull(5 * 60 * 1000L) {
-                        phoneAddressServer.receive(::normalizeTorrServeBaseUrl) { url ->
+                        phoneAddressServer.receive(normalize, form) { url ->
                             withContext(Dispatchers.Main.immediate) {
                                 _uiState.update { it.copy(phoneAddressInput = PhoneAddressInput.Waiting(url)) }
                             }
@@ -231,7 +246,7 @@ class SettingsViewModel @Inject constructor(
                 if (address == null) {
                     PhoneAddressInput.Error("Срок действия QR-кода истёк.")
                 } else {
-                    onTorrServeBaseUrlChanged(address)
+                    onReceived(address)
                     PhoneAddressInput.Received
                 }
             } catch (_: IOException) {

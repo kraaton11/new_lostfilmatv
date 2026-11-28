@@ -4,7 +4,11 @@ import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
@@ -16,10 +20,14 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.dp
 import com.kraat.lostfilmnewtv.data.parser.LostFilmBaseUrl
+import com.kraat.lostfilmnewtv.ui.home.requestFocusWhenReady
 
 @Composable
 internal fun LostFilmServerSettingsSection(
     appliedLostFilmHost: String,
+    onStartPhoneAddressInput: () -> Unit,
+    focusSaveAfterPhoneInput: Boolean,
+    onPhoneAddressHandled: () -> Unit,
     railRequester: FocusRequester,
     lostFilmHost: String,
     lostFilmHostStatusText: String?,
@@ -35,6 +43,16 @@ internal fun LostFilmServerSettingsSection(
     contentRequesters: Map<String, FocusRequester>,
     onActionFocused: (SettingsFocusTarget) -> Unit,
 ) {
+    val phoneTarget = SettingsFocusTarget.LostFilmPhoneAddress
+    val saveRequester = contentRequesters.getValue(SettingsFocusTarget.LostFilmHostSave.toTag())
+    val saveVisibility = remember { BringIntoViewRequester() }
+    LaunchedEffect(focusSaveAfterPhoneInput) {
+        if (focusSaveAfterPhoneInput) {
+            saveVisibility.bringIntoView()
+            requestFocusWhenReady(saveRequester)
+            onPhoneAddressHandled()
+        }
+    }
     SettingsOptionsSection {
         SettingsOverviewCard(
             title = "Зеркало LostFilm",
@@ -81,6 +99,15 @@ internal fun LostFilmServerSettingsSection(
                 modifier = Modifier.focusRequester(contentRequesters.getValue(checkTarget.toTag()))
                     .focusProperties { left = railRequester },
             )
+            SettingsRowButton(
+                title = "Ввести адрес с телефона",
+                value = "",
+                onClick = onStartPhoneAddressInput,
+                tag = phoneTarget.toTag(),
+                onFocused = { onActionFocused(phoneTarget) },
+                modifier = Modifier.focusRequester(contentRequesters.getValue(phoneTarget.toTag()))
+                    .focusProperties { left = railRequester },
+            )
             SettingsTextField(
                 value = lostFilmHost,
                 onValueChange = onLostFilmHostChanged,
@@ -91,7 +118,7 @@ internal fun LostFilmServerSettingsSection(
                     .focusRequester(contentRequesters.getValue(SettingsFocusTarget.LostFilmHost.toTag()))
                     .onPreviewKeyEvent { event ->
                         val target = when (event.key) {
-                            Key.DirectionUp -> SettingsFocusTarget.LostFilmHostCheck
+                            Key.DirectionUp -> phoneTarget
                             Key.DirectionDown -> SettingsFocusTarget.LostFilmHostSave
                             else -> null
                         }
@@ -117,7 +144,8 @@ internal fun LostFilmServerSettingsSection(
                     onFocused = { onActionFocused(SettingsFocusTarget.LostFilmHostSave) },
                     modifier = Modifier
                         .weight(1f)
-                        .focusRequester(contentRequesters.getValue(SettingsFocusTarget.LostFilmHostSave.toTag()))
+                        .bringIntoViewRequester(saveVisibility)
+                        .focusRequester(saveRequester)
                         .focusProperties {
                             left = railRequester
                             up = contentRequesters.getValue(SettingsFocusTarget.LostFilmHost.toTag())
