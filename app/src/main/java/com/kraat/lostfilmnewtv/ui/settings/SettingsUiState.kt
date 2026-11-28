@@ -38,4 +38,14 @@ data class SettingsUiState(
     val installDownloadProgress: Int? = null,
     val installUrl: String? = null,
     val appTheme: AppTheme = AppTheme.CLASSIC,
+    val phoneAddressInput: PhoneAddressInput = PhoneAddressInput.Idle,
 )
+
+
+sealed interface PhoneAddressInput {
+    data object Idle : PhoneAddressInput
+    data object Starting : PhoneAddressInput
+    data class Waiting(val url: String) : PhoneAddressInput
+    data class Error(val message: String) : PhoneAddressInput
+    data object Received : PhoneAddressInput
+}

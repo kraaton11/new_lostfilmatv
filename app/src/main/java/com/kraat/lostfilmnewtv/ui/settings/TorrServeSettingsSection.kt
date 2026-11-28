@@ -20,11 +20,15 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.dp
 import com.kraat.lostfilmnewtv.playback.WatchedMarkingMode
+import com.kraat.lostfilmnewtv.ui.home.requestFocusWhenReady
 
 @Composable
 internal fun TorrServeSettingsSection(
     expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
+    onStartPhoneAddressInput: () -> Unit,
+    focusSaveAfterPhoneInput: Boolean,
+    onPhoneAddressHandled: () -> Unit,
     railRequester: FocusRequester,
     isTorrServeConnected: Boolean,
     torrServeBaseUrl: String,
@@ -44,6 +48,7 @@ internal fun TorrServeSettingsSection(
 ) {
     fun requester(target: SettingsFocusTarget) = contentRequesters.getValue(target.toTag())
 
+    val phone = SettingsFocusTarget.TorrServePhoneAddress
     val configure = SettingsFocusTarget.TorrServeConfigure
     val check = SettingsFocusTarget.TorrServeCheck
     val address = SettingsFocusTarget.TorrServeBaseUrl
@@ -87,6 +92,18 @@ internal fun TorrServeSettingsSection(
             onFocused = { onActionFocused(check) },
             modifier = Modifier.focusRequester(requester(check)).focusProperties {
                 up = requester(watched)
+                down = requester(phone)
+                left = railRequester
+            },
+        )
+        SettingsRowButton(
+            title = "Ввести адрес с телефона",
+            value = "",
+            onClick = onStartPhoneAddressInput,
+            tag = phone.toTag(),
+            onFocused = { onActionFocused(phone) },
+            modifier = Modifier.focusRequester(requester(phone)).focusProperties {
+                up = requester(check)
                 down = requester(configure)
                 left = railRequester
             },
@@ -101,14 +118,24 @@ internal fun TorrServeSettingsSection(
             tag = configure.toTag(),
             onFocused = { onActionFocused(configure) },
             modifier = Modifier.focusRequester(requester(configure)).focusProperties {
-                up = requester(check)
+                up = requester(phone)
                 down = if (expanded) requester(address) else FocusRequester.Cancel
                 left = railRequester
             },
         )
         if (expanded) {
             val addressVisibility = remember { BringIntoViewRequester() }
-            LaunchedEffect(addressVisibility) { addressVisibility.bringIntoView() }
+            val saveVisibility = remember { BringIntoViewRequester() }
+            LaunchedEffect(focusSaveAfterPhoneInput) {
+                if (focusSaveAfterPhoneInput) {
+                    saveVisibility.bringIntoView()
+                    requestFocusWhenReady(requester(save))
+                    onPhoneAddressHandled()
+                }
+            }
+            LaunchedEffect(addressVisibility) {
+                if (!focusSaveAfterPhoneInput) addressVisibility.bringIntoView()
+            }
             Column(modifier = Modifier.focusGroup(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 SettingsTextField(
                     value = torrServeBaseUrl,
@@ -143,7 +170,8 @@ internal fun TorrServeSettingsSection(
                         onClick = onSaveTorrServeClick,
                         tag = save.toTag(),
                         onFocused = { onActionFocused(save) },
-                        modifier = Modifier.weight(1f).focusRequester(requester(save)).focusProperties {
+                        modifier = Modifier.weight(1f).bringIntoViewRequester(saveVisibility)
+                            .focusRequester(requester(save)).focusProperties {
                             up = requester(password)
                             left = railRequester
                             right = requester(reset)

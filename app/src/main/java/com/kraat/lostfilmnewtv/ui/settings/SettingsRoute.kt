@@ -1,8 +1,11 @@
 package com.kraat.lostfilmnewtv.ui.settings
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kraat.lostfilmnewtv.data.parser.LostFilmBaseUrl
 
@@ -16,6 +19,10 @@ fun SettingsRoute(
 ) {
     val state = viewModel.uiState.collectAsStateWithLifecycle()
 
+    DisposableEffect(viewModel) {
+        onDispose(viewModel::stopPhoneAddressInput)
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.stopPhoneAddressInput() }
     LaunchedEffect(Unit) { viewModel.onScreenShown() }
     LaunchedEffect(initialSection) {
         if (initialSection != null) viewModel.onDeepLinkSection(initialSection)
@@ -46,6 +53,7 @@ fun SettingsRoute(
         torrServeStatusText = state.value.torrServeStatusText,
         isCheckingTorrServe = state.value.isCheckingTorrServe,
         isAuthenticated = isAuthenticated,
+        phoneAddressInput = state.value.phoneAddressInput,
         installedVersionText = state.value.installedVersionText,
         latestVersionText = state.value.savedAppUpdate?.latestVersion ?: state.value.latestVersionText,
         statusText = state.value.statusText,
@@ -55,6 +63,8 @@ fun SettingsRoute(
         installUrl = state.value.installUrl,
         actions = SettingsActions(
             onSectionSelected = viewModel::onSectionSelected,
+            onStartPhoneAddressInput = viewModel::startPhoneAddressInput,
+            onClosePhoneAddressInput = viewModel::stopPhoneAddressInput,
             onNavigateBack = onNavigateBack,
             onQualitySelected = viewModel::onPlaybackQualitySelected,
             onWatchedMarkingModeSelected = viewModel::onWatchedMarkingModeSelected,

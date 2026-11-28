@@ -1,6 +1,7 @@
 package com.kraat.lostfilmnewtv.ui
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.InterceptPlatformTextInput
@@ -11,10 +12,13 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.pressKey
 import com.kraat.lostfilmnewtv.playback.PlaybackQualityPreference
 import com.kraat.lostfilmnewtv.tvchannel.AndroidTvChannelMode
+import androidx.test.platform.app.InstrumentationRegistry
+import com.kraat.lostfilmnewtv.ui.settings.PhoneAddressInput
 import com.kraat.lostfilmnewtv.ui.settings.SettingsActions
 import com.kraat.lostfilmnewtv.ui.settings.SettingsScreen
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmTheme
@@ -142,6 +146,7 @@ class SettingsScreenFocusTest {
             "settings-watched-marking-ask-after-return",
             "settings-watched-marking-disabled",
             "settings-torrserve-check",
+            "settings-torrserve-phone-address",
         ).forEach { tag ->
             composeRule.onNodeWithTag(tag).assertIsFocused()
                 .performKeyInput { pressKey(Key.DirectionDown) }
@@ -208,12 +213,57 @@ class SettingsScreenFocusTest {
         account.assertIsFocused()
     }
 
-    private fun showSettings() {
+    @Test
+    fun phoneQrCancel_returnsFocusToPhoneAction() {
+        val state = mutableStateOf<PhoneAddressInput>(PhoneAddressInput.Idle)
+        showSettings(
+            phoneInput = { state.value },
+            onPhoneStart = { state.value = PhoneAddressInput.Waiting("http://192.168.1.2:8765/?t=test") },
+            onPhoneClose = { state.value = PhoneAddressInput.Idle },
+        )
+        val phone = composeRule.onNodeWithTag("settings-torrserve-phone-address")
+        phone.performScrollTo().performSemanticsAction(SemanticsActions.RequestFocus)
+        phone.assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
+        composeRule.onNodeWithTag("settings-phone-address-qr").assertIsDisplayed()
+        composeRule.onNodeWithTag("settings-phone-address-close").assertIsFocused()
+
+        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
+
+        composeRule.onNodeWithTag("settings-phone-address-qr").assertDoesNotExist()
+        phone.assertIsFocused()
+    }
+
+    @Test
+    fun phoneAddressReceived_opensEditorAndFocusesSave() {
+        val state = mutableStateOf<PhoneAddressInput>(PhoneAddressInput.Idle)
+        showSettings(
+            phoneInput = { state.value },
+            onPhoneStart = { state.value = PhoneAddressInput.Waiting("http://192.168.1.2:8765/?t=test") },
+            onPhoneClose = { state.value = PhoneAddressInput.Idle },
+        )
+        val phone = composeRule.onNodeWithTag("settings-torrserve-phone-address")
+        phone.performScrollTo().performSemanticsAction(SemanticsActions.RequestFocus)
+        phone.assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
+        composeRule.onNodeWithTag("settings-phone-address-qr").assertIsDisplayed()
+
+        composeRule.runOnIdle { state.value = PhoneAddressInput.Received }
+
+        composeRule.onNodeWithTag("settings-phone-address-qr").assertDoesNotExist()
+        composeRule.onNodeWithTag("settings-torrserve-base-url").assertExists()
+        composeRule.onNodeWithTag("settings-torrserve-save").assertIsFocused()
+    }
+
+    private fun showSettings(
+        phoneInput: () -> PhoneAddressInput = { PhoneAddressInput.Idle },
+        onPhoneStart: () -> Unit = {},
+        onPhoneClose: () -> Unit = {},
+    ) {
         composeRule.setContent {
             // Exercise app focus without letting the device keyboard take the window.
             InterceptPlatformTextInput(interceptor = { _, _ -> awaitCancellation() }) {
                 LostFilmTheme {
                     SettingsScreen(
+                        phoneAddressInput = phoneInput(),
                         selectedQuality = PlaybackQualityPreference.Q1080,
                         selectedUpdateMode = UpdateCheckMode.MANUAL,
                         selectedChannelMode = AndroidTvChannelMode.ALL_NEW,
@@ -223,6 +273,8 @@ class SettingsScreenFocusTest {
                         isCheckingForUpdates = false,
                         installUrl = null,
                         actions = SettingsActions(
+                            onStartPhoneAddressInput = onPhoneStart,
+                            onClosePhoneAddressInput = onPhoneClose,
                             onQualitySelected = {},
                             onUpdateModeSelected = {},
                             onChannelModeSelected = {},

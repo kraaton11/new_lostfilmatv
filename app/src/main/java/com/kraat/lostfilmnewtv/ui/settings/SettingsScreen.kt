@@ -87,6 +87,7 @@ fun SettingsScreen(
     actions: SettingsActions,
     selectedTheme: AppTheme = AppTheme.CLASSIC,
     appliedLostFilmHost: String = activeLostFilmHost,
+    phoneAddressInput: PhoneAddressInput = PhoneAddressInput.Idle,
 ) {
     val visibleSections = SettingsSection.entries
     var selectedSectionName by rememberSaveable { mutableStateOf(currentSection.name) }
@@ -110,6 +111,7 @@ fun SettingsScreen(
             put(SettingsFocusTarget.HomeMoviesToggle.toTag(), FocusRequester())
             put(SettingsFocusTarget.HomeSeriesToggle.toTag(), FocusRequester())
             put(SettingsFocusTarget.HomeMenuLabelsToggle.toTag(), FocusRequester())
+            put(SettingsFocusTarget.TorrServePhoneAddress.toTag(), FocusRequester())
             put(SettingsFocusTarget.TorrServeConfigure.toTag(), FocusRequester())
             put(SettingsFocusTarget.TorrServeLogin.toTag(), FocusRequester())
             put(SettingsFocusTarget.TorrServePassword.toTag(), FocusRequester())
@@ -148,6 +150,30 @@ fun SettingsScreen(
             initialFocusRequested = true
         }
     }
+    val showPhoneDialog = when (phoneAddressInput) {
+        PhoneAddressInput.Idle, PhoneAddressInput.Received -> false
+        else -> selectedSection == SettingsSection.PLAYBACK
+    }
+    var phoneDialogWasOpen by remember { mutableStateOf(false) }
+    LaunchedEffect(phoneAddressInput, selectedSection) {
+        when {
+            showPhoneDialog -> phoneDialogWasOpen = true
+            phoneAddressInput == PhoneAddressInput.Received -> {
+                phoneDialogWasOpen = false
+                torrServeExpanded = true
+            }
+            phoneDialogWasOpen -> {
+                phoneDialogWasOpen = false
+                if (selectedSection == SettingsSection.PLAYBACK) {
+                    requestFocusWhenReady(contentRequesters.getValue(SettingsFocusTarget.TorrServePhoneAddress.toTag()))
+                }
+            }
+        }
+    }
+    if (showPhoneDialog) {
+        PhoneAddressDialog(phoneAddressInput, actions.onClosePhoneAddressInput)
+    }
+
     BackHandler {
         if (contentHasFocus) {
             railRequesters.getValue(selectedSection).requestFocus()
@@ -266,6 +292,9 @@ fun SettingsScreen(
                             TorrServeSettingsSection(
                                 expanded = torrServeExpanded,
                                 onExpandedChange = { torrServeExpanded = it },
+                                onStartPhoneAddressInput = actions.onStartPhoneAddressInput,
+                                focusSaveAfterPhoneInput = phoneAddressInput == PhoneAddressInput.Received,
+                                onPhoneAddressHandled = actions.onClosePhoneAddressInput,
                                 railRequester = railRequesters.getValue(SettingsSection.PLAYBACK),
                                 isTorrServeConnected = isTorrServeConnected,
                                 torrServeBaseUrl = torrServeBaseUrl,

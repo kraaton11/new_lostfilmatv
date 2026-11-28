@@ -1,13 +1,12 @@
 package com.kraat.lostfilmnewtv.data.auth
 
+import com.kraat.lostfilmnewtv.data.network.findLanIpv4
 import fi.iki.elonen.NanoHTTPD
 import fi.iki.elonen.NanoHTTPD.Response.Status
 import fi.iki.elonen.NanoHTTPD.newFixedLengthResponse
 import java.io.ByteArrayInputStream
 import java.io.IOException
-import java.net.Inet4Address
 import java.net.InetAddress
-import java.net.NetworkInterface
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.Timer
@@ -214,17 +213,6 @@ class PhoneLoginServer(
         private val PORTS = 8765..8775
         private const val MAX_ATTEMPTS = 15
         private const val MAX_BODY_BYTES = 4096
-
-        private fun findLanIpv4(): String? = try {
-            NetworkInterface.getNetworkInterfaces().toList()
-                .filter { it.isUp && !it.isLoopback }
-                .flatMap { it.inetAddresses.toList() }
-                .filterIsInstance<Inet4Address>()
-                .firstOrNull { it.isSiteLocalAddress }
-                ?.hostAddress
-        } catch (_: Exception) {
-            null
-        }
 
         private const val PAGE = """<!DOCTYPE html>
 <html lang="ru"><head><meta charset="utf-8">

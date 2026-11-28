@@ -8,6 +8,7 @@ import com.kraat.lostfilmnewtv.updates.UpdateCheckMode
 
 sealed class SettingsFocusTarget {
     data class PlaybackQuality(val quality: PlaybackQualityPreference) : SettingsFocusTarget()
+    data object TorrServePhoneAddress : SettingsFocusTarget()
     data object TorrServeConfigure : SettingsFocusTarget()
     data object TorrServeLogin : SettingsFocusTarget()
     data object TorrServePassword : SettingsFocusTarget()
@@ -38,6 +39,7 @@ sealed class SettingsFocusTarget {
 
 fun SettingsFocusTarget.toTag(): String = when (this) {
     is SettingsFocusTarget.PlaybackQuality -> "settings-quality-${quality.storageValue}"
+    SettingsFocusTarget.TorrServePhoneAddress -> "settings-torrserve-phone-address"
     SettingsFocusTarget.TorrServeConfigure -> "settings-torrserve-configure"
     SettingsFocusTarget.TorrServeLogin -> "settings-torrserve-login"
     SettingsFocusTarget.TorrServePassword -> "settings-torrserve-password"

@@ -8,6 +8,7 @@ import com.kraat.lostfilmnewtv.playback.DEFAULT_TORRSERVE_BASE_URL
 import com.kraat.lostfilmnewtv.playback.PlaybackPreferencesStore
 import com.kraat.lostfilmnewtv.data.parser.LostFilmBaseUrl
 import com.kraat.lostfilmnewtv.data.network.LostFilmMirrorChecker
+import com.kraat.lostfilmnewtv.data.settings.PhoneAddressServer
 import com.kraat.lostfilmnewtv.playback.PlaybackQualityPreference
 import com.kraat.lostfilmnewtv.playback.WatchedMarkingMode
 import com.kraat.lostfilmnewtv.tvchannel.AndroidTvChannelMode
@@ -23,10 +24,13 @@ import com.kraat.lostfilmnewtv.updates.AppUpdateRefreshResult
 import com.kraat.lostfilmnewtv.updates.SavedAppUpdate
 import com.kraat.lostfilmnewtv.updates.UpdateCheckMode
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.io.IOException
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -38,6 +42,7 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
@@ -50,6 +55,7 @@ class SettingsViewModel @Inject constructor(
     private val torrServeEndpointChecker: TorrServeEndpointChecker,
     private val lostFilmMirrorChecker: LostFilmMirrorChecker,
     private val themeController: ThemeController,
+    private val phoneAddressServer: PhoneAddressServer,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
 
@@ -59,6 +65,7 @@ class SettingsViewModel @Inject constructor(
     private var installJob: Job? = null
     private var torrServeClientCheckJob: Job? = null
     private var torrServeCheckJob: Job? = null
+    private var phoneAddressJob: Job? = null
     private var lostFilmCheckJob: Job? = null
     private var refreshRequestToken: Long = 0
     private var lastCheckElapsedMs: Long? = null
@@ -133,12 +140,15 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun onSectionSelected(section: SettingsSection) {
+        if (section != SettingsSection.PLAYBACK && _uiState.value.phoneAddressInput != PhoneAddressInput.Idle) {
+            stopPhoneAddressInput()
+        }
         _uiState.update { it.copy(currentSection = section) }
     }
 
     fun onDeepLinkSection(sectionName: String) {
         val section = SettingsSection.fromName(sectionName) ?: return
-        _uiState.update { it.copy(currentSection = section) }
+        onSectionSelected(section)
     }
 
     fun onPlaybackQualitySelected(quality: PlaybackQualityPreference) {
@@ -201,6 +211,41 @@ class SettingsViewModel @Inject constructor(
         if (mode == _uiState.value.watchedMarkingMode) return
         preferencesStore.writeWatchedMarkingMode(mode)
         _uiState.update { it.copy(watchedMarkingMode = mode) }
+    }
+
+    fun startPhoneAddressInput() {
+        phoneAddressJob?.cancel()
+        _uiState.update { it.copy(phoneAddressInput = PhoneAddressInput.Starting) }
+        phoneAddressJob = viewModelScope.launch {
+            val result = try {
+                val address = withContext(ioDispatcher) {
+                    withTimeoutOrNull(5 * 60 * 1000L) {
+                        phoneAddressServer.receive(::normalizeTorrServeBaseUrl) { url ->
+                            withContext(Dispatchers.Main.immediate) {
+                                _uiState.update { it.copy(phoneAddressInput = PhoneAddressInput.Waiting(url)) }
+                            }
+                        }
+                    }
+                }
+                currentCoroutineContext().ensureActive()
+                if (address == null) {
+                    PhoneAddressInput.Error("Срок действия QR-кода истёк.")
+                } else {
+                    onTorrServeBaseUrlChanged(address)
+                    PhoneAddressInput.Received
+                }
+            } catch (_: IOException) {
+                currentCoroutineContext().ensureActive()
+                PhoneAddressInput.Error("Не удалось открыть форму. Проверьте подключение ТВ к локальной сети.")
+            }
+            _uiState.update { it.copy(phoneAddressInput = result) }
+        }
+    }
+
+    fun stopPhoneAddressInput() {
+        phoneAddressJob?.cancel()
+        phoneAddressJob = null
+        _uiState.update { it.copy(phoneAddressInput = PhoneAddressInput.Idle) }
     }
 
     fun onTorrServeBaseUrlChanged(value: String) = editTorrServe { it.copy(torrServeBaseUrl = value) }

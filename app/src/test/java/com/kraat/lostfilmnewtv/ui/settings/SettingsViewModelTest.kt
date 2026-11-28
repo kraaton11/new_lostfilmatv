@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.work.Operation
 import androidx.work.WorkManager
 import com.kraat.lostfilmnewtv.data.network.LostFilmMirrorChecker
+import com.kraat.lostfilmnewtv.data.settings.PhoneAddressServer
 import com.kraat.lostfilmnewtv.playback.PlaybackPreferencesStore
 import com.kraat.lostfilmnewtv.playback.PlaybackQualityPreference
 import com.kraat.lostfilmnewtv.ui.home.HomeFeedMode
@@ -35,10 +36,14 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import okhttp3.FormBody
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
+import okhttp3.Request
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -492,6 +497,92 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun phoneAddressChangesOnlyDraftUntilSave() = runTest(dispatcher) {
+        val viewModel = createViewModel(
+            installedVersion = "1.0.0",
+            initialPlaybackQuality = PlaybackQualityPreference.Q1080,
+            initialUpdateMode = UpdateCheckMode.MANUAL,
+            refreshSavedUpdateState = FakeUpdateRefresher()::invoke,
+            ioDispatcher = dispatcher,
+            phoneAddressServer = PhoneAddressServer(lanAddress = { "127.0.0.1" }),
+        )
+        val store = checkNotNull(lastSettingsPreferencesStore)
+        val original = store.readTorrServeBaseUrl()
+        viewModel.onTorrServeLoginChanged("viewer")
+        viewModel.startPhoneAddressInput()
+        runCurrent()
+
+        val session = viewModel.uiState.value.phoneAddressInput as PhoneAddressInput.Waiting
+        val url = session.url.toHttpUrl()
+        val form = FormBody.Builder().add("t", requireNotNull(url.queryParameter("t")))
+            .add("address", "nas.local:8090").build()
+        val request = Request.Builder().url(requireNotNull(url.resolve("/address"))).post(form).build()
+        OkHttpClient().newCall(request).execute().use { assertEquals(200, it.code) }
+        advanceUntilIdle()
+
+        assertEquals(PhoneAddressInput.Received, viewModel.uiState.value.phoneAddressInput)
+        assertEquals("http://nas.local:8090", viewModel.uiState.value.torrServeBaseUrl)
+        assertEquals("viewer", viewModel.uiState.value.torrServeLogin)
+        assertEquals(original, store.readTorrServeBaseUrl())
+
+        viewModel.onSaveTorrServeBaseUrlClick()
+        advanceUntilIdle()
+        assertEquals("http://nas.local:8090", store.readTorrServeBaseUrl())
+    }
+
+    @Test
+    fun replacingCancellingAndExpiringPhoneInputKeepTheDraft() = runTest(dispatcher) {
+        val viewModel = createViewModel(
+            installedVersion = "1.0.0",
+            initialPlaybackQuality = PlaybackQualityPreference.Q1080,
+            initialUpdateMode = UpdateCheckMode.MANUAL,
+            refreshSavedUpdateState = FakeUpdateRefresher()::invoke,
+            ioDispatcher = dispatcher,
+            phoneAddressServer = PhoneAddressServer(lanAddress = { "127.0.0.1" }),
+        )
+        viewModel.onTorrServeBaseUrlChanged("previous.local:8090")
+        viewModel.startPhoneAddressInput()
+        runCurrent()
+        val first = (viewModel.uiState.value.phoneAddressInput as PhoneAddressInput.Waiting).url.toHttpUrl()
+
+        viewModel.startPhoneAddressInput()
+        runCurrent()
+        val second = (viewModel.uiState.value.phoneAddressInput as PhoneAddressInput.Waiting).url.toHttpUrl()
+        val http = OkHttpClient()
+        val staleToken = second.newBuilder().setQueryParameter("t", first.queryParameter("t")).build()
+        http.newCall(Request.Builder().url(staleToken).build()).execute().use {
+            assertEquals(401, it.code)
+        }
+        viewModel.stopPhoneAddressInput()
+        runCurrent()
+        assertEquals(PhoneAddressInput.Idle, viewModel.uiState.value.phoneAddressInput)
+        org.junit.Assert.assertThrows(java.io.IOException::class.java) {
+            http.newCall(Request.Builder().url(second).build()).execute().close()
+        }
+
+        viewModel.startPhoneAddressInput()
+        runCurrent()
+        advanceTimeBy(5 * 60 * 1000L)
+        runCurrent()
+        assertEquals(PhoneAddressInput.Error("Срок действия QR-кода истёк."), viewModel.uiState.value.phoneAddressInput)
+        assertEquals("previous.local:8090", viewModel.uiState.value.torrServeBaseUrl)
+    }
+
+    @Test
+    fun phoneAddressShowsErrorWhenLanIsUnavailable() = runTest(dispatcher) {
+        val viewModel = createViewModel(
+            installedVersion = "1.0.0",
+            initialPlaybackQuality = PlaybackQualityPreference.Q1080,
+            initialUpdateMode = UpdateCheckMode.MANUAL,
+            refreshSavedUpdateState = FakeUpdateRefresher()::invoke,
+            ioDispatcher = dispatcher,
+        )
+        viewModel.startPhoneAddressInput()
+        advanceUntilIdle()
+        org.junit.Assert.assertTrue(viewModel.uiState.value.phoneAddressInput is PhoneAddressInput.Error)
+    }
+
+    @Test
     fun saveTorrServeSettings_checksSavedCredentialsAndShowsConnected() = runTest(dispatcher) {
         val requests = mutableListOf<Triple<String, String, String>>()
         val viewModel = createViewModel(
@@ -584,6 +675,7 @@ class SettingsViewModelTest {
         syncAndroidTvChannel: () -> Unit = {},
         ioDispatcher: CoroutineDispatcher,
         torrServeEndpointChecker: TorrServeEndpointChecker = FakeTorrServeEndpointChecker(),
+        phoneAddressServer: PhoneAddressServer = PhoneAddressServer(lanAddress = { null }),
     ): SettingsViewModel {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val prefsName = "settings-view-model-test-${settingsPrefsCounter++}"
@@ -706,6 +798,7 @@ class SettingsViewModelTest {
             torrServeEndpointChecker = torrServeEndpointChecker,
             lostFilmMirrorChecker = LostFilmMirrorChecker(OkHttpClient()),
             themeController = ThemeController(preferencesStore),
+            phoneAddressServer = phoneAddressServer,
             ioDispatcher = ioDispatcher,
         )
     }
