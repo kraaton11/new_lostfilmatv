@@ -24,6 +24,8 @@ import okhttp3.Request
 private fun schedulePageUrl(baseUrl: String = BASE_URL): String = "$baseUrl/schedule/my_0/type_0"
 
 interface LostFilmHttpClient {
+    fun clearCache() = Unit
+
     suspend fun fetchNewPage(pageNumber: Int): String
 
     suspend fun fetchMoviesPage(pageNumber: Int = 1, sort: CatalogSort = CatalogSort.Added): String =
@@ -77,6 +79,10 @@ class OkHttpLostFilmHttpClient(
     private val sessionStore: SessionStore? = null,
     private val okHttpClient: OkHttpClient,
 ) : LostFilmHttpClient {
+
+    override fun clearCache() {
+        okHttpClient.cache?.evictAll()
+    }
 
     private val mirrorChecker by lazy { LostFilmMirrorChecker(okHttpClient) }
 

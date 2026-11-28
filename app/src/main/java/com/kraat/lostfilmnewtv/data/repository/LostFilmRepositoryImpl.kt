@@ -100,6 +100,16 @@ class LostFilmRepositoryImpl(
     // setEpisodeWatched не делать повторный fetchDetails ради получения токена.
     private val watchedPageCache = ConcurrentHashMap<String, Pair<Boolean?, String?>>()
 
+    override suspend fun clearCache() {
+        anonymousHttpClient.clearCache()
+        cleanupMutex.withLock {
+            releaseDao.clearReleaseCache()
+            moviePreviewMetadata.evictAll()
+            watchedPageCache.clear()
+        }
+        favoritesRepository.get().invalidateCache()
+    }
+
     override suspend fun loadPage(pageNumber: Int): PageState {
         cleanupExpiredDataIfNeeded()
 

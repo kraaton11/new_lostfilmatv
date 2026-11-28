@@ -41,6 +41,7 @@ data class SettingsUiState(
     val appTheme: AppTheme = AppTheme.CLASSIC,
     val phoneAddressSection: SettingsSection = SettingsSection.PLAYBACK,
     val phoneAddressInput: PhoneAddressInput = PhoneAddressInput.Idle,
+    val cacheClearState: CacheClearState = CacheClearState.IDLE,
 )
 
 
@@ -50,4 +51,12 @@ sealed interface PhoneAddressInput {
     data class Waiting(val url: String) : PhoneAddressInput
     data class Error(val message: String) : PhoneAddressInput
     data object Received : PhoneAddressInput
+}
+
+
+enum class CacheClearState {
+    IDLE,
+    CLEARING,
+    CLEARED,
+    FAILED,
 }

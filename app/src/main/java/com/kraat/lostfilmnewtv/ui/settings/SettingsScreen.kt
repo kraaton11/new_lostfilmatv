@@ -90,6 +90,7 @@ fun SettingsScreen(
     phoneAddressSection: SettingsSection = SettingsSection.PLAYBACK,
     phoneAddressInput: PhoneAddressInput = PhoneAddressInput.Idle,
     hasUnsavedTorrServeChanges: Boolean = false,
+    cacheClearState: CacheClearState = CacheClearState.IDLE,
 ) {
     val visibleSections = SettingsSection.entries
     var selectedSectionName by rememberSaveable { mutableStateOf(currentSection.name) }
@@ -134,6 +135,7 @@ fun SettingsScreen(
             put(SettingsFocusTarget.CheckForUpdates.toTag(), FocusRequester())
             put(SettingsFocusTarget.InstallUpdate.toTag(), FocusRequester())
             put(SettingsFocusTarget.AccountAuth.toTag(), FocusRequester())
+            put(SettingsFocusTarget.ClearCache.toTag(), FocusRequester())
             put(SettingsFocusTarget.AboutGitHubLink.toTag(), FocusRequester())
             put(SettingsFocusTarget.AboutTelegramLink.toTag(), FocusRequester())
         }
@@ -411,6 +413,8 @@ fun SettingsScreen(
                         }
 
                         SettingsSection.ABOUT -> AboutSettingsSection(
+                            cacheClearState = cacheClearState,
+                            onClearCache = actions.onClearCache,
                             railRequester = railRequesters.getValue(SettingsSection.ABOUT),
                             contentRequesters = contentRequesters,
                             onActionFocused = rememberAction,
@@ -639,7 +643,7 @@ private fun targetContentTag(
             activeLostFilmHost.takeIf { it in LostFilmBaseUrl.selectableMirrors }
                 ?: LostFilmBaseUrl.selectableMirrors.first(),
         )
-        SettingsSection.ABOUT -> SettingsFocusTarget.AboutGitHubLink
+        SettingsSection.ABOUT -> SettingsFocusTarget.ClearCache
     }
 }
 

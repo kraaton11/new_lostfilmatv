@@ -7,6 +7,7 @@ import com.kraat.lostfilmnewtv.ui.theme.AppTheme
 import com.kraat.lostfilmnewtv.updates.UpdateCheckMode
 
 class SettingsActions(
+    val onClearCache: () -> Unit = {},
     val onSectionSelected: (SettingsSection) -> Unit = {},
     val onStartPhoneAddressInput: () -> Unit = {},
     val onStartPhoneMirrorAddressInput: () -> Unit = {},

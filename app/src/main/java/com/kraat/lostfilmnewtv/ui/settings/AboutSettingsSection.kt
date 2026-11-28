@@ -16,6 +16,8 @@ import com.kraat.lostfilmnewtv.BuildConfig
 
 @Composable
 internal fun AboutSettingsSection(
+    cacheClearState: CacheClearState,
+    onClearCache: () -> Unit,
     railRequester: FocusRequester,
     contentRequesters: Map<String, FocusRequester>,
     onActionFocused: (SettingsFocusTarget) -> Unit,
@@ -29,8 +31,29 @@ internal fun AboutSettingsSection(
             SettingsOverviewValue(text = "Версия: ${BuildConfig.VERSION_NAME} (сборка ${BuildConfig.VERSION_CODE})")
         }
         Column(modifier = Modifier.focusGroup(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            val clearCacheTag = SettingsFocusTarget.ClearCache.toTag()
             val gitHubTag = SettingsFocusTarget.AboutGitHubLink.toTag()
             val telegramTag = SettingsFocusTarget.AboutTelegramLink.toTag()
+            SettingsRowButton(
+                title = "Очистить кеш",
+                description = when (cacheClearState) {
+                    CacheClearState.IDLE -> "Удалить временные данные релизов и постеры."
+                    CacheClearState.CLEARING -> "Очищаем кеш…"
+                    CacheClearState.CLEARED -> "Кеш очищен."
+                    CacheClearState.FAILED -> "Не удалось полностью очистить кеш. Можно повторить."
+                },
+                value = "",
+                onClick = onClearCache,
+                tag = clearCacheTag,
+                onFocused = { onActionFocused(SettingsFocusTarget.ClearCache) },
+                modifier = Modifier
+                    .focusRequester(contentRequesters.getValue(clearCacheTag))
+                    .focusProperties {
+                        left = railRequester
+                        up = railRequester
+                        down = contentRequesters.getValue(gitHubTag)
+                    },
+            )
             SettingsRowButton(
                 title = "Исходный код на GitHub",
                 description = "Репозиторий kraaton11/new_lostfilmatv",
@@ -48,7 +71,7 @@ internal fun AboutSettingsSection(
                     .focusRequester(contentRequesters.getValue(gitHubTag))
                     .focusProperties {
                         left = railRequester
-                        up = railRequester
+                        up = contentRequesters.getValue(clearCacheTag)
                         down = contentRequesters.getValue(telegramTag)
                     },
             )

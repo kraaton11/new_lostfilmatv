@@ -34,6 +34,7 @@ sealed class SettingsFocusTarget {
     data class ChannelMode(val mode: AndroidTvChannelMode) : SettingsFocusTarget()
     data class WatchedMarking(val mode: WatchedMarkingMode) : SettingsFocusTarget()
     data object AccountAuth : SettingsFocusTarget()
+    data object ClearCache : SettingsFocusTarget()
     data object AboutGitHubLink : SettingsFocusTarget()
     data object AboutTelegramLink : SettingsFocusTarget()
 }
@@ -74,6 +75,7 @@ fun SettingsFocusTarget.toTag(): String = when (this) {
     }
     is SettingsFocusTarget.WatchedMarking -> "settings-watched-marking-${mode.storageValue.replace('_', '-')}"
     SettingsFocusTarget.AccountAuth -> "settings-account-auth-action"
+    SettingsFocusTarget.ClearCache -> "settings-clear-cache"
     SettingsFocusTarget.AboutGitHubLink -> "settings-about-github-link"
     SettingsFocusTarget.AboutTelegramLink -> "settings-about-telegram-link"
 }

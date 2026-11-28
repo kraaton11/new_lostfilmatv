@@ -131,6 +131,13 @@ interface ReleaseDao {
     }
 
     @Transaction
+    suspend fun clearReleaseCache() {
+        deleteExpiredSummaries(Long.MAX_VALUE)
+        deleteExpiredDetails(Long.MAX_VALUE)
+        deleteExpiredPageMetadata(Long.MAX_VALUE)
+    }
+
+    @Transaction
     suspend fun deleteExpiredData(threshold: Long) {
         deleteExpiredSummaries(threshold)
         deleteExpiredDetails(threshold)

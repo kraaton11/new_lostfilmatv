@@ -23,6 +23,7 @@ import androidx.compose.ui.test.pressKey
 import com.kraat.lostfilmnewtv.playback.PlaybackQualityPreference
 import com.kraat.lostfilmnewtv.tvchannel.AndroidTvChannelMode
 import androidx.test.platform.app.InstrumentationRegistry
+import com.kraat.lostfilmnewtv.ui.settings.CacheClearState
 import com.kraat.lostfilmnewtv.ui.settings.PhoneAddressInput
 import com.kraat.lostfilmnewtv.ui.settings.SettingsActions
 import com.kraat.lostfilmnewtv.ui.settings.SettingsScreen
@@ -316,12 +317,32 @@ class SettingsScreenFocusTest {
         composeRule.onNodeWithTag("settings-lostfilm-host-save").assertIsFocused()
     }
 
+    @Test
+    fun aboutCacheActionShowsResultAndKeepsFocus() {
+        val cacheState = mutableStateOf(CacheClearState.IDLE)
+        showSettings(
+            section = SettingsSection.ABOUT,
+            cacheClearState = { cacheState.value },
+            onClearCache = { cacheState.value = CacheClearState.CLEARED },
+        )
+
+        composeRule.onNodeWithTag("settings-section-about")
+            .performKeyInput { pressKey(Key.DirectionRight) }
+        val clear = composeRule.onNodeWithTag("settings-clear-cache")
+        clear.assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
+        composeRule.onNodeWithText("Кеш очищен.").assertIsDisplayed()
+        clear.assertIsFocused().performKeyInput { pressKey(Key.DirectionDown) }
+        composeRule.onNodeWithTag("settings-about-github-link").assertIsFocused()
+    }
+
     private fun showSettings(
         section: SettingsSection = SettingsSection.PLAYBACK,
         torrServePassword: String = "",
         phoneInput: () -> PhoneAddressInput = { PhoneAddressInput.Idle },
         onPhoneStart: () -> Unit = {},
         onPhoneClose: () -> Unit = {},
+        cacheClearState: () -> CacheClearState = { CacheClearState.IDLE },
+        onClearCache: () -> Unit = {},
     ) {
         composeRule.setContent {
             // Exercise app focus without letting the device keyboard take the window.
@@ -332,6 +353,7 @@ class SettingsScreenFocusTest {
                         torrServePassword = torrServePassword,
                         phoneAddressSection = section,
                         phoneAddressInput = phoneInput(),
+                        cacheClearState = cacheClearState(),
                         selectedQuality = PlaybackQualityPreference.Q1080,
                         selectedUpdateMode = UpdateCheckMode.MANUAL,
                         selectedChannelMode = AndroidTvChannelMode.ALL_NEW,
@@ -341,6 +363,7 @@ class SettingsScreenFocusTest {
                         isCheckingForUpdates = false,
                         installUrl = null,
                         actions = SettingsActions(
+                            onClearCache = onClearCache,
                             onStartPhoneAddressInput = onPhoneStart,
                             onStartPhoneMirrorAddressInput = onPhoneStart,
                             onClosePhoneAddressInput = onPhoneClose,

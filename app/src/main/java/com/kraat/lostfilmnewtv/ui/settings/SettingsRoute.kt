@@ -63,7 +63,9 @@ fun SettingsRoute(
         isDownloadingUpdate = state.value.isDownloadingUpdate,
         installDownloadProgress = state.value.installDownloadProgress,
         installUrl = state.value.installUrl,
+        cacheClearState = state.value.cacheClearState,
         actions = SettingsActions(
+            onClearCache = viewModel::clearCache,
             onSectionSelected = viewModel::onSectionSelected,
             onStartPhoneAddressInput = viewModel::startPhoneAddressInput,
             onStartPhoneMirrorAddressInput = viewModel::startPhoneMirrorAddressInput,

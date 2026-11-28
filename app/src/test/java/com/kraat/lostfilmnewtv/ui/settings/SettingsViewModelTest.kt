@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.work.Operation
 import androidx.work.WorkManager
 import com.kraat.lostfilmnewtv.data.network.LostFilmMirrorChecker
+import com.kraat.lostfilmnewtv.data.repository.AppCacheCleaner
 import com.kraat.lostfilmnewtv.data.settings.PhoneAddressServer
 import com.kraat.lostfilmnewtv.playback.PlaybackPreferencesStore
 import com.kraat.lostfilmnewtv.playback.PlaybackQualityPreference
@@ -49,6 +50,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mockito.mock
+import org.mockito.Mockito.verify
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowSystemClock
@@ -58,6 +60,25 @@ import org.robolectric.shadows.ShadowSystemClock
 @Config(sdk = [35])
 class SettingsViewModelTest {
     private val dispatcher = StandardTestDispatcher()
+
+    @Test
+    fun clearCacheReportsCompletionAndIgnoresRepeatedClicks() = runTest(dispatcher) {
+        val cacheCleaner = mock(AppCacheCleaner::class.java)
+        val viewModel = createViewModel(
+            installedVersion = "1.0.0",
+            initialPlaybackQuality = PlaybackQualityPreference.Q1080,
+            initialUpdateMode = UpdateCheckMode.MANUAL,
+            refreshSavedUpdateState = FakeUpdateRefresher()::invoke,
+            ioDispatcher = dispatcher,
+            cacheCleaner = cacheCleaner,
+        )
+        viewModel.clearCache()
+        viewModel.clearCache()
+        assertEquals(CacheClearState.CLEARING, viewModel.uiState.value.cacheClearState)
+        advanceUntilIdle()
+        verify(cacheCleaner).clear()
+        assertEquals(CacheClearState.CLEARED, viewModel.uiState.value.cacheClearState)
+    }
 
     @Test
     fun manualMode_onScreenShown_doesNotRefreshButStillShowsSavedUpdate() = runTest(dispatcher) {
@@ -744,6 +765,7 @@ class SettingsViewModelTest {
         ioDispatcher: CoroutineDispatcher,
         torrServeEndpointChecker: TorrServeEndpointChecker = FakeTorrServeEndpointChecker(),
         phoneAddressServer: PhoneAddressServer = PhoneAddressServer(lanAddress = { null }),
+        cacheCleaner: AppCacheCleaner = mock(AppCacheCleaner::class.java),
     ): SettingsViewModel {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val prefsName = "settings-view-model-test-${settingsPrefsCounter++}"
@@ -867,6 +889,7 @@ class SettingsViewModelTest {
             lostFilmMirrorChecker = LostFilmMirrorChecker(OkHttpClient()),
             themeController = ThemeController(preferencesStore),
             phoneAddressServer = phoneAddressServer,
+            cacheCleaner = cacheCleaner,
             ioDispatcher = ioDispatcher,
         )
     }

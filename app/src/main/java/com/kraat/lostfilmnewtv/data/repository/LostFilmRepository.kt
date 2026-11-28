@@ -69,6 +69,8 @@ sealed interface ScheduleResult {
 }
 
 interface LostFilmRepository {
+    suspend fun clearCache() = Unit
+
     suspend fun loadPage(pageNumber: Int): PageState
 
     /**

@@ -7,6 +7,7 @@ import com.kraat.lostfilmnewtv.data.model.ReleaseKind
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -31,6 +32,20 @@ class ReleaseDaoChannelQueryTest {
         if (::database.isInitialized) {
             database.close()
         }
+    }
+
+    @Test
+    fun clearReleaseCacheRemovesFreshPagesAndTheirMetadata() = runTest {
+        dao.replacePage(
+            pageNumber = 1,
+            summaries = listOf(summary(detailsUrl = "https://example.com/1")),
+            metadata = PageCacheMetadataEntity(pageNumber = 1, fetchedAt = 1L, itemCount = 1),
+        )
+
+        dao.clearReleaseCache()
+
+        assertEquals(emptyList<ReleaseSummaryEntity>(), dao.getPageSummaries(1))
+        assertNull(dao.getPageMetadata(1))
     }
 
     @Test
