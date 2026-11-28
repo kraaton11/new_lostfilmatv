@@ -83,13 +83,11 @@ internal fun TorrServeSettingsSection(
             subtitle = normalizeTorrServeBaseUrl(torrServeBaseUrl) ?: "Укажите адрес TorrServe",
             tag = "settings-torrserve-overview",
         ) {
-            val status = torrServeStatusText ?: when {
-                isTorrServeConnected -> "Подключён"
-                isTorrServeClientAvailable == true -> "Клиент TorrServe доступен для воспроизведения"
-                isTorrServeClientAvailable == false -> "Android не может открыть клиент TorrServe"
-                else -> "Подключение ещё не проверено"
-            }
+            val status = torrServeStatusText ?: if (isTorrServeConnected) "Подключён" else "Адрес ещё не проверен"
             SettingsOverviewValue(text = status)
+            if (isTorrServeClientAvailable == false) {
+                SettingsOverviewValue(text = "Клиент TorrServe на ТВ недоступен")
+            }
         }
         SettingsRowButton(
             title = "Проверить подключение",

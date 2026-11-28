@@ -422,13 +422,57 @@ fun SettingsScreen(
                 }
             }
         }
-        Text(
-            text = if (contentHasFocus) "OK  Выбрать     ←  К разделам     Назад  К разделам"
-                else "OK / →  К настройкам     Назад  Выйти",
-            color = HomeTextMuted,
-            fontSize = 14.sp,
-            lineHeight = 18.sp,
+        SettingsRemoteHints(
+            contentHasFocus = contentHasFocus,
+            focusedAction = rememberedActionBySection[selectedSection.name],
         )
+    }
+}
+
+@Composable
+private fun SettingsRemoteHints(
+    contentHasFocus: Boolean,
+    focusedAction: SettingsFocusTarget?,
+) {
+    val hints = when {
+        !contentHasFocus -> listOf(
+            "↑ ↓" to "Перейти к разделу",
+            "OK / →" to "Открыть раздел",
+            "Назад" to "Выйти",
+        )
+        focusedAction is SettingsFocusTarget.PlaybackQuality -> listOf(
+            "← →" to "Переместить фокус",
+            "OK" to "Выбрать",
+            "Назад" to "К разделам",
+        )
+        focusedAction == SettingsFocusTarget.TorrServeBaseUrl ||
+            focusedAction == SettingsFocusTarget.TorrServeLogin ||
+            focusedAction == SettingsFocusTarget.TorrServePassword ||
+            focusedAction == SettingsFocusTarget.LostFilmHost -> listOf(
+                "↑ ↓" to "По настройкам",
+                "Назад" to "Закрыть клавиатуру или вернуться к разделам",
+            )
+        else -> listOf(
+            "OK" to "Выбрать",
+            "Назад" to "К разделам",
+        )
+    }
+
+    Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        hints.forEach { (key, label) ->
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    text = key,
+                    color = TextPrimary,
+                    fontSize = 14.sp,
+                    lineHeight = 18.sp,
+                    modifier = Modifier
+                        .background(BackgroundSurface, RoundedCornerShape(4.dp))
+                        .padding(horizontal = 5.dp),
+                )
+                Text(text = label, color = HomeTextMuted, fontSize = 14.sp, lineHeight = 18.sp)
+            }
+        }
     }
 }
 

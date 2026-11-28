@@ -551,6 +551,7 @@ class SettingsScreenTest {
                     selectedQuality = PlaybackQualityPreference.Q1080,
                     selectedUpdateMode = UpdateCheckMode.MANUAL,
                     selectedChannelMode = AndroidTvChannelMode.ALL_NEW,
+                    isTorrServeClientAvailable = true,
                     installedVersionText = "0.1.0",
                     latestVersionText = null,
                     statusText = null,
@@ -566,6 +567,9 @@ class SettingsScreenTest {
                 )
             }
         }
+
+        composeRule.onNodeWithText("Открыть раздел").assertIsDisplayed()
+        composeRule.onNodeWithText("Адрес ещё не проверен").assertExists()
 
         val cards = listOf("1080", "720", "480").map { quality ->
             composeRule.onNodeWithTag("settings-quality-$quality").assertIsDisplayed()

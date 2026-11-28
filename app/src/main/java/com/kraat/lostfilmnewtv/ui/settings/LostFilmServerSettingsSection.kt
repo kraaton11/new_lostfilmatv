@@ -88,9 +88,14 @@ internal fun LostFilmServerSettingsSection(
             )
             val checkTarget = SettingsFocusTarget.LostFilmHostCheck
             val checkAddress = normalizeLostFilmHost(lostFilmHost)?.substringAfter("://")?.substringAfterLast('@')
+            val checkStatus = lostFilmHostStatusText ?: if (checkAddress != null && !isCheckingLostFilmHost) {
+                "Адрес ещё не проверен"
+            } else {
+                null
+            }
             SettingsRowButton(
                 title = "Проверить доступность",
-                description = listOfNotNull(checkAddress, lostFilmHostStatusText)
+                description = listOfNotNull(checkAddress, checkStatus)
                     .joinToString(" · ").ifBlank { null },
                 value = if (isCheckingLostFilmHost) "Проверяем…" else "",
                 onClick = onCheckLostFilmHostClick,

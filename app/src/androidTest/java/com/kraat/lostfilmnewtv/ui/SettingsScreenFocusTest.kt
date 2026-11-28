@@ -15,6 +15,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
@@ -142,7 +143,9 @@ class SettingsScreenFocusTest {
         val rail = composeRule.onNodeWithTag("settings-section-playback")
         rail.performSemanticsAction(SemanticsActions.RequestFocus)
         rail.performKeyInput { pressKey(Key.DirectionUp) }
+        composeRule.onNodeWithText("Открыть раздел").assertIsDisplayed()
         rail.assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
+        composeRule.onNodeWithText("Переместить фокус").assertIsDisplayed()
 
         composeRule.onNodeWithTag("settings-quality-1080").assertIsFocused()
             .performKeyInput { pressKey(Key.DirectionRight) }
@@ -184,6 +187,7 @@ class SettingsScreenFocusTest {
                 AnnotatedString("•".repeat(testPassword.length)),
             )
             password.assert(hiddenText)
+            composeRule.onNodeWithText("Закрыть клавиатуру или вернуться к разделам").assertIsDisplayed()
             press("settings-torrserve-password", Key.DirectionDown)
             composeRule.mainClock.autoAdvance = true
             val visibility = composeRule.onNodeWithTag("settings-torrserve-password-visibility")
@@ -201,6 +205,7 @@ class SettingsScreenFocusTest {
 
             composeRule.runOnIdle { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
             composeRule.mainClock.advanceTimeBy(300)
+            composeRule.onNodeWithText("Открыть раздел").assertIsDisplayed()
             press("settings-section-playback", Key.DirectionRight)
             composeRule.onNodeWithTag("settings-torrserve-password").assertIsFocused()
         } finally {
