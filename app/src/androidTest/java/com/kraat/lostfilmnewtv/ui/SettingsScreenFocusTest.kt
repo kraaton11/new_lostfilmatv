@@ -144,10 +144,17 @@ class SettingsScreenFocusTest {
         rail.performKeyInput { pressKey(Key.DirectionUp) }
         rail.assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
 
+        composeRule.onNodeWithTag("settings-quality-1080").assertIsFocused()
+            .performKeyInput { pressKey(Key.DirectionRight) }
+        composeRule.onNodeWithTag("settings-quality-720").assertIsFocused()
+            .performKeyInput { pressKey(Key.DirectionRight) }
+        composeRule.onNodeWithTag("settings-quality-480").assertIsFocused()
+            .performKeyInput { pressKey(Key.DirectionDown) }
+        composeRule.onNodeWithTag("settings-watched-marking-auto").assertIsFocused()
+            .performKeyInput { pressKey(Key.DirectionUp) }
+        composeRule.onNodeWithTag("settings-quality-480").assertIsFocused()
+            .performKeyInput { pressKey(Key.DirectionDown) }
         listOf(
-            "settings-quality-1080",
-            "settings-quality-720",
-            "settings-quality-480",
             "settings-watched-marking-auto",
             "settings-watched-marking-ask-after-return",
             "settings-watched-marking-disabled",

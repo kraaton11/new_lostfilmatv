@@ -3,7 +3,12 @@ package com.kraat.lostfilmnewtv.ui.settings
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
@@ -24,42 +29,47 @@ internal fun PlaybackSettingsSection(
     contentRequesters: Map<String, FocusRequester>,
     onActionFocused: (SettingsFocusTarget) -> Unit,
 ) {
+    var lastFocusedQuality by remember { mutableStateOf<PlaybackQualityPreference?>(null) }
+    val firstWatchedMode = contentRequesters.getValue(SettingsFocusTarget.WatchedMarking(WatchedMarkingMode.AUTO).toTag())
+
     SettingsOptionsSection {
-        SettingsOverviewCard(
-            title = "Воспроизведение",
-            subtitle = "Какое качество запускать и когда отмечать серию просмотренной.",
-        )
+        SettingsOverviewCard(title = "Воспроизведение")
         Column(modifier = Modifier.focusGroup(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             SettingsGroupLabel("КАЧЕСТВО ПО УМОЛЧАНИЮ", HomeAccentGold)
-            qualityOptions.forEachIndexed { index, quality ->
-                SettingsRowButton(
-                    title = quality.shortLabel(),
-                    description = quality.description(),
-                    value = "",
-                    radio = true,
-                    onClick = {
-                        onQualitySelected(quality)
-                        contentRequesters.getValue(quality.buttonTag()).requestFocus()
-                    },
-                    isSelected = quality == selectedQuality,
-                    tag = quality.buttonTag(),
-                    onFocused = { onActionFocused(SettingsFocusTarget.PlaybackQuality(quality)) },
-                    modifier = Modifier
-                        .focusRequester(contentRequesters.getValue(quality.buttonTag()))
-                        .focusProperties {
-                            left = railRequester
-                            up = if (index > 0) {
-                                contentRequesters.getValue(qualityOptions[index - 1].buttonTag())
-                            } else {
-                                railRequester
-                            }
-                            down = if (index < qualityOptions.lastIndex) {
-                                contentRequesters.getValue(qualityOptions[index + 1].buttonTag())
-                            } else {
-                                contentRequesters.getValue(SettingsFocusTarget.WatchedMarking(WatchedMarkingMode.AUTO).toTag())
-                            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                qualityOptions.forEachIndexed { index, quality ->
+                    val target = SettingsFocusTarget.PlaybackQuality(quality)
+                    val requester = contentRequesters.getValue(target.toTag())
+                    SettingsRowButton(
+                        title = quality.shortLabel(),
+                        description = quality.description(),
+                        value = "",
+                        radio = true,
+                        onClick = {
+                            onQualitySelected(quality)
+                            requester.requestFocus()
                         },
-                )
+                        isSelected = quality == selectedQuality,
+                        tag = target.toTag(),
+                        onFocused = {
+                            lastFocusedQuality = quality
+                            onActionFocused(target)
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .focusRequester(requester)
+                            .focusProperties {
+                                left = qualityOptions.getOrNull(index - 1)?.let {
+                                    contentRequesters.getValue(it.buttonTag())
+                                } ?: railRequester
+                                right = qualityOptions.getOrNull(index + 1)?.let {
+                                    contentRequesters.getValue(it.buttonTag())
+                                } ?: FocusRequester.Cancel
+                                up = railRequester
+                                down = firstWatchedMode
+                            },
+                    )
+                }
             }
             SettingsGroupLabel("ОТМЕТКА ПРОСМОТРЕННОГО", HomeAccentGold)
             val modes = WatchedMarkingMode.entries
@@ -90,7 +100,7 @@ internal fun PlaybackSettingsSection(
                             left = railRequester
                             up = modes.getOrNull(index - 1)?.let {
                                 contentRequesters.getValue(SettingsFocusTarget.WatchedMarking(it).toTag())
-                            } ?: contentRequesters.getValue(qualityOptions.last().buttonTag())
+                            } ?: contentRequesters.getValue((lastFocusedQuality ?: selectedQuality).buttonTag())
                             down = modes.getOrNull(index + 1)?.let {
                                 contentRequesters.getValue(SettingsFocusTarget.WatchedMarking(it).toTag())
                             } ?: contentRequesters.getValue(SettingsFocusTarget.TorrServeCheck.toTag())
@@ -111,9 +121,9 @@ internal fun PlaybackQualityPreference.shortLabel(): String {
 
 private fun PlaybackQualityPreference.description(): String {
     return when (this) {
-        PlaybackQualityPreference.Q1080 -> "Максимальное качество, если доступно."
-        PlaybackQualityPreference.Q720 -> "Оптимальный баланс качества и размера."
-        PlaybackQualityPreference.Q480 -> "Меньше трафика и быстрее запуск."
+        PlaybackQualityPreference.Q1080 -> "Максимум"
+        PlaybackQualityPreference.Q720 -> "Баланс"
+        PlaybackQualityPreference.Q480 -> "Экономия"
     }
 }
 

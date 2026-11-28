@@ -188,6 +188,8 @@ class SettingsScreenTest {
         // Center reproduces the real TV remote interaction.
         composeRule.onNodeWithTag("settings-quality-720")
             .performKeyInput { pressKey(Key.DirectionLeft) }
+        composeRule.onNodeWithTag("settings-quality-1080").assertIsFocused()
+            .performKeyInput { pressKey(Key.DirectionLeft) }
         listOf(
             "settings-section-playback",
             "settings-section-interface",
@@ -563,6 +565,16 @@ class SettingsScreenTest {
                     ),
                 )
             }
+        }
+
+        val cards = listOf("1080", "720", "480").map { quality ->
+            composeRule.onNodeWithTag("settings-quality-$quality").assertIsDisplayed()
+                .fetchSemanticsNode().boundsInRoot
+        }
+        assertEquals(1, cards.map { it.top }.distinct().size)
+        assertEquals(cards.map { it.left }.sorted(), cards.map { it.left })
+        cards.zipWithNext().forEach { (left, right) ->
+            org.junit.Assert.assertTrue(left.right < right.left)
         }
 
         composeRule.onNodeWithTag("settings-section-playback").assertIsDisplayed()
