@@ -42,6 +42,7 @@ fun SettingsRoute(
         torrServeBaseUrl = state.value.torrServeBaseUrl,
         torrServeLogin = state.value.torrServeLogin,
         torrServePassword = state.value.torrServePassword,
+        hasUnsavedTorrServeChanges = state.value.hasUnsavedTorrServeChanges,
         isTorrServeConnected = state.value.isTorrServeConnected,
         isTorrServeClientAvailable = state.value.isTorrServeClientAvailable,
         lostFilmHost = state.value.lostFilmHost,

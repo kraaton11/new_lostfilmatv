@@ -271,8 +271,22 @@ class SettingsViewModel @Inject constructor(
 
     private fun editTorrServe(transform: (SettingsUiState) -> SettingsUiState) {
         torrServeCheckJob?.cancel()
+        val savedAddress = preferencesStore.readTorrServeBaseUrl()
+        val savedLogin = preferencesStore.readTorrServeLogin()
+        val savedPassword = preferencesStore.readTorrServePassword()
         _uiState.update {
-            transform(it).copy(torrServeStatusText = null, isCheckingTorrServe = false, isTorrServeConnected = false)
+            val draft = transform(it)
+            val equivalentAddress = draft.torrServeBaseUrl == savedAddress ||
+                normalizeTorrServeBaseUrl(draft.torrServeBaseUrl)?.let { normalized ->
+                    normalized == normalizeTorrServeBaseUrl(savedAddress)
+                } == true
+            draft.copy(
+                torrServeStatusText = null,
+                isCheckingTorrServe = false,
+                isTorrServeConnected = false,
+                hasUnsavedTorrServeChanges = !equivalentAddress ||
+                    draft.torrServeLogin != savedLogin || draft.torrServePassword != savedPassword,
+            )
         }
     }
 

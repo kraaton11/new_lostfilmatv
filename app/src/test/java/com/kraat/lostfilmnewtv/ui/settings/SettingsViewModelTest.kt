@@ -647,8 +647,10 @@ class SettingsViewModelTest {
         viewModel.onTorrServeBaseUrlChanged("nas.local:8090")
         viewModel.onTorrServeLoginChanged("viewer")
         viewModel.onTorrServePasswordChanged("test-password")
+        assertEquals(true, viewModel.uiState.value.hasUnsavedTorrServeChanges)
         viewModel.onSaveTorrServeBaseUrlClick()
         advanceUntilIdle()
+        assertEquals(false, viewModel.uiState.value.hasUnsavedTorrServeChanges)
 
         val store = checkNotNull(lastSettingsPreferencesStore)
         assertEquals("http://nas.local:8090", store.readTorrServeBaseUrl())
@@ -657,6 +659,13 @@ class SettingsViewModelTest {
         assertEquals(listOf(Triple("http://nas.local:8090", "viewer", "test-password")), requests)
         assertEquals(true, viewModel.uiState.value.isTorrServeConnected)
         assertEquals("Подключён", viewModel.uiState.value.torrServeStatusText)
+
+        viewModel.onTorrServeBaseUrlChanged(" nas.local:8090/ ")
+        assertEquals(false, viewModel.uiState.value.hasUnsavedTorrServeChanges)
+        viewModel.onTorrServePasswordChanged("changed")
+        assertEquals(true, viewModel.uiState.value.hasUnsavedTorrServeChanges)
+        viewModel.onTorrServePasswordChanged("test-password")
+        assertEquals(false, viewModel.uiState.value.hasUnsavedTorrServeChanges)
     }
 
     @Test

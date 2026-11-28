@@ -8,7 +8,10 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
@@ -19,6 +22,8 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.kraat.lostfilmnewtv.playback.WatchedMarkingMode
 import com.kraat.lostfilmnewtv.ui.home.requestFocusWhenReady
 
@@ -34,6 +39,7 @@ internal fun TorrServeSettingsSection(
     torrServeBaseUrl: String,
     torrServeLogin: String,
     torrServePassword: String,
+    hasUnsavedTorrServeChanges: Boolean,
     isTorrServeClientAvailable: Boolean?,
     onTorrServeLoginChanged: (String) -> Unit,
     onTorrServePasswordChanged: (String) -> Unit,
@@ -54,6 +60,7 @@ internal fun TorrServeSettingsSection(
     val address = SettingsFocusTarget.TorrServeBaseUrl
     val login = SettingsFocusTarget.TorrServeLogin
     val password = SettingsFocusTarget.TorrServePassword
+    val visibility = SettingsFocusTarget.TorrServePasswordVisibility
     val save = SettingsFocusTarget.TorrServeSave
     val reset = SettingsFocusTarget.TorrServeReset
     val watched = SettingsFocusTarget.WatchedMarking(
@@ -110,7 +117,7 @@ internal fun TorrServeSettingsSection(
         )
         SettingsRowButton(
             title = if (expanded) "Свернуть настройки TorrServe" else "Настроить TorrServe",
-            value = "",
+            value = if (!expanded && hasUnsavedTorrServeChanges) "Не сохранено" else "",
             onClick = {
                 requester(configure).requestFocus()
                 onExpandedChange(!expanded)
@@ -124,6 +131,8 @@ internal fun TorrServeSettingsSection(
             },
         )
         if (expanded) {
+            var showPassword by remember { mutableStateOf(false) }
+            LifecycleEventEffect(Lifecycle.Event.ON_STOP) { showPassword = false }
             val addressVisibility = remember { BringIntoViewRequester() }
             val saveVisibility = remember { BringIntoViewRequester() }
             LaunchedEffect(focusSaveAfterPhoneInput) {
@@ -159,20 +168,41 @@ internal fun TorrServeSettingsSection(
                     label = "Пароль",
                     tag = password.toTag(),
                     onFocused = { onActionFocused(password) },
-                    modifier = fieldFocus(password, login, save),
+                    modifier = fieldFocus(password, login, visibility),
                     isPassword = true,
+                    showPassword = showPassword,
                 )
+                SettingsRowButton(
+                    title = "Показывать пароль",
+                    value = "",
+                    toggle = true,
+                    isSelected = showPassword,
+                    onClick = { showPassword = !showPassword },
+                    tag = visibility.toTag(),
+                    onFocused = { onActionFocused(visibility) },
+                    modifier = Modifier.focusRequester(requester(visibility)).focusProperties {
+                        up = requester(password)
+                        down = requester(save)
+                        left = railRequester
+                    },
+                )
+                if (hasUnsavedTorrServeChanges) {
+                    SettingsOverviewValue(text = "Есть несохранённые изменения")
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     SettingsRowButton(
                         title = "Сохранить",
                         description = "Применить настройки и проверить подключение.",
                         value = "",
-                        onClick = onSaveTorrServeClick,
+                        onClick = {
+                            showPassword = false
+                            onSaveTorrServeClick()
+                        },
                         tag = save.toTag(),
                         onFocused = { onActionFocused(save) },
                         modifier = Modifier.weight(1f).bringIntoViewRequester(saveVisibility)
                             .focusRequester(requester(save)).focusProperties {
-                            up = requester(password)
+                            up = requester(visibility)
                             left = railRequester
                             right = requester(reset)
                         },
@@ -181,11 +211,14 @@ internal fun TorrServeSettingsSection(
                         title = "Сбросить",
                         description = "Вернуть настройки по умолчанию.",
                         value = "",
-                        onClick = onResetTorrServeClick,
+                        onClick = {
+                            showPassword = false
+                            onResetTorrServeClick()
+                        },
                         tag = reset.toTag(),
                         onFocused = { onActionFocused(reset) },
                         modifier = Modifier.weight(1f).focusRequester(requester(reset)).focusProperties {
-                            up = requester(password)
+                            up = requester(visibility)
                             left = requester(save)
                         },
                     )

@@ -89,6 +89,7 @@ fun SettingsScreen(
     appliedLostFilmHost: String = activeLostFilmHost,
     phoneAddressSection: SettingsSection = SettingsSection.PLAYBACK,
     phoneAddressInput: PhoneAddressInput = PhoneAddressInput.Idle,
+    hasUnsavedTorrServeChanges: Boolean = false,
 ) {
     val visibleSections = SettingsSection.entries
     var selectedSectionName by rememberSaveable { mutableStateOf(currentSection.name) }
@@ -116,6 +117,7 @@ fun SettingsScreen(
             put(SettingsFocusTarget.TorrServeConfigure.toTag(), FocusRequester())
             put(SettingsFocusTarget.TorrServeLogin.toTag(), FocusRequester())
             put(SettingsFocusTarget.TorrServePassword.toTag(), FocusRequester())
+            put(SettingsFocusTarget.TorrServePasswordVisibility.toTag(), FocusRequester())
             put(SettingsFocusTarget.TorrServeBaseUrl.toTag(), FocusRequester())
             put(SettingsFocusTarget.TorrServeSave.toTag(), FocusRequester())
             put(SettingsFocusTarget.TorrServeCheck.toTag(), FocusRequester())
@@ -308,6 +310,7 @@ fun SettingsScreen(
                                 torrServeBaseUrl = torrServeBaseUrl,
                                 torrServeLogin = torrServeLogin,
                                 torrServePassword = torrServePassword,
+                                hasUnsavedTorrServeChanges = hasUnsavedTorrServeChanges,
                                 isTorrServeClientAvailable = isTorrServeClientAvailable,
                                 onTorrServeLoginChanged = actions.onTorrServeLoginChanged,
                                 onTorrServePasswordChanged = actions.onTorrServePasswordChanged,
@@ -578,7 +581,8 @@ private fun targetContentTag(
         SettingsFocusTarget.CheckForUpdates -> !isCheckingForUpdates
         SettingsFocusTarget.InstallUpdate -> !installUrl.isNullOrBlank() && !isDownloadingUpdate
         SettingsFocusTarget.TorrServeBaseUrl, SettingsFocusTarget.TorrServeLogin,
-        SettingsFocusTarget.TorrServePassword, SettingsFocusTarget.TorrServeSave,
+        SettingsFocusTarget.TorrServePassword, SettingsFocusTarget.TorrServePasswordVisibility,
+        SettingsFocusTarget.TorrServeSave,
         SettingsFocusTarget.TorrServeReset -> {
             if (!torrServeExpanded) return SettingsFocusTarget.TorrServeConfigure
             true

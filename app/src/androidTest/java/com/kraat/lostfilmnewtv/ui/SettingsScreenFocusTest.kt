@@ -6,7 +6,11 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.InterceptPlatformTextInput
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -133,7 +137,8 @@ class SettingsScreenFocusTest {
     }
     @Test
     fun playbackFields_restoreFocusAfterReturningToRail() {
-        showSettings()
+        val testPassword = "test-password"
+        showSettings(torrServePassword = testPassword)
         val rail = composeRule.onNodeWithTag("settings-section-playback")
         rail.performSemanticsAction(SemanticsActions.RequestFocus)
         rail.performKeyInput { pressKey(Key.DirectionUp) }
@@ -166,8 +171,25 @@ class SettingsScreenFocusTest {
             press("settings-torrserve-configure", Key.DirectionDown)
             press("settings-torrserve-base-url", Key.DirectionDown)
             press("settings-torrserve-login", Key.DirectionDown)
+            val password = composeRule.onNodeWithTag("settings-torrserve-password")
+            val hiddenText = SemanticsMatcher.expectValue(
+                SemanticsProperties.EditableText,
+                AnnotatedString("•".repeat(testPassword.length)),
+            )
+            password.assert(hiddenText)
             press("settings-torrserve-password", Key.DirectionDown)
+            composeRule.mainClock.autoAdvance = true
+            val visibility = composeRule.onNodeWithTag("settings-torrserve-password-visibility")
+            visibility.assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
+            password.assert(
+                SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString(testPassword)),
+            )
+            visibility.performKeyInput { pressKey(Key.DirectionCenter) }
+            password.assert(hiddenText)
+            visibility.performKeyInput { pressKey(Key.DirectionDown) }
+            composeRule.mainClock.autoAdvance = false
             press("settings-torrserve-save", Key.DirectionUp)
+            press("settings-torrserve-password-visibility", Key.DirectionUp)
             composeRule.onNodeWithTag("settings-torrserve-password").assertIsFocused()
 
             composeRule.runOnIdle { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
@@ -280,6 +302,7 @@ class SettingsScreenFocusTest {
 
     private fun showSettings(
         section: SettingsSection = SettingsSection.PLAYBACK,
+        torrServePassword: String = "",
         phoneInput: () -> PhoneAddressInput = { PhoneAddressInput.Idle },
         onPhoneStart: () -> Unit = {},
         onPhoneClose: () -> Unit = {},
@@ -290,6 +313,7 @@ class SettingsScreenFocusTest {
                 LostFilmTheme {
                     SettingsScreen(
                         currentSection = section,
+                        torrServePassword = torrServePassword,
                         phoneAddressSection = section,
                         phoneAddressInput = phoneInput(),
                         selectedQuality = PlaybackQualityPreference.Q1080,

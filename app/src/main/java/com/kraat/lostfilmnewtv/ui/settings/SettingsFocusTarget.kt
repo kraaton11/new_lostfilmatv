@@ -12,6 +12,7 @@ sealed class SettingsFocusTarget {
     data object TorrServeConfigure : SettingsFocusTarget()
     data object TorrServeLogin : SettingsFocusTarget()
     data object TorrServePassword : SettingsFocusTarget()
+    data object TorrServePasswordVisibility : SettingsFocusTarget()
     data object TorrServeBaseUrl : SettingsFocusTarget()
     data object TorrServeSave : SettingsFocusTarget()
     data object TorrServeCheck : SettingsFocusTarget()
@@ -44,6 +45,7 @@ fun SettingsFocusTarget.toTag(): String = when (this) {
     SettingsFocusTarget.TorrServeConfigure -> "settings-torrserve-configure"
     SettingsFocusTarget.TorrServeLogin -> "settings-torrserve-login"
     SettingsFocusTarget.TorrServePassword -> "settings-torrserve-password"
+    SettingsFocusTarget.TorrServePasswordVisibility -> "settings-torrserve-password-visibility"
     SettingsFocusTarget.TorrServeBaseUrl -> "settings-torrserve-base-url"
     SettingsFocusTarget.TorrServeSave -> "settings-torrserve-save"
     SettingsFocusTarget.TorrServeCheck -> "settings-torrserve-check"

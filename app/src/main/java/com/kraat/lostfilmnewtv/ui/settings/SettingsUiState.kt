@@ -20,6 +20,7 @@ data class SettingsUiState(
     val torrServeBaseUrl: String,
     val torrServeLogin: String = "",
     val torrServePassword: String = "",
+    val hasUnsavedTorrServeChanges: Boolean = false,
     val isTorrServeClientAvailable: Boolean? = null,
     val isTorrServeConnected: Boolean = false,
     val lostFilmHost: String = "",

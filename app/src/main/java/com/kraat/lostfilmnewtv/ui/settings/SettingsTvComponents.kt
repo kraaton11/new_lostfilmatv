@@ -365,6 +365,7 @@ fun SettingsTextField(
     modifier: Modifier = Modifier,
     tag: String? = null,
     isPassword: Boolean = false,
+    showPassword: Boolean = false,
     onFocused: (() -> Unit)? = null,
 ) {
     var isFocused by remember { mutableStateOf(false) }
@@ -372,7 +373,7 @@ fun SettingsTextField(
         value = value,
         onValueChange = onValueChange,
         singleLine = true,
-        visualTransformation = if (isPassword) PasswordVisualTransformation() else VisualTransformation.None,
+        visualTransformation = if (isPassword && !showPassword) PasswordVisualTransformation() else VisualTransformation.None,
         keyboardOptions = if (isPassword) KeyboardOptions(keyboardType = KeyboardType.Password) else KeyboardOptions.Default,
         label = { Text(text = label) },
         colors = OutlinedTextFieldDefaults.colors(
