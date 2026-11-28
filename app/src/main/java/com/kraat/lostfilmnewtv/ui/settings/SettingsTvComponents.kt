@@ -71,7 +71,6 @@ fun SettingsTvButton(
     summary: String? = null,
     tag: String? = null,
     summaryTag: String? = null,
-    summaryIndicatorColor: Color? = null,
     onFocused: (() -> Unit)? = null,
 ) {
     var isFocused by remember { mutableStateOf(false) }
@@ -107,7 +106,7 @@ fun SettingsTvButton(
         onClick = onClick,
         enabled = enabled,
         shape = shape,
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 1.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = Color.Transparent,
             disabledContainerColor = Color.Transparent,
@@ -151,35 +150,29 @@ fun SettingsTvButton(
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(horizontal = 2.dp, vertical = 1.dp),
-                verticalArrangement = Arrangement.spacedBy(3.dp),
+                    .padding(horizontal = 2.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
                 horizontalAlignment = Alignment.Start,
             ) {
                 Text(
                     text = text,
                     color = textColor,
                     fontSize = 15.sp,
+                    lineHeight = 18.sp,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (summary != null) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        if (summaryIndicatorColor != null) {
-                            Canvas(Modifier.size(7.dp)) { drawCircle(summaryIndicatorColor) }
-                        }
-                        Text(
-                            text = summary,
-                            color = summaryColor,
-                            fontSize = 12.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = if (summaryTag != null) Modifier.testTag(summaryTag) else Modifier,
-                        )
-                    }
+                    Text(
+                        text = summary,
+                        color = summaryColor,
+                        fontSize = 14.sp,
+                        lineHeight = 17.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = if (summaryTag != null) Modifier.testTag(summaryTag) else Modifier,
+                    )
                 }
             }
         }
@@ -213,7 +206,7 @@ fun SettingsOverviewCard(
                 Text(
                     text = it,
                     color = HomeTextMuted,
-                    fontSize = 13.sp,
+                    fontSize = 14.sp,
                 )
             }
         }
@@ -335,9 +328,7 @@ fun SettingsRowButton(
                     Text(
                         text = description,
                         color = HomeTextMuted,
-                        fontSize = 13.sp,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
+                        fontSize = 14.sp,
                     )
                 }
             }

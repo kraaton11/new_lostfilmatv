@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -18,6 +19,8 @@ import com.kraat.lostfilmnewtv.data.parser.LostFilmBaseUrl
 
 @Composable
 internal fun LostFilmServerSettingsSection(
+    appliedLostFilmHost: String,
+    railRequester: FocusRequester,
     lostFilmHost: String,
     lostFilmHostStatusText: String?,
     activeLostFilmHost: String,
@@ -34,33 +37,10 @@ internal fun LostFilmServerSettingsSection(
 ) {
     SettingsOptionsSection {
         SettingsOverviewCard(
-            title = "Адрес хоста",
+            title = "Зеркало LostFilm",
             subtitle = "Активный сервер: ${activeLostFilmHost.substringAfter("://")}",
-        ) {
-            lostFilmHostStatusText?.let { SettingsOverviewValue(text = it) }
-        }
+        )
         Column(modifier = Modifier.focusGroup(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            val checkTarget = SettingsFocusTarget.LostFilmHostCheck
-            SettingsRowButton(
-                title = "Проверить доступность",
-                value = if (isCheckingLostFilmHost) "Проверяем…" else "",
-                onClick = onCheckLostFilmHostClick,
-                tag = checkTarget.toTag(),
-                onFocused = { onActionFocused(checkTarget) },
-                modifier = Modifier.focusRequester(contentRequesters.getValue(checkTarget.toTag())),
-            )
-            val automaticTarget = SettingsFocusTarget.LostFilmAutomaticMirror
-            SettingsRowButton(
-                title = "Автопереключение",
-                description = "При сбое загрузки публичных страниц проверить другой сервер.",
-                value = if (isLostFilmAutomaticMirror) "Включено" else "Выключено",
-                toggle = true,
-                isSelected = isLostFilmAutomaticMirror,
-                onClick = onToggleLostFilmAutomaticMirror,
-                tag = automaticTarget.toTag(),
-                onFocused = { onActionFocused(automaticTarget) },
-                modifier = Modifier.focusRequester(contentRequesters.getValue(automaticTarget.toTag())),
-            )
             LostFilmBaseUrl.selectableMirrors.forEach { url ->
                 val target = SettingsFocusTarget.LostFilmMirror(url)
                 SettingsRowButton(
@@ -71,22 +51,47 @@ internal fun LostFilmServerSettingsSection(
                     onClick = { onSelectLostFilmMirror(url) },
                     tag = target.toTag(),
                     onFocused = { onActionFocused(target) },
-                    modifier = Modifier.focusRequester(contentRequesters.getValue(target.toTag())),
+                    modifier = Modifier.focusRequester(contentRequesters.getValue(target.toTag()))
+                        .focusProperties { left = railRequester },
                 )
             }
+            val automaticTarget = SettingsFocusTarget.LostFilmAutomaticMirror
+            SettingsRowButton(
+                title = "Автопереключение",
+                description = "При сбое загрузки публичных страниц проверить другой сервер.",
+                value = if (isLostFilmAutomaticMirror) "Включено" else "Выключено",
+                toggle = true,
+                isSelected = isLostFilmAutomaticMirror,
+                onClick = onToggleLostFilmAutomaticMirror,
+                tag = automaticTarget.toTag(),
+                onFocused = { onActionFocused(automaticTarget) },
+                modifier = Modifier.focusRequester(contentRequesters.getValue(automaticTarget.toTag()))
+                    .focusProperties { left = railRequester },
+            )
+            val checkTarget = SettingsFocusTarget.LostFilmHostCheck
+            val checkAddress = normalizeLostFilmHost(lostFilmHost)?.substringAfter("://")?.substringAfterLast('@')
+            SettingsRowButton(
+                title = "Проверить доступность",
+                description = listOfNotNull(checkAddress, lostFilmHostStatusText)
+                    .joinToString(" · ").ifBlank { null },
+                value = if (isCheckingLostFilmHost) "Проверяем…" else "",
+                onClick = onCheckLostFilmHostClick,
+                tag = checkTarget.toTag(),
+                onFocused = { onActionFocused(checkTarget) },
+                modifier = Modifier.focusRequester(contentRequesters.getValue(checkTarget.toTag()))
+                    .focusProperties { left = railRequester },
+            )
             SettingsTextField(
                 value = lostFilmHost,
                 onValueChange = onLostFilmHostChanged,
-                label = "Адрес хоста",
+                label = "Свой адрес",
                 tag = SettingsFocusTarget.LostFilmHost.toTag(),
                 onFocused = { onActionFocused(SettingsFocusTarget.LostFilmHost) },
                 modifier = Modifier
                     .focusRequester(contentRequesters.getValue(SettingsFocusTarget.LostFilmHost.toTag()))
                     .onPreviewKeyEvent { event ->
                         val target = when (event.key) {
-                            Key.DirectionUp -> SettingsFocusTarget.LostFilmMirror(
-                                LostFilmBaseUrl.selectableMirrors.last(),
-                            )
+                            Key.DirectionUp -> SettingsFocusTarget.LostFilmHostCheck
                             Key.DirectionDown -> SettingsFocusTarget.LostFilmHostSave
                             else -> null
                         }
@@ -97,28 +102,43 @@ internal fun LostFilmServerSettingsSection(
                         }
                     },
             )
+            if (lostFilmHost != appliedLostFilmHost &&
+                (normalizeLostFilmHost(lostFilmHost) ?: lostFilmHost.trim()) != appliedLostFilmHost
+            ) {
+                SettingsOverviewValue(text = "Адрес изменён. Сохраните, чтобы применить.")
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 SettingsRowButton(
                     title = "Сохранить",
                     description = "Применить указанный адрес хоста.",
-                    value = "Сохранить",
+                    value = "",
                     onClick = onSaveLostFilmHostClick,
                     tag = SettingsFocusTarget.LostFilmHostSave.toTag(),
                     onFocused = { onActionFocused(SettingsFocusTarget.LostFilmHostSave) },
                     modifier = Modifier
                         .weight(1f)
-                        .focusRequester(contentRequesters.getValue(SettingsFocusTarget.LostFilmHostSave.toTag())),
+                        .focusRequester(contentRequesters.getValue(SettingsFocusTarget.LostFilmHostSave.toTag()))
+                        .focusProperties {
+                            left = railRequester
+                            up = contentRequesters.getValue(SettingsFocusTarget.LostFilmHost.toTag())
+                            down = contentRequesters.getValue(SettingsFocusTarget.AccountAuth.toTag())
+                        },
                 )
                 SettingsRowButton(
                     title = "Сбросить",
                     description = "Вернуть адрес по умолчанию (lostfilm.today).",
-                    value = "Сбросить",
+                    value = "",
                     onClick = onResetLostFilmHostClick,
                     tag = SettingsFocusTarget.LostFilmHostReset.toTag(),
                     onFocused = { onActionFocused(SettingsFocusTarget.LostFilmHostReset) },
                     modifier = Modifier
                         .weight(1f)
-                        .focusRequester(contentRequesters.getValue(SettingsFocusTarget.LostFilmHostReset.toTag())),
+                        .focusRequester(contentRequesters.getValue(SettingsFocusTarget.LostFilmHostReset.toTag()))
+                        .focusProperties {
+                            left = contentRequesters.getValue(SettingsFocusTarget.LostFilmHostSave.toTag())
+                            up = contentRequesters.getValue(SettingsFocusTarget.LostFilmHost.toTag())
+                            down = contentRequesters.getValue(SettingsFocusTarget.AccountAuth.toTag())
+                        },
                 )
             }
         }

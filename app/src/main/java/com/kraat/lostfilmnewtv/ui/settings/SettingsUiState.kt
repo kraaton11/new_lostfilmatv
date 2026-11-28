@@ -23,6 +23,7 @@ data class SettingsUiState(
     val isTorrServeClientAvailable: Boolean? = null,
     val isTorrServeConnected: Boolean = false,
     val lostFilmHost: String = "",
+    val appliedLostFilmHost: String = "",
     val isCheckingLostFilmHost: Boolean = false,
     val isLostFilmAutomaticMirror: Boolean = false,
     val lostFilmHostStatusText: String? = null,

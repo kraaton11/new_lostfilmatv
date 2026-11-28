@@ -1,24 +1,29 @@
 package com.kraat.lostfilmnewtv.ui
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.InterceptPlatformTextInput
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.pressKey
 import com.kraat.lostfilmnewtv.playback.PlaybackQualityPreference
 import com.kraat.lostfilmnewtv.tvchannel.AndroidTvChannelMode
 import com.kraat.lostfilmnewtv.ui.settings.SettingsActions
 import com.kraat.lostfilmnewtv.ui.settings.SettingsScreen
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmTheme
 import com.kraat.lostfilmnewtv.updates.UpdateCheckMode
+import kotlinx.coroutines.awaitCancellation
 import org.junit.Rule
 import org.junit.Test
 
-@OptIn(ExperimentalTestApi::class)
+@OptIn(ExperimentalTestApi::class, ExperimentalComposeUiApi::class)
 class SettingsScreenFocusTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
@@ -121,4 +126,114 @@ class SettingsScreenFocusTest {
 
         composeRule.onNodeWithTag("settings-quality-720").assertIsFocused()
     }
+    @Test
+    fun playbackFields_restoreFocusAfterReturningToRail() {
+        showSettings()
+        val rail = composeRule.onNodeWithTag("settings-section-playback")
+        rail.performSemanticsAction(SemanticsActions.RequestFocus)
+        rail.performKeyInput { pressKey(Key.DirectionUp) }
+        rail.assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
+
+        listOf(
+            "settings-quality-1080",
+            "settings-quality-720",
+            "settings-quality-480",
+            "settings-watched-marking-auto",
+            "settings-watched-marking-ask-after-return",
+            "settings-watched-marking-disabled",
+            "settings-torrserve-check",
+        ).forEach { tag ->
+            composeRule.onNodeWithTag(tag).assertIsFocused()
+                .performKeyInput { pressKey(Key.DirectionDown) }
+        }
+        val configure = composeRule.onNodeWithTag("settings-torrserve-configure")
+        configure.assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
+        composeRule.onNodeWithTag("settings-torrserve-base-url").assertIsDisplayed()
+        // Drive the test clock explicitly while a focused field animates its cursor.
+        composeRule.mainClock.autoAdvance = false
+        try {
+            fun press(tag: String, key: Key) {
+                composeRule.onNodeWithTag(tag).assertIsFocused().performKeyInput { pressKey(key) }
+                composeRule.mainClock.advanceTimeBy(300)
+            }
+
+            press("settings-torrserve-configure", Key.DirectionDown)
+            press("settings-torrserve-base-url", Key.DirectionDown)
+            press("settings-torrserve-login", Key.DirectionDown)
+            press("settings-torrserve-password", Key.DirectionDown)
+            press("settings-torrserve-save", Key.DirectionUp)
+            composeRule.onNodeWithTag("settings-torrserve-password").assertIsFocused()
+
+            composeRule.runOnIdle { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
+            composeRule.mainClock.advanceTimeBy(300)
+            press("settings-section-playback", Key.DirectionRight)
+            composeRule.onNodeWithTag("settings-torrserve-password").assertIsFocused()
+        } finally {
+            composeRule.runOnUiThread { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
+            composeRule.mainClock.autoAdvance = true
+        }
+    }
+
+    @Test
+    fun interface_movesFromThemeToHomeAndRestoresFocus() {
+        showSettings()
+        val rail = composeRule.onNodeWithTag("settings-section-interface")
+        rail.performSemanticsAction(SemanticsActions.RequestFocus)
+        rail.performKeyInput { pressKey(Key.DirectionRight) }
+
+        listOf("classic", "amoled", "blue", "neon").forEach { theme ->
+            composeRule.onNodeWithTag("settings-theme-$theme").assertIsFocused()
+                .performKeyInput { pressKey(Key.DirectionDown) }
+        }
+        val favorites = composeRule.onNodeWithTag("settings-home-favorites-toggle")
+        favorites.assertIsFocused().performKeyInput { pressKey(Key.DirectionLeft) }
+        rail.assertIsFocused().performKeyInput { pressKey(Key.DirectionRight) }
+        favorites.assertIsFocused()
+    }
+
+    @Test
+    fun source_movesFromMirrorToAccountAndRestoresFocus() {
+        showSettings()
+        val rail = composeRule.onNodeWithTag("settings-section-source")
+        rail.performSemanticsAction(SemanticsActions.RequestFocus)
+        rail.performKeyInput { pressKey(Key.DirectionRight) }
+        val source = composeRule.onNodeWithTag("settings-lostfilm-mirror-www.lostfilm.today")
+        source.assertIsFocused()
+        val save = composeRule.onNodeWithTag("settings-lostfilm-host-save")
+        save.performSemanticsAction(SemanticsActions.RequestFocus)
+        save.performKeyInput { pressKey(Key.DirectionDown) }
+        val account = composeRule.onNodeWithTag("settings-account-auth-action")
+        account.assertIsFocused().performKeyInput { pressKey(Key.DirectionLeft) }
+        rail.assertIsFocused().performKeyInput { pressKey(Key.DirectionRight) }
+        account.assertIsFocused()
+    }
+
+    private fun showSettings() {
+        composeRule.setContent {
+            // Exercise app focus without letting the device keyboard take the window.
+            InterceptPlatformTextInput(interceptor = { _, _ -> awaitCancellation() }) {
+                LostFilmTheme {
+                    SettingsScreen(
+                        selectedQuality = PlaybackQualityPreference.Q1080,
+                        selectedUpdateMode = UpdateCheckMode.MANUAL,
+                        selectedChannelMode = AndroidTvChannelMode.ALL_NEW,
+                        installedVersionText = "0.1.0",
+                        latestVersionText = null,
+                        statusText = null,
+                        isCheckingForUpdates = false,
+                        installUrl = null,
+                        actions = SettingsActions(
+                            onQualitySelected = {},
+                            onUpdateModeSelected = {},
+                            onChannelModeSelected = {},
+                            onCheckForUpdatesClick = {},
+                            onInstallUpdateClick = {},
+                        ),
+                    )
+                }
+            }
+        }
+        composeRule.onNodeWithTag("settings-section-playback").assertIsFocused()
+    }
+
 }

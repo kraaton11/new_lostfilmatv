@@ -20,6 +20,7 @@ internal fun AppearanceSettingsSection(
     onActionFocused: (SettingsFocusTarget) -> Unit,
 ) {
     SettingsOptionsSection {
+        SettingsGroupLabel("ТЕМА")
         Column(modifier = Modifier.focusGroup(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             val themes = AppTheme.entries
             themes.forEachIndexed { index, theme ->
@@ -45,7 +46,7 @@ internal fun AppearanceSettingsSection(
                         } ?: railRequester
                         down = themes.getOrNull(index + 1)?.let {
                             contentRequesters.getValue(SettingsFocusTarget.Theme(it).toTag())
-                        } ?: FocusRequester.Default
+                        } ?: contentRequesters.getValue(SettingsFocusTarget.HomeFavoritesToggle.toTag())
                     },
                 )
             }

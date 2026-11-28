@@ -64,6 +64,7 @@ class SettingsViewModel @Inject constructor(
     private var lastCheckElapsedMs: Long? = null
 
     private val initialSavedUpdate = savedUpdateState.value
+    private val initialLostFilmHost = preferencesStore.readLostFilmBaseUrl()
 
     private val _uiState = MutableStateFlow(
         SettingsUiState(
@@ -79,7 +80,8 @@ class SettingsViewModel @Inject constructor(
             torrServeBaseUrl = preferencesStore.readTorrServeBaseUrl(),
             torrServeLogin = preferencesStore.readTorrServeLogin(),
             torrServePassword = preferencesStore.readTorrServePassword(),
-            lostFilmHost = preferencesStore.readLostFilmBaseUrl(),
+            lostFilmHost = initialLostFilmHost,
+            appliedLostFilmHost = initialLostFilmHost,
             isLostFilmAutomaticMirror = preferencesStore.readLostFilmAutomaticMirror(),
             installedVersionText = BuildConfig.VERSION_NAME,
             savedAppUpdate = initialSavedUpdate,
@@ -134,13 +136,8 @@ class SettingsViewModel @Inject constructor(
         _uiState.update { it.copy(currentSection = section) }
     }
 
-    fun onSectionBack() {
-        _uiState.update { it.copy(currentSection = SettingsSection.PLAYBACK) }
-    }
-
     fun onDeepLinkSection(sectionName: String) {
-        val section = SettingsSection.entries.firstOrNull { it.name == sectionName }
-            ?: if (sectionName == "QUALITY") SettingsSection.PLAYBACK else return
+        val section = SettingsSection.fromName(sectionName) ?: return
         _uiState.update { it.copy(currentSection = section) }
     }
 
@@ -293,6 +290,7 @@ class SettingsViewModel @Inject constructor(
         _uiState.update {
             it.copy(
                 lostFilmHost = normalized,
+                appliedLostFilmHost = normalized,
                 isCheckingLostFilmHost = false,
                 lostFilmHostStatusText = "Адрес сохранен",
             )
@@ -311,6 +309,7 @@ class SettingsViewModel @Inject constructor(
         _uiState.update {
             it.copy(
                 lostFilmHost = restored,
+                appliedLostFilmHost = restored,
                 isCheckingLostFilmHost = false,
                 lostFilmHostStatusText = "Адрес сброшен",
             )

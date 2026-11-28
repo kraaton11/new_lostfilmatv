@@ -5,6 +5,7 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
@@ -28,6 +29,7 @@ class SettingsServerSectionTest {
     private fun setServerSection(
         host: String = "https://www.lostfilm.today",
         status: String? = null,
+        activeHost: String = "https://www.lostfilm.today",
         onChanged: (String) -> Unit = {},
         onSave: () -> Unit = {},
         onReset: () -> Unit = {},
@@ -38,7 +40,7 @@ class SettingsServerSectionTest {
         composeRule.setContent {
             LostFilmTheme {
                 SettingsScreen(
-                    currentSection = SettingsSection.SERVER,
+                    currentSection = SettingsSection.SOURCE,
                     selectedQuality = PlaybackQualityPreference.Q720,
                     selectedUpdateMode = UpdateCheckMode.MANUAL,
                     selectedChannelMode = AndroidTvChannelMode.UNWATCHED,
@@ -48,6 +50,7 @@ class SettingsServerSectionTest {
                     isCheckingForUpdates = false,
                     installUrl = null,
                     lostFilmHost = host,
+                    activeLostFilmHost = activeHost,
                     lostFilmHostStatusText = status,
                     actions = SettingsActions(
                         onQualitySelected = {},
@@ -71,7 +74,7 @@ class SettingsServerSectionTest {
     fun serverSection_isSelectableAndShowsHostField() {
         setServerSection()
 
-        composeRule.onNodeWithTag("settings-section-server").assertIsSelected()
+        composeRule.onNodeWithTag("settings-section-source").assertIsSelected()
         composeRule.onNodeWithTag("settings-lostfilm-host", useUnmergedTree = true).assertExists()
         composeRule.onNodeWithTag("settings-lostfilm-host-save").assertExists()
         composeRule.onNodeWithTag("settings-lostfilm-host-reset").assertExists()
@@ -94,19 +97,36 @@ class SettingsServerSectionTest {
     }
 
     @Test
-    fun serverSummary_showsCurrentHostByDefault() {
+    fun sourceSummary_showsActiveHostAndAccount() {
         setServerSection(host = "")
 
-        composeRule.onNodeWithTag("settings-section-server-summary", useUnmergedTree = true)
-            .assertTextEquals("По умолчанию")
+        composeRule.onNodeWithTag("settings-section-source-summary", useUnmergedTree = true)
+            .assertTextEquals("lostfilm.today · Без входа")
     }
 
     @Test
-    fun serverSummary_showsSaveStatusWhenProvided() {
-        setServerSection(status = "Адрес сохранен")
+    fun sourceSummary_reflectsActiveHostAfterSave() {
+        setServerSection(host = "https://www.lostfilm.download", status = "Адрес сохранен", activeHost = "https://www.lostfilm.download")
 
-        composeRule.onNodeWithTag("settings-section-server-summary", useUnmergedTree = true)
-            .assertTextEquals("Адрес сохранен")
+        composeRule.onNodeWithTag("settings-section-source-summary", useUnmergedTree = true)
+            .assertTextEquals("lostfilm.download · Без входа")
+    }
+
+    @Test
+    fun draftHost_showsUnsavedStatus_andLabelsWhichAddressWasChecked() {
+        setServerSection(host = "mirror.example.com", status = "Сервер доступен")
+
+        composeRule.onNodeWithText("Адрес изменён. Сохраните, чтобы применить.").assertExists()
+        composeRule.onNodeWithText("mirror.example.com · Сервер доступен").assertExists()
+        composeRule.onNodeWithTag("settings-section-source-summary", useUnmergedTree = true)
+            .assertTextEquals("lostfilm.today · Без входа")
+    }
+
+    @Test
+    fun normalizedHostEquivalentToAppliedHost_hasNoUnsavedStatus() {
+        setServerSection(host = "  www.lostfilm.today/  ")
+
+        composeRule.onNodeWithText("Адрес изменён. Сохраните, чтобы применить.").assertDoesNotExist()
     }
 
     @Test

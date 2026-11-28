@@ -2,14 +2,18 @@ package com.kraat.lostfilmnewtv.ui.settings
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -28,12 +32,16 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kraat.lostfilmnewtv.BuildConfig
 import com.kraat.lostfilmnewtv.data.parser.LostFilmBaseUrl
-import com.kraat.lostfilmnewtv.playback.DEFAULT_TORRSERVE_BASE_URL
 import com.kraat.lostfilmnewtv.playback.PlaybackQualityPreference
 import com.kraat.lostfilmnewtv.playback.WatchedMarkingMode
 import com.kraat.lostfilmnewtv.tvchannel.AndroidTvChannelMode
@@ -42,7 +50,6 @@ import com.kraat.lostfilmnewtv.ui.theme.AppTheme
 import com.kraat.lostfilmnewtv.ui.theme.BackgroundPrimary
 import com.kraat.lostfilmnewtv.ui.theme.BackgroundSurface
 import com.kraat.lostfilmnewtv.ui.theme.HomeTextMuted
-import com.kraat.lostfilmnewtv.ui.theme.LocalLostFilmColors
 import com.kraat.lostfilmnewtv.ui.theme.TextPrimary
 import com.kraat.lostfilmnewtv.updates.UpdateCheckMode
 
@@ -79,16 +86,12 @@ fun SettingsScreen(
     installUrl: String?,
     actions: SettingsActions,
     selectedTheme: AppTheme = AppTheme.CLASSIC,
+    appliedLostFilmHost: String = activeLostFilmHost,
 ) {
-    // Секции разработчика удалены вместе с Prowlarr и Диагностикой (f0ccbacd),
-    // так что фильтровать больше нечего: список всегда полный.
     val visibleSections = SettingsSection.entries
     var selectedSectionName by rememberSaveable { mutableStateOf(currentSection.name) }
-    LaunchedEffect(currentSection, visibleSections) {
-        selectedSectionName = currentSection.takeIf { it in visibleSections }?.name ?: SettingsSection.PLAYBACK.name
-    }
-    val selectedSection = SettingsSection.fromName(selectedSectionName).takeIf { it in visibleSections }
-        ?: SettingsSection.PLAYBACK
+    val selectedSection = SettingsSection.fromName(selectedSectionName) ?: SettingsSection.PLAYBACK
+    var torrServeExpanded by rememberSaveable { mutableStateOf(false) }
     val qualityOptions = remember { listOf(PlaybackQualityPreference.Q1080, PlaybackQualityPreference.Q720, PlaybackQualityPreference.Q480) }
     val updateModes = remember { listOf(UpdateCheckMode.QUIET_CHECK, UpdateCheckMode.MANUAL) }
     val channelModes = remember { listOf(AndroidTvChannelMode.ALL_NEW, AndroidTvChannelMode.UNWATCHED, AndroidTvChannelMode.DISABLED) }
@@ -107,6 +110,9 @@ fun SettingsScreen(
             put(SettingsFocusTarget.HomeMoviesToggle.toTag(), FocusRequester())
             put(SettingsFocusTarget.HomeSeriesToggle.toTag(), FocusRequester())
             put(SettingsFocusTarget.HomeMenuLabelsToggle.toTag(), FocusRequester())
+            put(SettingsFocusTarget.TorrServeConfigure.toTag(), FocusRequester())
+            put(SettingsFocusTarget.TorrServeLogin.toTag(), FocusRequester())
+            put(SettingsFocusTarget.TorrServePassword.toTag(), FocusRequester())
             put(SettingsFocusTarget.TorrServeBaseUrl.toTag(), FocusRequester())
             put(SettingsFocusTarget.TorrServeSave.toTag(), FocusRequester())
             put(SettingsFocusTarget.TorrServeCheck.toTag(), FocusRequester())
@@ -127,32 +133,25 @@ fun SettingsScreen(
         }
     }
     var contentHasFocus by remember { mutableStateOf(false) }
+    var initialFocusRequested by remember { mutableStateOf(false) }
     var rememberedActionBySection by remember {
-        mutableStateOf(
-            mapOf(
-                SettingsSection.PLAYBACK.name to SettingsFocusTarget.PlaybackQuality(selectedQuality),
-                SettingsSection.HOME_SCREEN.name to SettingsFocusTarget.HomeFavoritesToggle,
-                SettingsSection.APPEARANCE.name to SettingsFocusTarget.Theme(selectedTheme),
-                SettingsSection.CHANNEL.name to SettingsFocusTarget.ChannelMode(selectedChannelMode),
-                SettingsSection.TORRSERVE.name to SettingsFocusTarget.TorrServeBaseUrl,
-                SettingsSection.SERVER.name to SettingsFocusTarget.LostFilmHostCheck,
-                SettingsSection.UPDATES.name to SettingsFocusTarget.UpdateChannel(selectedUpdateMode),
-                SettingsSection.ACCOUNT.name to SettingsFocusTarget.AccountAuth,
-            ),
-        )
+        mutableStateOf(emptyMap<String, SettingsFocusTarget>())
     }
 
     LaunchedEffect(selectedSection) {
         contentScrollState.scrollTo(0)
     }
-    LaunchedEffect(Unit) {
-        requestFocusWhenReady(railRequesters.getValue(selectedSection))
+    LaunchedEffect(currentSection) {
+        if (!initialFocusRequested || selectedSectionName != currentSection.name) {
+            selectedSectionName = currentSection.name
+            requestFocusWhenReady(railRequesters.getValue(currentSection))
+            initialFocusRequested = true
+        }
     }
     BackHandler {
         if (contentHasFocus) {
             railRequesters.getValue(selectedSection).requestFocus()
             contentHasFocus = false
-            actions.onSectionBack()
         } else {
             actions.onNavigateBack()
         }
@@ -174,20 +173,9 @@ fun SettingsScreen(
         installUrl = installUrl,
     )
     val channelSummary = selectedChannelMode.shortLabel()
-    val homeScreenSummary = listOf(
-        "Избранное ${if (isHomeFavoritesRailEnabled) "вкл" else "выкл"}",
-        "фильмы ${if (isHomeMoviesEnabled) "вкл" else "выкл"}",
-        "сериалы ${if (isHomeSeriesEnabled) "вкл" else "выкл"}",
-        "подписи ${if (isHomeMenuLabelsEnabled) "вкл" else "выкл"}",
-    ).joinToString(" · ")
-    val usesDefaultTorrServeAddress =
-        torrServeBaseUrl == DEFAULT_TORRSERVE_BASE_URL &&
-            torrServeLogin.isEmpty() && torrServePassword.isEmpty()
-    val hasTorrServeAddressError =
-        !usesDefaultTorrServeAddress && !isCheckingTorrServe &&
-            !isTorrServeConnected && torrServeStatusText != null
-    val serverSummary = lostFilmHostStatusText?.takeIf { it.isNotBlank() }
-        ?: lostFilmHost.ifBlank { "По умолчанию" }
+    val homeOptions = listOf(isHomeFavoritesRailEnabled, isHomeMoviesEnabled, isHomeSeriesEnabled, isHomeMenuLabelsEnabled)
+    val interfaceSummary = "${selectedTheme.label()} · ${homeOptions.count { it }} из ${homeOptions.size} включено"
+    val serverSummary = activeLostFilmHost.substringAfter("://").removePrefix("www.")
     val accountSummary = if (isAuthenticated) "Вход выполнен" else "Без входа"
     val aboutSummary = BuildConfig.VERSION_NAME
 
@@ -195,13 +183,14 @@ fun SettingsScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(BackgroundPrimary)
-            .padding(horizontal = 36.dp, vertical = 20.dp),
+            .padding(horizontal = 48.dp, vertical = 27.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(
             text = "Настройки",
             color = TextPrimary,
             fontSize = 26.sp,
+            lineHeight = 30.sp,
             fontWeight = FontWeight.SemiBold,
         )
         Row(
@@ -215,13 +204,8 @@ fun SettingsScreen(
                 playbackSummary = playbackSummary,
                 updateSummary = updateSummary,
                 channelSummary = channelSummary,
-                appearanceSummary = selectedTheme.label(),
-                homeScreenSummary = homeScreenSummary,
-                isTorrServeConnected = isTorrServeConnected,
-                hasTorrServeAddressError = hasTorrServeAddressError,
-                isTorrServeClientAvailable = isTorrServeClientAvailable,
-                serverSummary = serverSummary,
-                accountSummary = accountSummary,
+                interfaceSummary = interfaceSummary,
+                sourceSummary = "$serverSummary · $accountSummary",
                 aboutSummary = aboutSummary,
                 sections = visibleSections,
                 onSectionSelected = {
@@ -237,8 +221,12 @@ fun SettingsScreen(
                         selectedChannelMode = selectedChannelMode,
                         selectedTheme = selectedTheme,
                         installUrl = installUrl,
+                        isCheckingForUpdates = isCheckingForUpdates,
+                        isDownloadingUpdate = isDownloadingUpdate,
+                        torrServeExpanded = torrServeExpanded,
+                        activeLostFilmHost = activeLostFilmHost,
                         rememberedActionBySection = rememberedActionBySection,
-                    )?.let { contentRequesters.getValue(it.toTag()) } ?: railRequesters.getValue(section)
+                    ).let { contentRequesters.getValue(it.toTag()) }
                 },
                 modifier = Modifier
                     .fillMaxWidth(0.37f)
@@ -250,6 +238,7 @@ fun SettingsScreen(
                     .fillMaxHeight()
                     .background(BackgroundSurface, RoundedCornerShape(18.dp))
                     .onFocusChanged { contentHasFocus = it.hasFocus }
+                    .focusGroup()
                     .padding(16.dp),
             ) {
                 Column(
@@ -262,77 +251,98 @@ fun SettingsScreen(
                         rememberedActionBySection = rememberedActionBySection + (selectedSection.name to target)
                     }
                     when (selectedSection) {
-                        SettingsSection.PLAYBACK -> PlaybackSettingsSection(
-                            selectedQuality = selectedQuality,
-                            onQualitySelected = actions.onQualitySelected,
-                            selectedWatchedMarkingMode = selectedWatchedMarkingMode,
-                            onWatchedMarkingModeSelected = actions.onWatchedMarkingModeSelected,
-                            qualityOptions = qualityOptions,
-                            railRequester = railRequesters.getValue(SettingsSection.PLAYBACK),
-                            contentRequesters = contentRequesters,
-                            onActionFocused = rememberAction,
-                        )
+                        SettingsSection.PLAYBACK -> {
+                            PlaybackSettingsSection(
+                                selectedQuality = selectedQuality,
+                                onQualitySelected = actions.onQualitySelected,
+                                selectedWatchedMarkingMode = selectedWatchedMarkingMode,
+                                onWatchedMarkingModeSelected = actions.onWatchedMarkingModeSelected,
+                                qualityOptions = qualityOptions,
+                                railRequester = railRequesters.getValue(SettingsSection.PLAYBACK),
+                                contentRequesters = contentRequesters,
+                                onActionFocused = rememberAction,
+                            )
 
-                        SettingsSection.HOME_SCREEN -> HomeScreenSettingsSection(
-                            isHomeFavoritesRailEnabled = isHomeFavoritesRailEnabled,
-                            isHomeMoviesEnabled = isHomeMoviesEnabled,
-                            isHomeSeriesEnabled = isHomeSeriesEnabled,
-                            isHomeMenuLabelsEnabled = isHomeMenuLabelsEnabled,
-                            onHomeFavoritesRailVisibilitySelected = actions.onHomeFavoritesRailVisibilitySelected,
-                            onHomeMoviesVisibilitySelected = actions.onHomeMoviesVisibilitySelected,
-                            onHomeSeriesVisibilitySelected = actions.onHomeSeriesVisibilitySelected,
-                            onHomeMenuLabelsVisibilitySelected = actions.onHomeMenuLabelsVisibilitySelected,
-                            railRequester = railRequesters.getValue(SettingsSection.HOME_SCREEN),
-                            contentRequesters = contentRequesters,
-                            onActionFocused = rememberAction,
-                        )
+                            TorrServeSettingsSection(
+                                expanded = torrServeExpanded,
+                                onExpandedChange = { torrServeExpanded = it },
+                                railRequester = railRequesters.getValue(SettingsSection.PLAYBACK),
+                                isTorrServeConnected = isTorrServeConnected,
+                                torrServeBaseUrl = torrServeBaseUrl,
+                                torrServeLogin = torrServeLogin,
+                                torrServePassword = torrServePassword,
+                                isTorrServeClientAvailable = isTorrServeClientAvailable,
+                                onTorrServeLoginChanged = actions.onTorrServeLoginChanged,
+                                onTorrServePasswordChanged = actions.onTorrServePasswordChanged,
+                                torrServeStatusText = torrServeStatusText,
+                                isCheckingTorrServe = isCheckingTorrServe,
+                                onTorrServeBaseUrlChanged = actions.onTorrServeBaseUrlChanged,
+                                onSaveTorrServeClick = actions.onSaveTorrServeClick,
+                                onResetTorrServeClick = actions.onResetTorrServeClick,
+                                onCheckTorrServeClick = actions.onCheckTorrServeClick,
+                                contentRequesters = contentRequesters,
+                                onActionFocused = rememberAction,
+                            )
+                        }
 
-                        SettingsSection.APPEARANCE -> AppearanceSettingsSection(
-                            selectedTheme = selectedTheme,
-                            onThemeSelected = actions.onThemeSelected,
-                            railRequester = railRequesters.getValue(SettingsSection.APPEARANCE),
-                            contentRequesters = contentRequesters,
-                            onActionFocused = rememberAction,
-                        )
+                        SettingsSection.INTERFACE -> {
+                            AppearanceSettingsSection(
+                                selectedTheme = selectedTheme,
+                                onThemeSelected = actions.onThemeSelected,
+                                railRequester = railRequesters.getValue(SettingsSection.INTERFACE),
+                                contentRequesters = contentRequesters,
+                                onActionFocused = rememberAction,
+                            )
+
+                            HomeScreenSettingsSection(
+                                isHomeFavoritesRailEnabled = isHomeFavoritesRailEnabled,
+                                isHomeMoviesEnabled = isHomeMoviesEnabled,
+                                isHomeSeriesEnabled = isHomeSeriesEnabled,
+                                isHomeMenuLabelsEnabled = isHomeMenuLabelsEnabled,
+                                onHomeFavoritesRailVisibilitySelected = actions.onHomeFavoritesRailVisibilitySelected,
+                                onHomeMoviesVisibilitySelected = actions.onHomeMoviesVisibilitySelected,
+                                onHomeSeriesVisibilitySelected = actions.onHomeSeriesVisibilitySelected,
+                                onHomeMenuLabelsVisibilitySelected = actions.onHomeMenuLabelsVisibilitySelected,
+                                railRequester = railRequesters.getValue(SettingsSection.INTERFACE),
+                                contentRequesters = contentRequesters,
+                                onActionFocused = rememberAction,
+                            )
+                        }
+
+                        SettingsSection.SOURCE -> {
+                            LostFilmServerSettingsSection(
+                                appliedLostFilmHost = appliedLostFilmHost,
+                                railRequester = railRequesters.getValue(SettingsSection.SOURCE),
+                                lostFilmHost = lostFilmHost,
+                                lostFilmHostStatusText = lostFilmHostStatusText,
+                                activeLostFilmHost = activeLostFilmHost,
+                                isCheckingLostFilmHost = isCheckingLostFilmHost,
+                                isLostFilmAutomaticMirror = isLostFilmAutomaticMirror,
+                                onCheckLostFilmHostClick = actions.onCheckLostFilmHostClick,
+                                onSelectLostFilmMirror = actions.onSelectLostFilmMirror,
+                                onToggleLostFilmAutomaticMirror = actions.onToggleLostFilmAutomaticMirror,
+                                onLostFilmHostChanged = actions.onLostFilmHostChanged,
+                                onSaveLostFilmHostClick = actions.onSaveLostFilmHostClick,
+                                onResetLostFilmHostClick = actions.onResetLostFilmHostClick,
+                                contentRequesters = contentRequesters,
+                                onActionFocused = rememberAction,
+                            )
+
+                            AccountSettingsSection(
+                                isAuthenticated = isAuthenticated,
+                                onAuthClick = actions.onAuthClick,
+                                accountSummary = accountSummary,
+                                railRequester = railRequesters.getValue(SettingsSection.SOURCE),
+                                contentRequesters = contentRequesters,
+                                onActionFocused = rememberAction,
+                            )
+                        }
 
                         SettingsSection.CHANNEL -> ChannelSettingsSection(
                             selectedChannelMode = selectedChannelMode,
                             onChannelModeSelected = actions.onChannelModeSelected,
                             channelModes = channelModes,
                             railRequester = railRequesters.getValue(SettingsSection.CHANNEL),
-                            contentRequesters = contentRequesters,
-                            onActionFocused = rememberAction,
-                        )
-
-                        SettingsSection.TORRSERVE -> TorrServeSettingsSection(
-                            torrServeBaseUrl = torrServeBaseUrl,
-                            torrServeLogin = torrServeLogin,
-                            torrServePassword = torrServePassword,
-                            isTorrServeClientAvailable = isTorrServeClientAvailable,
-                            onTorrServeLoginChanged = actions.onTorrServeLoginChanged,
-                            onTorrServePasswordChanged = actions.onTorrServePasswordChanged,
-                            torrServeStatusText = torrServeStatusText,
-                            isCheckingTorrServe = isCheckingTorrServe,
-                            onTorrServeBaseUrlChanged = actions.onTorrServeBaseUrlChanged,
-                            onSaveTorrServeClick = actions.onSaveTorrServeClick,
-                            onResetTorrServeClick = actions.onResetTorrServeClick,
-                            onCheckTorrServeClick = actions.onCheckTorrServeClick,
-                            contentRequesters = contentRequesters,
-                            onActionFocused = rememberAction,
-                        )
-
-                        SettingsSection.SERVER -> LostFilmServerSettingsSection(
-                            lostFilmHost = lostFilmHost,
-                            lostFilmHostStatusText = lostFilmHostStatusText,
-                            activeLostFilmHost = activeLostFilmHost,
-                            isCheckingLostFilmHost = isCheckingLostFilmHost,
-                            isLostFilmAutomaticMirror = isLostFilmAutomaticMirror,
-                            onCheckLostFilmHostClick = actions.onCheckLostFilmHostClick,
-                            onSelectLostFilmMirror = actions.onSelectLostFilmMirror,
-                            onToggleLostFilmAutomaticMirror = actions.onToggleLostFilmAutomaticMirror,
-                            onLostFilmHostChanged = actions.onLostFilmHostChanged,
-                            onSaveLostFilmHostClick = actions.onSaveLostFilmHostClick,
-                            onResetLostFilmHostClick = actions.onResetLostFilmHostClick,
                             contentRequesters = contentRequesters,
                             onActionFocused = rememberAction,
                         )
@@ -359,15 +369,6 @@ fun SettingsScreen(
                             }
                         }
 
-                        SettingsSection.ACCOUNT -> AccountSettingsSection(
-                            isAuthenticated = isAuthenticated,
-                            onAuthClick = actions.onAuthClick,
-                            accountSummary = accountSummary,
-                            railRequester = railRequesters.getValue(SettingsSection.ACCOUNT),
-                            contentRequesters = contentRequesters,
-                            onActionFocused = rememberAction,
-                        )
-
                         SettingsSection.ABOUT -> AboutSettingsSection(
                             railRequester = railRequesters.getValue(SettingsSection.ABOUT),
                             contentRequesters = contentRequesters,
@@ -379,9 +380,10 @@ fun SettingsScreen(
         }
         Text(
             text = if (contentHasFocus) "OK  Выбрать     ←  К разделам     Назад  К разделам"
-                else "→  К настройкам     Назад  Выйти",
+                else "OK / →  К настройкам     Назад  Выйти",
             color = HomeTextMuted,
-            fontSize = 13.sp,
+            fontSize = 14.sp,
+            lineHeight = 18.sp,
         )
     }
 }
@@ -392,19 +394,18 @@ enum class SettingsSection(
     val summaryTag: String,
 ) {
     PLAYBACK("Воспроизведение", "settings-section-playback", "settings-section-playback-summary"),
-    HOME_SCREEN("Главный экран", "settings-section-home-screen", "settings-section-home-screen-summary"),
-    APPEARANCE("Внешний вид", "settings-section-appearance", "settings-section-appearance-summary"),
-    TORRSERVE("TorrServe", "settings-section-torrserve", "settings-section-torrserve-summary"),
-    SERVER("Зеркало LostFilm", "settings-section-server", "settings-section-server-summary"),
-    ACCOUNT("Аккаунт", "settings-section-account", "settings-section-account-summary"),
-    CHANNEL("Канал на главном экране", "settings-section-channel", "settings-section-channel-summary"),
+    INTERFACE("Интерфейс", "settings-section-interface", "settings-section-interface-summary"),
+    SOURCE("Источник и аккаунт", "settings-section-source", "settings-section-source-summary"),
+    CHANNEL("Канал Android TV", "settings-section-channel", "settings-section-channel-summary"),
     UPDATES("Обновления", "settings-section-updates", "settings-section-updates-summary"),
     ABOUT("О приложении", "settings-section-about", "settings-section-about-summary");
 
     companion object {
-        fun fromName(name: String): SettingsSection {
-            return entries.firstOrNull { it.name == name }
-                ?: if (name == "QUALITY") PLAYBACK else PLAYBACK
+        fun fromName(name: String): SettingsSection? = when (name) {
+            "QUALITY", "TORRSERVE" -> PLAYBACK
+            "HOME_SCREEN", "APPEARANCE" -> INTERFACE
+            "SERVER", "ACCOUNT" -> SOURCE
+            else -> entries.firstOrNull { it.name == name }
         }
     }
 }
@@ -415,13 +416,8 @@ private fun SettingsSectionRail(
     playbackSummary: String,
     updateSummary: String,
     channelSummary: String,
-    appearanceSummary: String,
-    homeScreenSummary: String,
-    isTorrServeConnected: Boolean,
-    hasTorrServeAddressError: Boolean,
-    isTorrServeClientAvailable: Boolean?,
-    serverSummary: String,
-    accountSummary: String,
+    interfaceSummary: String,
+    sourceSummary: String,
     aboutSummary: String,
     sections: List<SettingsSection>,
     onSectionSelected: (SettingsSection) -> Unit,
@@ -429,70 +425,71 @@ private fun SettingsSectionRail(
     contentRequesterForSection: (SettingsSection) -> FocusRequester,
     modifier: Modifier = Modifier,
 ) {
-    Column(
+    BoxWithConstraints(
         modifier = modifier
             .background(BackgroundSurface, RoundedCornerShape(18.dp))
-            .padding(8.dp)
-            .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+            .padding(6.dp),
     ) {
-        sections.forEachIndexed { index, section ->
-            when (section) {
-                SettingsSection.PLAYBACK -> SettingsGroupLabel("ПРИЛОЖЕНИЕ")
-                SettingsSection.TORRSERVE -> SettingsGroupLabel("ПОДКЛЮЧЕНИЯ")
-                SettingsSection.CHANNEL -> SettingsGroupLabel("СИСТЕМА")
-                else -> Unit
-            }
-            SettingsTvButton(
-                text = section.railTitle,
-                iconPath = section.iconPath(),
-                summary = when (section) {
-                    SettingsSection.PLAYBACK -> playbackSummary
-                    SettingsSection.HOME_SCREEN -> homeScreenSummary
-                    SettingsSection.CHANNEL -> channelSummary
-                    SettingsSection.APPEARANCE -> appearanceSummary
-                    SettingsSection.TORRSERVE -> when {
-                        isTorrServeConnected -> "Подключён"
-                        hasTorrServeAddressError -> "Ошибка проверки адреса"
-                        isTorrServeClientAvailable == true -> "Клиент доступен"
-                        isTorrServeClientAvailable == false -> "Клиент недоступен"
-                        else -> "Через внешний клиент"
+        val showGroupLabels = maxHeight >= 388.dp
+        Column(
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            sections.forEachIndexed { index, section ->
+                if (section == SettingsSection.PLAYBACK && showGroupLabels) {
+                    SettingsGroupLabel("ПРИЛОЖЕНИЕ")
+                }
+                if (section == SettingsSection.CHANNEL) {
+                    if (showGroupLabels) {
+                        SettingsGroupLabel("СИСТЕМА")
+                    } else {
+                        Spacer(Modifier.height(4.dp))
                     }
-                    SettingsSection.UPDATES -> updateSummary
-                    SettingsSection.ACCOUNT -> accountSummary
-                    SettingsSection.SERVER -> serverSummary
-                    SettingsSection.ABOUT -> aboutSummary
-                },
-                summaryTag = section.summaryTag,
-                summaryIndicatorColor = when {
-                    section != SettingsSection.TORRSERVE -> null
-                    isTorrServeConnected -> LocalLostFilmColors.current.statusSuccess
-                    hasTorrServeAddressError || isTorrServeClientAvailable == false -> LocalLostFilmColors.current.statusDanger
-                    else -> null
-                },
-                isSelected = section == selectedSection,
-                tag = section.tag,
-                onClick = { onSectionSelected(section) },
-                onFocused = { onSectionSelected(section) },
-                modifier = Modifier
-                    .focusRequester(focusRequesterForSection(section))
-                    .focusProperties {
-                        right = contentRequesterForSection(section)
-                        up = if (index > 0) focusRequesterForSection(sections[index - 1]) else focusRequesterForSection(sections.last())
-                        down = if (index < sections.lastIndex) focusRequesterForSection(sections[index + 1]) else focusRequesterForSection(sections.first())
+                }
+                SettingsTvButton(
+                    text = section.railTitle,
+                    iconPath = section.iconPath(),
+                    summary = when (section) {
+                        SettingsSection.PLAYBACK -> playbackSummary
+                        SettingsSection.INTERFACE -> interfaceSummary
+                        SettingsSection.SOURCE -> sourceSummary
+                        SettingsSection.CHANNEL -> channelSummary
+                        SettingsSection.UPDATES -> updateSummary
+                        SettingsSection.ABOUT -> aboutSummary
                     },
-            )
+                    summaryTag = section.summaryTag,
+                    isSelected = section == selectedSection,
+                    tag = section.tag,
+                    onClick = { onSectionSelected(section) },
+                    onFocused = { onSectionSelected(section) },
+                    modifier = Modifier
+                        .focusRequester(focusRequesterForSection(section))
+                        .onPreviewKeyEvent { event ->
+                            val isConfirmButton = when (event.key) {
+                                Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> true
+                                else -> false
+                            }
+                            if (!isConfirmButton || section != selectedSection) return@onPreviewKeyEvent false
+                            if (event.type == KeyEventType.KeyUp) {
+                                contentRequesterForSection(section).requestFocus()
+                            }
+                            true
+                        }
+                        .focusProperties {
+                            right = contentRequesterForSection(section)
+                            up = if (index > 0) focusRequesterForSection(sections[index - 1]) else FocusRequester.Cancel
+                            down = if (index < sections.lastIndex) focusRequesterForSection(sections[index + 1]) else FocusRequester.Cancel
+                        },
+                )
+            }
         }
     }
 }
 
 private fun SettingsSection.iconPath(): String = when (this) {
     SettingsSection.PLAYBACK -> "M8 4 L20 12 L8 20 Z"
-    SettingsSection.HOME_SCREEN -> "M3 10 L12 3 L21 10 V21 H3 Z"
-    SettingsSection.TORRSERVE -> "M3 5 H21 V11 H3 Z M3 14 H21 V20 H3 Z"
-    SettingsSection.SERVER -> "M3 12 A9 9 0 1 0 21 12 A9 9 0 1 0 3 12 M3 12 H21 M12 3 C7 6 7 18 12 21 C17 18 17 6 12 3"
-    SettingsSection.ACCOUNT -> "M8 8 A4 4 0 1 0 16 8 A4 4 0 1 0 8 8 M3 21 C3 13 21 13 21 21"
-    SettingsSection.APPEARANCE -> "M12 3 A9 9 0 1 0 21 12 A9 9 0 0 0 12 3 M12 3 V21"
+    SettingsSection.SOURCE -> "M3 12 A9 9 0 1 0 21 12 A9 9 0 1 0 3 12 M3 12 H21 M12 3 C7 6 7 18 12 21 C17 18 17 6 12 3"
+    SettingsSection.INTERFACE -> "M12 3 A9 9 0 1 0 21 12 A9 9 0 0 0 12 3 M12 3 V21"
     SettingsSection.CHANNEL -> "M3 4 H21 V17 H3 Z M8 21 H16"
     SettingsSection.UPDATES -> "M20 8 A9 9 0 1 0 21 14 M20 3 V9 H14"
     SettingsSection.ABOUT -> "M3 12 A9 9 0 1 0 21 12 A9 9 0 1 0 3 12 M12 11 V17 M12 7 V8"
@@ -504,6 +501,7 @@ internal fun SettingsGroupLabel(text: String, color: Color = HomeTextMuted) {
         text = text,
         color = color,
         fontSize = 12.sp,
+        lineHeight = 15.sp,
         fontWeight = FontWeight.SemiBold,
         letterSpacing = 1.4.sp,
         modifier = Modifier.padding(top = 4.dp, start = 8.dp),
@@ -528,26 +526,36 @@ private fun targetContentTag(
     selectedChannelMode: AndroidTvChannelMode,
     selectedTheme: AppTheme,
     installUrl: String?,
+    isCheckingForUpdates: Boolean,
+    isDownloadingUpdate: Boolean,
+    torrServeExpanded: Boolean,
+    activeLostFilmHost: String,
     rememberedActionBySection: Map<String, SettingsFocusTarget>,
-): SettingsFocusTarget? {
+): SettingsFocusTarget {
     val rememberedTarget = rememberedActionBySection[section.name]
-    return when {
-        rememberedTarget != null && isActionAvailable(rememberedTarget, installUrl) -> rememberedTarget
-        section == SettingsSection.PLAYBACK -> SettingsFocusTarget.PlaybackQuality(selectedQuality)
-        section == SettingsSection.HOME_SCREEN -> SettingsFocusTarget.HomeFavoritesToggle
-        section == SettingsSection.APPEARANCE -> SettingsFocusTarget.Theme(selectedTheme)
-        section == SettingsSection.CHANNEL -> SettingsFocusTarget.ChannelMode(selectedChannelMode)
-        section == SettingsSection.TORRSERVE -> SettingsFocusTarget.TorrServeBaseUrl
-        section == SettingsSection.UPDATES -> SettingsFocusTarget.UpdateChannel(selectedUpdateMode)
-        section == SettingsSection.ACCOUNT -> SettingsFocusTarget.AccountAuth
-        section == SettingsSection.SERVER -> SettingsFocusTarget.LostFilmHostCheck
-        section == SettingsSection.ABOUT -> SettingsFocusTarget.AboutGitHubLink
-        else -> SettingsFocusTarget.PlaybackQuality(selectedQuality)
+    val isAvailable = when (rememberedTarget) {
+        SettingsFocusTarget.CheckForUpdates -> !isCheckingForUpdates
+        SettingsFocusTarget.InstallUpdate -> !installUrl.isNullOrBlank() && !isDownloadingUpdate
+        SettingsFocusTarget.TorrServeBaseUrl, SettingsFocusTarget.TorrServeLogin,
+        SettingsFocusTarget.TorrServePassword, SettingsFocusTarget.TorrServeSave,
+        SettingsFocusTarget.TorrServeReset -> {
+            if (!torrServeExpanded) return SettingsFocusTarget.TorrServeConfigure
+            true
+        }
+        else -> true
     }
-}
-
-private fun isActionAvailable(target: SettingsFocusTarget, installUrl: String?): Boolean {
-    return target != SettingsFocusTarget.InstallUpdate || !installUrl.isNullOrBlank()
+    if (rememberedTarget != null && isAvailable) return rememberedTarget
+    return when (section) {
+        SettingsSection.PLAYBACK -> SettingsFocusTarget.PlaybackQuality(selectedQuality)
+        SettingsSection.INTERFACE -> SettingsFocusTarget.Theme(selectedTheme)
+        SettingsSection.CHANNEL -> SettingsFocusTarget.ChannelMode(selectedChannelMode)
+        SettingsSection.UPDATES -> SettingsFocusTarget.UpdateChannel(selectedUpdateMode)
+        SettingsSection.SOURCE -> SettingsFocusTarget.LostFilmMirror(
+            activeLostFilmHost.takeIf { it in LostFilmBaseUrl.selectableMirrors }
+                ?: LostFilmBaseUrl.selectableMirrors.first(),
+        )
+        SettingsSection.ABOUT -> SettingsFocusTarget.AboutGitHubLink
+    }
 }
 
 private fun updateSummary(

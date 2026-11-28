@@ -8,7 +8,6 @@ import com.kraat.lostfilmnewtv.updates.UpdateCheckMode
 
 class SettingsActions(
     val onSectionSelected: (SettingsSection) -> Unit = {},
-    val onSectionBack: () -> Unit = {},
     val onNavigateBack: () -> Unit = {},
     val onQualitySelected: (PlaybackQualityPreference) -> Unit,
     val onWatchedMarkingModeSelected: (WatchedMarkingMode) -> Unit = {},

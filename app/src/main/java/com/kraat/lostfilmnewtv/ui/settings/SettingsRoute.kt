@@ -38,6 +38,7 @@ fun SettingsRoute(
         isTorrServeConnected = state.value.isTorrServeConnected,
         isTorrServeClientAvailable = state.value.isTorrServeClientAvailable,
         lostFilmHost = state.value.lostFilmHost,
+        appliedLostFilmHost = state.value.appliedLostFilmHost,
         activeLostFilmHost = LostFilmBaseUrl.url.collectAsStateWithLifecycle().value,
         isCheckingLostFilmHost = state.value.isCheckingLostFilmHost,
         isLostFilmAutomaticMirror = state.value.isLostFilmAutomaticMirror,
@@ -54,7 +55,6 @@ fun SettingsRoute(
         installUrl = state.value.installUrl,
         actions = SettingsActions(
             onSectionSelected = viewModel::onSectionSelected,
-            onSectionBack = viewModel::onSectionBack,
             onNavigateBack = onNavigateBack,
             onQualitySelected = viewModel::onPlaybackQualitySelected,
             onWatchedMarkingModeSelected = viewModel::onWatchedMarkingModeSelected,

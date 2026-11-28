@@ -38,7 +38,7 @@ internal fun AccountSettingsSection(
                     .focusRequester(contentRequesters.getValue(SettingsFocusTarget.AccountAuth.toTag()))
                     .focusProperties {
                         left = railRequester
-                        up = railRequester
+                        up = contentRequesters.getValue(SettingsFocusTarget.LostFilmHostSave.toTag())
                         down = FocusRequester.Default
                     },
             )

@@ -4,14 +4,29 @@ import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.dp
+import com.kraat.lostfilmnewtv.playback.WatchedMarkingMode
 
 @Composable
 internal fun TorrServeSettingsSection(
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
+    railRequester: FocusRequester,
+    isTorrServeConnected: Boolean,
     torrServeBaseUrl: String,
     torrServeLogin: String,
     torrServePassword: String,
@@ -27,77 +42,127 @@ internal fun TorrServeSettingsSection(
     contentRequesters: Map<String, FocusRequester>,
     onActionFocused: (SettingsFocusTarget) -> Unit,
 ) {
+    fun requester(target: SettingsFocusTarget) = contentRequesters.getValue(target.toTag())
+
+    val configure = SettingsFocusTarget.TorrServeConfigure
+    val check = SettingsFocusTarget.TorrServeCheck
+    val address = SettingsFocusTarget.TorrServeBaseUrl
+    val login = SettingsFocusTarget.TorrServeLogin
+    val password = SettingsFocusTarget.TorrServePassword
+    val save = SettingsFocusTarget.TorrServeSave
+    val reset = SettingsFocusTarget.TorrServeReset
+    val watched = SettingsFocusTarget.WatchedMarking(
+        WatchedMarkingMode.entries.last(),
+    )
+
+    fun fieldFocus(target: SettingsFocusTarget, previous: SettingsFocusTarget, next: SettingsFocusTarget) =
+        Modifier.focusRequester(requester(target)).onPreviewKeyEvent { event ->
+            if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+            when (event.key) {
+                Key.DirectionUp -> requester(previous).requestFocus()
+                Key.DirectionDown -> requester(next).requestFocus()
+                else -> false
+            }
+        }
+
     SettingsOptionsSection {
         SettingsOverviewCard(
             title = "TorrServe",
-            subtitle = "Здесь проверяется указанный адрес. Для просмотра используются настройки приложения TorrServe.",
+            subtitle = normalizeTorrServeBaseUrl(torrServeBaseUrl) ?: "Укажите адрес TorrServe",
+            tag = "settings-torrserve-overview",
         ) {
-            val status = torrServeStatusText ?: when (isTorrServeClientAvailable) {
-                true -> "Клиент TorrServe доступен для воспроизведения"
-                false -> "Android не может открыть клиент TorrServe"
-                null -> null
+            val status = torrServeStatusText ?: when {
+                isTorrServeConnected -> "Подключён"
+                isTorrServeClientAvailable == true -> "Клиент TorrServe доступен для воспроизведения"
+                isTorrServeClientAvailable == false -> "Android не может открыть клиент TorrServe"
+                else -> "Подключение ещё не проверено"
             }
-            status?.let { SettingsOverviewValue(text = it) }
+            SettingsOverviewValue(text = status)
         }
-        Column(modifier = Modifier.focusGroup(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            SettingsTextField(
-                value = torrServeBaseUrl,
-                onValueChange = onTorrServeBaseUrlChanged,
-                label = "Адрес TorrServe",
-                tag = SettingsFocusTarget.TorrServeBaseUrl.toTag(),
-                onFocused = { onActionFocused(SettingsFocusTarget.TorrServeBaseUrl) },
-                modifier = Modifier.focusRequester(contentRequesters.getValue(SettingsFocusTarget.TorrServeBaseUrl.toTag())),
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        SettingsRowButton(
+            title = "Проверить подключение",
+            value = if (isCheckingTorrServe) "Проверяем…" else "",
+            onClick = onCheckTorrServeClick,
+            tag = check.toTag(),
+            onFocused = { onActionFocused(check) },
+            modifier = Modifier.focusRequester(requester(check)).focusProperties {
+                up = requester(watched)
+                down = requester(configure)
+                left = railRequester
+            },
+        )
+        SettingsRowButton(
+            title = if (expanded) "Свернуть настройки TorrServe" else "Настроить TorrServe",
+            value = "",
+            onClick = {
+                requester(configure).requestFocus()
+                onExpandedChange(!expanded)
+            },
+            tag = configure.toTag(),
+            onFocused = { onActionFocused(configure) },
+            modifier = Modifier.focusRequester(requester(configure)).focusProperties {
+                up = requester(check)
+                down = if (expanded) requester(address) else FocusRequester.Cancel
+                left = railRequester
+            },
+        )
+        if (expanded) {
+            val addressVisibility = remember { BringIntoViewRequester() }
+            LaunchedEffect(addressVisibility) { addressVisibility.bringIntoView() }
+            Column(modifier = Modifier.focusGroup(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                SettingsTextField(
+                    value = torrServeBaseUrl,
+                    onValueChange = onTorrServeBaseUrlChanged,
+                    label = "Адрес TorrServe",
+                    tag = address.toTag(),
+                    onFocused = { onActionFocused(address) },
+                    modifier = fieldFocus(address, configure, login).bringIntoViewRequester(addressVisibility),
+                )
                 SettingsTextField(
                     value = torrServeLogin,
                     onValueChange = onTorrServeLoginChanged,
                     label = "Логин",
-                    modifier = Modifier.weight(1f),
-                    tag = "settings-torrserve-login",
+                    tag = login.toTag(),
+                    onFocused = { onActionFocused(login) },
+                    modifier = fieldFocus(login, address, password),
                 )
                 SettingsTextField(
                     value = torrServePassword,
                     onValueChange = onTorrServePasswordChanged,
                     label = "Пароль",
-                    modifier = Modifier.weight(1f),
-                    tag = "settings-torrserve-password",
+                    tag = password.toTag(),
+                    onFocused = { onActionFocused(password) },
+                    modifier = fieldFocus(password, login, save),
                     isPassword = true,
                 )
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    SettingsRowButton(
+                        title = "Сохранить",
+                        description = "Применить настройки и проверить подключение.",
+                        value = "",
+                        onClick = onSaveTorrServeClick,
+                        tag = save.toTag(),
+                        onFocused = { onActionFocused(save) },
+                        modifier = Modifier.weight(1f).focusRequester(requester(save)).focusProperties {
+                            up = requester(password)
+                            left = railRequester
+                            right = requester(reset)
+                        },
+                    )
+                    SettingsRowButton(
+                        title = "Сбросить",
+                        description = "Вернуть настройки по умолчанию.",
+                        value = "",
+                        onClick = onResetTorrServeClick,
+                        tag = reset.toTag(),
+                        onFocused = { onActionFocused(reset) },
+                        modifier = Modifier.weight(1f).focusRequester(requester(reset)).focusProperties {
+                            up = requester(password)
+                            left = requester(save)
+                        },
+                    )
+                }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                SettingsRowButton(
-                    title = "Сохранить",
-                    description = "Применить настройки и проверить подключение.",
-                    value = "",
-                    onClick = onSaveTorrServeClick,
-                    tag = SettingsFocusTarget.TorrServeSave.toTag(),
-                    onFocused = { onActionFocused(SettingsFocusTarget.TorrServeSave) },
-                    modifier = Modifier
-                        .weight(1f)
-                        .focusRequester(contentRequesters.getValue(SettingsFocusTarget.TorrServeSave.toTag())),
-                )
-                SettingsRowButton(
-                    title = "Сбросить",
-                    description = "Вернуть настройки по умолчанию.",
-                    value = "",
-                    onClick = onResetTorrServeClick,
-                    tag = SettingsFocusTarget.TorrServeReset.toTag(),
-                    onFocused = { onActionFocused(SettingsFocusTarget.TorrServeReset) },
-                    modifier = Modifier
-                        .weight(1f)
-                        .focusRequester(contentRequesters.getValue(SettingsFocusTarget.TorrServeReset.toTag())),
-                )
-            }
-            SettingsRowButton(
-                title = "Проверить подключение",
-                value = if (isCheckingTorrServe) "Проверяем…" else "",
-                onClick = onCheckTorrServeClick,
-                enabled = !isCheckingTorrServe,
-                tag = SettingsFocusTarget.TorrServeCheck.toTag(),
-                onFocused = { onActionFocused(SettingsFocusTarget.TorrServeCheck) },
-                modifier = Modifier.focusRequester(contentRequesters.getValue(SettingsFocusTarget.TorrServeCheck.toTag())),
-            )
         }
     }
 }

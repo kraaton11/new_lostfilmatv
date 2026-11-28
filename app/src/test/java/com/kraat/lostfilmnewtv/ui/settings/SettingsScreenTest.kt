@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsSelected
@@ -28,6 +29,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 class SettingsScreenTest {
@@ -188,11 +190,8 @@ class SettingsScreenTest {
             .performKeyInput { pressKey(Key.DirectionLeft) }
         listOf(
             "settings-section-playback",
-            "settings-section-home-screen",
-            "settings-section-appearance",
-            "settings-section-torrserve",
-            "settings-section-server",
-            "settings-section-account",
+            "settings-section-interface",
+            "settings-section-source",
         ).forEach { tag ->
             composeRule.onNodeWithTag(tag).assertIsFocused()
                 .performKeyInput { pressKey(Key.DirectionDown) }
@@ -218,7 +217,7 @@ class SettingsScreenTest {
                 val background = BackgroundPrimary
                 SideEffect { renderedBackground = background }
                 SettingsScreen(
-                    currentSection = SettingsSection.APPEARANCE,
+                    currentSection = SettingsSection.INTERFACE,
                     selectedTheme = theme.value,
                     selectedQuality = PlaybackQualityPreference.Q1080,
                     selectedUpdateMode = UpdateCheckMode.MANUAL,
@@ -241,7 +240,7 @@ class SettingsScreenTest {
         }
 
         composeRule.runOnIdle { assertEquals(Color(0xFF040A11), renderedBackground) }
-        val rail = composeRule.onNodeWithTag("settings-section-appearance")
+        val rail = composeRule.onNodeWithTag("settings-section-interface")
         rail.performSemanticsAction(SemanticsActions.RequestFocus)
         rail.performKeyInput { pressKey(Key.DirectionRight) }
         composeRule.onNodeWithTag("settings-theme-classic").assertIsFocused()
@@ -253,8 +252,8 @@ class SettingsScreenTest {
         val neon = composeRule.onNodeWithTag("settings-theme-neon")
         neon.assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
         neon.assertIsSelected().assertIsFocused()
-        composeRule.onNodeWithTag("settings-section-appearance-summary", useUnmergedTree = true)
-            .assertTextEquals("Neon")
+        composeRule.onNodeWithTag("settings-section-interface-summary", useUnmergedTree = true)
+            .assertTextEquals("Neon · 3 из 4 включено")
         composeRule.runOnIdle { assertEquals(Color(0xFF0D0E15), renderedBackground) }
         neon.performKeyInput { pressKey(Key.DirectionLeft) }
         rail.assertIsFocused()
@@ -429,11 +428,11 @@ class SettingsScreenTest {
             }
         }
 
-        composeRule.onNodeWithTag("settings-section-home-screen").assertExists()
-        composeRule.onNodeWithTag("settings-section-home-screen-summary", useUnmergedTree = true)
-            .assertTextEquals("Избранное выкл · фильмы вкл · сериалы вкл · подписи вкл")
+        composeRule.onNodeWithTag("settings-section-interface").assertExists()
+        composeRule.onNodeWithTag("settings-section-interface-summary", useUnmergedTree = true)
+            .assertTextEquals("Классика · 3 из 4 включено")
 
-        composeRule.onNodeWithTag("settings-section-home-screen")
+        composeRule.onNodeWithTag("settings-section-interface")
             .performSemanticsAction(SemanticsActions.OnClick)
 
         composeRule.onNodeWithTag("settings-home-favorites-toggle")
@@ -468,10 +467,10 @@ class SettingsScreenTest {
             }
         }
 
-        composeRule.onNodeWithTag("settings-section-home-screen-summary", useUnmergedTree = true)
-            .assertTextEquals("Избранное вкл · фильмы вкл · сериалы вкл · подписи вкл")
+        composeRule.onNodeWithTag("settings-section-interface-summary", useUnmergedTree = true)
+            .assertTextEquals("Классика · 4 из 4 включено")
 
-        composeRule.onNodeWithTag("settings-section-home-screen")
+        composeRule.onNodeWithTag("settings-section-interface")
             .performSemanticsAction(SemanticsActions.OnClick)
 
         composeRule.onNodeWithTag("settings-home-favorites-toggle").assertIsSelected()
@@ -542,7 +541,8 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun settingsScreen_railItems_haveUpDownNavigationConfigured() {
+    @Config(qualifiers = "w853dp-h480dp-land-hdpi")
+    fun settingsScreen_showsSixSectionsAt720p() {
         composeRule.setContent {
             LostFilmTheme {
                 SettingsScreen(
@@ -565,12 +565,14 @@ class SettingsScreenTest {
             }
         }
 
-        composeRule.onNodeWithTag("settings-section-playback").assertExists()
-        composeRule.onNodeWithTag("settings-section-updates").assertExists()
-        composeRule.onNodeWithTag("settings-section-channel").assertExists()
-        composeRule.onNodeWithTag("settings-section-home-screen").assertExists()
-        composeRule.onNodeWithTag("settings-section-account").assertExists()
-        composeRule.onNodeWithTag("settings-section-about").assertExists()
+        composeRule.onNodeWithTag("settings-section-playback").assertIsDisplayed()
+        composeRule.onNodeWithTag("settings-section-updates").assertIsDisplayed()
+        composeRule.onNodeWithTag("settings-section-channel").assertIsDisplayed()
+        composeRule.onNodeWithTag("settings-section-interface").assertIsDisplayed()
+        composeRule.onNodeWithTag("settings-section-source").assertIsDisplayed()
+        composeRule.onNodeWithTag("settings-section-torrserve").assertDoesNotExist()
+        composeRule.onNodeWithTag("settings-section-about").assertIsDisplayed()
+        composeRule.onNodeWithTag("settings-section-about-summary", useUnmergedTree = true).assertIsDisplayed()
     }
 
     @Test

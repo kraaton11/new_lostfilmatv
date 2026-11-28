@@ -93,7 +93,7 @@ internal fun PlaybackSettingsSection(
                             } ?: contentRequesters.getValue(qualityOptions.last().buttonTag())
                             down = modes.getOrNull(index + 1)?.let {
                                 contentRequesters.getValue(SettingsFocusTarget.WatchedMarking(it).toTag())
-                            } ?: FocusRequester.Default
+                            } ?: contentRequesters.getValue(SettingsFocusTarget.TorrServeCheck.toTag())
                         },
                 )
             }
