@@ -1,5 +1,6 @@
 package com.kraat.lostfilmnewtv.ui.settings
 
+import androidx.activity.ComponentDialog
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.Color
@@ -28,6 +29,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.shadows.ShadowDialog
 
 @RunWith(RobolectricTestRunner::class)
 class SettingsScreenTest {
@@ -244,19 +246,29 @@ class SettingsScreenTest {
         val rail = composeRule.onNodeWithTag("settings-section-appearance")
         rail.performSemanticsAction(SemanticsActions.RequestFocus)
         rail.performKeyInput { pressKey(Key.DirectionRight) }
-        composeRule.onNodeWithTag("settings-theme-classic").assertIsFocused()
-            .performKeyInput { pressKey(Key.DirectionDown) }
-        composeRule.onNodeWithTag("settings-theme-amoled").assertIsFocused()
-            .performKeyInput { pressKey(Key.DirectionDown) }
-        composeRule.onNodeWithTag("settings-theme-blue").assertIsFocused()
-            .performKeyInput { pressKey(Key.DirectionDown) }
-        val neon = composeRule.onNodeWithTag("settings-theme-neon")
-        neon.assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
-        neon.assertIsSelected().assertIsFocused()
+        val picker = composeRule.onNodeWithTag("settings-theme-picker")
+        picker.assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
+        composeRule.onNodeWithTag("settings-theme-classic").assertIsFocused().assertIsSelected()
+        val porcelain = composeRule.onNodeWithTag("settings-theme-porcelain")
+        repeat(7) {
+            composeRule.onNodeWithTag("settings-theme-dialog").performKeyInput {
+                pressKey(Key.DirectionDown)
+            }
+        }
+        porcelain.assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
+        porcelain.assertDoesNotExist()
+        picker.assertIsFocused()
         composeRule.onNodeWithTag("settings-section-appearance-summary", useUnmergedTree = true)
-            .assertTextEquals("Neon")
-        composeRule.runOnIdle { assertEquals(Color(0xFF0D0E15), renderedBackground) }
-        neon.performKeyInput { pressKey(Key.DirectionLeft) }
+            .assertTextEquals("Фарфор")
+        composeRule.runOnIdle { assertEquals(Color(0xFFF6F4EF), renderedBackground) }
+        picker.performKeyInput { pressKey(Key.DirectionCenter) }
+        porcelain.assertIsFocused().assertIsSelected()
+        composeRule.runOnIdle {
+            val dialog = ShadowDialog.getLatestDialog() as ComponentDialog
+            dialog.onBackPressedDispatcher.onBackPressed()
+        }
+        porcelain.assertDoesNotExist()
+        picker.assertIsFocused().performKeyInput { pressKey(Key.DirectionLeft) }
         rail.assertIsFocused()
     }
 

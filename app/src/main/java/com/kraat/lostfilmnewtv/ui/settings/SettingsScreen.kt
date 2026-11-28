@@ -100,7 +100,7 @@ fun SettingsScreen(
         buildMap {
             qualityOptions.forEach { put(it.buttonTag(), FocusRequester()) }
             updateModes.forEach { put(it.buttonTag(), FocusRequester()) }
-            AppTheme.entries.forEach { put(SettingsFocusTarget.Theme(it).toTag(), FocusRequester()) }
+            put(SettingsFocusTarget.ThemePicker.toTag(), FocusRequester())
             channelModes.forEach { put(it.buttonTag(), FocusRequester()) }
             WatchedMarkingMode.entries.forEach { put(SettingsFocusTarget.WatchedMarking(it).toTag(), FocusRequester()) }
             put(SettingsFocusTarget.HomeFavoritesToggle.toTag(), FocusRequester())
@@ -132,7 +132,7 @@ fun SettingsScreen(
             mapOf(
                 SettingsSection.PLAYBACK.name to SettingsFocusTarget.PlaybackQuality(selectedQuality),
                 SettingsSection.HOME_SCREEN.name to SettingsFocusTarget.HomeFavoritesToggle,
-                SettingsSection.APPEARANCE.name to SettingsFocusTarget.Theme(selectedTheme),
+                SettingsSection.APPEARANCE.name to SettingsFocusTarget.ThemePicker,
                 SettingsSection.CHANNEL.name to SettingsFocusTarget.ChannelMode(selectedChannelMode),
                 SettingsSection.TORRSERVE.name to SettingsFocusTarget.TorrServeBaseUrl,
                 SettingsSection.SERVER.name to SettingsFocusTarget.LostFilmHostCheck,
@@ -235,7 +235,6 @@ fun SettingsScreen(
                         selectedQuality = selectedQuality,
                         selectedUpdateMode = selectedUpdateMode,
                         selectedChannelMode = selectedChannelMode,
-                        selectedTheme = selectedTheme,
                         installUrl = installUrl,
                         rememberedActionBySection = rememberedActionBySection,
                     )?.let { contentRequesters.getValue(it.toTag()) } ?: railRequesters.getValue(section)
@@ -526,7 +525,6 @@ private fun targetContentTag(
     selectedQuality: PlaybackQualityPreference,
     selectedUpdateMode: UpdateCheckMode,
     selectedChannelMode: AndroidTvChannelMode,
-    selectedTheme: AppTheme,
     installUrl: String?,
     rememberedActionBySection: Map<String, SettingsFocusTarget>,
 ): SettingsFocusTarget? {
@@ -535,7 +533,7 @@ private fun targetContentTag(
         rememberedTarget != null && isActionAvailable(rememberedTarget, installUrl) -> rememberedTarget
         section == SettingsSection.PLAYBACK -> SettingsFocusTarget.PlaybackQuality(selectedQuality)
         section == SettingsSection.HOME_SCREEN -> SettingsFocusTarget.HomeFavoritesToggle
-        section == SettingsSection.APPEARANCE -> SettingsFocusTarget.Theme(selectedTheme)
+        section == SettingsSection.APPEARANCE -> SettingsFocusTarget.ThemePicker
         section == SettingsSection.CHANNEL -> SettingsFocusTarget.ChannelMode(selectedChannelMode)
         section == SettingsSection.TORRSERVE -> SettingsFocusTarget.TorrServeBaseUrl
         section == SettingsSection.UPDATES -> SettingsFocusTarget.UpdateChannel(selectedUpdateMode)
