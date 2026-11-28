@@ -91,15 +91,15 @@ internal fun HomeScreenSettingsSection(
                     },
             )
             SettingsRowButton(
-                title = "Подписи в меню",
-                description = "Показывает текст рядом с иконками бокового меню.",
+                title = "Автосворачивание меню",
+                description = "Боковое меню сворачивается до иконок, когда фокус уходит с него.",
                 value = "",
                 toggle = true,
                 onClick = {
                     onHomeMenuLabelsVisibilitySelected(!isHomeMenuLabelsEnabled)
                     contentRequesters.getValue(SettingsFocusTarget.HomeMenuLabelsToggle.toTag()).requestFocus()
                 },
-                isSelected = isHomeMenuLabelsEnabled,
+                isSelected = !isHomeMenuLabelsEnabled,
                 tag = SettingsFocusTarget.HomeMenuLabelsToggle.toTag(),
                 onFocused = { onActionFocused(SettingsFocusTarget.HomeMenuLabelsToggle) },
                 modifier = Modifier

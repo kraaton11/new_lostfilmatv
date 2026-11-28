@@ -10,6 +10,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -261,7 +262,7 @@ class SettingsScreenTest {
         porcelain.assertDoesNotExist()
         picker.assertIsFocused()
         composeRule.onNodeWithTag("settings-section-interface-summary", useUnmergedTree = true)
-            .assertTextEquals("Фарфор · 3 из 4 включено")
+            .assertTextEquals("Фарфор")
         composeRule.runOnIdle { assertEquals(Color(0xFFF6F4EF), renderedBackground) }
         picker.performKeyInput { pressKey(Key.DirectionCenter) }
         porcelain.assertIsFocused().assertIsSelected()
@@ -445,7 +446,7 @@ class SettingsScreenTest {
 
         composeRule.onNodeWithTag("settings-section-interface").assertExists()
         composeRule.onNodeWithTag("settings-section-interface-summary", useUnmergedTree = true)
-            .assertTextEquals("Золотой час · 3 из 4 включено")
+            .assertTextEquals("Золотой час")
 
         composeRule.onNodeWithTag("settings-section-interface")
             .performSemanticsAction(SemanticsActions.OnClick)
@@ -458,6 +459,7 @@ class SettingsScreenTest {
 
     @Test
     fun settingsScreen_homeScreenSection_showsShowState_whenEnabled() {
+        val keepMenuExpanded = mutableStateOf(true)
         composeRule.setContent {
             LostFilmTheme {
                 SettingsScreen(
@@ -465,6 +467,7 @@ class SettingsScreenTest {
                     selectedUpdateMode = UpdateCheckMode.MANUAL,
                     selectedChannelMode = AndroidTvChannelMode.ALL_NEW,
                     isHomeFavoritesRailEnabled = true,
+                    isHomeMenuLabelsEnabled = keepMenuExpanded.value,
                     installedVersionText = "0.1.0",
                     latestVersionText = null,
                     statusText = null,
@@ -475,6 +478,7 @@ class SettingsScreenTest {
                         onUpdateModeSelected = {},
                         onChannelModeSelected = {},
                         onHomeFavoritesRailVisibilitySelected = {},
+                        onHomeMenuLabelsVisibilitySelected = { keepMenuExpanded.value = it },
                         onCheckForUpdatesClick = {},
                         onInstallUpdateClick = {},
                     ),
@@ -483,13 +487,20 @@ class SettingsScreenTest {
         }
 
         composeRule.onNodeWithTag("settings-section-interface-summary", useUnmergedTree = true)
-            .assertTextEquals("Золотой час · 4 из 4 включено")
+            .assertTextEquals("Золотой час")
 
         composeRule.onNodeWithTag("settings-section-interface")
             .performSemanticsAction(SemanticsActions.OnClick)
 
         composeRule.onNodeWithTag("settings-home-favorites-toggle").assertIsSelected()
         composeRule.onNodeWithTag("settings-home-favorites-toggle").assertExists()
+        composeRule.onNodeWithText("Автосворачивание меню").assertExists()
+        val autoCollapse = composeRule.onNodeWithTag("settings-home-menu-labels-toggle")
+        autoCollapse.assertIsNotSelected()
+        autoCollapse.performSemanticsAction(SemanticsActions.OnClick)
+        autoCollapse.assertIsSelected()
+        composeRule.runOnIdle { assertEquals(false, keepMenuExpanded.value) }
+
     }
 
     @Test

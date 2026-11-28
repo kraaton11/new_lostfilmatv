@@ -208,8 +208,6 @@ fun SettingsScreen(
         installUrl = installUrl,
     )
     val channelSummary = selectedChannelMode.shortLabel()
-    val homeOptions = listOf(isHomeFavoritesRailEnabled, isHomeMoviesEnabled, isHomeSeriesEnabled, isHomeMenuLabelsEnabled)
-    val interfaceSummary = "${selectedTheme.label()} · ${homeOptions.count { it }} из ${homeOptions.size} включено"
     val serverSummary = activeLostFilmHost.substringAfter("://").removePrefix("www.")
     val accountSummary = if (isAuthenticated) "Вход выполнен" else "Без входа"
     val aboutSummary = BuildConfig.VERSION_NAME
@@ -239,7 +237,7 @@ fun SettingsScreen(
                 playbackSummary = playbackSummary,
                 updateSummary = updateSummary,
                 channelSummary = channelSummary,
-                interfaceSummary = interfaceSummary,
+                interfaceSummary = selectedTheme.label(),
                 sourceSummary = "$serverSummary · $accountSummary",
                 aboutSummary = aboutSummary,
                 sections = visibleSections,
