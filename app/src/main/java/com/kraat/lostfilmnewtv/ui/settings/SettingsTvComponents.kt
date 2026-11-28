@@ -58,6 +58,7 @@ import com.kraat.lostfilmnewtv.ui.theme.HomePanelSurface
 import com.kraat.lostfilmnewtv.ui.theme.HomePanelSurfaceStrong
 import com.kraat.lostfilmnewtv.ui.theme.HomeTextMuted
 import com.kraat.lostfilmnewtv.ui.theme.HomeTextSecondary
+import com.kraat.lostfilmnewtv.ui.theme.LocalLostFilmColors
 import com.kraat.lostfilmnewtv.ui.theme.TextPrimary
 
 @Composable
@@ -83,23 +84,21 @@ fun SettingsTvButton(
         label = "buttonScale",
     )
 
+    val colors = LocalLostFilmColors.current
     val backgroundColor = when {
-        !enabled -> HomePanelSurface.copy(alpha = 0.72f)
-        isSelected -> FocusBackground
+        !enabled -> HomePanelSurface
+        isSelected -> colors.accent
         isFocused -> FocusBackground
         else -> HomePanelSurface
     }
-    val borderColor = when {
-        !enabled -> HomePanelBorder
-        isSelected && isFocused -> HomeAccentGoldGlow
-        isFocused -> HomePanelBorderFocus
-        isSelected -> HomeAccentGold
-        else -> HomePanelBorder
+    val borderColor = if (isSelected) HomeAccentGoldGlow else HomePanelBorderFocus
+    val textColor = when {
+        !enabled -> HomeTextMuted
+        isSelected -> colors.onAccent
+        else -> TextPrimary
     }
-    val textColor = if (enabled) TextPrimary else HomeTextMuted
-    val selectionAccent = HomeAccentGold
-    val iconColor = if (isSelected) selectionAccent else HomeTextMuted
-    val summaryColor = HomeTextMuted
+    val iconColor = if (isSelected) colors.onAccent else HomeTextMuted
+    val summaryColor = if (isSelected) colors.onAccentMuted else HomeTextMuted
     val shape = RoundedCornerShape(12.dp)
 
     Button(
@@ -119,10 +118,6 @@ fun SettingsTvButton(
                     color = backgroundColor,
                     cornerRadius = CornerRadius(12.dp.toPx()),
                 )
-                if (isSelected) {
-                    drawLine(selectionAccent, Offset(2.dp.toPx(), 10.dp.toPx()),
-                        Offset(2.dp.toPx(), size.height - 10.dp.toPx()), strokeWidth = 3.dp.toPx())
-                }
             }
             .graphicsLayer {
                 scaleX = scale

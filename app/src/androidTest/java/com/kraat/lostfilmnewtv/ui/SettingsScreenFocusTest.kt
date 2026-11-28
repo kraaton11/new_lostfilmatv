@@ -161,12 +161,14 @@ class SettingsScreenFocusTest {
             "settings-watched-marking-auto",
             "settings-watched-marking-ask-after-return",
             "settings-watched-marking-disabled",
-            "settings-torrserve-check",
-            "settings-torrserve-phone-address",
         ).forEach { tag ->
             composeRule.onNodeWithTag(tag).assertIsFocused()
                 .performKeyInput { pressKey(Key.DirectionDown) }
         }
+        composeRule.onNodeWithTag("settings-torrserve-check").assertIsFocused()
+            .performKeyInput { pressKey(Key.DirectionRight) }
+        composeRule.onNodeWithTag("settings-torrserve-phone-address").assertIsFocused()
+            .performKeyInput { pressKey(Key.DirectionRight) }
         val configure = composeRule.onNodeWithTag("settings-torrserve-configure")
         configure.assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
         composeRule.onNodeWithTag("settings-torrserve-base-url").assertIsDisplayed()
@@ -221,10 +223,12 @@ class SettingsScreenFocusTest {
         rail.performSemanticsAction(SemanticsActions.RequestFocus)
         rail.performKeyInput { pressKey(Key.DirectionRight) }
 
-        listOf("classic", "amoled", "blue", "neon").forEach { theme ->
-            composeRule.onNodeWithTag("settings-theme-$theme").assertIsFocused()
-                .performKeyInput { pressKey(Key.DirectionDown) }
-        }
+        val picker = composeRule.onNodeWithTag("settings-theme-picker")
+        composeRule.onNodeWithText("Выбрать тему").assertIsDisplayed()
+        picker.assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
+        composeRule.onNodeWithTag("settings-theme-classic").assertIsFocused()
+        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
+        picker.assertIsFocused().performKeyInput { pressKey(Key.DirectionDown) }
         val favorites = composeRule.onNodeWithTag("settings-home-favorites-toggle")
         favorites.assertIsFocused().performKeyInput { pressKey(Key.DirectionLeft) }
         rail.assertIsFocused().performKeyInput { pressKey(Key.DirectionRight) }

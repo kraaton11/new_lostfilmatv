@@ -36,6 +36,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
@@ -517,8 +518,11 @@ class SettingsViewModelTest {
         val form = FormBody.Builder().add("t", requireNotNull(url.queryParameter("t")))
             .add("address", "nas.local:8090").build()
         val request = Request.Builder().url(requireNotNull(url.resolve("/address"))).post(form).build()
-        OkHttpClient().newCall(request).execute().use { assertEquals(200, it.code) }
-        advanceUntilIdle()
+        OkHttpClient().newCall(request).execute().use {
+            assertEquals(200, it.code)
+            it.body?.string()
+        }
+        awaitPhoneAddress(viewModel)
 
         assertEquals(PhoneAddressInput.Received, viewModel.uiState.value.phoneAddressInput)
         assertEquals("http://nas.local:8090", viewModel.uiState.value.torrServeBaseUrl)
@@ -564,7 +568,7 @@ class SettingsViewModelTest {
         }
         assertEquals(400, submit("http://mirror.example.com"))
         assertEquals(200, submit("mirror.example.com"))
-        advanceUntilIdle()
+        awaitPhoneAddress(viewModel)
 
         assertEquals(PhoneAddressInput.Received, viewModel.uiState.value.phoneAddressInput)
         assertEquals("https://mirror.example.com", viewModel.uiState.value.lostFilmHost)
@@ -711,6 +715,18 @@ class SettingsViewModelTest {
     }
 
     @Suppress("UNUSED_PARAMETER")
+    private fun TestScope.awaitPhoneAddress(viewModel: SettingsViewModel) {
+        // NanoHTTPD sends the response on a real socket thread. Drain ready
+        // coroutines without advancing the virtual clock to the session timeout.
+        val deadline = System.nanoTime() + Duration.ofSeconds(5).toNanos()
+        do {
+            runCurrent()
+            if (viewModel.uiState.value.phoneAddressInput == PhoneAddressInput.Received) return
+            Thread.sleep(10)
+        } while (System.nanoTime() < deadline)
+        assertEquals(PhoneAddressInput.Received, viewModel.uiState.value.phoneAddressInput)
+    }
+
     private fun createViewModel(
         installedVersion: String,
         initialPlaybackQuality: PlaybackQualityPreference,

@@ -9,7 +9,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.unit.dp
-import com.kraat.lostfilmnewtv.ui.theme.AppTheme
 
 @Composable
 internal fun HomeScreenSettingsSection(
@@ -47,7 +46,7 @@ internal fun HomeScreenSettingsSection(
                     .focusRequester(contentRequesters.getValue(SettingsFocusTarget.HomeFavoritesToggle.toTag()))
                     .focusProperties {
                         left = railRequester
-                        up = contentRequesters.getValue(SettingsFocusTarget.Theme(AppTheme.entries.last()).toTag())
+                        up = contentRequesters.getValue(SettingsFocusTarget.ThemePicker.toTag())
                         down = contentRequesters.getValue(SettingsFocusTarget.HomeMoviesToggle.toTag())
                     },
             )

@@ -106,7 +106,7 @@ fun SettingsScreen(
         buildMap {
             qualityOptions.forEach { put(it.buttonTag(), FocusRequester()) }
             updateModes.forEach { put(it.buttonTag(), FocusRequester()) }
-            AppTheme.entries.forEach { put(SettingsFocusTarget.Theme(it).toTag(), FocusRequester()) }
+            put(SettingsFocusTarget.ThemePicker.toTag(), FocusRequester())
             channelModes.forEach { put(it.buttonTag(), FocusRequester()) }
             WatchedMarkingMode.entries.forEach { put(SettingsFocusTarget.WatchedMarking(it).toTag(), FocusRequester()) }
             put(SettingsFocusTarget.HomeFavoritesToggle.toTag(), FocusRequester())
@@ -254,7 +254,6 @@ fun SettingsScreen(
                         selectedQuality = selectedQuality,
                         selectedUpdateMode = selectedUpdateMode,
                         selectedChannelMode = selectedChannelMode,
-                        selectedTheme = selectedTheme,
                         installUrl = installUrl,
                         isCheckingForUpdates = isCheckingForUpdates,
                         isDownloadingUpdate = isDownloadingUpdate,
@@ -612,7 +611,6 @@ private fun targetContentTag(
     selectedQuality: PlaybackQualityPreference,
     selectedUpdateMode: UpdateCheckMode,
     selectedChannelMode: AndroidTvChannelMode,
-    selectedTheme: AppTheme,
     installUrl: String?,
     isCheckingForUpdates: Boolean,
     isDownloadingUpdate: Boolean,
@@ -636,7 +634,7 @@ private fun targetContentTag(
     if (rememberedTarget != null && isAvailable) return rememberedTarget
     return when (section) {
         SettingsSection.PLAYBACK -> SettingsFocusTarget.PlaybackQuality(selectedQuality)
-        SettingsSection.INTERFACE -> SettingsFocusTarget.Theme(selectedTheme)
+        SettingsSection.INTERFACE -> SettingsFocusTarget.ThemePicker
         SettingsSection.CHANNEL -> SettingsFocusTarget.ChannelMode(selectedChannelMode)
         SettingsSection.UPDATES -> SettingsFocusTarget.UpdateChannel(selectedUpdateMode)
         SettingsSection.SOURCE -> SettingsFocusTarget.LostFilmMirror(

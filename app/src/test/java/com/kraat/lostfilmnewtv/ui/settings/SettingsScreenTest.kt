@@ -1,5 +1,6 @@
 package com.kraat.lostfilmnewtv.ui.settings
 
+import androidx.activity.ComponentDialog
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.Color
@@ -30,6 +31,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowDialog
 
 @RunWith(RobolectricTestRunner::class)
 class SettingsScreenTest {
@@ -64,7 +66,7 @@ class SettingsScreenTest {
         composeRule.onNodeWithTag("settings-section-playback-summary", useUnmergedTree = true).assertTextEquals("720p · авто-отметка")
         composeRule.onNodeWithTag("settings-section-updates-summary", useUnmergedTree = true).assertTextEquals("Доступно обновление")
         composeRule.onNodeWithTag("settings-section-channel-summary", useUnmergedTree = true).assertTextEquals("Только непросмотренные")
-        composeRule.onNodeWithTag("settings-overview-card").assertExists()
+        composeRule.onNodeWithText("КАЧЕСТВО ПО УМОЛЧАНИЮ").assertExists()
         composeRule.onNodeWithTag("settings-quality-720").assertIsSelected()
         assertEquals(
             0,
@@ -245,19 +247,30 @@ class SettingsScreenTest {
         val rail = composeRule.onNodeWithTag("settings-section-interface")
         rail.performSemanticsAction(SemanticsActions.RequestFocus)
         rail.performKeyInput { pressKey(Key.DirectionRight) }
-        composeRule.onNodeWithTag("settings-theme-classic").assertIsFocused()
-            .performKeyInput { pressKey(Key.DirectionDown) }
-        composeRule.onNodeWithTag("settings-theme-amoled").assertIsFocused()
-            .performKeyInput { pressKey(Key.DirectionDown) }
-        composeRule.onNodeWithTag("settings-theme-blue").assertIsFocused()
-            .performKeyInput { pressKey(Key.DirectionDown) }
-        val neon = composeRule.onNodeWithTag("settings-theme-neon")
-        neon.assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
-        neon.assertIsSelected().assertIsFocused()
+        val picker = composeRule.onNodeWithTag("settings-theme-picker")
+        composeRule.onNodeWithText("Выбрать тему").assertIsDisplayed()
+        picker.assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
+        composeRule.onNodeWithTag("settings-theme-classic").assertIsFocused().assertIsSelected()
+        val porcelain = composeRule.onNodeWithTag("settings-theme-porcelain")
+        repeat(7) {
+            composeRule.onNodeWithTag("settings-theme-dialog").performKeyInput {
+                pressKey(Key.DirectionDown)
+            }
+        }
+        porcelain.assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
+        porcelain.assertDoesNotExist()
+        picker.assertIsFocused()
         composeRule.onNodeWithTag("settings-section-interface-summary", useUnmergedTree = true)
-            .assertTextEquals("Neon · 3 из 4 включено")
-        composeRule.runOnIdle { assertEquals(Color(0xFF0D0E15), renderedBackground) }
-        neon.performKeyInput { pressKey(Key.DirectionLeft) }
+            .assertTextEquals("Фарфор · 3 из 4 включено")
+        composeRule.runOnIdle { assertEquals(Color(0xFFF6F4EF), renderedBackground) }
+        picker.performKeyInput { pressKey(Key.DirectionCenter) }
+        porcelain.assertIsFocused().assertIsSelected()
+        composeRule.runOnIdle {
+            val dialog = ShadowDialog.getLatestDialog() as ComponentDialog
+            dialog.onBackPressedDispatcher.onBackPressed()
+        }
+        porcelain.assertDoesNotExist()
+        picker.assertIsFocused().performKeyInput { pressKey(Key.DirectionLeft) }
         rail.assertIsFocused()
     }
 
@@ -432,7 +445,7 @@ class SettingsScreenTest {
 
         composeRule.onNodeWithTag("settings-section-interface").assertExists()
         composeRule.onNodeWithTag("settings-section-interface-summary", useUnmergedTree = true)
-            .assertTextEquals("Классика · 3 из 4 включено")
+            .assertTextEquals("Золотой час · 3 из 4 включено")
 
         composeRule.onNodeWithTag("settings-section-interface")
             .performSemanticsAction(SemanticsActions.OnClick)
@@ -470,7 +483,7 @@ class SettingsScreenTest {
         }
 
         composeRule.onNodeWithTag("settings-section-interface-summary", useUnmergedTree = true)
-            .assertTextEquals("Классика · 4 из 4 включено")
+            .assertTextEquals("Золотой час · 4 из 4 включено")
 
         composeRule.onNodeWithTag("settings-section-interface")
             .performSemanticsAction(SemanticsActions.OnClick)

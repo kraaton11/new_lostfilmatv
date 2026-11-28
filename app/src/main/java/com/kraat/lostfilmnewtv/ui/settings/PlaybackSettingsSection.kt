@@ -33,7 +33,6 @@ internal fun PlaybackSettingsSection(
     val firstWatchedMode = contentRequesters.getValue(SettingsFocusTarget.WatchedMarking(WatchedMarkingMode.AUTO).toTag())
 
     SettingsOptionsSection {
-        SettingsOverviewCard(title = "Воспроизведение")
         Column(modifier = Modifier.focusGroup(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             SettingsGroupLabel("КАЧЕСТВО ПО УМОЛЧАНИЮ", HomeAccentGold)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

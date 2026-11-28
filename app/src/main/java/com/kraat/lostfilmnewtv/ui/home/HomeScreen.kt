@@ -993,12 +993,14 @@ private fun HomeHeroStage(
                         1f to Color.Transparent,
                     ),
                 )
-                .padding(start = 2.dp, top = 4.dp, end = 280.dp, bottom = 8.dp),
+                .padding(start = 2.dp, top = 4.dp, bottom = 8.dp),
             verticalArrangement = Arrangement.spacedBy(9.dp),
         ) {
+            val headerPadding = Modifier.padding(end = 280.dp)
+            val textWidth = Modifier.padding(end = 24.dp).width(680.dp)
             key(targetItem?.detailsUrl) {
                 Text(
-                    modifier = Modifier.loopingTitle(),
+                    modifier = textWidth.loopingTitle(),
                     text = listOfNotNull(targetItem?.titleRu, movieYear?.toString()).joinToString("  ·  "),
                     color = TextPrimary,
                     fontSize = 30.sp,
@@ -1015,6 +1017,7 @@ private fun HomeHeroStage(
                 ?.episodeTitleRu
             episodeTitle?.takeIf { it.isNotBlank() }?.let {
                 Text(
+                    modifier = headerPadding,
                     text = episodeTitle,
                     style = TextStyle(
                         platformStyle = PlatformTextStyle(includeFontPadding = true),
@@ -1028,7 +1031,7 @@ private fun HomeHeroStage(
                 )
             }
 
-            if (targetItem != null) ReleaseHeroDetails(targetItem, preview)
+            if (targetItem != null) ReleaseHeroDetails(targetItem, preview, headerPadding)
 
             targetItem.heroDescription().takeIf { it.isNotBlank() }?.let { description ->
                 Text(
@@ -1038,7 +1041,7 @@ private fun HomeHeroStage(
                     lineHeight = 22.sp,
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.width(760.dp),
+                    modifier = textWidth,
                 )
             }
         }
@@ -1046,7 +1049,11 @@ private fun HomeHeroStage(
 }
 
 @Composable
-private fun ReleaseHeroDetails(item: ReleaseSummary, preview: HomeReleasePreview?) {
+private fun ReleaseHeroDetails(
+    item: ReleaseSummary,
+    preview: HomeReleasePreview?,
+    modifier: Modifier = Modifier,
+) {
     val movie = preview?.movieMetadata
     val facts = if (item.kind == ReleaseKind.SERIES) {
         listOfNotNull(
@@ -1064,6 +1071,7 @@ private fun ReleaseHeroDetails(item: ReleaseSummary, preview: HomeReleasePreview
     }
     if (facts.isNotEmpty() || item.isWatched || !item.availabilityLabel.isNullOrBlank()) {
         Row(
+            modifier = modifier,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {

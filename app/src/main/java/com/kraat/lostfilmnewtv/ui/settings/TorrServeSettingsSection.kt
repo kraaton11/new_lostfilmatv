@@ -1,10 +1,15 @@
 package com.kraat.lostfilmnewtv.ui.settings
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -12,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
@@ -26,6 +32,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.kraat.lostfilmnewtv.playback.WatchedMarkingMode
 import com.kraat.lostfilmnewtv.ui.home.requestFocusWhenReady
+import com.kraat.lostfilmnewtv.ui.theme.HomeAccentGold
+import com.kraat.lostfilmnewtv.ui.theme.HomePanelSurface
+import com.kraat.lostfilmnewtv.ui.theme.LocalLostFilmColors
 
 @Composable
 internal fun TorrServeSettingsSection(
@@ -78,56 +87,82 @@ internal fun TorrServeSettingsSection(
         }
 
     SettingsOptionsSection {
+        SettingsGroupLabel("TorrServe", HomeAccentGold)
+        val colors = LocalLostFilmColors.current
+        val statusColor = when {
+            isTorrServeConnected -> colors.statusSuccess
+            !isCheckingTorrServe && torrServeStatusText != null -> colors.statusDanger
+            else -> colors.textMuted
+        }
         SettingsOverviewCard(
-            title = "TorrServe",
-            subtitle = normalizeTorrServeBaseUrl(torrServeBaseUrl) ?: "Укажите адрес TorrServe",
+            title = normalizeTorrServeBaseUrl(torrServeBaseUrl) ?: "Укажите адрес TorrServe",
             tag = "settings-torrserve-overview",
+            modifier = Modifier.background(HomePanelSurface, RoundedCornerShape(12.dp)).padding(8.dp),
         ) {
-            val status = torrServeStatusText ?: if (isTorrServeConnected) "Подключён" else "Адрес ещё не проверен"
-            SettingsOverviewValue(text = status)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Canvas(Modifier.size(8.dp)) { drawCircle(statusColor) }
+                val status = when {
+                    isCheckingTorrServe -> "Проверяем подключение…"
+                    torrServeStatusText != null -> torrServeStatusText
+                    isTorrServeConnected -> "Подключён"
+                    else -> "Адрес ещё не проверен"
+                }
+                SettingsOverviewValue(text = status)
+            }
             if (isTorrServeClientAvailable == false) {
                 SettingsOverviewValue(text = "Клиент TorrServe на ТВ недоступен")
             }
+            if (!expanded && hasUnsavedTorrServeChanges) {
+                SettingsOverviewValue(text = "Есть несохранённые изменения")
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                SettingsRowButton(
+                    title = "Проверить",
+                    value = "",
+                    onClick = onCheckTorrServeClick,
+                    tag = check.toTag(),
+                    onFocused = { onActionFocused(check) },
+                    modifier = Modifier.weight(1f).focusRequester(requester(check)).focusProperties {
+                        up = requester(watched)
+                        down = if (expanded) requester(address) else FocusRequester.Cancel
+                        left = railRequester
+                        right = requester(phone)
+                    },
+                )
+                SettingsRowButton(
+                    title = "С телефона",
+                    value = "",
+                    onClick = onStartPhoneAddressInput,
+                    tag = phone.toTag(),
+                    onFocused = { onActionFocused(phone) },
+                    modifier = Modifier.weight(1f).focusRequester(requester(phone)).focusProperties {
+                        up = requester(watched)
+                        down = if (expanded) requester(address) else FocusRequester.Cancel
+                        left = requester(check)
+                        right = requester(configure)
+                    },
+                )
+                SettingsRowButton(
+                    title = if (expanded) "Свернуть" else "Настроить",
+                    value = "",
+                    onClick = {
+                        requester(configure).requestFocus()
+                        onExpandedChange(!expanded)
+                    },
+                    tag = configure.toTag(),
+                    onFocused = { onActionFocused(configure) },
+                    modifier = Modifier.weight(1f).focusRequester(requester(configure)).focusProperties {
+                        up = requester(watched)
+                        down = if (expanded) requester(address) else FocusRequester.Cancel
+                        left = requester(phone)
+                        right = FocusRequester.Cancel
+                    },
+                )
+            }
         }
-        SettingsRowButton(
-            title = "Проверить подключение",
-            value = if (isCheckingTorrServe) "Проверяем…" else "",
-            onClick = onCheckTorrServeClick,
-            tag = check.toTag(),
-            onFocused = { onActionFocused(check) },
-            modifier = Modifier.focusRequester(requester(check)).focusProperties {
-                up = requester(watched)
-                down = requester(phone)
-                left = railRequester
-            },
-        )
-        SettingsRowButton(
-            title = "Ввести адрес с телефона",
-            value = "",
-            onClick = onStartPhoneAddressInput,
-            tag = phone.toTag(),
-            onFocused = { onActionFocused(phone) },
-            modifier = Modifier.focusRequester(requester(phone)).focusProperties {
-                up = requester(check)
-                down = requester(configure)
-                left = railRequester
-            },
-        )
-        SettingsRowButton(
-            title = if (expanded) "Свернуть настройки TorrServe" else "Настроить TorrServe",
-            value = if (!expanded && hasUnsavedTorrServeChanges) "Не сохранено" else "",
-            onClick = {
-                requester(configure).requestFocus()
-                onExpandedChange(!expanded)
-            },
-            tag = configure.toTag(),
-            onFocused = { onActionFocused(configure) },
-            modifier = Modifier.focusRequester(requester(configure)).focusProperties {
-                up = requester(phone)
-                down = if (expanded) requester(address) else FocusRequester.Cancel
-                left = railRequester
-            },
-        )
         if (expanded) {
             var showPassword by remember { mutableStateOf(false) }
             LifecycleEventEffect(Lifecycle.Event.ON_STOP) { showPassword = false }
