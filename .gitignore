@@ -18,3 +18,7 @@ __pycache__/
 *.keystore
 keystore.properties
 .playwright-mcp/
+
+# Local implementation plans and specs
+/docs/superpowers/plans/
+/docs/superpowers/specs/
