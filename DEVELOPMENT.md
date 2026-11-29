@@ -183,7 +183,6 @@ GitHub Actions автоматически:
 ## Дополнительная документация
 
 - [docs/README.project.md](docs/README.project.md) — подробное описание проекта
-- [docs/github-setup.md](docs/github-setup.md) — настройка GitHub репозитория
 
 ## Поддержка
 

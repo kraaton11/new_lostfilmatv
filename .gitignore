@@ -22,3 +22,9 @@ keystore.properties
 # Local implementation plans and specs
 /docs/superpowers/plans/
 /docs/superpowers/specs/
+
+# Local development notes and assets
+/PROGRESS.md
+/docs/github-setup.md
+/docs/LostFilmNewTV_Documentation.docx
+/docs/mockups/
