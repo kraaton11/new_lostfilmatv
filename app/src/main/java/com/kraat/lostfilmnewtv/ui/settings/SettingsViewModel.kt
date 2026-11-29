@@ -117,8 +117,6 @@ class SettingsViewModel @Inject constructor(
                     it.copy(
                         savedAppUpdate = savedUpdate,
                         installUrl = savedUpdate?.apkUrl,
-                        isDownloadingUpdate = false,
-                        installDownloadProgress = null,
                     )
                 }
             }
@@ -477,20 +475,20 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun installUpdate(apkUrl: String) {
-        if (installJob?.isActive == true) return
+    fun installUpdate() {
+        if (installJob?.isActive == true || _uiState.value.isCheckingForUpdates) return
         _uiState.update {
-            it.copy(
-                statusText = "$DOWNLOADING_UPDATE_MESSAGE 0%",
-                isDownloadingUpdate = true,
-                installDownloadProgress = 0,
-            )
+            it.copy(statusText = CHECKING_UPDATES_MESSAGE, isCheckingForUpdates = true)
         }
         installJob = viewModelScope.launch(ioDispatcher) {
             try {
-                onInstallDownloadProgress(true)
+                val result = appUpdateCoordinator.refreshSavedUpdateState()
+                _uiState.update { it.toCheckedState(result) }
+                if (result !is AppUpdateRefreshResult.UpdateSaved) return@launch
+
+                onInstallDownloadProgress(0)
                 val launched = releaseApkLauncher.launch(
-                    apkUrl = apkUrl,
+                    apkUrl = result.savedUpdate.apkUrl,
                     onDownloadingChange = { onInstallDownloadProgress(it) },
                     onDownloadProgress = { onInstallDownloadProgress(it) },
                 )
@@ -512,6 +510,7 @@ class SettingsViewModel @Inject constructor(
     }
 
     private fun refreshUpdateInfo() {
+        if (installJob?.isActive == true) return
         val requestToken = ++refreshRequestToken
         activeRefreshJob?.cancel()
         _uiState.update {

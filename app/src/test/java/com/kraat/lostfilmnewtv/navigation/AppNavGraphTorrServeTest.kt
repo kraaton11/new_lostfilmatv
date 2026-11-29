@@ -337,6 +337,45 @@ class AppNavGraphTorrServeTest {
     }
 
     @Test
+    fun home_update_click_downloads_latest_apk_instead_of_cached_apk() {
+        val latestApkUrl = "https://example.test/releases/latest.apk"
+        appUpdateCoordinator = testAppUpdateCoordinator(
+            context = ApplicationProvider.getApplicationContext(),
+            prefsName = "app-nav-home-newer-update",
+            savedUpdate = SavedAppUpdate(latestVersion = "0.2.0", apkUrl = TEST_APK_URL),
+            checkForUpdates = {
+                AppUpdateInfo.UpdateAvailable("0.1.0", "0.3.0", latestApkUrl)
+            },
+        )
+        val launcher = RecordingReleaseApkLauncher()
+        releaseApkLauncher = launcher
+        setContentWithNavGraph()
+        composeRule.waitForTag("home-action-update")
+
+        composeRule.onNodeWithTag("home-action-update").performSemanticsAction(SemanticsActions.OnClick)
+
+        composeRule.waitUntil(timeoutMillis = 5_000) { launcher.launchedUrls.isNotEmpty() }
+        assertEquals(listOf(latestApkUrl), launcher.launchedUrls)
+    }
+
+    @Test
+    fun home_update_click_checks_again_and_clears_stale_offer_when_up_to_date() {
+        appUpdateCoordinator = testAppUpdateCoordinator(
+            context = ApplicationProvider.getApplicationContext(),
+            prefsName = "app-nav-home-stale-update",
+            savedUpdate = SavedAppUpdate(latestVersion = "0.2.0", apkUrl = TEST_APK_URL),
+        )
+        setContentWithNavGraph()
+        composeRule.waitForTag("home-action-update")
+
+        composeRule.onNodeWithTag("home-action-update").performSemanticsAction(SemanticsActions.OnClick)
+
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("home-action-update").fetchSemanticsNodes().isEmpty()
+        }
+    }
+
+    @Test
     fun settings_playback_quality_persists_and_applies_to_details_via_nav_graph() {
         (fakeAuthRepository as UnitTestFakeAuthRepository).authState = AuthState(isAuthenticated = true, session = null)
         val context = ApplicationProvider.getApplicationContext<Context>()
@@ -518,6 +557,7 @@ private fun testAppUpdateCoordinator(
     context: Context,
     prefsName: String,
     savedUpdate: SavedAppUpdate?,
+    checkForUpdates: suspend () -> AppUpdateInfo = { AppUpdateInfo.UpToDate(installedVersion = "0.1.0") },
 ): AppUpdateCoordinator {
     context.deleteSharedPreferences(prefsName)
     val store = AppUpdateAvailabilityStore(context, prefsName = prefsName)
@@ -525,7 +565,7 @@ private fun testAppUpdateCoordinator(
     return AppUpdateCoordinator(
         installedVersion = "0.1.0",
         store = store,
-        checkForUpdates = { AppUpdateInfo.UpToDate(installedVersion = "0.1.0") },
+        checkForUpdates = checkForUpdates,
     )
 }
 

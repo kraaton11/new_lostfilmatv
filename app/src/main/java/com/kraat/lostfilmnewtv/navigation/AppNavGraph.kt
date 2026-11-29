@@ -1,6 +1,7 @@
 package com.kraat.lostfilmnewtv.navigation
 
 import android.net.Uri
+import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,6 +34,7 @@ import com.kraat.lostfilmnewtv.ui.history.HistoryRoute
 import com.kraat.lostfilmnewtv.ui.schedule.ScheduleRoute
 import com.kraat.lostfilmnewtv.ui.settings.SettingsRoute
 import com.kraat.lostfilmnewtv.ui.settings.SettingsViewModel
+import com.kraat.lostfilmnewtv.updates.AppUpdateRefreshResult
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
@@ -158,10 +160,22 @@ fun AppNavGraph(initialDetailsUrl: String? = null) {
                 onSettingsClick = { navController.navigate(AppDestination.Settings.createRoute()) },
                 onHomeMenuLabelsVisibilitySelected = homeViewModel::onHomeMenuLabelsVisibilityChanged,
                 onUpdateClick = {
-                    val apkUrl = savedAppUpdate?.apkUrl
-                    if (!apkUrl.isNullOrBlank() && updateInstallJob?.isActive != true) {
+                    if (savedAppUpdate != null && updateInstallJob?.isActive != true) {
                         updateInstallJob = scope.launch {
                             try {
+                                val result = appGraphEntryPoint.appUpdateCoordinator().refreshSavedUpdateState()
+                                val apkUrl = when (result) {
+                                    is AppUpdateRefreshResult.UpdateSaved -> result.savedUpdate.apkUrl
+                                    is AppUpdateRefreshResult.UpToDate -> return@launch
+                                    is AppUpdateRefreshResult.FailedKeptPrevious -> {
+                                        Toast.makeText(context, result.message, Toast.LENGTH_LONG).show()
+                                        return@launch
+                                    }
+                                    is AppUpdateRefreshResult.FailedEmpty -> {
+                                        Toast.makeText(context, result.message, Toast.LENGTH_LONG).show()
+                                        return@launch
+                                    }
+                                }
                                 appGraphEntryPoint.releaseApkLauncher().launch(
                                     apkUrl = apkUrl,
                                     onDownloadingChange = { isDownloading ->

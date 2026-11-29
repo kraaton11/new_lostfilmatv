@@ -94,11 +94,7 @@ fun SettingsRoute(
             onHomeSeriesVisibilitySelected = viewModel::onHomeSeriesVisibilitySelected,
             onHomeMenuLabelsVisibilitySelected = viewModel::onHomeMenuLabelsVisibilitySelected,
             onCheckForUpdatesClick = viewModel::onCheckForUpdatesClick,
-            onInstallUpdateClick = {
-                state.value.installUrl?.let { url ->
-                    viewModel.installUpdate(url)
-                }
-            },
+            onInstallUpdateClick = viewModel::installUpdate,
         ),
     )
 }

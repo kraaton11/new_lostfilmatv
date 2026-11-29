@@ -4,6 +4,7 @@ import com.kraat.lostfilmnewtv.playback.PlaybackPreferencesStore
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeActionHandler
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeLinkBuilder
 import com.kraat.lostfilmnewtv.tvchannel.HomeChannelSyncManager
+import com.kraat.lostfilmnewtv.updates.AppUpdateCoordinator
 import com.kraat.lostfilmnewtv.updates.ReleaseApkLauncher
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
@@ -16,5 +17,6 @@ interface AppGraphEntryPoint {
     fun torrServeActionHandler(): TorrServeActionHandler
     fun torrServeLinkBuilder(): TorrServeLinkBuilder
     fun homeChannelSyncManager(): HomeChannelSyncManager
+    fun appUpdateCoordinator(): AppUpdateCoordinator
     fun releaseApkLauncher(): ReleaseApkLauncher
 }
