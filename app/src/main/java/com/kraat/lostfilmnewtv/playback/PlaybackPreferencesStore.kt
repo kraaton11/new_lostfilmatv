@@ -91,14 +91,6 @@ class PlaybackPreferencesStore(
         prefs.update { this[KEY_HOME_FAVORITES_RAIL_ENABLED] = value }
     }
 
-    fun readHomeFavoriteSeriesEnabled(): Boolean {
-        return prefs[KEY_HOME_FAVORITE_SERIES_ENABLED] ?: true
-    }
-
-    fun writeHomeFavoriteSeriesEnabled(value: Boolean) {
-        prefs.update { this[KEY_HOME_FAVORITE_SERIES_ENABLED] = value }
-    }
-
     fun readHomeMoviesEnabled(): Boolean {
         return prefs[KEY_HOME_MOVIES_ENABLED] ?: true
     }
@@ -241,7 +233,6 @@ class PlaybackPreferencesStore(
         val KEY_ANDROID_TV_CHANNEL_ID = longPreferencesKey("android_tv_channel_id")
         val KEY_ANDROID_TV_FAVORITES_CHANNEL_ID = longPreferencesKey("android_tv_favorites_channel_id")
         val KEY_HOME_FAVORITES_RAIL_ENABLED = booleanPreferencesKey("home_favorites_rail_enabled")
-        val KEY_HOME_FAVORITE_SERIES_ENABLED = booleanPreferencesKey("home_favorite_series_enabled")
         val KEY_HOME_MOVIES_ENABLED = booleanPreferencesKey("home_movies_enabled")
         val KEY_HOME_SERIES_ENABLED = booleanPreferencesKey("home_series_enabled")
         val KEY_HOME_MENU_LABELS_ENABLED = booleanPreferencesKey("home_menu_labels_enabled")

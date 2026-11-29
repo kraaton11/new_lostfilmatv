@@ -91,7 +91,6 @@ import kotlinx.coroutines.delay
 import com.kraat.lostfilmnewtv.data.parser.LostFilmBaseUrl
 
 private val ReleaseHeroHeight = 212.dp
-private val FavoriteSeriesInfoHeight = 192.dp
 
 @Composable
 fun HomeScreen(
@@ -137,7 +136,6 @@ fun HomeScreen(
     val isSeriesCatalog = state.selectedMode == HomeFeedMode.Series
     val isCatalog = state.selectedMode == HomeFeedMode.Movies || isSeriesCatalog
     val isFavorites = state.selectedMode == HomeFeedMode.Favorites
-    val hasCatalogSort = isCatalog || state.selectedMode == HomeFeedMode.FavoriteSeries
     val seriesStatus = activeModeData.seriesStatus
     val sortOptions = if (isSeriesCatalog && seriesStatus == SeriesStatus.Completed) {
         completedSeriesSortOptions
@@ -174,7 +172,6 @@ fun HomeScreen(
     val activeRailId = when (state.selectedMode) {
         HomeFeedMode.AllNew -> HOME_RAIL_ALL_NEW
         HomeFeedMode.Favorites -> HOME_RAIL_FAVORITES
-        HomeFeedMode.FavoriteSeries -> HOME_RAIL_FAVORITE_SERIES
         HomeFeedMode.Movies -> HOME_RAIL_MOVIES
         HomeFeedMode.Series -> HOME_RAIL_SERIES
     }
@@ -338,7 +335,7 @@ fun HomeScreen(
                     }
                     return@onPreviewKeyEvent true
                 }
-                if (!hasCatalogSort) return@onPreviewKeyEvent false
+                if (!isCatalog) return@onPreviewKeyEvent false
                 if (isSeriesCatalog && keyEvent.keyCode == KeyEvent.KEYCODE_INFO) {
                     if (isInitialPress && !showSeriesStatuses) {
                         statusReturnRequester = if (isContentRailFocused) {
@@ -487,7 +484,7 @@ fun HomeScreen(
                             .focusable(),
                     )
                 }
-                if (hasCatalogSort) {
+                if (isCatalog) {
                     CatalogSortLegend(
                         options = sortOptions,
                         selectedSort = activeModeData.catalogSort,
@@ -540,10 +537,6 @@ fun HomeScreen(
                         when (activeModeState) {
                             is HomeModeContentState.Content -> {
                                 when {
-                                    state.selectedMode == HomeFeedMode.FavoriteSeries -> {
-                                        FavoriteSeriesInfoPanel(item = focusedItem, preview = releasePreview)
-                                        Spacer(Modifier.weight(1f))
-                                    }
                                     isCatalog -> {
                                         CatalogInfoPanel(
                                             item = focusedItem,
@@ -589,9 +582,7 @@ fun HomeScreen(
                                             isHomeMenuFocused = false
                                         }
                                     },
-                                    onOpenDetails = if (state.selectedMode == HomeFeedMode.Series ||
-                                        state.selectedMode == HomeFeedMode.FavoriteSeries
-                                    ) {
+                                    onOpenDetails = if (state.selectedMode == HomeFeedMode.Series) {
                                         onOpenSeriesGuide
                                     } else {
                                         onOpenDetails
@@ -613,7 +604,6 @@ fun HomeScreen(
                                             ReleaseWatchFilter.Unwatched -> "Нет непросмотренных релизов"
                                             ReleaseWatchFilter.Watched -> "Нет просмотренных релизов"
                                         }
-                                        HomeFeedMode.FavoriteSeries -> "Пока нет избранных сериалов"
                                         HomeFeedMode.Movies -> "Пока нет фильмов"
                                         HomeFeedMode.AllNew -> when (releaseWatchFilter) {
                                             ReleaseWatchFilter.All -> "Пока нет новых релизов"
@@ -910,61 +900,6 @@ internal fun Modifier.loopingTitle(): Modifier = basicMarquee(
 )
 
 @Composable
-private fun FavoriteSeriesInfoPanel(item: ReleaseSummary?, preview: HomeReleasePreview) {
-    val series = preview.seriesOverview
-    val year = series?.premiereDateRu?.extractYear() ?: item?.originalReleaseYear
-    val title = listOfNotNull(item?.titleRu, year?.toString()).joinToString("  ·  ")
-    val status = series?.statusRu?.takeIf { it.isNotBlank() } ?: item?.availabilityLabel
-    val rating = series?.imdbRating?.takeIf { (it.toDoubleOrNull() ?: 0.0) > 0.0 }?.let { "IMDb $it" }
-        ?: series?.tmdbRating?.takeIf { (it.toDoubleOrNull() ?: 0.0) > 0.0 }?.let { "TMDB $it" }
-    val facts = listOfNotNull(series?.genresRu, series?.channelCountryRu, rating)
-        .filter { it.isNotBlank() }
-        .joinToString("  ·  ")
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(FavoriteSeriesInfoHeight)
-            .padding(start = 12.dp, top = 4.dp, end = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            key(item?.detailsUrl, title) {
-                Text(
-                    text = title,
-                    modifier = Modifier
-                        .weight(1f, fill = false)
-                        .loopingTitle(),
-                    color = TextPrimary,
-                    fontSize = 27.sp,
-                    lineHeight = 32.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                )
-            }
-            status?.takeIf { it.isNotBlank() }?.let { HeroMetaPill(it, highlighted = true) }
-        }
-        if (facts.isNotEmpty()) {
-            Text(facts, color = HomeAccentGold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        (preview.description ?: item?.seriesOverviewRu)?.takeIf { it.isNotBlank() }?.let { description ->
-            Text(
-                text = description,
-                modifier = Modifier.width(680.dp),
-                color = HomeTextSecondary,
-                fontSize = 16.sp,
-                lineHeight = 21.sp,
-                maxLines = 4,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
-}
-
-@Composable
 private fun HomeHeroStage(
     item: ReleaseSummary?,
     releasePreview: HomeReleasePreview,
@@ -1142,13 +1077,11 @@ private fun HomeRailSectionHeader(
             "Новинки"
         }
         HomeFeedMode.Favorites -> "Избранное"
-        HomeFeedMode.FavoriteSeries -> "Мои сериалы"
         HomeFeedMode.Movies -> "Фильмы"
         HomeFeedMode.Series -> "Сериалы · ${seriesStatus.label}"
     }
     val countLabel = when (selectedMode) {
         HomeFeedMode.Favorites -> favoriteSeriesCount?.let { "${it.formatFavoriteSeriesCount()} в избранном" }
-        HomeFeedMode.FavoriteSeries -> favoriteSeriesCount?.formatFavoriteSeriesCount()
         else -> null
     }
 
@@ -1271,14 +1204,8 @@ private fun HomeLoadingSkeleton(
         return
     }
 
-    val isFavoriteSeries = selectedMode == HomeFeedMode.FavoriteSeries
     Column(modifier, verticalArrangement = Arrangement.spacedBy(7.dp)) {
-        if (isFavoriteSeries) {
-            FavoriteSeriesInfoSkeleton(shimmerBrush)
-            Spacer(Modifier.weight(1f))
-        } else {
-            ReleaseHeroSkeleton(shimmerBrush)
-        }
+        ReleaseHeroSkeleton(shimmerBrush)
 
         HomeRailSectionHeader(selectedMode, favoriteSeriesCount, newReleaseFilter = newReleaseFilter)
         Row(
@@ -1316,28 +1243,6 @@ private fun ReleaseHeroSkeleton(brush: Brush) {
         listOf(680.dp, 660.dp, 480.dp).forEach { width ->
             ShimmerSkeletonBox(brush, Modifier.size(width, 13.dp), RoundedCornerShape(8.dp))
         }
-    }
-}
-
-@Composable
-private fun FavoriteSeriesInfoSkeleton(brush: Brush) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(FavoriteSeriesInfoHeight)
-            .padding(start = 12.dp, top = 4.dp, end = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            ShimmerSkeletonBox(brush, Modifier.size(300.dp, 32.dp), RoundedCornerShape(10.dp))
-            ShimmerSkeletonBox(brush, Modifier.size(86.dp, 21.dp), RoundedCornerShape(999.dp))
-        }
-        ShimmerSkeletonBox(brush, Modifier.size(410.dp, 19.dp), RoundedCornerShape(8.dp))
-        ShimmerSkeletonBox(brush, Modifier.size(590.dp, 13.dp), RoundedCornerShape(8.dp))
-        ShimmerSkeletonBox(brush, Modifier.size(470.dp, 13.dp), RoundedCornerShape(8.dp))
     }
 }
 

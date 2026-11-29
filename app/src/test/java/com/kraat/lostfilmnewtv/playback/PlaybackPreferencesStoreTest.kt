@@ -286,15 +286,12 @@ class PlaybackPreferencesStoreTest {
         context.deleteSharedPreferences(prefsName)
         val store = PlaybackPreferencesStore(context, prefsName = prefsName)
 
-        assertEquals(true, store.readHomeFavoriteSeriesEnabled())
         assertEquals(true, store.readHomeMoviesEnabled())
         assertEquals(true, store.readHomeSeriesEnabled())
 
-        store.writeHomeFavoriteSeriesEnabled(false)
         store.writeHomeMoviesEnabled(false)
         store.writeHomeSeriesEnabled(false)
 
-        assertEquals(false, store.readHomeFavoriteSeriesEnabled())
         assertEquals(false, store.readHomeMoviesEnabled())
         assertEquals(false, store.readHomeSeriesEnabled())
     }
@@ -329,6 +326,20 @@ class PlaybackPreferencesStoreTest {
         context.getSharedPreferences(prefsName, Context.MODE_PRIVATE)
             .edit()
             .putString("home_selected_feed_mode", "unexpected")
+            .apply()
+        val store = PlaybackPreferencesStore(context, prefsName = prefsName)
+
+        assertEquals(HomeFeedMode.AllNew, store.readHomeSelectedFeedMode())
+    }
+
+    @Test
+    fun readHomeSelectedFeedMode_fallsBackToAllNew_whenStoredValueIsRemovedFavoriteSeries() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val prefsName = "playback-store-home-feed-mode-removed"
+        context.deleteSharedPreferences(prefsName)
+        context.getSharedPreferences(prefsName, Context.MODE_PRIVATE)
+            .edit()
+            .putString("home_selected_feed_mode", "favorite_series")
             .apply()
         val store = PlaybackPreferencesStore(context, prefsName = prefsName)
 

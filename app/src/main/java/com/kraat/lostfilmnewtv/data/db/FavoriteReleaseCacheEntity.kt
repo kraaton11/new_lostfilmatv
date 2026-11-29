@@ -27,6 +27,7 @@ data class FavoriteReleaseCacheEntity(
     val episodeOverviewSource: String? = null,
     val seriesOverviewRu: String? = null,
     val movieOverviewRu: String? = null,
+    // Retained for compatibility with the existing Room schema.
     val tmdbRating: String? = null,
 ) {
     fun toModel(): ReleaseSummary = ReleaseSummary(
@@ -48,7 +49,6 @@ data class FavoriteReleaseCacheEntity(
         episodeOverviewSource = episodeOverviewSource,
         seriesOverviewRu = seriesOverviewRu,
         movieOverviewRu = movieOverviewRu,
-        tmdbRating = tmdbRating,
     )
 
     companion object {
@@ -70,7 +70,6 @@ data class FavoriteReleaseCacheEntity(
                 episodeOverviewSource = model.episodeOverviewSource,
                 seriesOverviewRu = model.seriesOverviewRu,
                 movieOverviewRu = model.movieOverviewRu,
-                tmdbRating = model.tmdbRating,
             )
     }
 }

@@ -16,7 +16,6 @@ import com.kraat.lostfilmnewtv.data.model.FavoriteMutationResult
 import com.kraat.lostfilmnewtv.data.model.FavoriteReleasesResult
 import com.kraat.lostfilmnewtv.data.model.SeriesStatus
 import com.kraat.lostfilmnewtv.data.model.CatalogSort
-import com.kraat.lostfilmnewtv.data.model.FavoriteSeriesResult
 import com.kraat.lostfilmnewtv.data.model.LostFilmSearchItem
 import com.kraat.lostfilmnewtv.data.model.FavoriteTargetKind
 import com.kraat.lostfilmnewtv.data.model.FavoriteToggleNetworkResult
@@ -1107,74 +1106,6 @@ class LostFilmRepositoryTest {
         val result = repository.loadSeriesCatalog(1, CatalogSort.Added, SeriesStatus.Favorites)
 
         assertTrue((result as PageState.Error).loginRequired)
-    }
-
-    @Test
-    fun loadFavoriteSeries_returnsOnlyFavoritesFromSortedCatalog() = runTest {
-        val accountRequests = mutableListOf<String>()
-        val repository = createRepository(
-            pageHandler = { fixture("new-page-1.html") },
-            accountPageHandler = { path ->
-                accountRequests += path
-                when (path) {
-                    "/series/?type=search&s=2&t=99" -> """
-                        {"data":[
-                            {"title":"Alpha","link":"/series/alpha","img":"/Static/Images/1/Posters/icon.jpg","not_favorited":false},
-                            {"title":"Beta","link":"/series/beta","img":"/Static/Images/2/Posters/icon.jpg","not_favorited":false},
-                            {"title":"Other","link":"/series/other","not_favorited":true}
-                        ]}
-                    """.trimIndent()
-                    else -> error("Unexpected account path $path")
-                }
-            },
-            detailsHandler = { url ->
-                if (url.endsWith("/alpha/seasons")) {
-                    """
-                    <div class="serie-block"><h2>1 сезон</h2>
-                        <div class="movie-cover-box"><img class="cover" src="/Static/Images/1/Posters/t_shmoster_s1.jpg"></div>
-                    </div>
-                    <div class="serie-block"><h2>2 сезон</h2>
-                        <div class="movie-cover-box" onclick="PictureZoom('/Static/Images/1/Posters/shmoster_s2.jpg')"></div>
-                    </div>
-                    """.trimIndent()
-                } else {
-                    throw IOException("Guide unavailable")
-                }
-            },
-            isAuthenticated = true,
-        )
-
-        val result = favoritesRepository.loadFavoriteSeries(sort = CatalogSort.Alphabetical)
-
-        assertTrue(result is FavoriteSeriesResult.Success)
-        result as FavoriteSeriesResult.Success
-        assertEquals(listOf("/series/?type=search&s=2&t=99"), accountRequests)
-        assertEquals(
-            listOf(
-                "https://www.lostfilm.today/series/alpha",
-                "https://www.lostfilm.today/series/beta",
-            ),
-            result.items.map { it.detailsUrl },
-        )
-        assertEquals(listOf("Alpha", "Beta"), result.items.map { it.titleRu })
-        assertEquals(
-            listOf("/Static/Images/1/Posters/shmoster_s2.jpg", "/Static/Images/2/Posters/icon.jpg"),
-            result.items.map { it.posterUrl },
-        )
-        assertEquals(listOf(0, 1), result.items.map { it.positionInPage })
-        assertTrue(result.items.all { it.fetchedAt == NOW && it.kind == ReleaseKind.SERIES })
-    }
-
-    @Test
-    fun loadFavoriteSeries_returnsUnavailable_withoutSession() = runTest {
-        val repository = createRepository(
-            pageHandler = { fixture("new-page-1.html") },
-            isAuthenticated = false,
-        )
-
-        val result = favoritesRepository.loadFavoriteSeries()
-
-        assertEquals(FavoriteSeriesResult.Unavailable("Войдите в LostFilm"), result)
     }
 
     @Test

@@ -19,9 +19,8 @@ app/                        Android TV клиент (Kotlin, Jetpack Compose for
       auth/                 QR-авторизация, хранение сессии
       db/                   Room: ReleaseDao, сущности, миграции
       model/                доменные модели (ReleaseSummary, ReleaseDetails, …)
-      network/              OkHttp-клиенты: LostFilmHttpClient, LostFilmLoginClient, TmdbPosterClient
+      network/              OkHttp-клиенты: LostFilmHttpClient, LostFilmLoginClient
       parser/               Jsoup-парсеры HTML-страниц lostfilm.today
-      poster/               Обогащение постерами через TMDB API
       repository/           LostFilmRepository / LostFilmRepositoryImpl
     di/                     Hilt-модули (AppModule, DataModule, NetworkModule, …)
     navigation/             AppNavGraph, AppDestination
@@ -108,7 +107,6 @@ UI (Jetpack Compose for TV)
   └─ ViewModel (Hilt, coroutines)
        └─ Repository (LostFilmRepositoryImpl)
             ├─ LostFilmHttpClient  →  lostfilm.today (OkHttp + Jsoup)
-            ├─ TmdbPosterResolver  →  TMDB API
             └─ ReleaseDao          →  Room (SQLite)
 ```
 
@@ -164,7 +162,7 @@ Room хранит `ReleaseSummaryEntity` и `ReleaseDetailsEntity`. Страни
 
 ### Unit-тесты (`src/test`)
 
-Тестируют парсеры (`LostFilmListParserTest`, `LostFilmDetailsParserTest`, …), DAO-запросы (`ReleaseDaoChannelQueryTest`), `TmdbPosterResolver`. Фикстуры HTML хранятся рядом с тестами, загружаются через `FixtureLoader`.
+Тестируют парсеры (`LostFilmListParserTest`, `LostFilmDetailsParserTest`, …), DAO-запросы (`ReleaseDaoChannelQueryTest`). Фикстуры HTML хранятся рядом с тестами, загружаются через `FixtureLoader`.
 
 Правило: новый парсер или нетривиальная логика — обязательно с unit-тестами.
 

@@ -21,5 +21,4 @@ data class ReleaseSummary(
     val episodeOverviewSource: String? = null,
     val seriesOverviewRu: String? = null,
     val movieOverviewRu: String? = null,
-    val tmdbRating: String? = null,
 )

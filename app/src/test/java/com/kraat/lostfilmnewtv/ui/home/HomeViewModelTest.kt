@@ -9,7 +9,6 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
 import com.kraat.lostfilmnewtv.data.model.FavoriteMutationResult
 import com.kraat.lostfilmnewtv.data.model.FavoriteReleasesResult
-import com.kraat.lostfilmnewtv.data.model.FavoriteSeriesResult
 import com.kraat.lostfilmnewtv.data.model.PageState
 import com.kraat.lostfilmnewtv.data.model.ReleaseDetails
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
@@ -82,9 +81,6 @@ class HomeViewModelTest {
         viewModel.onReleaseFilterSelected(ReleaseWatchFilter.Watched)
         viewModel.onModeSelected(HomeFeedMode.Movies)
         viewModel.onCatalogSortSelected(CatalogSort.Rating)
-        viewModel.onHomeModeVisibilityChanged(HomeFeedMode.FavoriteSeries, true)
-        viewModel.onModeSelected(HomeFeedMode.FavoriteSeries)
-        viewModel.onCatalogSortSelected(CatalogSort.Alphabetical)
         viewModel.onModeSelected(HomeFeedMode.Series)
         viewModel.onSeriesStatusSelected(SeriesStatus.Completed)
         viewModel.onModeSelected(HomeFeedMode.AllNew)
@@ -110,7 +106,6 @@ class HomeViewModelTest {
         )
         restarted.onStart()
         advanceUntilIdle()
-        restarted.onHomeModeVisibilityChanged(HomeFeedMode.FavoriteSeries, true)
         favoritePathsGate.complete(Unit)
         advanceUntilIdle()
 
@@ -122,7 +117,6 @@ class HomeViewModelTest {
         assertEquals(listOf(favorite), restarted.uiState.value.visibleNewItems)
         assertEquals(ReleaseWatchFilter.Watched, restarted.uiState.value.favoriteReleaseFilter)
         assertEquals(listOf(CatalogSort.Rating), restartedRepository.movieSorts)
-        assertEquals(listOf(1 to CatalogSort.Alphabetical), restartedRepository.favoriteSeriesRequests)
         assertEquals(listOf(1 to CatalogSort.CompletionDate), restartedRepository.seriesRequests)
         assertEquals(listOf(SeriesStatus.Completed), restartedRepository.seriesStatuses)
     }
@@ -687,7 +681,6 @@ class HomeViewModelTest {
 
         assertEquals(listOf(1, 1, 2, 1), repository.seriesRequests.map { it.first })
         assertEquals(listOf(SeriesStatus.All) + List(3) { SeriesStatus.Favorites }, repository.seriesStatuses)
-        assertTrue(repository.favoriteSeriesRequests.isEmpty())
     }
 
     @Test
@@ -1993,9 +1986,6 @@ private class FakeLostFilmRepository(
     private val favoriteReleaseResults: MutableList<FavoriteReleasesResult> = mutableListOf(
         FavoriteReleasesResult.Unavailable(),
     ),
-    private val favoriteSeriesResults: MutableList<FavoriteSeriesResult> = mutableListOf(
-        FavoriteSeriesResult.Unavailable(),
-    ),
     /**
      * Кастомные flow для [observePage] (для тестов stale-while-revalidate).
      * Если для pageNumber нет записи, [observePage] возвращает однократный
@@ -2100,13 +2090,6 @@ private class FakeLostFilmRepository(
         favoriteReleaseCalls += 1
         favoriteReleaseRequests += pageNumber
         return flow { emit(favoriteReleaseResults.removeFirstOrNull() ?: FavoriteReleasesResult.Unavailable()) }
-    }
-
-    val favoriteSeriesRequests = mutableListOf<Pair<Int, CatalogSort>>()
-
-    override suspend fun loadFavoriteSeries(pageNumber: Int, sort: CatalogSort): FavoriteSeriesResult {
-        favoriteSeriesRequests += pageNumber to sort
-        return favoriteSeriesResults.removeFirstOrNull() ?: FavoriteSeriesResult.Unavailable()
     }
 
     override suspend fun invalidateCache() {}

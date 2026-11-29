@@ -673,9 +673,7 @@ private fun MovieDetailsInfo(details: ReleaseDetails) {
     val facts = listOfNotNull(
         metadata?.genres?.joinToString(", ")?.takeIf { it.isNotBlank() },
         metadata?.durationMinutes?.let { "$it мин" },
-        (metadata?.imdbRating ?: details.tmdbRating)?.let {
-            if (metadata?.imdbRating != null) "IMDb $it" else "TMDB $it"
-        },
+        metadata?.imdbRating?.let { "IMDb $it" },
     )
     Column(
         modifier = Modifier.widthIn(max = 572.dp),

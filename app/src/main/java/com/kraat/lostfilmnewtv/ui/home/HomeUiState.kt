@@ -91,13 +91,11 @@ data class HomeUiState(
             return dates.isEmpty() || dates.any { it >= startOfWindow }
         }
     val favoriteItems: List<ReleaseSummary> get() = modeData(HomeFeedMode.Favorites).items
-    val favoriteSeriesItems: List<ReleaseSummary> get() = modeData(HomeFeedMode.FavoriteSeries).items
     val movieItems: List<ReleaseSummary> get() = modeData(HomeFeedMode.Movies).items
     val seriesItems: List<ReleaseSummary> get() = modeData(HomeFeedMode.Series).items
 
     val allNewModeState: HomeModeContentState get() = modeData(HomeFeedMode.AllNew).contentState
     val favoritesModeState: HomeModeContentState get() = modeData(HomeFeedMode.Favorites).contentState
-    val favoriteSeriesModeState: HomeModeContentState get() = modeData(HomeFeedMode.FavoriteSeries).contentState
     val moviesModeState: HomeModeContentState get() = modeData(HomeFeedMode.Movies).contentState
     val seriesModeState: HomeModeContentState get() = modeData(HomeFeedMode.Series).contentState
 
@@ -122,7 +120,6 @@ data class HomeUiState(
     val seriesHasNextPage: Boolean get() = modeData(HomeFeedMode.Series).hasNextPage
 
     val isFavoritesRailVisible: Boolean get() = modeData(HomeFeedMode.Favorites).isVisible
-    val isFavoriteSeriesModeVisible: Boolean get() = modeData(HomeFeedMode.FavoriteSeries).isVisible
     val isMoviesModeVisible: Boolean get() = modeData(HomeFeedMode.Movies).isVisible
     val isSeriesModeVisible: Boolean get() = modeData(HomeFeedMode.Series).isVisible
 
@@ -151,7 +148,6 @@ data class HomeUiState(
 fun HomeUiState(
     items: List<ReleaseSummary> = emptyList(),
     favoriteItems: List<ReleaseSummary> = emptyList(),
-    favoriteSeriesItems: List<ReleaseSummary> = emptyList(),
     movieItems: List<ReleaseSummary> = emptyList(),
     seriesItems: List<ReleaseSummary> = emptyList(),
     rails: List<HomeContentRail>? = null,
@@ -159,7 +155,6 @@ fun HomeUiState(
     availableModes: List<HomeFeedMode> = listOf(HomeFeedMode.AllNew),
     allNewModeState: HomeModeContentState = HomeModeContentState.Loading,
     favoritesModeState: HomeModeContentState = HomeModeContentState.Loading,
-    favoriteSeriesModeState: HomeModeContentState = HomeModeContentState.Loading,
     moviesModeState: HomeModeContentState = HomeModeContentState.Loading,
     seriesModeState: HomeModeContentState = HomeModeContentState.Loading,
     favoriteSeriesCount: Int? = null,
@@ -185,7 +180,6 @@ fun HomeUiState(
     seriesNextPage: Int = 1,
     seriesHasNextPage: Boolean = true,
     isFavoritesRailVisible: Boolean = false,
-    isFavoriteSeriesModeVisible: Boolean = true,
     isMoviesModeVisible: Boolean = true,
     isSeriesModeVisible: Boolean = true,
     isHomeMenuLabelsEnabled: Boolean = true,
@@ -208,11 +202,6 @@ fun HomeUiState(
             nextPage = favoritesNextPage,
             hasNextPage = favoritesHasNextPage,
             isVisible = isFavoritesRailVisible,
-        ),
-        HomeFeedMode.FavoriteSeries to HomeModeData(
-            items = favoriteSeriesItems,
-            contentState = favoriteSeriesModeState,
-            isVisible = isFavoriteSeriesModeVisible,
         ),
         HomeFeedMode.Movies to HomeModeData(
             items = movieItems,

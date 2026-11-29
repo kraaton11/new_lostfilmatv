@@ -7,7 +7,6 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kraat.lostfilmnewtv.data.model.FavoriteReleasesResult
-import com.kraat.lostfilmnewtv.data.model.FavoriteSeriesResult
 import com.kraat.lostfilmnewtv.data.model.PageState
 import com.kraat.lostfilmnewtv.data.model.ReleaseSummary
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
@@ -63,8 +62,6 @@ class HomeViewModel @Inject constructor(
     private val initialFavoritesRailVisible: Boolean
         get() = preferencesStore.readHomeFavoritesRailEnabled()
 
-    private val initialFavoriteSeriesModeVisible = false
-
     private val initialMoviesModeVisible: Boolean
         get() = preferencesStore.readHomeMoviesEnabled()
 
@@ -80,13 +77,11 @@ class HomeViewModel @Inject constructor(
         selectedMode = resolvedInitialMode(
             initialSelectedMode = initialSelectedMode,
             isFavoritesVisible = initialFavoritesRailVisible,
-            isFavoriteSeriesVisible = initialFavoriteSeriesModeVisible,
             isMoviesVisible = initialMoviesModeVisible,
             isSeriesVisible = initialSeriesModeVisible,
         ),
         availableModes = availableModes(
             isFavoritesVisible = initialFavoritesRailVisible,
-            isFavoriteSeriesVisible = initialFavoriteSeriesModeVisible,
             isMoviesVisible = initialMoviesModeVisible,
             isSeriesVisible = initialSeriesModeVisible,
         ),
@@ -96,10 +91,8 @@ class HomeViewModel @Inject constructor(
         } else {
             HomeModeContentState.Empty
         },
-        favoriteSeriesModeState = HomeModeContentState.Loading,
         seriesModeState = HomeModeContentState.Loading,
         isFavoritesRailVisible = initialFavoritesRailVisible,
-        isFavoriteSeriesModeVisible = initialFavoriteSeriesModeVisible,
         isMoviesModeVisible = initialMoviesModeVisible,
         isSeriesModeVisible = initialSeriesModeVisible,
         isHomeMenuLabelsEnabled = initialHomeMenuLabelsEnabled,
@@ -108,9 +101,6 @@ class HomeViewModel @Inject constructor(
         favoriteReleaseFilter = preferencesStore.readReleaseFilter(HomeFeedMode.Favorites),
     ).updateModes(
         HomeFeedMode.Movies to { it.copy(catalogSort = preferencesStore.readCatalogSort(HomeFeedMode.Movies)) },
-        HomeFeedMode.FavoriteSeries to {
-            it.copy(catalogSort = preferencesStore.readCatalogSort(HomeFeedMode.FavoriteSeries))
-        },
         HomeFeedMode.Series to {
             it.copy(
                 catalogSort = preferencesStore.readCatalogSort(HomeFeedMode.Series),
@@ -142,7 +132,6 @@ class HomeViewModel @Inject constructor(
     private var allNewLoadJob: Job? = null
     private var newFavoritesLoadJob: Job? = null
     private var favoriteLoadJob: Job? = null
-    private var favoriteSeriesLoadJob: Job? = null
     private var moviesLoadJob: Job? = null
     private var seriesLoadJob: Job? = null
     private var saveFocusJob: Job? = null
@@ -168,7 +157,6 @@ class HomeViewModel @Inject constructor(
         if (_uiState.value.isMoviesModeVisible) loadMovies(pageNumber = 1, isPagingRequest = false)
         if (_uiState.value.isSeriesModeVisible) loadSeriesCatalog(pageNumber = 1, isPagingRequest = false)
         if (_uiState.value.isFavoritesRailVisible) loadFavoriteReleases()
-        if (_uiState.value.isFavoriteSeriesModeVisible) loadFavoriteSeries()
     }
 
     fun onResume() {
@@ -203,10 +191,6 @@ class HomeViewModel @Inject constructor(
             }
             HomeFeedMode.Movies -> {
                 loadMovies(pageNumber = 1, isPagingRequest = false)
-                return
-            }
-            HomeFeedMode.FavoriteSeries -> {
-                loadFavoriteSeries()
                 return
             }
             HomeFeedMode.Series -> {
@@ -249,10 +233,6 @@ class HomeViewModel @Inject constructor(
                 }
                 loadFavoriteReleases(pageNumber = md.nextPage, isPagingRequest = true)
             }
-            HomeFeedMode.FavoriteSeries -> {
-                if (md.pagingErrorMessage == null || md.isPaging || !md.hasNextPage) return
-                loadFavoriteSeries(pageNumber = md.nextPage, isPagingRequest = true)
-            }
             HomeFeedMode.Series -> {
                 if (md.pagingErrorMessage == null || md.isPaging || !md.hasNextPage) return
                 loadSeriesCatalog(pageNumber = md.nextPage, isPagingRequest = true)
@@ -282,10 +262,6 @@ class HomeViewModel @Inject constructor(
                     return
                 }
                 loadFavoriteReleases(pageNumber = md.nextPage, isPagingRequest = true)
-            }
-            HomeFeedMode.FavoriteSeries -> {
-                if (md.contentState !is HomeModeContentState.Content || md.isPaging || !md.hasNextPage) return
-                loadFavoriteSeries(pageNumber = md.nextPage, isPagingRequest = true)
             }
             HomeFeedMode.Series -> {
                 if (md.isPaging || !md.hasNextPage || md.contentState !is HomeModeContentState.Content) return
@@ -389,14 +365,12 @@ class HomeViewModel @Inject constructor(
 
         when (mode) {
             HomeFeedMode.Favorites -> preferencesStore.writeHomeFavoritesRailEnabled(isVisible)
-            HomeFeedMode.FavoriteSeries -> preferencesStore.writeHomeFavoriteSeriesEnabled(isVisible)
             HomeFeedMode.Movies -> preferencesStore.writeHomeMoviesEnabled(isVisible)
             HomeFeedMode.Series -> preferencesStore.writeHomeSeriesEnabled(isVisible)
             HomeFeedMode.AllNew -> Unit
         }
 
         favoriteLoadJob?.cancel()
-        favoriteSeriesLoadJob?.cancel()
         if (mode == HomeFeedMode.Movies) moviesLoadJob?.cancel()
         if (mode == HomeFeedMode.Series) seriesLoadJob?.cancel()
         val shouldPersistFallback = _uiState.value.selectedMode == mode && !isVisible
@@ -418,7 +392,6 @@ class HomeViewModel @Inject constructor(
         if (started && isVisible) {
             when (mode) {
                 HomeFeedMode.Favorites -> loadFavoriteReleases()
-                HomeFeedMode.FavoriteSeries -> loadFavoriteSeries()
                 HomeFeedMode.Movies -> loadMovies(pageNumber = 1, isPagingRequest = false)
                 HomeFeedMode.Series -> loadSeriesCatalog(pageNumber = 1, isPagingRequest = false)
                 HomeFeedMode.AllNew -> Unit
@@ -437,19 +410,14 @@ class HomeViewModel @Inject constructor(
         if (_uiState.value.newReleaseFilter == ReleaseWatchFilter.Favorites) loadNewFavorites()
         favoriteRequestToken++
         favoriteLoadJob?.cancel()
-        favoriteSeriesLoadJob?.cancel()
         _uiState.update { state ->
             state.copy(favoriteSeriesCount = null)
                 .updateMode(HomeFeedMode.Favorites) {
                     it.copy(items = emptyList(), contentState = HomeModeContentState.Loading, hasNextPage = false)
                 }
-                .updateMode(HomeFeedMode.FavoriteSeries) {
-                    it.copy(items = emptyList(), contentState = HomeModeContentState.Loading)
-                }
                 .resolveSelection()
         }
         if (_uiState.value.isFavoritesRailVisible) loadFavoriteReleases()
-        if (_uiState.value.isFavoriteSeriesModeVisible) loadFavoriteSeries()
         val series = _uiState.value.modeData(HomeFeedMode.Series)
         if (series.isVisible && series.seriesStatus == SeriesStatus.Favorites) {
             loadSeriesCatalog(pageNumber = 1, isPagingRequest = false)
@@ -476,7 +444,6 @@ class HomeViewModel @Inject constructor(
             }.resolveSelection()
         }
         if (_uiState.value.isFavoritesRailVisible) loadFavoriteReleases(retainVisibleItemsOnFailure = true)
-        if (_uiState.value.isFavoriteSeriesModeVisible) loadFavoriteSeries()
         val series = _uiState.value.modeData(HomeFeedMode.Series)
         if (series.isVisible && series.seriesStatus == SeriesStatus.Favorites) {
             loadSeriesCatalog(pageNumber = 1, isPagingRequest = false)
@@ -922,66 +889,6 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    private fun loadFavoriteSeries(pageNumber: Int = 1, isPagingRequest: Boolean = false) {
-        val mode = HomeFeedMode.FavoriteSeries
-        val sort = _uiState.value.modeData(mode).catalogSort
-        favoriteSeriesLoadJob?.cancel()
-        _uiState.update { state ->
-            state.updateMode(mode) { data ->
-                data.copy(
-                    contentState = if (isPagingRequest) data.contentState else HomeModeContentState.Loading,
-                    isPaging = isPagingRequest,
-                    pagingErrorMessage = null,
-                )
-            }
-        }
-        favoriteSeriesLoadJob = viewModelScope.launch(ioDispatcher) {
-            val result = favoritesRepository.loadFavoriteSeries(pageNumber, sort)
-            ensureActive()
-            _uiState.update { state ->
-                val data = state.modeData(mode)
-                if (data.catalogSort != sort) return@update state
-                when (result) {
-                    is FavoriteSeriesResult.Success -> {
-                        val items = if (isPagingRequest) {
-                            (data.items + result.items).distinctBy { it.detailsUrl }
-                        } else {
-                            result.items
-                        }
-                        val count = if (result.hasNextPage) state.favoriteSeriesCount else items.size
-                        state.copy(favoriteSeriesCount = count).updateMode(mode) {
-                            it.copy(
-                                items = items,
-                                contentState = if (items.isEmpty()) HomeModeContentState.Empty else HomeModeContentState.Content(items),
-                                nextPage = pageNumber + 1,
-                                hasNextPage = result.hasNextPage,
-                                isPaging = false,
-                            )
-                        }.resolveSelection()
-                    }
-                    is FavoriteSeriesResult.Unavailable -> {
-                        val message = result.message ?: "Не удалось загрузить избранные сериалы"
-                        state.updateMode(mode) {
-                            when {
-                                message.contains("Войдите", ignoreCase = true) -> it.copy(
-                                    items = emptyList(),
-                                    contentState = HomeModeContentState.LoginRequired(message),
-                                    isPaging = false,
-                                )
-                                isPagingRequest -> it.copy(isPaging = false, pagingErrorMessage = message)
-                                else -> it.copy(
-                                    items = emptyList(),
-                                    contentState = HomeModeContentState.Error(message),
-                                    isPaging = false,
-                                )
-                            }
-                        }.resolveSelection()
-                    }
-                }
-            }
-        }
-    }
-
     fun onCatalogSortSelected(sort: CatalogSort) {
         val state = _uiState.value
         val mode = state.selectedMode
@@ -1007,7 +914,6 @@ class HomeViewModel @Inject constructor(
         when (mode) {
             HomeFeedMode.Movies -> moviesLoadJob?.cancel()
             HomeFeedMode.Series -> seriesLoadJob?.cancel()
-            HomeFeedMode.FavoriteSeries -> favoriteSeriesLoadJob?.cancel()
             else -> return
         }
         preferencesStore.writeCatalogSelection(mode, sort, status)
@@ -1021,7 +927,6 @@ class HomeViewModel @Inject constructor(
         when (mode) {
             HomeFeedMode.Movies -> loadMovies(pageNumber = 1, isPagingRequest = false)
             HomeFeedMode.Series -> loadSeriesCatalog(pageNumber = 1, isPagingRequest = false)
-            HomeFeedMode.FavoriteSeries -> loadFavoriteSeries()
             else -> Unit
         }
     }
@@ -1216,11 +1121,9 @@ private fun HomeUiState.withResolvedHomeSelection(
         buildHomeRails(
             items = items,
             favoriteItems = favoriteItems,
-            favoriteSeriesItems = favoriteSeriesItems,
             movieItems = movieItems,
             seriesItems = seriesItems,
             isFavoritesRailVisible = isFavoritesRailVisible,
-            isFavoriteSeriesVisible = isFavoriteSeriesModeVisible,
             isMoviesVisible = isMoviesModeVisible,
             isSeriesVisible = isSeriesModeVisible,
         )
@@ -1236,7 +1139,6 @@ private fun HomeUiState.withResolvedHomeSelection(
         selectedMode = normalizedSelectedMode,
         availableModes = availableModes(
             isFavoritesVisible = isFavoritesRailVisible,
-            isFavoriteSeriesVisible = isFavoriteSeriesModeVisible,
             isMoviesVisible = isMoviesModeVisible,
             isSeriesVisible = isSeriesModeVisible,
         ),
@@ -1261,11 +1163,6 @@ private fun List<HomeContentRail>.matchesHomeRailInputs(state: HomeUiState): Boo
     if (state.isFavoritesRailVisible) {
         if (!matchesRail(index, HOME_RAIL_FAVORITES, state.favoriteItems)) return false
         if (state.favoriteItems.isNotEmpty()) index += 1
-    }
-
-    if (state.isFavoriteSeriesModeVisible) {
-        if (!matchesRail(index, HOME_RAIL_FAVORITE_SERIES, state.favoriteSeriesItems)) return false
-        if (state.favoriteSeriesItems.isNotEmpty()) index += 1
     }
 
     if (state.isMoviesModeVisible) {
@@ -1303,13 +1200,11 @@ private fun HomeModeContentState.optimisticallyUpdateFavoriteItems(items: List<R
 
 private fun availableModes(
     isFavoritesVisible: Boolean,
-    isFavoriteSeriesVisible: Boolean,
     isMoviesVisible: Boolean,
     isSeriesVisible: Boolean,
 ): List<HomeFeedMode> = buildList {
     add(HomeFeedMode.AllNew)
     if (isFavoritesVisible) add(HomeFeedMode.Favorites)
-    if (isFavoriteSeriesVisible) add(HomeFeedMode.FavoriteSeries)
     if (isMoviesVisible) add(HomeFeedMode.Movies)
     if (isSeriesVisible) add(HomeFeedMode.Series)
 }
@@ -1317,13 +1212,11 @@ private fun availableModes(
 private fun resolvedInitialMode(
     initialSelectedMode: HomeFeedMode,
     isFavoritesVisible: Boolean,
-    isFavoriteSeriesVisible: Boolean,
     isMoviesVisible: Boolean,
     isSeriesVisible: Boolean,
 ): HomeFeedMode {
     return if (initialSelectedMode in availableModes(
             isFavoritesVisible = isFavoritesVisible,
-            isFavoriteSeriesVisible = isFavoriteSeriesVisible,
             isMoviesVisible = isMoviesVisible,
             isSeriesVisible = isSeriesVisible,
         )
@@ -1336,7 +1229,6 @@ private fun resolvedInitialMode(
 
 private fun itemMode(state: HomeUiState, itemKey: String): HomeFeedMode = when (railIdFromItemKey(itemKey)) {
     HOME_RAIL_FAVORITES -> HomeFeedMode.Favorites
-    HOME_RAIL_FAVORITE_SERIES -> HomeFeedMode.FavoriteSeries
     HOME_RAIL_MOVIES -> HomeFeedMode.Movies
     HOME_RAIL_SERIES -> HomeFeedMode.Series
     HOME_RAIL_ALL_NEW -> HomeFeedMode.AllNew

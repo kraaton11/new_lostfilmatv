@@ -6,11 +6,9 @@ import android.util.Log
 import com.kraat.lostfilmnewtv.data.db.FavoriteReleaseCacheEntity
 import com.kraat.lostfilmnewtv.data.db.FavoriteReleaseCacheMetadataEntity
 import com.kraat.lostfilmnewtv.data.db.ReleaseDao
-import com.kraat.lostfilmnewtv.data.model.CatalogSort
 import com.kraat.lostfilmnewtv.data.model.FavoriteMetadata
 import com.kraat.lostfilmnewtv.data.model.FavoriteMutationResult
 import com.kraat.lostfilmnewtv.data.model.FavoriteReleasesResult
-import com.kraat.lostfilmnewtv.data.model.FavoriteSeriesResult
 import com.kraat.lostfilmnewtv.data.model.FavoriteToggleNetworkResult
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
 import com.kraat.lostfilmnewtv.data.model.ReleaseSummary
@@ -18,12 +16,10 @@ import com.kraat.lostfilmnewtv.data.model.ReleaseDetails
 import com.kraat.lostfilmnewtv.data.network.LostFilmConcurrencyLimits.FAVORITE_PUBLISH_CHECK_CONCURRENCY
 import com.kraat.lostfilmnewtv.data.network.LostFilmConcurrencyLimits.FAVORITE_SERIES_LOAD_CONCURRENCY
 import com.kraat.lostfilmnewtv.data.network.LostFilmHttpClient
-import com.kraat.lostfilmnewtv.data.network.SERIES_CATALOG_PAGE_SIZE
 import com.kraat.lostfilmnewtv.data.parser.BASE_URL
 import com.kraat.lostfilmnewtv.data.parser.LostFilmDetailsParser
 import com.kraat.lostfilmnewtv.data.parser.LostFilmFavoriteSeriesParser
 import com.kraat.lostfilmnewtv.data.parser.LostFilmSeasonEpisodesParser
-import com.kraat.lostfilmnewtv.data.parser.LostFilmSeriesCatalogParser
 import com.kraat.lostfilmnewtv.data.parser.hasLegacyArtwork
 import com.kraat.lostfilmnewtv.data.parser.resolveUrl
 import com.kraat.lostfilmnewtv.data.parser.toEntity
@@ -59,7 +55,6 @@ interface FavoritesRepository {
     val sessionRevision: Long get() = 0L
     fun observeFavoriteReleases(pageNumber: Int = 1, filter: ReleaseWatchFilter = ReleaseWatchFilter.All): Flow<FavoriteReleasesResult>
     suspend fun loadFavoriteSeriesPaths(): Set<String>? = null
-    suspend fun loadFavoriteSeries(pageNumber: Int = 1, sort: CatalogSort = CatalogSort.Added): FavoriteSeriesResult
     suspend fun setFavorite(detailsUrl: String, targetFavorite: Boolean): FavoriteMutationResult
     suspend fun invalidateCache()
     suspend fun changeSession(change: suspend () -> Unit) = change()
@@ -74,7 +69,6 @@ class FavoritesRepositoryImpl @Inject constructor(
 ) : FavoritesRepository {
 
     private val favoriteSeriesParser = LostFilmFavoriteSeriesParser()
-    private val seriesCatalogParser = LostFilmSeriesCatalogParser()
     private val seasonEpisodesParser = LostFilmSeasonEpisodesParser()
     private val detailsParser = LostFilmDetailsParser()
 
@@ -90,7 +84,6 @@ class FavoritesRepositoryImpl @Inject constructor(
     private val favoriteReleaseDateFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy")
 
     // Watched marks cache in memory to avoid repetitive AJAX network hits
-    private val favoriteSeriesPosters = ConcurrentHashMap<String, String>()
 
     private val watchedMarksCache = ConcurrentHashMap<String, WatchedMarksCacheEntry>()
 
@@ -441,50 +434,6 @@ class FavoritesRepositoryImpl @Inject constructor(
         if (!hasAuthenticatedSession()) return null
         return favoriteSeriesParser.parse(httpClient.fetchAccountPage(favoriteSeriesRoute))
             .mapTo(mutableSetOf()) { java.net.URI(it.seriesUrl).path.trimEnd('/') }
-    }
-
-    override suspend fun loadFavoriteSeries(pageNumber: Int, sort: CatalogSort): FavoriteSeriesResult {
-        if (!hasAuthenticatedSession()) {
-            return FavoriteSeriesResult.Unavailable("Войдите в LostFilm")
-        }
-
-        return try {
-            val json = httpClient.fetchFavoriteSeriesCatalogPage(pageNumber, sort)
-            val series = withContext(Dispatchers.Default) {
-                seriesCatalogParser.parseSearchJson(json, pageNumber, clock(), favoritesOnly = true)
-            }
-            val semaphore = Semaphore(FAVORITE_SERIES_LOAD_CONCURRENCY)
-            val items = coroutineScope {
-                series.map { item ->
-                    async {
-                        semaphore.withPermit {
-                            val poster = loadFavoriteSeriesPoster(item.detailsUrl) ?: item.posterUrl
-                            item.copy(posterUrl = poster)
-                        }
-                    }
-                }.awaitAll()
-            }
-
-            FavoriteSeriesResult.Success(items, hasNextPage = series.size >= SERIES_CATALOG_PAGE_SIZE)
-        } catch (e: IllegalArgumentException) {
-            Log.w(TAG, "Failed to parse favorite series catalog", e)
-            FavoriteSeriesResult.Unavailable()
-        } catch (e: IOException) {
-            Log.w(TAG, "Failed to load favorite series list", e)
-            FavoriteSeriesResult.Unavailable()
-        }
-    }
-
-    private suspend fun loadFavoriteSeriesPoster(seriesUrl: String): String? {
-        val seasonsUrl = "${seriesUrl.trimEnd('/')}/seasons"
-        favoriteSeriesPosters[seasonsUrl]?.let { return it }
-        return try {
-            seasonEpisodesParser.parseLatestSeasonPoster(httpClient.fetchDetails(seasonsUrl))
-                ?.also { favoriteSeriesPosters[seasonsUrl] = it }
-        } catch (e: IOException) {
-            Log.d(TAG, "Cannot load favorite series poster", e)
-            null
-        }
     }
 
     override suspend fun setFavorite(

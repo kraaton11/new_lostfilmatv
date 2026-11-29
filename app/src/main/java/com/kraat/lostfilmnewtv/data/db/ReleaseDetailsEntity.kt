@@ -33,6 +33,7 @@ data class ReleaseDetailsEntity(
     val episodeOverviewRu: String? = null,
     val episodeOverviewSource: String? = null,
     val movieOverviewRu: String? = null,
+    // Retained for compatibility with the existing Room schema.
     val tmdbRating: String? = null,
     val originalReleaseYear: Int? = null,
 ) {
@@ -57,7 +58,6 @@ data class ReleaseDetailsEntity(
         episodeOverviewRu = episodeOverviewRu,
         episodeOverviewSource = episodeOverviewSource,
         movieOverviewRu = movieOverviewRu,
-        tmdbRating = tmdbRating,
         originalReleaseYear = originalReleaseYear,
     )
 
@@ -81,7 +81,6 @@ data class ReleaseDetailsEntity(
             episodeOverviewRu = model.episodeOverviewRu,
             episodeOverviewSource = model.episodeOverviewSource,
             movieOverviewRu = model.movieOverviewRu,
-            tmdbRating = model.tmdbRating,
             originalReleaseYear = model.originalReleaseYear,
         )
     }

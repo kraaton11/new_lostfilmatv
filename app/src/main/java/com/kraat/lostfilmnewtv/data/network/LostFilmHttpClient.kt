@@ -37,9 +37,6 @@ interface LostFilmHttpClient {
         status: SeriesStatus = SeriesStatus.All,
     ): String = fetchDetails(seriesCatalogPageUrl(pageNumber, sort, status.queryValue))
 
-    suspend fun fetchFavoriteSeriesCatalogPage(pageNumber: Int, sort: CatalogSort): String =
-        fetchAccountPage(seriesCatalogPagePath(pageNumber, sort, SeriesStatus.Favorites.queryValue))
-
     suspend fun fetchSchedulePage(): String = fetchDetails(schedulePageUrl())
 
     suspend fun fetchDetails(detailsUrl: String): String
@@ -103,11 +100,6 @@ class OkHttpLostFilmHttpClient(
     ): String = withContext(Dispatchers.IO) {
         executeSeriesCatalogSearch(pageNumber, sort, status.queryValue)
     }
-
-    override suspend fun fetchFavoriteSeriesCatalogPage(pageNumber: Int, sort: CatalogSort): String =
-        withContext(Dispatchers.IO) {
-            executeSeriesCatalogSearch(pageNumber, sort, SeriesStatus.Favorites.queryValue)
-        }
 
     override suspend fun fetchSchedulePage(): String = withContext(Dispatchers.IO) {
         executeLostFilm(url = ::schedulePageUrl)

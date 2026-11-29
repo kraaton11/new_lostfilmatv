@@ -13,7 +13,6 @@ data class LostFilmCookie(
 @Serializable
 data class LostFilmSession(
     val cookies: List<LostFilmCookie>,
-    val accountId: String? = null,
 ) {
     fun toCookieString(): String {
         return cookies.joinToString("; ") { "${it.name}=${it.value}" }

@@ -59,14 +59,3 @@ sealed interface FavoriteReleasesResult {
         val message: String? = null,
     ) : FavoriteReleasesResult
 }
-
-sealed interface FavoriteSeriesResult {
-    data class Success(
-        val items: List<ReleaseSummary>,
-        val hasNextPage: Boolean = false,
-    ) : FavoriteSeriesResult
-
-    data class Unavailable(
-        val message: String? = null,
-    ) : FavoriteSeriesResult
-}

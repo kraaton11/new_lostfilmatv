@@ -4,7 +4,6 @@ import com.kraat.lostfilmnewtv.data.model.ReleaseSummary
 
 const val HOME_RAIL_ALL_NEW = "all-new"
 const val HOME_RAIL_FAVORITES = "favorites"
-const val HOME_RAIL_FAVORITE_SERIES = "favorite-series"
 const val HOME_RAIL_MOVIES = "movies"
 const val HOME_RAIL_SERIES = "series"
 
@@ -34,11 +33,9 @@ internal fun fallbackHomeRails(items: List<ReleaseSummary>): List<HomeContentRai
 internal fun buildHomeRails(
     items: List<ReleaseSummary>,
     favoriteItems: List<ReleaseSummary>,
-    favoriteSeriesItems: List<ReleaseSummary> = emptyList(),
     movieItems: List<ReleaseSummary> = emptyList(),
     seriesItems: List<ReleaseSummary> = emptyList(),
     isFavoritesRailVisible: Boolean,
-    isFavoriteSeriesVisible: Boolean = true,
     isMoviesVisible: Boolean = true,
     isSeriesVisible: Boolean = true,
 ): List<HomeContentRail> {
@@ -55,13 +52,6 @@ internal fun buildHomeRails(
             id = HOME_RAIL_FAVORITES,
             title = "Избранное",
             items = favoriteItems,
-        )
-    }
-    if (isFavoriteSeriesVisible && favoriteSeriesItems.isNotEmpty()) {
-        rails += HomeContentRail(
-            id = HOME_RAIL_FAVORITE_SERIES,
-            title = "Мои сериалы",
-            items = favoriteSeriesItems,
         )
     }
     if (isMoviesVisible && movieItems.isNotEmpty()) {

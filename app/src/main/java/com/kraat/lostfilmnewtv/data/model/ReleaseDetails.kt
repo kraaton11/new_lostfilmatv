@@ -23,7 +23,6 @@ data class ReleaseDetails(
     val episodeOverviewRu: String? = null,
     val episodeOverviewSource: String? = null,
     val movieOverviewRu: String? = null,
-    val tmdbRating: String? = null,
     val movieMetadata: MovieMetadata? = null,
 )
 

@@ -17,20 +17,7 @@ private val goToUrlRegex = Regex("""goTo\('([^']+)'""")
 private val ruReleaseDateRegex = Regex("""Ru:\s*(\d{2}\.\d{2}\.\d{4})""")
 private val seasonSerialIdRegex = Regex("""\bserial_id\s*=\s*['"](\d+)['"]""")
 
-private val seasonPosterZoomRegex = Regex("""PictureZoom\(['"]([^'"]+)['"]\)""")
-
 class LostFilmSeasonEpisodesParser {
-    fun parseLatestSeasonPoster(html: String): String? =
-        Jsoup.parse(html).select(".serie-block")
-            .sortedByDescending { season ->
-                season.selectFirst("h2")?.text()?.substringBefore(' ')?.toIntOrNull() ?: 0
-            }
-            .firstNotNullOfOrNull { season ->
-                val zoom = season.selectFirst(".movie-cover-box[onclick*=PictureZoom]")?.attr("onclick")
-                val path = zoom?.let { seasonPosterZoomRegex.find(it)?.groupValues?.get(1) }
-                lostFilmArtworkPath(path) ?: season.lostFilmImagePath(".movie-cover-box img.cover")
-            }
-
     fun parseSerialId(html: String): String? {
         return seasonSerialIdRegex.find(html)?.groupValues?.getOrNull(1)
     }
