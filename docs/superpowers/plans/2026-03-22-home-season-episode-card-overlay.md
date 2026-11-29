@@ -146,7 +146,7 @@ Run:
 
 Expected: `BUILD SUCCESSFUL`
 
-If no connected device or emulator is available, record that the connected-TV focus regression remains an explicit verification gap before merging.
+If no connected Android TV device is available, record that the connected-TV focus regression remains an explicit verification gap before merging.
 
 - [ ] **Step 3: Commit the focused Home overlay change.**
 

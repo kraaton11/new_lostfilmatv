@@ -363,7 +363,7 @@ Expected: PASS
 .\gradlew.bat :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.kraat.lostfilmnewtv.ui.AuthScreenTest
 ```
 
-Expected: PASS when a connected device/emulator is available
+Expected: PASS when a connected Android TV device is available
 
 - [ ] **Step 4: Build the debug APK**
 

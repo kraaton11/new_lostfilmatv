@@ -180,7 +180,7 @@ composeRule.onNodeWithText("Необратимость").assertExists()
 
 after moving focus right, while also checking that `home-bottom-stage` remains present.
 
-- [ ] **Step 3: Run the connected `HomeScreen` instrumented class if a device/emulator is available and verify RED.**
+- [ ] **Step 3: Run the connected `HomeScreen` instrumented class if an Android TV device is available and verify RED.**
 
 Run:
 
@@ -190,7 +190,7 @@ Run:
 
 Expected: FAIL because the current screen does not have explicit top-row focus tags or deterministic `Up`/`Down` behavior.
 
-If no connected device or emulator is available, note that this RED step is blocked and continue with the rest of the plan, but keep the test code ready for later verification.
+If no connected Android TV device is available, note that this RED step is blocked and continue with the rest of the plan, but keep the test code ready for later verification.
 
 ## Chunk 2: Build The Shared Home Visual Language
 
@@ -396,7 +396,7 @@ Expected: PASS, specifically for:
 - `Down` back to the selected rail card
 - stage updates after horizontal movement
 
-If no device or emulator is available, explicitly record the connected-focus verification as a remaining gap and continue with unit-level verification.
+If no Android TV device is available, explicitly record the connected-focus verification as a remaining gap and continue with unit-level verification.
 
 - [ ] **Step 4: Commit the deterministic focus navigation pass.**
 

@@ -314,7 +314,7 @@ Add coverage for:
 - header service actions remaining reachable without hijacking default focus
 - Favorites empty/login/error states rendering in place
 
-## 4. Emulator smoke coverage
+## 4. Android TV device smoke coverage
 
 Smoke-check on Android TV should confirm:
 - mode selection survives app restart

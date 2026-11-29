@@ -215,7 +215,7 @@ app/src/main/java/.../
 # Unit-тесты
 ./gradlew :app:testDebugUnitTest
 
-# Инструментальные тесты (нужен эмулятор или устройство)
+# Инструментальные тесты (нужно подключённое устройство Android TV)
 ./gradlew :app:connectedDebugAndroidTest
 
 # Lint

@@ -60,17 +60,9 @@ adb install app/build/outputs/apk/debug/app-debug.apk
 # Сборка debug APK
 ./gradlew assembleDebug
 
-# Instrumented тесты (требуют подключенное устройство/эмулятор)
+# Instrumented тесты (требуют подключённое устройство Android TV)
 ./gradlew :app:connectedDebugAndroidTest
 ```
-
-### Запуск Android TV эмулятора
-
-```bash
-./scripts/run-emulator.sh
-```
-
-Убедитесь, что у вас установлен Android TV system image через Android Studio SDK Manager.
 
 ## Release-сборка
 
@@ -177,7 +169,7 @@ new_lostfilmatv/
 ### Тестирование
 
 - Добавляйте unit-тесты для новой бизнес-логики
-- Проверяйте UI-изменения на эмуляторе Android TV
+- Проверяйте UI-изменения на устройстве Android TV
 - Убедитесь, что все существующие тесты проходят
 
 ## CI/CD

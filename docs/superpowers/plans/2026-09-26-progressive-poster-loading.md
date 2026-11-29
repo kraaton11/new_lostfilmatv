@@ -1248,7 +1248,7 @@ Expected: BUILD SUCCESSFUL, все тесты зелёные, lint без errors
 
 - [ ] **Step 2: Ручная проверка на экране Home**
 
-Run: `./scripts/run-emulator.sh`, установить `app/build/outputs/apk/debug/app-debug.apk`, затем `adb shell pm clear com.kraat.lostfilmnewtv` для чистых данных.
+Подключить устройство Android TV по ADB, установить `app/build/outputs/apk/debug/app-debug.apk`, затем `adb shell pm clear com.kraat.lostfilmnewtv` для чистых данных.
 
 Проверить:
 1. Лента «Все новое» появляется почти сразу, постеры проявляются по одному вместо общего скелетона

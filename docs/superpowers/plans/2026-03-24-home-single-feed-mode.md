@@ -149,7 +149,7 @@ Run:
 
 ```powershell
 .\gradlew.bat :app:testDebugUnitTest --tests "com.kraat.lostfilmnewtv.ui.settings.SettingsScreenTest"
-adb -s emulator-5554 shell am instrument -w -e class com.kraat.lostfilmnewtv.ui.HomeScreenTest com.kraat.lostfilmnewtv.test/androidx.test.runner.AndroidJUnitRunner
+adb shell am instrument -w -e class com.kraat.lostfilmnewtv.ui.HomeScreenTest com.kraat.lostfilmnewtv.test/androidx.test.runner.AndroidJUnitRunner
 ```
 
 Expected: FAIL because the current UI still renders the second rail.
@@ -200,12 +200,12 @@ Run:
 .\gradlew.bat :app:testDebugUnitTest --tests "com.kraat.lostfilmnewtv.playback.PlaybackPreferencesStoreTest" --tests "com.kraat.lostfilmnewtv.ui.home.HomeViewModelTest" --tests "com.kraat.lostfilmnewtv.ui.settings.SettingsViewModelTest" --tests "com.kraat.lostfilmnewtv.ui.settings.SettingsScreenTest"
 ```
 
-- [ ] **Step 2: Run the instrumented Home screen test on the emulator.**
+- [ ] **Step 2: Run the instrumented Home screen test on a connected Android TV device.**
 
 Run:
 
 ```powershell
-adb -s emulator-5554 shell am instrument -w -e class com.kraat.lostfilmnewtv.ui.HomeScreenTest com.kraat.lostfilmnewtv.test/androidx.test.runner.AndroidJUnitRunner
+adb shell am instrument -w -e class com.kraat.lostfilmnewtv.ui.HomeScreenTest com.kraat.lostfilmnewtv.test/androidx.test.runner.AndroidJUnitRunner
 ```
 
 - [ ] **Step 3: Run a debug build to catch any compile-only regressions.**
