@@ -98,8 +98,10 @@ class HomeViewModel @Inject constructor(
         isHomeMenuLabelsEnabled = initialHomeMenuLabelsEnabled,
     ).copy(
         newReleaseFilter = preferencesStore.readReleaseFilter(HomeFeedMode.AllNew),
+        showFavoriteSeries = preferencesStore.readHomeFavoriteSeriesEnabled(),
         favoriteReleaseFilter = preferencesStore.readReleaseFilter(HomeFeedMode.Favorites),
     ).updateModes(
+        HomeFeedMode.Favorites to { it.copy(catalogSort = preferencesStore.readCatalogSort(HomeFeedMode.Favorites)) },
         HomeFeedMode.Movies to { it.copy(catalogSort = preferencesStore.readCatalogSort(HomeFeedMode.Movies)) },
         HomeFeedMode.Series to {
             it.copy(
@@ -156,11 +158,15 @@ class HomeViewModel @Inject constructor(
         }
         if (_uiState.value.isMoviesModeVisible) loadMovies(pageNumber = 1, isPagingRequest = false)
         if (_uiState.value.isSeriesModeVisible) loadSeriesCatalog(pageNumber = 1, isPagingRequest = false)
-        if (_uiState.value.isFavoritesRailVisible) loadFavoriteReleases()
+        if (_uiState.value.isFavoritesRailVisible) loadFavorites()
     }
 
     fun onResume() {
         if (!started) return
+        val showFavoriteSeries = preferencesStore.readHomeFavoriteSeriesEnabled()
+        if (_uiState.value.showFavoriteSeries != showFavoriteSeries) {
+            restartFavorites { it.copy(showFavoriteSeries = showFavoriteSeries) }
+        }
         val now = clock()
         val state = _uiState.value
         if (state.newReleaseFilter == ReleaseWatchFilter.Favorites) {
@@ -179,6 +185,10 @@ class HomeViewModel @Inject constructor(
     fun onRetry() {
         when (_uiState.value.selectedMode) {
             HomeFeedMode.Favorites -> {
+                if (_uiState.value.showFavoriteSeries) {
+                    loadFavorites()
+                    return
+                }
                 val md = _uiState.value.modeData(HomeFeedMode.Favorites)
                 if (md.pagingErrorMessage == null ||
                     md.isPaging ||
@@ -187,7 +197,7 @@ class HomeViewModel @Inject constructor(
                 ) {
                     return
                 }
-                loadFavoriteReleases(pageNumber = md.nextPage, isPagingRequest = true)
+                loadFavorites(pageNumber = md.nextPage, isPagingRequest = true)
             }
             HomeFeedMode.Movies -> {
                 loadMovies(pageNumber = 1, isPagingRequest = false)
@@ -207,7 +217,7 @@ class HomeViewModel @Inject constructor(
         loadPage(pageNumber = 1, isPagingRequest = false)
         loadMovies(pageNumber = 1, isPagingRequest = false)
         loadSeriesCatalog(pageNumber = 1, isPagingRequest = false)
-        loadFavoriteReleases()
+        loadFavorites()
     }
 
     fun onPagingRetry() {
@@ -231,7 +241,7 @@ class HomeViewModel @Inject constructor(
                 ) {
                     return
                 }
-                loadFavoriteReleases(pageNumber = md.nextPage, isPagingRequest = true)
+                loadFavorites(pageNumber = md.nextPage, isPagingRequest = true)
             }
             HomeFeedMode.Series -> {
                 if (md.pagingErrorMessage == null || md.isPaging || !md.hasNextPage) return
@@ -261,7 +271,7 @@ class HomeViewModel @Inject constructor(
                 ) {
                     return
                 }
-                loadFavoriteReleases(pageNumber = md.nextPage, isPagingRequest = true)
+                loadFavorites(pageNumber = md.nextPage, isPagingRequest = true)
             }
             HomeFeedMode.Series -> {
                 if (md.isPaging || !md.hasNextPage || md.contentState !is HomeModeContentState.Content) return
@@ -335,7 +345,7 @@ class HomeViewModel @Inject constructor(
                 *HomeFeedMode.entries.map { mode ->
                     mode to { md: HomeModeData ->
                         val items = md.items.updateWatched(detailsUrl, isWatched)
-                        val updatedItems = if (mode == HomeFeedMode.Favorites) {
+                        val updatedItems = if (mode == HomeFeedMode.Favorites && !state.showFavoriteSeries) {
                             state.favoriteReleaseFilter.apply(items)
                         } else {
                             items
@@ -350,8 +360,10 @@ class HomeViewModel @Inject constructor(
         }
         continueFilteredNewFeed()
         val state = _uiState.value
-        if (started && state.isFavoritesRailVisible && state.favoriteReleaseFilter != ReleaseWatchFilter.All) {
-            loadFavoriteReleases(retainVisibleItemsOnFailure = state.favoriteItems.isNotEmpty())
+        if (started && state.isFavoritesRailVisible && !state.showFavoriteSeries &&
+            state.favoriteReleaseFilter != ReleaseWatchFilter.All
+        ) {
+            loadFavorites(retainVisibleItemsOnFailure = state.favoriteItems.isNotEmpty())
         }
     }
 
@@ -370,7 +382,7 @@ class HomeViewModel @Inject constructor(
             HomeFeedMode.AllNew -> Unit
         }
 
-        favoriteLoadJob?.cancel()
+        if (mode == HomeFeedMode.Favorites) favoriteLoadJob?.cancel()
         if (mode == HomeFeedMode.Movies) moviesLoadJob?.cancel()
         if (mode == HomeFeedMode.Series) seriesLoadJob?.cancel()
         val shouldPersistFallback = _uiState.value.selectedMode == mode && !isVisible
@@ -391,7 +403,7 @@ class HomeViewModel @Inject constructor(
         if (shouldPersistFallback) preferencesStore.writeHomeSelectedFeedMode(HomeFeedMode.AllNew)
         if (started && isVisible) {
             when (mode) {
-                HomeFeedMode.Favorites -> loadFavoriteReleases()
+                HomeFeedMode.Favorites -> loadFavorites()
                 HomeFeedMode.Movies -> loadMovies(pageNumber = 1, isPagingRequest = false)
                 HomeFeedMode.Series -> loadSeriesCatalog(pageNumber = 1, isPagingRequest = false)
                 HomeFeedMode.AllNew -> Unit
@@ -417,7 +429,7 @@ class HomeViewModel @Inject constructor(
                 }
                 .resolveSelection()
         }
-        if (_uiState.value.isFavoritesRailVisible) loadFavoriteReleases()
+        if (_uiState.value.isFavoritesRailVisible) loadFavorites()
         val series = _uiState.value.modeData(HomeFeedMode.Series)
         if (series.isVisible && series.seriesStatus == SeriesStatus.Favorites) {
             loadSeriesCatalog(pageNumber = 1, isPagingRequest = false)
@@ -428,6 +440,7 @@ class HomeViewModel @Inject constructor(
         if (!started) return
         if (_uiState.value.newReleaseFilter == ReleaseWatchFilter.Favorites) loadNewFavorites()
         _uiState.update { state ->
+            if (state.showFavoriteSeries) return@update state
             val updatedFavoriteItems = applyOptimisticFavoriteChange(
                 currentFavoriteItems = state.favoriteItems,
                 allNewItems = state.items,
@@ -443,7 +456,7 @@ class HomeViewModel @Inject constructor(
                 )
             }.resolveSelection()
         }
-        if (_uiState.value.isFavoritesRailVisible) loadFavoriteReleases(retainVisibleItemsOnFailure = true)
+        if (_uiState.value.isFavoritesRailVisible) loadFavorites(retainVisibleItemsOnFailure = true)
         val series = _uiState.value.modeData(HomeFeedMode.Series)
         if (series.isVisible && series.seriesStatus == SeriesStatus.Favorites) {
             loadSeriesCatalog(pageNumber = 1, isPagingRequest = false)
@@ -752,33 +765,53 @@ class HomeViewModel @Inject constructor(
 
     private fun onFavoriteFilterSelected(filter: ReleaseWatchFilter) {
         val state = _uiState.value
-        if (state.selectedMode != HomeFeedMode.Favorites || state.favoriteReleaseFilter == filter) return
+        if (state.selectedMode != HomeFeedMode.Favorites || state.showFavoriteSeries || state.favoriteReleaseFilter == filter) return
         preferencesStore.writeReleaseFilter(HomeFeedMode.Favorites, filter)
+        restartFavorites { it.copy(favoriteReleaseFilter = filter) }
+    }
 
+    fun onFavoriteSeriesSelected(showSeries: Boolean) {
+        val state = _uiState.value
+        if (state.selectedMode != HomeFeedMode.Favorites || state.showFavoriteSeries == showSeries) return
+        preferencesStore.writeHomeFavoriteSeriesEnabled(showSeries)
+        restartFavorites { it.copy(showFavoriteSeries = showSeries) }
+    }
+
+    private fun restartFavorites(
+        sort: CatalogSort? = null,
+        updateSelection: (HomeUiState) -> HomeUiState = { it },
+    ) {
         _focusState.update { focus ->
             focus.copy(
                 rememberedItemKeyByMode = focus.rememberedItemKeyByMode - HomeFeedMode.Favorites,
-                selectedItemKey = null,
+                selectedItemKey = focus.selectedItemKey.takeUnless { _uiState.value.selectedMode == HomeFeedMode.Favorites },
             )
         }
         favoriteRequestToken++
         favoriteLoadJob?.cancel()
         _uiState.update {
-            it.copy(
-                favoriteReleaseFilter = filter,
+            updateSelection(it).copy(
                 rememberedItemKeyByMode = it.rememberedItemKeyByMode - HomeFeedMode.Favorites,
             ).updateMode(HomeFeedMode.Favorites) { data ->
-                HomeModeData(isVisible = data.isVisible)
+                HomeModeData(
+                    isVisible = data.isVisible,
+                    catalogSort = sort ?: data.catalogSort,
+                    contentState = if (data.isVisible) HomeModeContentState.Loading else HomeModeContentState.Empty,
+                )
             }.resolveSelection()
         }
-        loadFavoriteReleases()
+        if (_uiState.value.isFavoritesRailVisible) loadFavorites()
     }
 
-    private fun loadFavoriteReleases(
+    private fun loadFavorites(
         pageNumber: Int = 1,
         isPagingRequest: Boolean = false,
         retainVisibleItemsOnFailure: Boolean = false,
     ) {
+        if (_uiState.value.showFavoriteSeries) {
+            loadSeriesCatalog(pageNumber, isPagingRequest, mode = HomeFeedMode.Favorites)
+            return
+        }
         val filter = _uiState.value.favoriteReleaseFilter
         val previousHasNextPage = _uiState.value.favoritesHasNextPage
         val requestToken = favoriteRequestToken + 1
@@ -807,7 +840,9 @@ class HomeViewModel @Inject constructor(
                         return@collect
                     }
                     _uiState.update { state ->
-                        if (state.favoriteReleaseFilter != filter) return@update state
+                        if (state.showFavoriteSeries || state.favoriteReleaseFilter != filter ||
+                            favoriteRequestToken != requestToken
+                        ) return@update state
                         val md = state.modeData(HomeFeedMode.Favorites)
                         when (result) {
                             is FavoriteReleasesResult.Partial -> {
@@ -894,7 +929,12 @@ class HomeViewModel @Inject constructor(
         val mode = state.selectedMode
         val data = state.modeData(mode)
         if (data.catalogSort == sort) return
-        restartCatalog(mode, sort, data.seriesStatus)
+        if (mode == HomeFeedMode.Favorites && state.showFavoriteSeries) {
+            preferencesStore.writeCatalogSelection(mode, sort, data.seriesStatus)
+            restartFavorites(sort = sort)
+        } else {
+            restartCatalog(mode, sort, data.seriesStatus)
+        }
     }
 
     fun onSeriesStatusSelected(status: SeriesStatus) {
@@ -1006,15 +1046,21 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    private fun loadSeriesCatalog(pageNumber: Int, isPagingRequest: Boolean) {
-        val selection = _uiState.value.modeData(HomeFeedMode.Series)
+    private fun loadSeriesCatalog(
+        pageNumber: Int,
+        isPagingRequest: Boolean,
+        mode: HomeFeedMode = HomeFeedMode.Series,
+    ) {
+        val selection = _uiState.value.modeData(mode)
+        val isFavorites = mode == HomeFeedMode.Favorites
+        val requestToken = if (isFavorites) ++favoriteRequestToken else null
         val sort = selection.catalogSort
-        val status = selection.seriesStatus
+        val status = if (isFavorites) SeriesStatus.Favorites else selection.seriesStatus
         if (!isPagingRequest) {
-            seriesLoadJob?.cancel()
+            if (isFavorites) favoriteLoadJob?.cancel() else seriesLoadJob?.cancel()
         }
         _uiState.update { state ->
-            state.updateMode(HomeFeedMode.Series) { md ->
+            state.updateMode(mode) { md ->
                 md.copy(
                     isPaging = isPagingRequest,
                     pagingErrorMessage = null,
@@ -1022,12 +1068,12 @@ class HomeViewModel @Inject constructor(
                 )
             }
         }
-        seriesLoadJob = viewModelScope.launch(ioDispatcher) {
+        val job = viewModelScope.launch(ioDispatcher) {
             val result = repository.loadSeriesCatalog(pageNumber, sort, status)
             ensureActive()
             when (result) {
                 is PageState.Content -> {
-                    val existingItems = _uiState.value.seriesItems
+                    val existingItems = _uiState.value.modeData(mode).items
                     val updatedItems = if (isPagingRequest) {
                         (existingItems + result.items).distinctBy { it.detailsUrl }
                     } else {
@@ -1043,9 +1089,12 @@ class HomeViewModel @Inject constructor(
                         HomeModeContentState.Content(updatedItems)
                     }
                     _uiState.update { state ->
-                        val current = state.modeData(HomeFeedMode.Series)
-                        if (current.catalogSort != sort || current.seriesStatus != status) return@update state
-                        state.updateMode(HomeFeedMode.Series) { md ->
+                        val current = state.modeData(mode)
+                        if (isFavorites && (!state.showFavoriteSeries || !current.isVisible ||
+                                favoriteRequestToken != requestToken)
+                        ) return@update state
+                        if (current.catalogSort != sort || current.seriesStatus != selection.seriesStatus) return@update state
+                        state.updateMode(mode) { md ->
                             md.copy(
                                 items = updatedItems,
                                 contentState = seriesState,
@@ -1059,18 +1108,20 @@ class HomeViewModel @Inject constructor(
                 }
                 is PageState.Error -> {
                     _uiState.update { state ->
-                        val current = state.modeData(HomeFeedMode.Series)
-                        if (current.catalogSort != sort || current.seriesStatus != status) return@update state
-                        val md = state.modeData(HomeFeedMode.Series)
-                        if (isPagingRequest && md.items.isNotEmpty()) {
-                            state.updateMode(HomeFeedMode.Series) {
+                        val current = state.modeData(mode)
+                        if (isFavorites && (!state.showFavoriteSeries || !current.isVisible ||
+                                favoriteRequestToken != requestToken)
+                        ) return@update state
+                        if (current.catalogSort != sort || current.seriesStatus != selection.seriesStatus) return@update state
+                        if (isPagingRequest && current.items.isNotEmpty()) {
+                            state.updateMode(mode) {
                                 it.copy(
                                     isPaging = false,
                                     pagingErrorMessage = result.message,
                                 )
                             }.resolveSelection()
                         } else {
-                            state.updateMode(HomeFeedMode.Series) {
+                            state.updateMode(mode) {
                                 it.copy(
                                     items = emptyList(),
                                     isPaging = false,
@@ -1087,7 +1138,9 @@ class HomeViewModel @Inject constructor(
                 }
             }
         }
+        if (isFavorites) favoriteLoadJob = job else seriesLoadJob = job
     }
+
 }
 
 private fun applyOptimisticFavoriteChange(

@@ -185,6 +185,12 @@ class PlaybackPreferencesStore(
         prefs.update { this[KEY_HOME_SELECTED_FEED_MODE] = value.storageValue }
     }
 
+    fun readHomeFavoriteSeriesEnabled(): Boolean = prefs[KEY_HOME_FAVORITE_SERIES_ENABLED] ?: false
+
+    fun writeHomeFavoriteSeriesEnabled(value: Boolean) {
+        prefs.update { this[KEY_HOME_FAVORITE_SERIES_ENABLED] = value }
+    }
+
     fun readReleaseFilter(mode: HomeFeedMode): ReleaseWatchFilter =
         readEnum(stringPreferencesKey("release_filter_${mode.storageValue}"), ReleaseWatchFilter.All)
 
@@ -232,6 +238,7 @@ class PlaybackPreferencesStore(
         val KEY_ANDROID_TV_CHANNEL_MODE = stringPreferencesKey("android_tv_channel_mode")
         val KEY_ANDROID_TV_CHANNEL_ID = longPreferencesKey("android_tv_channel_id")
         val KEY_ANDROID_TV_FAVORITES_CHANNEL_ID = longPreferencesKey("android_tv_favorites_channel_id")
+        val KEY_HOME_FAVORITE_SERIES_ENABLED = booleanPreferencesKey("home_favorite_series_enabled")
         val KEY_HOME_FAVORITES_RAIL_ENABLED = booleanPreferencesKey("home_favorites_rail_enabled")
         val KEY_HOME_MOVIES_ENABLED = booleanPreferencesKey("home_movies_enabled")
         val KEY_HOME_SERIES_ENABLED = booleanPreferencesKey("home_series_enabled")

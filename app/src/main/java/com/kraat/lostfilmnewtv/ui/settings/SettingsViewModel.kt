@@ -83,6 +83,7 @@ class SettingsViewModel @Inject constructor(
             channelMode = preferencesStore.readAndroidTvChannelMode(),
             appTheme = themeController.theme.value,
             isHomeFavoritesRailEnabled = preferencesStore.readHomeFavoritesRailEnabled(),
+            showFavoriteSeries = preferencesStore.readHomeFavoriteSeriesEnabled(),
             isHomeMoviesEnabled = preferencesStore.readHomeMoviesEnabled(),
             isHomeSeriesEnabled = preferencesStore.readHomeSeriesEnabled(),
             isHomeMenuLabelsEnabled = preferencesStore.readHomeMenuLabelsEnabled(),
@@ -124,6 +125,7 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun onScreenShown() {
+        _uiState.update { it.copy(showFavoriteSeries = preferencesStore.readHomeFavoriteSeriesEnabled()) }
         val settings = _uiState.value
         val hasCustomTorrServeSettings = settings.torrServeBaseUrl != DEFAULT_TORRSERVE_BASE_URL ||
             settings.torrServeLogin.isNotEmpty() || settings.torrServePassword.isNotEmpty()
@@ -177,6 +179,11 @@ class SettingsViewModel @Inject constructor(
             homeChannelBackgroundScheduler.syncForCurrentMode()
             homeChannelSyncManager.syncNow()
         }
+    }
+
+    fun onFavoriteSeriesSelected(showSeries: Boolean) {
+        preferencesStore.writeHomeFavoriteSeriesEnabled(showSeries)
+        _uiState.update { it.copy(showFavoriteSeries = showSeries) }
     }
 
     fun onHomeFavoritesRailVisibilitySelected(enabled: Boolean) {

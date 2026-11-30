@@ -30,6 +30,7 @@ import androidx.tv.material3.Border
 import coil.request.ImageRequest
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
 import com.kraat.lostfilmnewtv.data.model.ReleaseSummary
+import com.kraat.lostfilmnewtv.data.network.PREFER_SERIES_PORTRAIT
 import com.kraat.lostfilmnewtv.ui.theme.FocusBorder
 import com.kraat.lostfilmnewtv.ui.theme.FocusBackground
 import com.kraat.lostfilmnewtv.ui.theme.HomeAccentGold
@@ -50,12 +51,15 @@ fun PosterCard(
     onClick: () -> Unit,
     isFocused: Boolean = false,
     modifier: Modifier = Modifier,
+    preferSeriesPortrait: Boolean = false,
 ) {
     val shape = RoundedCornerShape(12.dp)
     val borderColor = if (isFocused) FocusBorder.copy(alpha = 0.88f) else HomePanelBorder.copy(alpha = 0.14f)
     val overlayColor = if (isFocused) FocusBackground.copy(alpha = 0.82f) else HomePanelSurface.copy(alpha = 0.62f)
     val watchedBadgeColor = if (isFocused) HomeAccentGoldGlow.copy(alpha = 0.86f) else HomePanelSurfaceStrong.copy(alpha = 0.86f)
-    val posterRequest = resolveArtworkForDisplay(item.posterUrl)?.let { rememberPosterImageRequest(it) }
+    val posterRequest = resolveArtworkForDisplay(item.posterUrl)?.let {
+        rememberPosterImageRequest(it, preferSeriesPortrait)
+    }
 
     Card(
         onClick = onClick,
@@ -170,15 +174,18 @@ fun PosterCard(
 }
 
 @Composable
-private fun rememberPosterImageRequest(posterUrl: String): ImageRequest {
+private fun rememberPosterImageRequest(posterUrl: String, preferSeriesPortrait: Boolean): ImageRequest {
     val context = LocalContext.current
     val density = LocalDensity.current
     val targetWidthPx = with(density) { (POSTER_CARD_WIDTH.toPx() * POSTER_FOCUSED_SCALE).roundToInt().coerceAtLeast(1) }
     val targetHeightPx = with(density) { (POSTER_CARD_HEIGHT.toPx() * POSTER_FOCUSED_SCALE).roundToInt().coerceAtLeast(1) }
 
-    return remember(context, posterUrl, targetWidthPx, targetHeightPx) {
+    return remember(context, posterUrl, targetWidthPx, targetHeightPx, preferSeriesPortrait) {
         ImageRequest.Builder(context)
             .data(posterUrl)
+            .apply {
+                if (preferSeriesPortrait) setParameter(PREFER_SERIES_PORTRAIT, true)
+            }
             // Decode near the rendered card size instead of the full remote poster.
             .size(targetWidthPx, targetHeightPx)
             .build()

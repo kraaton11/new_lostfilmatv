@@ -52,6 +52,7 @@ data class HomeUiState(
     val isInitialLoading: Boolean = false,
     val fullScreenErrorMessage: String? = null,
     val isHomeMenuLabelsEnabled: Boolean = true,
+    val showFavoriteSeries: Boolean = false,
     val favoriteReleaseFilter: ReleaseWatchFilter = ReleaseWatchFilter.All,
     val newReleaseFilter: ReleaseWatchFilter = ReleaseWatchFilter.All,
     val favoriteSeriesPaths: Set<String> = emptySet(),

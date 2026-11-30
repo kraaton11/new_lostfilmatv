@@ -60,6 +60,7 @@ fun SettingsScreen(
     selectedUpdateMode: UpdateCheckMode,
     selectedChannelMode: AndroidTvChannelMode,
     isHomeFavoritesRailEnabled: Boolean = false,
+    showFavoriteSeries: Boolean = false,
     isHomeMoviesEnabled: Boolean = true,
     isHomeSeriesEnabled: Boolean = true,
     isHomeMenuLabelsEnabled: Boolean = true,
@@ -111,6 +112,7 @@ fun SettingsScreen(
             channelModes.forEach { put(it.buttonTag(), FocusRequester()) }
             WatchedMarkingMode.entries.forEach { put(SettingsFocusTarget.WatchedMarking(it).toTag(), FocusRequester()) }
             put(SettingsFocusTarget.HomeFavoritesToggle.toTag(), FocusRequester())
+            put(SettingsFocusTarget.HomeFavoritesView.toTag(), FocusRequester())
             put(SettingsFocusTarget.HomeMoviesToggle.toTag(), FocusRequester())
             put(SettingsFocusTarget.HomeSeriesToggle.toTag(), FocusRequester())
             put(SettingsFocusTarget.HomeMenuLabelsToggle.toTag(), FocusRequester())
@@ -335,9 +337,11 @@ fun SettingsScreen(
 
                             HomeScreenSettingsSection(
                                 isHomeFavoritesRailEnabled = isHomeFavoritesRailEnabled,
+                                showFavoriteSeries = showFavoriteSeries,
                                 isHomeMoviesEnabled = isHomeMoviesEnabled,
                                 isHomeSeriesEnabled = isHomeSeriesEnabled,
                                 isHomeMenuLabelsEnabled = isHomeMenuLabelsEnabled,
+                                onFavoriteSeriesSelected = actions.onFavoriteSeriesSelected,
                                 onHomeFavoritesRailVisibilitySelected = actions.onHomeFavoritesRailVisibilitySelected,
                                 onHomeMoviesVisibilitySelected = actions.onHomeMoviesVisibilitySelected,
                                 onHomeSeriesVisibilitySelected = actions.onHomeSeriesVisibilitySelected,

@@ -76,6 +76,7 @@ fun HomeRail(
     onEndReached: () -> Unit,
     modifier: Modifier = Modifier,
     favoritePageToLoad: Int? = null,
+    preferSeriesPortrait: Boolean = false,
 ) {
     val itemKeys = remember(items) { items.map { it.detailsUrl } }
     val targetKey = if (focusedItemKey in itemKeys) {
@@ -219,6 +220,7 @@ fun HomeRail(
                             onClick = open,
                             isFocused = focusedCardKey == item.detailsUrl,
                             modifier = cardModifier,
+                            preferSeriesPortrait = preferSeriesPortrait,
                         )
                     }
                 }

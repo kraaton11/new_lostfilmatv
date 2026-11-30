@@ -13,9 +13,11 @@ import androidx.compose.ui.unit.dp
 @Composable
 internal fun HomeScreenSettingsSection(
     isHomeFavoritesRailEnabled: Boolean,
+    showFavoriteSeries: Boolean,
     isHomeMoviesEnabled: Boolean,
     isHomeSeriesEnabled: Boolean,
     isHomeMenuLabelsEnabled: Boolean,
+    onFavoriteSeriesSelected: (Boolean) -> Unit,
     onHomeFavoritesRailVisibilitySelected: (Boolean) -> Unit,
     onHomeMoviesVisibilitySelected: (Boolean) -> Unit,
     onHomeSeriesVisibilitySelected: (Boolean) -> Unit,
@@ -47,6 +49,21 @@ internal fun HomeScreenSettingsSection(
                     .focusProperties {
                         left = railRequester
                         up = contentRequesters.getValue(SettingsFocusTarget.ThemePicker.toTag())
+                        down = contentRequesters.getValue(SettingsFocusTarget.HomeFavoritesView.toTag())
+                    },
+            )
+            SettingsRowButton(
+                title = "Вид избранного",
+                description = "Во вкладке «Избранное» режим также меняется кнопками CH+ и CH−.",
+                value = if (showFavoriteSeries) "По сериалам" else "По эпизодам",
+                onClick = { onFavoriteSeriesSelected(!showFavoriteSeries) },
+                tag = SettingsFocusTarget.HomeFavoritesView.toTag(),
+                onFocused = { onActionFocused(SettingsFocusTarget.HomeFavoritesView) },
+                modifier = Modifier
+                    .focusRequester(contentRequesters.getValue(SettingsFocusTarget.HomeFavoritesView.toTag()))
+                    .focusProperties {
+                        left = railRequester
+                        up = contentRequesters.getValue(SettingsFocusTarget.HomeFavoritesToggle.toTag())
                         down = contentRequesters.getValue(SettingsFocusTarget.HomeMoviesToggle.toTag())
                     },
             )
@@ -66,7 +83,7 @@ internal fun HomeScreenSettingsSection(
                     .focusRequester(contentRequesters.getValue(SettingsFocusTarget.HomeMoviesToggle.toTag()))
                     .focusProperties {
                         left = railRequester
-                        up = contentRequesters.getValue(SettingsFocusTarget.HomeFavoritesToggle.toTag())
+                        up = contentRequesters.getValue(SettingsFocusTarget.HomeFavoritesView.toTag())
                         down = contentRequesters.getValue(SettingsFocusTarget.HomeSeriesToggle.toTag())
                     },
             )

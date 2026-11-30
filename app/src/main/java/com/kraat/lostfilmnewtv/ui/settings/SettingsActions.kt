@@ -31,6 +31,7 @@ class SettingsActions(
     val onUpdateModeSelected: (UpdateCheckMode) -> Unit,
     val onThemeSelected: (AppTheme) -> Unit = {},
     val onChannelModeSelected: (AndroidTvChannelMode) -> Unit,
+    val onFavoriteSeriesSelected: (Boolean) -> Unit = {},
     val onHomeFavoritesRailVisibilitySelected: (Boolean) -> Unit = {},
     val onHomeMoviesVisibilitySelected: (Boolean) -> Unit = {},
     val onHomeSeriesVisibilitySelected: (Boolean) -> Unit = {},

@@ -122,6 +122,7 @@ fun HomeScreen(
     loadReleasePreview: suspend (String) -> HomeReleasePreview = { HomeReleasePreview() },
     onCatalogSortSelected: (CatalogSort) -> Unit = {},
     onReleaseFilterSelected: (ReleaseWatchFilter) -> Unit = {},
+    onFavoriteSeriesSelected: (Boolean) -> Unit = {},
     onSeriesStatusSelected: (SeriesStatus) -> Unit = {},
 ) {
     val focusState by if (focusStateFlow != null) {
@@ -136,13 +137,14 @@ fun HomeScreen(
     val isSeriesCatalog = state.selectedMode == HomeFeedMode.Series
     val isCatalog = state.selectedMode == HomeFeedMode.Movies || isSeriesCatalog
     val isFavorites = state.selectedMode == HomeFeedMode.Favorites
+    val isFavoriteSeries = isFavorites && state.showFavoriteSeries
     val seriesStatus = activeModeData.seriesStatus
     val sortOptions = if (isSeriesCatalog && seriesStatus == SeriesStatus.Completed) {
         completedSeriesSortOptions
     } else {
         catalogSortOptions
     }
-    val hasReleaseWatchFilter = isFavorites || state.selectedMode == HomeFeedMode.AllNew
+    val hasReleaseWatchFilter = (isFavorites && !isFavoriteSeries) || state.selectedMode == HomeFeedMode.AllNew
     val releaseWatchFilter = if (isFavorites) state.favoriteReleaseFilter else state.newReleaseFilter
     val releaseFilterOptions = if (isFavorites) favoriteFilterOptions else newReleaseFilterOptions
     val isFilteredNewFeed = state.selectedMode == HomeFeedMode.AllNew && releaseWatchFilter != ReleaseWatchFilter.All
@@ -246,11 +248,11 @@ fun HomeScreen(
     val newestContentRequester = newestContentDetailsUrl?.let { detailsUrl ->
         cardFocusRequesters[homeItemKey(activeRailId, detailsUrl)]
     }
-    val headerDownTarget = when (activeModeState) {
+    val contentFocusTarget = when (activeModeState) {
         is HomeModeContentState.Content -> newestContentRequester ?: contentEntryRequester
         is HomeModeContentState.Error -> retryActionRequester
         is HomeModeContentState.LoginRequired -> loginActionRequester
-        HomeModeContentState.Empty -> filterFocusRequester.takeIf { isEmptyRail }
+        HomeModeContentState.Empty -> filterFocusRequester
         else -> null
     }
     val railItems = (activeModeState as? HomeModeContentState.Content)?.items ?: activeItems
@@ -286,7 +288,7 @@ fun HomeScreen(
     val startupAuxFocusTarget = when (activeModeState) {
         is HomeModeContentState.Error -> retryActionRequester
         is HomeModeContentState.LoginRequired -> loginActionRequester
-        HomeModeContentState.Empty -> filterFocusRequester.takeIf { isEmptyRail }
+        HomeModeContentState.Empty -> filterFocusRequester
         else -> null
     }
 
@@ -313,6 +315,13 @@ fun HomeScreen(
         focusedItemKey = null
     }
 
+    fun switchFavoritesView() {
+        modeFocusRequesters.getValue(HomeFeedMode.Favorites).requestFocus()
+        startupContentFocusPending = true
+        focusedItemKey = null
+        onFavoriteSeriesSelected(!isFavoriteSeries)
+    }
+
     fun dismissSeriesStatuses() {
         showSeriesStatuses = false
         statusReturnRequester?.let { requester ->
@@ -326,6 +335,22 @@ fun HomeScreen(
             .onPreviewKeyEvent { event ->
                 val keyEvent = event.nativeKeyEvent
                 val isInitialPress = keyEvent.action == KeyEvent.ACTION_DOWN && keyEvent.repeatCount == 0
+                if (isFavorites &&
+                    (keyEvent.keyCode == KeyEvent.KEYCODE_CHANNEL_UP ||
+                        keyEvent.keyCode == KeyEvent.KEYCODE_CHANNEL_DOWN)
+                ) {
+                    if (isInitialPress) switchFavoritesView()
+                    return@onPreviewKeyEvent true
+                }
+                if (isFavoriteSeries) {
+                    val option = favoriteSeriesSortOptions.firstOrNull { it.keyCode == keyEvent.keyCode }
+                        ?: return@onPreviewKeyEvent false
+                    if (isInitialPress && option.sort != activeModeData.catalogSort) {
+                        focusFilterDuringReload()
+                        onCatalogSortSelected(option.sort)
+                    }
+                    return@onPreviewKeyEvent true
+                }
                 if (hasReleaseWatchFilter) {
                     val option = releaseFilterOptions.firstOrNull { it.keyCode == keyEvent.keyCode }
                         ?: return@onPreviewKeyEvent false
@@ -419,19 +444,19 @@ fun HomeScreen(
                     }
                 },
                 onBackToContent = {
-                    if (headerDownTarget == null) {
+                    if (contentFocusTarget == null) {
                         false
                     } else if (activeModeState is HomeModeContentState.Content) {
                         startupContentFocusPending = false
                         focusedItemKey = newestContentDetailsUrl
                         contentReturnFocusRequestVersion += 1
                         focusScope.launch {
-                            requestFocusWhenReady(headerDownTarget)
+                            requestFocusWhenReady(contentFocusTarget)
                         }
                         true
                     } else {
                         focusScope.launch {
-                            requestFocusWhenReady(headerDownTarget)
+                            requestFocusWhenReady(contentFocusTarget)
                         }
                         true
                     }
@@ -454,7 +479,7 @@ fun HomeScreen(
                 updateFocusRequester = updateRequester,
                 settingsFocusRequester = settingsRequester,
                 menuLabelsFocusRequester = menuLabelsRequester,
-                downTarget = headerDownTarget,
+                downTarget = contentFocusTarget,
                 showLabels = shouldShowHomeMenuLabels,
                 menuLabelsEnabled = state.isHomeMenuLabelsEnabled,
                 onHomeMenuLabelsVisibilitySelected = onHomeMenuLabelsVisibilitySelected,
@@ -471,18 +496,40 @@ fun HomeScreen(
                     .padding(top = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                if (hasReleaseWatchFilter) {
-                    ReleaseWatchFilterLegend(
-                        selectedFilter = releaseWatchFilter,
-                        options = releaseFilterOptions,
-                        modifier = Modifier
+                if (hasReleaseWatchFilter || isFavoriteSeries) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        val filterModifier = Modifier
                             .focusRequester(filterFocusRequester)
                             .focusProperties {
                                 canFocus = isFilterFocusPending || isEmptyRail
                                 left = headerPrimaryRequester
                             }
-                            .focusable(),
-                    )
+                            .focusable()
+                        if (isFavoriteSeries) {
+                            CatalogSortLegend(
+                                options = favoriteSeriesSortOptions,
+                                selectedSort = activeModeData.catalogSort,
+                                showStatusHint = false,
+                                modifier = filterModifier,
+                            )
+                        } else {
+                            ReleaseWatchFilterLegend(
+                                selectedFilter = releaseWatchFilter,
+                                options = releaseFilterOptions,
+                                modifier = filterModifier,
+                            )
+                        }
+                        if (isFavorites) {
+                            Text(
+                                text = "CH+ / CH− · Эпизоды ↔ Сериалы",
+                                color = HomeTextSecondary,
+                                fontSize = 12.sp,
+                            )
+                        }
+                    }
                 }
                 if (isCatalog) {
                     CatalogSortLegend(
@@ -534,14 +581,23 @@ fun HomeScreen(
                                 .weight(1f),
                             verticalArrangement = Arrangement.spacedBy(7.dp),
                     ) {
+                        if (isFavorites && activeModeState !is HomeModeContentState.Content &&
+                            activeModeState != HomeModeContentState.Loading
+                        ) {
+                            HomeRailSectionHeader(
+                                selectedMode = state.selectedMode,
+                                favoriteSeriesCount = state.favoriteSeriesCount,
+                                showFavoriteSeries = isFavoriteSeries,
+                            )
+                        }
                         when (activeModeState) {
                             is HomeModeContentState.Content -> {
                                 when {
-                                    isCatalog -> {
+                                    isCatalog || isFavoriteSeries -> {
                                         CatalogInfoPanel(
                                             item = focusedItem,
                                             preview = releasePreview,
-                                            isSeries = isSeriesCatalog,
+                                            isSeries = isSeriesCatalog || isFavoriteSeries,
                                         )
                                         Spacer(Modifier.weight(1f))
                                     }
@@ -555,6 +611,7 @@ fun HomeScreen(
                                     selectedMode = state.selectedMode,
                                     favoriteSeriesCount = state.favoriteSeriesCount,
                                     seriesStatus = seriesStatus,
+                                    showFavoriteSeries = isFavoriteSeries,
                                     newReleaseFilter = state.newReleaseFilter,
                                 )
                                 HomeRail(
@@ -582,7 +639,7 @@ fun HomeScreen(
                                             isHomeMenuFocused = false
                                         }
                                     },
-                                    onOpenDetails = if (state.selectedMode == HomeFeedMode.Series) {
+                                    onOpenDetails = if (isSeriesCatalog || isFavoriteSeries) {
                                         onOpenSeriesGuide
                                     } else {
                                         onOpenDetails
@@ -590,6 +647,7 @@ fun HomeScreen(
                                     onMoveToPreviousMode = { switchModeFromRail(offset = -1) },
                                     onMoveToNextMode = { switchModeFromRail(offset = 1) },
                                     onEndReached = onEndReached,
+                                    preferSeriesPortrait = isFavoriteSeries,
                                     favoritePageToLoad = activeModeData.nextPage.takeIf {
                                         isFavorites && activeModeData.hasNextPage && !activeModeData.isPaging &&
                                             activeModeData.pagingErrorMessage == null
@@ -599,7 +657,9 @@ fun HomeScreen(
                             HomeModeContentState.Empty -> {
                                 HomeActionPanel(
                                     message = when (state.selectedMode) {
-                                        HomeFeedMode.Favorites -> when (state.favoriteReleaseFilter) {
+                                        HomeFeedMode.Favorites -> if (isFavoriteSeries) {
+                                            "Пока нет избранных сериалов"
+                                        } else when (releaseWatchFilter) {
                                             ReleaseWatchFilter.All, ReleaseWatchFilter.Favorites -> "Пока нет новых релизов в избранном"
                                             ReleaseWatchFilter.Unwatched -> "Нет непросмотренных релизов"
                                             ReleaseWatchFilter.Watched -> "Нет просмотренных релизов"
@@ -649,6 +709,7 @@ fun HomeScreen(
                                     selectedMode = state.selectedMode,
                                     seriesStatus = seriesStatus,
                                     favoriteSeriesCount = state.favoriteSeriesCount,
+                                    showFavoriteSeries = isFavoriteSeries,
                                     newReleaseFilter = state.newReleaseFilter,
                                 )
                             }
@@ -698,6 +759,13 @@ private val catalogSortOptions = listOf(
     CatalogSortOption(CatalogSort.Newest, KeyEvent.KEYCODE_PROG_GREEN, Color(0xFF69DD93), "По новизне"),
     CatalogSortOption(CatalogSort.Alphabetical, KeyEvent.KEYCODE_PROG_YELLOW, Color(0xFFFFD46E), "По алфавиту"),
     CatalogSortOption(CatalogSort.Rating, KeyEvent.KEYCODE_PROG_BLUE, Color(0xFF71B2FF), "По рейтингу"),
+)
+
+private val favoriteSeriesSortOptions = listOf(
+    CatalogSortOption(CatalogSort.Newest, KeyEvent.KEYCODE_PROG_RED, Color(0xFFFF636B), "По новизне"),
+    CatalogSortOption(CatalogSort.Alphabetical, KeyEvent.KEYCODE_PROG_GREEN, Color(0xFF69DD93), "По алфавиту"),
+    CatalogSortOption(CatalogSort.Rating, KeyEvent.KEYCODE_PROG_YELLOW, Color(0xFFFFD46E), "По рейтингу"),
+    CatalogSortOption(CatalogSort.Added, KeyEvent.KEYCODE_PROG_BLUE, Color(0xFF71B2FF), "По добавлению"),
 )
 
 private val completedSeriesSortOptions = catalogSortOptions.map { option ->
@@ -1069,6 +1137,7 @@ private fun HomeRailSectionHeader(
     favoriteSeriesCount: Int?,
     seriesStatus: SeriesStatus = SeriesStatus.All,
     newReleaseFilter: ReleaseWatchFilter = ReleaseWatchFilter.All,
+    showFavoriteSeries: Boolean = false,
 ) {
     val title = when (selectedMode) {
         HomeFeedMode.AllNew -> if (newReleaseFilter == ReleaseWatchFilter.Favorites) {
@@ -1076,7 +1145,7 @@ private fun HomeRailSectionHeader(
         } else {
             "Новинки"
         }
-        HomeFeedMode.Favorites -> "Избранное"
+        HomeFeedMode.Favorites -> "Избранное · ${if (showFavoriteSeries) "По сериалам" else "По эпизодам"}"
         HomeFeedMode.Movies -> "Фильмы"
         HomeFeedMode.Series -> "Сериалы · ${seriesStatus.label}"
     }
@@ -1186,6 +1255,7 @@ private fun HomeLoadingSkeleton(
     seriesStatus: SeriesStatus = SeriesStatus.All,
     favoriteSeriesCount: Int? = null,
     newReleaseFilter: ReleaseWatchFilter = ReleaseWatchFilter.All,
+    showFavoriteSeries: Boolean = false,
 ) {
     val shimmerBrush = rememberShimmerSkeletonBrush(
         label = "homeSkeleton",
@@ -1207,7 +1277,12 @@ private fun HomeLoadingSkeleton(
     Column(modifier, verticalArrangement = Arrangement.spacedBy(7.dp)) {
         ReleaseHeroSkeleton(shimmerBrush)
 
-        HomeRailSectionHeader(selectedMode, favoriteSeriesCount, newReleaseFilter = newReleaseFilter)
+        HomeRailSectionHeader(
+            selectedMode,
+            favoriteSeriesCount,
+            newReleaseFilter = newReleaseFilter,
+            showFavoriteSeries = showFavoriteSeries,
+        )
         Row(
             modifier = Modifier
                 .fillMaxWidth()

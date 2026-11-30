@@ -18,6 +18,17 @@ class LostFilmPortraitTest {
     }
 
     @Test
+    fun usesFirstSeasonPortraitForSeriesCoverWhenRequested() {
+        val catalogCover = "/Static/Images/362/Posters/image.jpg"
+        assertNull(lostFilmPortraitUrl(catalogCover, mirror))
+        assertEquals(
+            "$mirror/Static/Images/362/Posters/shmoster_s1.jpg",
+            lostFilmPortraitUrl(catalogCover, mirror, preferSeriesPortrait = true),
+        )
+        assertNull(lostFilmPortraitUrl("/Static/Images/1080/Posters/poster.jpg", mirror, preferSeriesPortrait = true))
+    }
+
+    @Test
     fun ignoresFilmImagesAndUnrelatedHosts() {
         assertNull(lostFilmPortraitUrl("$mirror/Static/Images/1080/Posters/poster.jpg", mirror))
         assertNull(lostFilmPortraitUrl("https://example.com/Static/Images/362/Posters/image_s10.jpg", mirror))

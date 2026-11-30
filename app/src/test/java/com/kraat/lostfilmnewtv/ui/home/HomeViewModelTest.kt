@@ -655,6 +655,92 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun favoritesCanSwitchBetweenEpisodesAndPagedSeries() = runTest(dispatcher) {
+        val episode = summary(detailsUrl = "https://www.lostfilm.today/series/First/season_1/episode_1/")
+        val first = summary(detailsUrl = "https://www.lostfilm.today/series/First")
+        val second = summary(detailsUrl = "https://www.lostfilm.today/series/Second")
+        val repository = FakeLostFilmRepository(
+            pageResults = mapOf(1 to PageState.Content(1, emptyList(), false, false)),
+            favoriteReleaseResults = MutableList(2) { FavoriteReleasesResult.Success(listOf(episode)) },
+            seriesResults = mutableMapOf(
+                1 to PageState.Content(1, listOf(first), true, false),
+                2 to PageState.Content(2, listOf(second), false, false),
+            ),
+        )
+        val prefsName = "home-favorites-view-mode"
+        val viewModel = createViewModel(
+            repository, SavedStateHandle(),
+            initialFavoritesRailVisible = true,
+            initialSelectedMode = HomeFeedMode.Favorites,
+            ioDispatcher = dispatcher,
+            prefsName = prefsName,
+        )
+        viewModel.onStart()
+        advanceUntilIdle()
+        assertEquals(listOf(episode), viewModel.uiState.value.favoriteItems)
+
+        viewModel.onFavoriteSeriesSelected(true)
+        advanceUntilIdle()
+        assertEquals(listOf(first), viewModel.uiState.value.favoriteItems)
+        val recreated = createViewModel(
+            repository, SavedStateHandle(),
+            initialFavoritesRailVisible = true,
+            initialSelectedMode = HomeFeedMode.Favorites,
+            ioDispatcher = dispatcher,
+            prefsName = prefsName,
+            reusePreferences = true,
+        )
+        assertTrue(recreated.uiState.value.showFavoriteSeries)
+        viewModel.onEndReached()
+        advanceUntilIdle()
+        assertEquals(listOf(first, second), viewModel.uiState.value.favoriteItems)
+        assertEquals(listOf(SeriesStatus.Favorites, SeriesStatus.Favorites), repository.seriesStatuses.filter { it == SeriesStatus.Favorites })
+
+        val settingsPreferences = checkNotNull(lastHomePreferencesStore)
+        settingsPreferences.writeHomeFavoriteSeriesEnabled(false)
+        viewModel.onResume()
+        advanceUntilIdle()
+        assertEquals(listOf(episode), viewModel.uiState.value.favoriteItems)
+    }
+
+    @Test
+    fun favoriteSeriesSortingReloadsTheFavoriteCatalogAndPersistsTheChoice() = runTest(dispatcher) {
+        val first = summary(detailsUrl = "https://www.lostfilm.today/series/First")
+        val second = summary(detailsUrl = "https://www.lostfilm.today/series/Second")
+        val repository = FakeLostFilmRepository(
+            pageResults = mapOf(1 to PageState.Content(1, emptyList(), false, false)),
+            seriesResults = mutableMapOf(
+                1 to PageState.Content(1, listOf(first), true, false),
+                2 to PageState.Content(2, listOf(second), false, false),
+            ),
+        )
+        val viewModel = createViewModel(
+            repository, SavedStateHandle(),
+            initialFavoritesRailVisible = true,
+            initialSelectedMode = HomeFeedMode.Favorites,
+            ioDispatcher = dispatcher,
+        )
+        viewModel.onStart()
+        viewModel.onFavoriteSeriesSelected(true)
+        advanceUntilIdle()
+        repository.seriesRequests.clear()
+        repository.seriesStatuses.clear()
+
+        val sorts = listOf(CatalogSort.Newest, CatalogSort.Added, CatalogSort.Rating, CatalogSort.Alphabetical)
+        for (sort in sorts) {
+            viewModel.onCatalogSortSelected(sort)
+            advanceUntilIdle()
+        }
+        viewModel.onEndReached()
+        advanceUntilIdle()
+
+        assertEquals(sorts.map { 1 to it } + (2 to CatalogSort.Alphabetical), repository.seriesRequests)
+        assertTrue(repository.seriesStatuses.all { it == SeriesStatus.Favorites })
+        assertEquals(listOf(first, second), viewModel.uiState.value.favoriteItems)
+        assertEquals(CatalogSort.Alphabetical, checkNotNull(lastHomePreferencesStore).readCatalogSort(HomeFeedMode.Favorites))
+    }
+
+    @Test
     fun onSeriesStatusSelected_favoritesUsesCatalogPagingAndReloadsAfterMutation() = runTest(dispatcher) {
         val series = summary(detailsUrl = "https://www.lostfilm.today/series/First")
         val repository = FakeLostFilmRepository(
