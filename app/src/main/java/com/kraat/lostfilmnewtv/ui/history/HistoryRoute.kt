@@ -98,6 +98,12 @@ internal fun HistoryRoute(
     val listState = rememberLazyListState()
     var lastOpenedSeries by rememberSaveable { mutableStateOf<String?>(null) }
 
+    fun selectFilter(filter: WatchHistoryFilter) {
+        if (filter == selectedFilter) return
+        lastOpenedSeries = null
+        viewModel.selectFilter(filter)
+    }
+
     LaunchedEffect(isAuthenticated) { viewModel.setAuthenticated(isAuthenticated) }
     LaunchedEffect(state) {
         if (state == HistoryState.SignIn || state == HistoryState.Error) {
@@ -115,11 +121,8 @@ internal fun HistoryRoute(
                 val keyEvent = event.nativeKeyEvent
                 val option = HistoryFilterOptions.firstOrNull { it.keyCode == keyEvent.keyCode }
                     ?: return@onPreviewKeyEvent false
-                if (keyEvent.action == KeyEvent.ACTION_DOWN && keyEvent.repeatCount == 0 &&
-                    option.filter != selectedFilter
-                ) {
-                    lastOpenedSeries = null
-                    viewModel.selectFilter(option.filter)
+                if (keyEvent.action == KeyEvent.ACTION_DOWN && keyEvent.repeatCount == 0) {
+                    selectFilter(option.filter)
                 }
                 true
             }
@@ -140,7 +143,9 @@ internal fun HistoryRoute(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 HistoryFilterOptions.forEach { option ->
-                    TvColorKeyLabel(option.label, option.color, selectedFilter == option.filter)
+                    TvColorKeyLabel(option.label, option.color, selectedFilter == option.filter) {
+                        selectFilter(option.filter)
+                    }
                 }
             }
         }

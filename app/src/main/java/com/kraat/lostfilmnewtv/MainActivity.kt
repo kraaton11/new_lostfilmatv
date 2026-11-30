@@ -1,6 +1,7 @@
 package com.kraat.lostfilmnewtv
 
 import android.os.Bundle
+import android.view.KeyEvent
 import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -30,6 +31,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.interceptKeyEvents(::handleBackHold)
         hideLauncherBars()
         val initialDetailsUrl = AppLaunchTarget.parseDetailsUrl(intent)
         setContent {
@@ -48,6 +50,14 @@ class MainActivity : ComponentActivity() {
         } else {
             hasResumedOnce = true
         }
+    }
+
+    internal fun handleBackHold(event: KeyEvent): Boolean {
+        if (event.keyCode != KeyEvent.KEYCODE_BACK) return false
+        if (isFinishing) return true
+        if (event.action != KeyEvent.ACTION_DOWN || !event.isLongPress || event.isCanceled) return false
+        finish()
+        return true
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {

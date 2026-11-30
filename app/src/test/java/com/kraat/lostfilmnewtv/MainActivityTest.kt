@@ -2,6 +2,7 @@ package com.kraat.lostfilmnewtv
 
 import android.content.Context
 import android.content.Intent
+import android.view.KeyEvent
 import android.view.View
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.WorkManager
@@ -44,6 +45,8 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -78,6 +81,19 @@ class MainActivityTest {
     fun onCreate_enablesImmersiveFullscreen() {
         val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         assertEquals(EXPECTED_FULLSCREEN_FLAGS, activity.window.decorView.systemUiVisibility)
+    }
+
+    @Test
+    fun backKeyHold_finishesActivity() {
+        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        val down = KeyEvent(100L, 100L, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BACK, 0)
+        val callback = activity.window.callback
+        callback.dispatchKeyEvent(down)
+        assertFalse(activity.isFinishing)
+
+        assertTrue(callback.dispatchKeyEvent(KeyEvent.changeTimeRepeat(down, 600L, 1, KeyEvent.FLAG_LONG_PRESS)))
+        assertTrue(activity.isFinishing)
+        assertTrue(callback.dispatchKeyEvent(KeyEvent.changeAction(down, KeyEvent.ACTION_UP)))
     }
 
     @Test

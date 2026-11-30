@@ -16,8 +16,11 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.performSemanticsAction
 import com.kraat.lostfilmnewtv.data.model.CatalogSort
+import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
 import com.kraat.lostfilmnewtv.data.model.ReleaseSummary
 import com.kraat.lostfilmnewtv.updates.SavedAppUpdate
@@ -32,14 +35,33 @@ import com.kraat.lostfilmnewtv.ui.home.posterTag
 import com.kraat.lostfilmnewtv.ui.home.HomeScreen
 import com.kraat.lostfilmnewtv.ui.home.HomeUiState
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmTheme
+import dagger.hilt.android.testing.HiltAndroidRule
+import dagger.hilt.android.testing.HiltAndroidTest
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
+@HiltAndroidTest
 @OptIn(ExperimentalTestApi::class)
 class HomeScreenTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val hiltRule = HiltAndroidRule(this)
+
+    @get:Rule(order = 1)
     val composeRule = createAndroidComposeRule<ComponentActivity>()
+
+    @Test
+    fun mouseClick_selectsReleaseFilter() {
+        var selectedFilter = ReleaseWatchFilter.All
+        composeRule.setContent {
+            LostFilmTheme {
+                HomeScreen(state = seededState(), onReleaseFilterSelected = { selectedFilter = it })
+            }
+        }
+
+        composeRule.onNodeWithText("Непросмотренные").performMouseInput { click() }
+        composeRule.runOnIdle { assertEquals(ReleaseWatchFilter.Unwatched, selectedFilter) }
+    }
 
     @Test
     fun movieSort_keepsMenuCollapsedAndRestoresFocusToSortedCatalog() {

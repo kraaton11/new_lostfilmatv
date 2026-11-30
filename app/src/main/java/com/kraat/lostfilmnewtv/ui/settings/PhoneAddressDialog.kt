@@ -19,8 +19,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import com.kraat.lostfilmnewtv.ui.auth.QrCodeGenerator
+import com.kraat.lostfilmnewtv.ui.components.TvDialog
 import com.kraat.lostfilmnewtv.ui.home.requestFocusWhenReady
 import com.kraat.lostfilmnewtv.ui.theme.BackgroundSurface
 import com.kraat.lostfilmnewtv.ui.theme.TextPrimary
@@ -28,7 +28,7 @@ import com.kraat.lostfilmnewtv.ui.theme.TextPrimary
 @Composable
 internal fun PhoneAddressDialog(state: PhoneAddressInput, section: SettingsSection, onClose: () -> Unit) {
     val isMirror = section == SettingsSection.SOURCE
-    Dialog(onDismissRequest = onClose) {
+    TvDialog(onDismissRequest = onClose) {
         val closeRequester = remember { FocusRequester() }
         LaunchedEffect(closeRequester) { requestFocusWhenReady(closeRequester) }
         Column(

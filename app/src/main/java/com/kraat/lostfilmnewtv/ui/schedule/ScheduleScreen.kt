@@ -101,6 +101,13 @@ fun ScheduleScreen(
     val days = state.schedule?.days.orEmpty()
     val hasScheduleItems = days.any { it.items.isNotEmpty() }
 
+    fun selectMode(favoritesOnly: Boolean) {
+        if (favoritesOnly == state.favoritesOnly) return
+        isSwitchingMode = true
+        modeRequester.requestFocus()
+        onModeSelected(favoritesOnly)
+    }
+
     LaunchedEffect(state.schedule, state.errorMessage, state.isLoading) {
         val target = when {
             hasScheduleItems -> firstItemRequester
@@ -121,12 +128,8 @@ fun ScheduleScreen(
                     KeyEvent.KEYCODE_PROG_GREEN -> true
                     else -> return@onPreviewKeyEvent false
                 }
-                if (keyEvent.action == KeyEvent.ACTION_DOWN && keyEvent.repeatCount == 0 &&
-                    favoritesOnly != state.favoritesOnly
-                ) {
-                    isSwitchingMode = true
-                    modeRequester.requestFocus()
-                    onModeSelected(favoritesOnly)
+                if (keyEvent.action == KeyEvent.ACTION_DOWN && keyEvent.repeatCount == 0) {
+                    selectMode(favoritesOnly)
                 }
                 true
             }
@@ -153,8 +156,8 @@ fun ScheduleScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                TvColorKeyLabel("Все", Color(0xFFFF636B), selected = !state.favoritesOnly)
-                TvColorKeyLabel("Избранные сериалы", Color(0xFF69DD93), selected = state.favoritesOnly)
+                TvColorKeyLabel("Все", Color(0xFFFF636B), selected = !state.favoritesOnly) { selectMode(false) }
+                TvColorKeyLabel("Избранные сериалы", Color(0xFF69DD93), selected = state.favoritesOnly) { selectMode(true) }
             }
 
             when {

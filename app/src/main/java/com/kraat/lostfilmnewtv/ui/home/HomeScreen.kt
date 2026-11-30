@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.MarqueeSpacing
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -315,6 +316,30 @@ fun HomeScreen(
         focusedItemKey = null
     }
 
+    fun selectReleaseFilter(filter: ReleaseWatchFilter) {
+        if (filter == releaseWatchFilter) return
+        focusFilterDuringReload()
+        onReleaseFilterSelected(filter)
+    }
+
+    fun selectCatalogSort(sort: CatalogSort) {
+        if (showSeriesStatuses || sort == activeModeData.catalogSort) return
+        if (isFavoriteSeries || isContentRailFocused) focusFilterDuringReload()
+        focusedItemKey = null
+        onCatalogSortSelected(sort)
+    }
+
+    fun openSeriesStatuses() {
+        if (showSeriesStatuses) return
+        statusReturnRequester = if (isContentRailFocused) {
+            focusedItemKey?.let { cardFocusRequesters[homeItemKey(activeRailId, it)] }
+                ?: newestContentRequester
+        } else {
+            modeFocusRequesters[HomeFeedMode.Series]
+        }
+        showSeriesStatuses = true
+    }
+
     fun switchFavoritesView() {
         modeFocusRequesters.getValue(HomeFeedMode.Favorites).requestFocus()
         startupContentFocusPending = true
@@ -335,53 +360,36 @@ fun HomeScreen(
             .onPreviewKeyEvent { event ->
                 val keyEvent = event.nativeKeyEvent
                 val isInitialPress = keyEvent.action == KeyEvent.ACTION_DOWN && keyEvent.repeatCount == 0
-                if (isFavorites &&
-                    (keyEvent.keyCode == KeyEvent.KEYCODE_CHANNEL_UP ||
-                        keyEvent.keyCode == KeyEvent.KEYCODE_CHANNEL_DOWN)
-                ) {
+                val channelStep = when (keyEvent.keyCode) {
+                    KeyEvent.KEYCODE_CHANNEL_UP, KeyEvent.KEYCODE_PAGE_UP -> 1
+                    KeyEvent.KEYCODE_CHANNEL_DOWN, KeyEvent.KEYCODE_PAGE_DOWN -> -1
+                    else -> 0
+                }
+                if (isFavorites && channelStep != 0) {
                     if (isInitialPress) switchFavoritesView()
                     return@onPreviewKeyEvent true
                 }
                 if (isFavoriteSeries) {
                     val option = favoriteSeriesSortOptions.firstOrNull { it.keyCode == keyEvent.keyCode }
                         ?: return@onPreviewKeyEvent false
-                    if (isInitialPress && option.sort != activeModeData.catalogSort) {
-                        focusFilterDuringReload()
-                        onCatalogSortSelected(option.sort)
-                    }
+                    if (isInitialPress) selectCatalogSort(option.sort)
                     return@onPreviewKeyEvent true
                 }
                 if (hasReleaseWatchFilter) {
                     val option = releaseFilterOptions.firstOrNull { it.keyCode == keyEvent.keyCode }
                         ?: return@onPreviewKeyEvent false
-                    if (isInitialPress && option.filter != releaseWatchFilter) {
-                        focusFilterDuringReload()
-                        onReleaseFilterSelected(option.filter)
-                    }
+                    if (isInitialPress) selectReleaseFilter(option.filter)
                     return@onPreviewKeyEvent true
                 }
                 if (!isCatalog) return@onPreviewKeyEvent false
                 if (isSeriesCatalog && keyEvent.keyCode == KeyEvent.KEYCODE_INFO) {
-                    if (isInitialPress && !showSeriesStatuses) {
-                        statusReturnRequester = if (isContentRailFocused) {
-                            focusedItemKey?.let { cardFocusRequesters[homeItemKey(activeRailId, it)] }
-                                ?: newestContentRequester
-                        } else {
-                            modeFocusRequesters[HomeFeedMode.Series]
-                        }
-                        showSeriesStatuses = true
-                    }
+                    if (isInitialPress) openSeriesStatuses()
                     return@onPreviewKeyEvent true
                 }
-                val statusStep = when (keyEvent.keyCode) {
-                    KeyEvent.KEYCODE_CHANNEL_UP -> 1
-                    KeyEvent.KEYCODE_CHANNEL_DOWN -> -1
-                    else -> 0
-                }
-                if (isSeriesCatalog && statusStep != 0) {
+                if (isSeriesCatalog && channelStep != 0) {
                     if (isInitialPress && !showSeriesStatuses) {
                         val statuses = SeriesStatus.entries
-                        val nextIndex = (seriesStatus.ordinal + statusStep + statuses.size) % statuses.size
+                        val nextIndex = (seriesStatus.ordinal + channelStep + statuses.size) % statuses.size
                         focusFilterDuringReload()
                         onSeriesStatusSelected(statuses[nextIndex])
                     }
@@ -389,11 +397,7 @@ fun HomeScreen(
                 }
                 val option = sortOptions.firstOrNull { it.keyCode == keyEvent.keyCode }
                     ?: return@onPreviewKeyEvent false
-                if (!showSeriesStatuses && isInitialPress && option.sort != activeModeData.catalogSort) {
-                    if (isContentRailFocused) focusFilterDuringReload()
-                    focusedItemKey = null
-                    onCatalogSortSelected(option.sort)
-                }
+                if (isInitialPress) selectCatalogSort(option.sort)
                 true
             }
             .background(
@@ -512,19 +516,22 @@ fun HomeScreen(
                             CatalogSortLegend(
                                 options = favoriteSeriesSortOptions,
                                 selectedSort = activeModeData.catalogSort,
-                                showStatusHint = false,
+                                onSortSelected = ::selectCatalogSort,
                                 modifier = filterModifier,
                             )
                         } else {
                             ReleaseWatchFilterLegend(
                                 selectedFilter = releaseWatchFilter,
                                 options = releaseFilterOptions,
+                                onFilterSelected = ::selectReleaseFilter,
                                 modifier = filterModifier,
                             )
                         }
                         if (isFavorites) {
                             Text(
-                                text = "CH+ / CH− · Эпизоды ↔ Сериалы",
+                                text = "CH± / Page± · Эпизоды ↔ Сериалы",
+                                modifier = Modifier.focusProperties { canFocus = false }
+                                    .clickable(onClick = ::switchFavoritesView),
                                 color = HomeTextSecondary,
                                 fontSize = 12.sp,
                             )
@@ -535,7 +542,8 @@ fun HomeScreen(
                     CatalogSortLegend(
                         options = sortOptions,
                         selectedSort = activeModeData.catalogSort,
-                        showStatusHint = isSeriesCatalog,
+                        onSortSelected = ::selectCatalogSort,
+                        onStatusClick = if (isSeriesCatalog) ::openSeriesStatuses else null,
                         modifier = Modifier
                             .focusRequester(filterFocusRequester)
                             .focusProperties {
@@ -828,8 +836,9 @@ private fun SeriesStatusPicker(selectedStatus: SeriesStatus, onSelected: (Series
 private fun CatalogSortLegend(
     options: List<CatalogSortOption>,
     selectedSort: CatalogSort,
-    showStatusHint: Boolean,
+    onSortSelected: (CatalogSort) -> Unit,
     modifier: Modifier = Modifier,
+    onStatusClick: (() -> Unit)? = null,
 ) {
     Row(
         modifier = modifier,
@@ -837,12 +846,17 @@ private fun CatalogSortLegend(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         options.forEach { option ->
-            RemoteModeLabel(option.label, option.color, selected = option.sort == selectedSort)
+            RemoteModeLabel(option.label, option.color, selected = option.sort == selectedSort) {
+                onSortSelected(option.sort)
+            }
         }
-        if (showStatusHint) {
+        if (onStatusClick != null) {
             Text(
-                text = "CH+/CH- Статус",
-                modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp),
+                text = "CH± / Page± · Статус",
+                modifier = Modifier
+                    .focusProperties { canFocus = false }
+                    .clickable(onClick = onStatusClick)
+                    .padding(horizontal = 7.dp, vertical = 4.dp),
                 color = TextPrimary,
                 fontSize = 12.sp,
                 maxLines = 1,
@@ -871,6 +885,7 @@ private val newReleaseFilterOptions = favoriteFilterOptions +
 private fun ReleaseWatchFilterLegend(
     selectedFilter: ReleaseWatchFilter,
     options: List<FavoriteFilterOption>,
+    onFilterSelected: (ReleaseWatchFilter) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -879,15 +894,19 @@ private fun ReleaseWatchFilterLegend(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         options.forEach { option ->
-            RemoteModeLabel(option.label, option.color, selected = option.filter == selectedFilter)
+            RemoteModeLabel(option.label, option.color, selected = option.filter == selectedFilter) {
+                onFilterSelected(option.filter)
+            }
         }
     }
 }
 
 @Composable
-private fun RemoteModeLabel(label: String, color: Color, selected: Boolean) {
+private fun RemoteModeLabel(label: String, color: Color, selected: Boolean, onClick: () -> Unit) {
     Row(
         modifier = Modifier
+            .focusProperties { canFocus = false }
+            .clickable(onClick = onClick)
             .border(1.dp, if (selected) color else Color.Transparent, RoundedCornerShape(6.dp))
             .padding(horizontal = 7.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(5.dp),

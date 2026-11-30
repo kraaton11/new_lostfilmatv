@@ -21,9 +21,9 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
+import com.kraat.lostfilmnewtv.ui.components.TvDialog
 import com.kraat.lostfilmnewtv.ui.home.requestFocusWhenReady
 import com.kraat.lostfilmnewtv.ui.theme.AppTheme
 
@@ -84,7 +84,7 @@ private fun ThemePickerDialog(
     onDismiss: () -> Unit,
     onThemeSelected: (AppTheme) -> Unit,
 ) {
-    Dialog(onDismissRequest = onDismiss) {
+    TvDialog(onDismissRequest = onDismiss) {
         val requesters = remember { AppTheme.entries.associateWith { FocusRequester() } }
         LaunchedEffect(selectedTheme) {
             requestFocusWhenReady(requesters.getValue(selectedTheme))
