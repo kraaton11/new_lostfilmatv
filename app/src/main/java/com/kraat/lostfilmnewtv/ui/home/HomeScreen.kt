@@ -341,9 +341,7 @@ fun HomeScreen(
     }
 
     fun switchFavoritesView() {
-        modeFocusRequesters.getValue(HomeFeedMode.Favorites).requestFocus()
-        startupContentFocusPending = true
-        focusedItemKey = null
+        focusFilterDuringReload()
         onFavoriteSeriesSelected(!isFavoriteSeries)
     }
 
@@ -502,29 +500,27 @@ fun HomeScreen(
             ) {
                 if (hasReleaseWatchFilter || isFavoriteSeries) {
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        val filterModifier = Modifier
+                        modifier = Modifier
                             .focusRequester(filterFocusRequester)
                             .focusProperties {
                                 canFocus = isFilterFocusPending || isEmptyRail
                                 left = headerPrimaryRequester
                             }
-                            .focusable()
+                            .focusable(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         if (isFavoriteSeries) {
                             CatalogSortLegend(
                                 options = favoriteSeriesSortOptions,
                                 selectedSort = activeModeData.catalogSort,
                                 onSortSelected = ::selectCatalogSort,
-                                modifier = filterModifier,
                             )
                         } else {
                             ReleaseWatchFilterLegend(
                                 selectedFilter = releaseWatchFilter,
                                 options = releaseFilterOptions,
                                 onFilterSelected = ::selectReleaseFilter,
-                                modifier = filterModifier,
                             )
                         }
                         if (isFavorites) {

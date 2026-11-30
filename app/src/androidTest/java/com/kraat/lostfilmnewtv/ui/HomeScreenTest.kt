@@ -106,6 +106,49 @@ class HomeScreenTest {
     }
 
     @Test
+    fun favoritesViewSwitch_keepsMenuCollapsedAndFocusesLoadedCard() {
+        val episodes = seededModeState().favoriteItems
+        val series = listOf(episodes.first().copy(detailsUrl = "https://lostfilm.today/series/example"))
+        var state by mutableStateOf(
+            seededModeState().copy(
+                selectedMode = HomeFeedMode.Favorites,
+                isHomeMenuLabelsEnabled = false,
+            ),
+        )
+        composeRule.setContent {
+            LostFilmTheme {
+                HomeScreen(
+                    state = state,
+                    onFavoriteSeriesSelected = { showSeries ->
+                        state = state.copy(showFavoriteSeries = showSeries).updateMode(HomeFeedMode.Favorites) {
+                            it.copy(items = emptyList(), contentState = HomeModeContentState.Loading)
+                        }
+                    },
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag(posterTag(HOME_RAIL_FAVORITES, episodes.first().detailsUrl)).assertIsFocused()
+        for ((showSeries, items) in listOf(true to series, false to episodes)) {
+            composeRule.runOnIdle {
+                val key = if (showSeries) KeyEvent.KEYCODE_CHANNEL_UP else KeyEvent.KEYCODE_PAGE_DOWN
+                composeRule.activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, key))
+                composeRule.activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, key))
+            }
+            composeRule.onNodeWithText("Развернуть").assertDoesNotExist()
+
+            composeRule.runOnIdle {
+                assertEquals(showSeries, state.showFavoriteSeries)
+                state = state.updateMode(HomeFeedMode.Favorites) {
+                    it.copy(items = items, contentState = HomeModeContentState.Content(items))
+                }
+            }
+            composeRule.onNodeWithTag(posterTag(HOME_RAIL_FAVORITES, items.first().detailsUrl)).assertIsFocused()
+            composeRule.onNodeWithText("Развернуть").assertDoesNotExist()
+        }
+    }
+
+    @Test
     fun homeScreen_initialFocus_landsOnFirstRailCard() {
         composeRule.setContent {
             LostFilmTheme {
