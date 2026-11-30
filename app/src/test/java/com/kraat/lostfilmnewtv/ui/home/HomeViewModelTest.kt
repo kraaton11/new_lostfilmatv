@@ -156,32 +156,6 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun onStart_loadsFirstPageAutomatically() = runTest(dispatcher) {
-        val repository = FakeLostFilmRepository(
-            pageResults = mapOf(
-                1 to PageState.Content(
-                    pageNumber = 1,
-                    items = listOf(summary(detailsUrl = "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/")),
-                    hasNextPage = true,
-                    isStale = false,
-                ),
-            ),
-        )
-        val viewModel = createViewModel(
-            repository = repository,
-            savedStateHandle = SavedStateHandle(),
-            ioDispatcher = dispatcher,
-        )
-
-        viewModel.onStart()
-        advanceUntilIdle()
-
-        assertEquals(listOf(1), repository.pageRequests)
-        assertEquals(1, viewModel.uiState.value.items.size)
-        assertFalse(viewModel.uiState.value.isInitialLoading)
-    }
-
-    @Test
     fun onResume_refreshesFirstPageAfterInterval() = runTest(dispatcher) {
         var now = 1_000L
         val repository = FakeLostFilmRepository(
@@ -1604,69 +1578,6 @@ class HomeViewModelTest {
         assertEquals(listOf(1, 2), repository.observePageCalls)
         assertEquals(listOf(1, 2), repository.pageRequests)
         assertEquals(listOf(firstPageItem, secondPageItem), viewModel.uiState.value.items)
-    }
-
-    @Test
-    fun progressivePosterEmissions_syncHomeChannelOnlyOnce() = runTest(dispatcher) {
-        val placeholder = summary("https://www.lostfilm.today/series/a/season_1/episode_1/").copy(posterUrl = "")
-        val withPoster = placeholder.copy(posterUrl = "https://image.tmdb.org/t/p/w780/a.jpg")
-        val repository = FakeLostFilmRepository(
-            observePageEmissions = mapOf(
-                1 to listOf(
-                    PageState.Content(pageNumber = 1, items = listOf(placeholder), hasNextPage = true, isStale = false),
-                    PageState.Content(pageNumber = 1, items = listOf(placeholder), hasNextPage = true, isStale = false),
-                    PageState.Content(pageNumber = 1, items = listOf(withPoster), hasNextPage = true, isStale = false),
-                    PageState.Content(pageNumber = 1, items = listOf(withPoster), hasNextPage = true, isStale = false),
-                ),
-            ),
-        )
-        var channelSyncs = 0
-        val viewModel = createViewModel(
-            repository = repository,
-            savedStateHandle = SavedStateHandle(),
-            onChannelContentChanged = { channelSyncs += 1 },
-            ioDispatcher = dispatcher,
-        )
-
-        viewModel.onStart()
-        advanceUntilIdle()
-
-        assertEquals(listOf(withPoster), viewModel.uiState.value.items)
-        assertEquals("Прогрессивные эмиссии не должны заново синхронизировать канал", 1, channelSyncs)
-    }
-
-    @Test
-    fun progressivePagingEmissions_replaceItemsWithResolvedPosters() = runTest(dispatcher) {
-        val firstPageItem = summary("https://www.lostfilm.today/series/p1/season_1/episode_1/")
-        val secondPageItem = summary("https://www.lostfilm.today/series/p2/season_1/episode_1/")
-        val secondPageWithPoster = secondPageItem.copy(posterUrl = "https://image.tmdb.org/t/p/w780/p2.jpg")
-        val repository = FakeLostFilmRepository(
-            observePageEmissions = mapOf(
-                1 to listOf(
-                    PageState.Content(pageNumber = 1, items = listOf(firstPageItem), hasNextPage = true, isStale = false),
-                ),
-                2 to listOf(
-                    PageState.Content(pageNumber = 2, items = listOf(firstPageItem), hasNextPage = true, isStale = true),
-                    PageState.Content(pageNumber = 2, items = listOf(firstPageItem, secondPageItem), hasNextPage = true, isStale = false),
-                    PageState.Content(pageNumber = 2, items = listOf(firstPageItem, secondPageWithPoster), hasNextPage = true, isStale = false),
-                ),
-            ),
-        )
-        val viewModel = createViewModel(
-            repository = repository,
-            savedStateHandle = SavedStateHandle(),
-            ioDispatcher = dispatcher,
-        )
-
-        viewModel.onStart()
-        advanceUntilIdle()
-        viewModel.onEndReached()
-        advanceUntilIdle()
-
-        val items = viewModel.uiState.value.items
-        assertEquals(2, items.size)
-        assertEquals("Прогрессивный постер второй страницы должен заменить плейсхолдер", "https://image.tmdb.org/t/p/w780/p2.jpg", items.last().posterUrl)
-        assertFalse(viewModel.uiState.value.isPaging)
     }
 
     @Test

@@ -232,37 +232,6 @@ class DetailsScreenStateTest {
     }
 
     @Test
-    fun detailsScreen_hidesLegacyTmdbOverviewSource() {
-        composeRule.setContent {
-            LostFilmTheme {
-                DetailsScreen(
-                    state = DetailsUiState(
-                        details = seriesDetails().copy(
-                            episodeOverviewRu = "Автоматически переведенное описание серии.",
-                            episodeOverviewSource = "MACHINE_TRANSLATED",
-                        ),
-                    ),
-                    isAuthenticated = true,
-                    availableTorrentRowsCount = 1,
-                    playbackRow = DetailsTorrentRowUiModel(
-                        rowId = "row-0",
-                        label = "1080p",
-                        url = "https://example.com/1080",
-                        isTorrServeSupported = true,
-                    ),
-                    torrServeMessage = null,
-                    activeTorrServeRowId = null,
-                    isTorrServeBusy = false,
-                    onRetry = {},
-                    onOpenTorrServe = { _, _ -> },
-                )
-            }
-        }
-
-        composeRule.onNodeWithText("Автоперевод").assertDoesNotExist()
-    }
-
-    @Test
     fun detailsScreen_showsMovieDescriptionAction_forMovieOnly() {
         composeRule.setContent {
             LostFilmTheme {

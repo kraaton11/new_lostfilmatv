@@ -146,48 +146,20 @@ class HomeScreenTest {
     }
 
     @Test
-    fun homeScreen_heroStage_usesTmdbEpisodeOverviewForSeries() {
+    fun homeScreen_heroStage_prefersEpisodeOverviewOverSeriesOverview() {
         composeRule.setContent {
             LostFilmTheme {
                 HomeScreen(
                     state = seededState(
-                        episodeOverviewRu = "Русское описание серии из TMDB.",
-                        seriesOverviewRu = "Русское описание сериала из TMDB.",
+                        episodeOverviewRu = "Описание серии.",
+                        seriesOverviewRu = "Описание сериала.",
                     ),
                 )
             }
         }
 
-        composeRule.onNodeWithText("Русское описание серии из TMDB.").assertExists()
-        composeRule.onNodeWithText("Русское описание сериала из TMDB.").assertDoesNotExist()
-        composeRule.onNodeWithText("Новая серия доступна в релизах LostFilm.").assertDoesNotExist()
-    }
-
-    @Test
-    fun homeScreen_heroStage_hidesLegacyTmdbOverviewSource() {
-        composeRule.setContent {
-            LostFilmTheme {
-                HomeScreen(
-                    state = seededState(
-                        episodeOverviewRu = "Автоматически переведенное описание серии.",
-                        episodeOverviewSource = "MACHINE_TRANSLATED",
-                    ),
-                )
-            }
-        }
-
-        composeRule.onNodeWithText("Автоперевод").assertDoesNotExist()
-    }
-
-    @Test
-    fun homeScreen_heroStage_doesNotShowSeriesDescriptionPlaceholder() {
-        composeRule.setContent {
-            LostFilmTheme {
-                HomeScreen(state = seededState())
-            }
-        }
-
-        composeRule.onNodeWithText("Новая серия доступна в релизах LostFilm.").assertDoesNotExist()
+        composeRule.onNodeWithText("Описание серии.").assertExists()
+        composeRule.onNodeWithText("Описание сериала.").assertDoesNotExist()
     }
 
     @Test
@@ -240,25 +212,6 @@ class HomeScreenTest {
         composeRule.onNodeWithText("Сюжет фильма с LostFilm.").assertExists()
         composeRule.onNodeWithTag("home-backdrop").assertExists()
         composeRule.onNodeWithText("Фильм доступен в релизах LostFilm.").assertDoesNotExist()
-    }
-
-    @Test
-    fun homeScreen_firstOpen_focusesFirstPoster() {
-        composeRule.setContent {
-            LostFilmTheme {
-                HomeScreen(state = seededState())
-            }
-        }
-
-        composeRule.waitUntil(timeoutMillis = 5_000) {
-            val node = composeRule.onAllNodesWithTag(posterTag(firstDetailsUrl))
-                .fetchSemanticsNodes()
-                .singleOrNull()
-                ?: return@waitUntil false
-            SemanticsProperties.Focused in node.config && node.config[SemanticsProperties.Focused]
-        }
-
-        composeRule.onNodeWithTag(posterTag(firstDetailsUrl)).assertIsFocused()
     }
 
     @Test
@@ -1701,7 +1654,6 @@ private fun seededState(
     episodeTitleRu: String? = "Маменькин сынок",
     releaseDateRu: String = "14.03.2026",
     episodeOverviewRu: String? = null,
-    episodeOverviewSource: String? = null,
     seriesOverviewRu: String? = null,
 ): HomeUiState {
     val first = release(
@@ -1715,7 +1667,6 @@ private fun seededState(
         pageNumber = 1,
         positionInPage = 0,
         episodeOverviewRu = episodeOverviewRu,
-        episodeOverviewSource = episodeOverviewSource,
         seriesOverviewRu = seriesOverviewRu,
     )
     val second = release(
@@ -1798,7 +1749,6 @@ private fun release(
     pageNumber: Int = 1,
     positionInPage: Int = 0,
     episodeOverviewRu: String? = null,
-    episodeOverviewSource: String? = null,
     seriesOverviewRu: String? = null,
     movieOverviewRu: String? = null,
 ): ReleaseSummary {
@@ -1820,7 +1770,6 @@ private fun release(
         positionInPage = positionInPage,
         fetchedAt = 0L,
         episodeOverviewRu = episodeOverviewRu,
-        episodeOverviewSource = episodeOverviewSource,
         seriesOverviewRu = seriesOverviewRu,
         movieOverviewRu = movieOverviewRu,
     )

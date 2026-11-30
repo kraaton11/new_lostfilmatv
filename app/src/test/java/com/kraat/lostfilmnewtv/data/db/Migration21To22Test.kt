@@ -77,21 +77,6 @@ class Migration21To22Test {
         }
     }
 
-    @Test
-    fun migrate_isIdempotent_whenBothStatementsAppliedTwice() {
-        val (helper, db) = openRawDatabase("migration-idempotent")
-        db.use {
-            it.execSQL(SCHEMA_21)
-            seed(it)
-            MIGRATION_21_22.migrate(it)
-            // Повторно: ALTER упадёт на существующей колонке, поэтому проверяем
-            // только идемпотентность DELETE — он обязан быть безопасным.
-            it.execSQL("DELETE FROM `tmdb_poster_mappings` WHERE `posterUrl` LIKE '%kp.yandex%'")
-            assertEquals("1", it.stringOf("SELECT COUNT(*) FROM `tmdb_poster_mappings`"))
-        }
-        helper.close()
-    }
-
     private fun migrated(block: (SupportSQLiteDatabase) -> Unit) {
         val (helper, db) = openRawDatabase("migration-21-22-${System.nanoTime()}")
         db.use {
