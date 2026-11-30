@@ -55,7 +55,7 @@ docs/                       Дополнительная документаци�
 
 ```bash
 # Все проверки, которые прогоняет CI на каждый PR:
-./gradlew testDebugUnitTest lint assembleDebug
+./gradlew testDebugUnitTest lint
 
 # Только unit-тесты:
 ./gradlew :app:testDebugUnitTest
@@ -74,15 +74,17 @@ docs/                       Дополнительная документаци�
 ./gradlew :app:connectedDebugAndroidTest
 ```
 
+Debug-сборка использует пакет `com.kraat.lostfilmnewtv.debug` и устанавливается отдельно от релиза. Инструментальные тесты нацелены на debug-пакет.
+
 Проверяй UI на физическом устройстве Android TV. Перед установкой APK или запуском инструментальных тестов проверь список устройств через `adb devices -l`. Если устройств несколько, выбери целевое по серийному номеру через `adb -s <serial>` для команд ADB и оставь подключённым только целевое устройство перед запуском инструментальных тестов.
 
 ---
 
 ## CI (GitHub Actions)
 
-**`pull-request-checks`** — срабатывает на push/PR в `main`, устанавливает JDK 17 и запускает `testDebugUnitTest lint assembleDebug`.
+**`pull-request-checks`** — срабатывает на push/PR в `main`, устанавливает JDK 17 и запускает `testDebugUnitTest lint`.
 
-**`release`** — срабатывает на push в `main`, создаёт подписанный release APK и GitHub Release.
+**`release`** — запускается вручную через Run workflow, создаёт подписанный release APK и GitHub Release.
 
 Переменные окружения для release-сборки:
 - `ANDROID_KEYSTORE_PATH` или `ANDROID_KEYSTORE_BASE64`

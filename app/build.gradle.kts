@@ -64,6 +64,9 @@ android {
     }
 
     buildTypes {
+        debug {
+            applicationIdSuffix = ".debug"
+        }
         release {
             // Enable release shrinking to reduce APK size and strip unused bytecode/resources.
             isMinifyEnabled = true

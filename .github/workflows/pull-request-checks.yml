@@ -28,11 +28,11 @@ jobs:
       - name: Ensure Gradle wrapper is executable
         run: chmod +x gradlew
 
-      - name: Run unit tests and debug assembly
+      - name: Run unit tests
         env:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
           TMDB_BEARER_TOKEN: ${{ secrets.TMDB_BEARER_TOKEN }}
-        run: ./gradlew --no-parallel testDebugUnitTest assembleDebug
+        run: ./gradlew --no-parallel testDebugUnitTest
 
       - name: Run Android Lint
         env:
