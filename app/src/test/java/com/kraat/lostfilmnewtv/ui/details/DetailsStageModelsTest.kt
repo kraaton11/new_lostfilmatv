@@ -33,6 +33,29 @@ class DetailsStageModelsTest {
     }
 
     @Test
+    fun buildStageUi_offersTorrentChoicesOnlyToAuthenticatedUsersWithMultipleRows() {
+        val preferred = DetailsTorrentRowUiModel("preferred", "1080p", "https://example.com/1080")
+        val alternative = DetailsTorrentRowUiModel("alternative", "720p", "https://example.com/720")
+        fun buildUi(isAuthenticated: Boolean, rows: List<DetailsTorrentRowUiModel>) = buildDetailsStageUi(
+            state = DetailsUiState(details = seriesDetails()),
+            isAuthenticated = isAuthenticated,
+            availableTorrentRowsCount = rows.size,
+            playbackRow = preferred,
+            activeTorrServeRowId = null,
+            isTorrServeBusy = false,
+            torrentRows = rows,
+        )
+
+        val rows = listOf(preferred, alternative)
+        val ui = buildUi(isAuthenticated = true, rows = rows)
+        assertEquals(preferred.rowId, ui.primaryAction.rowId)
+        assertEquals(listOf(preferred.rowId, alternative.rowId), ui.overflowActions.map { it.rowId })
+        assertEquals(listOf("1080p", "720p"), ui.overflowActions.map { it.label })
+        assertEquals(emptyList<DetailsStageActionUiModel>(), buildUi(false, rows).overflowActions)
+        assertEquals(emptyList<DetailsStageActionUiModel>(), buildUi(true, listOf(preferred)).overflowActions)
+    }
+
+    @Test
     fun buildStageUi_routesPrimaryWatchActionToAuth_whenAnonymous() {
         val playbackRow = DetailsTorrentRowUiModel(
             rowId = "row-1",
@@ -54,7 +77,10 @@ class DetailsStageModelsTest {
         assertEquals("", ui.primaryAction.subtitle)
         assertEquals(DetailsStageActionType.OPEN_AUTH, ui.primaryAction.actionType)
         assertEquals(true, ui.primaryAction.enabled)
-        assertEquals(emptyList<DetailsStageActionUiModel>(), ui.secondaryActions)
+        assertEquals(
+            listOf(DetailsStageActionType.OPEN_SERIES_OVERVIEW, DetailsStageActionType.OPEN_SERIES_GUIDE),
+            ui.secondaryActions.map { it.actionType },
+        )
     }
 
     @Test
@@ -73,7 +99,10 @@ class DetailsStageModelsTest {
         assertEquals("", ui.primaryAction.subtitle)
         assertEquals(DetailsStageActionType.OPEN_AUTH, ui.primaryAction.actionType)
         assertEquals(true, ui.primaryAction.enabled)
-        assertEquals(emptyList<DetailsStageActionUiModel>(), ui.secondaryActions)
+        assertEquals(
+            listOf(DetailsStageActionType.OPEN_SERIES_OVERVIEW, DetailsStageActionType.OPEN_SERIES_GUIDE),
+            ui.secondaryActions.map { it.actionType },
+        )
     }
 
     @Test
@@ -171,8 +200,8 @@ class DetailsStageModelsTest {
         )
 
         assertEquals("The Engineer", ui.heroEpisodeTitle)
-        assertEquals("Сезон 1 • Серия 5", ui.heroMetaLine)
-        assertEquals("Статус: Идет 1 сезон", ui.heroStatusLine)
+        assertEquals("1 сезон · 5 серия", ui.heroMetaLine)
+        assertEquals("Идет 1 сезон · следующая серия 12 апреля 2026 года", ui.heroStatusLine)
     }
 
     @Test
@@ -194,7 +223,7 @@ class DetailsStageModelsTest {
         )
 
         assertEquals("", ui.heroEpisodeTitle)
-        assertEquals("Фильм", ui.heroMetaLine)
+        assertEquals("", ui.heroMetaLine)
         assertEquals("", ui.heroStatusLine)
         assertEquals(
             true,
@@ -227,6 +256,10 @@ class DetailsStageModelsTest {
         )
 
         assertEquals("Dune", ui.title)
+        assertEquals(
+            listOf(DetailsStageActionType.OPEN_MOVIE_OVERVIEW),
+            ui.secondaryActions.map { it.actionType },
+        )
     }
 
     @Test
@@ -241,7 +274,7 @@ class DetailsStageModelsTest {
         )
 
         assertEquals(false, ui.primaryAction.enabled)
-        assertEquals("Сезон 1 • Серия 5", ui.heroMetaLine)
+        assertEquals("1 сезон · 5 серия", ui.heroMetaLine)
         assertEquals(
             true,
             ui.secondaryActions.any { it.actionType == DetailsStageActionType.OPEN_SERIES_GUIDE },
@@ -263,7 +296,7 @@ class DetailsStageModelsTest {
         assertEquals(DetailsStageActionType.NONE, ui.primaryAction.actionType)
         assertEquals(false, ui.primaryAction.enabled)
         assertEquals("Смотреть", ui.primaryAction.label)
-        assertEquals("Сезон 1 • Серия 5", ui.heroMetaLine)
+        assertEquals("1 сезон · 5 серия", ui.heroMetaLine)
         assertEquals(
             true,
             ui.secondaryActions.any { it.actionType == DetailsStageActionType.OPEN_SERIES_GUIDE },
@@ -271,9 +304,9 @@ class DetailsStageModelsTest {
     }
 
     @Test
-    fun buildStageUi_splits_series_meta() {
+    fun buildStageUi_showsStatusWithoutNextEpisode() {
         val ui = buildDetailsStageUi(
-            state = DetailsUiState(details = seriesDetails()),
+            state = DetailsUiState(details = seriesDetails().copy(seriesStatusRu = "Статус: Завершён")),
             isAuthenticated = true,
             availableTorrentRowsCount = 1,
             playbackRow = DetailsTorrentRowUiModel(
@@ -286,7 +319,7 @@ class DetailsStageModelsTest {
             isTorrServeBusy = false,
         )
 
-        assertEquals("Сезон 1 • Серия 5", ui.heroMetaLine)
+        assertEquals("Завершён", ui.heroStatusLine)
     }
 
 }

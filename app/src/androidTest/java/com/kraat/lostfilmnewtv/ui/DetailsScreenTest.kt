@@ -1,5 +1,6 @@
 package com.kraat.lostfilmnewtv.ui
 
+import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,6 +28,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.test.platform.app.InstrumentationRegistry
 import com.kraat.lostfilmnewtv.data.model.MovieMetadata
 import com.kraat.lostfilmnewtv.data.model.ReleaseDetails
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
@@ -58,8 +60,7 @@ class DetailsScreenTest {
         assertTrue(composeRule.onAllNodesWithText("9-1-1").fetchSemanticsNodes().isNotEmpty())
         assertTrue(composeRule.onAllNodesWithText("Маменькин сынок").fetchSemanticsNodes().isNotEmpty())
         composeRule.onNodeWithTag("details-hero-meta").assertExists()
-        composeRule.onNodeWithText("Сезон 9").assertExists()
-        composeRule.onNodeWithText("Серия 13").assertExists()
+        composeRule.onNodeWithText("9 сезон · 13 серия").assertExists()
         composeRule.onNodeWithText("1080p").assertExists()
         assertEquals(1, composeRule.onAllNodesWithText("14 марта 2026").fetchSemanticsNodes().size)
     }
@@ -108,6 +109,60 @@ class DetailsScreenTest {
         composeRule.onNodeWithTag(torrServeTag("preferred")).performClick()
 
         assertEquals(listOf("preferred" to "https://example.com/1080.torrent"), openedTorrServe)
+    }
+
+    @Test
+    fun detailsScreen_opensTorrentChoices_andRestoresFocusOnBack() {
+        val preferred = row("preferred", "1080p", "https://example.com/1080.torrent", true)
+        val alternative = row("alternative", "720p", "https://example.com/720.torrent", true)
+        val rows = listOf(preferred, alternative)
+        val openedTorrServe = mutableListOf<Pair<String, String>>()
+
+        composeRule.setDetailsContent(
+            state = DetailsUiState(details = detailsWithRows(rows)),
+            playbackRow = preferred,
+            torrentRows = rows,
+            onOpenTorrServe = { rowId, url -> openedTorrServe += rowId to url },
+        )
+
+        val watch = composeRule.onNodeWithTag(torrServeTag(preferred.rowId))
+        val description = composeRule.onNodeWithTag("details-series-overview-action")
+        val series = composeRule.onNodeWithTag("details-series-guide-action")
+        val more = composeRule.onNodeWithTag("details-more-action")
+        watch.assertIsFocused()
+        watch.performKeyInput {
+            keyDown(Key.DirectionRight)
+            keyUp(Key.DirectionRight)
+        }
+        description.assertIsFocused()
+        description.performKeyInput {
+            keyDown(Key.DirectionDown)
+            keyUp(Key.DirectionDown)
+        }
+        description.assertIsFocused()
+        description.performKeyInput {
+            keyDown(Key.DirectionRight)
+            keyUp(Key.DirectionRight)
+        }
+        series.assertIsFocused()
+        series.performKeyInput {
+            keyDown(Key.DirectionRight)
+            keyUp(Key.DirectionRight)
+        }
+        more.assertIsFocused()
+        more.performKeyInput {
+            keyDown(Key.DirectionCenter)
+            keyUp(Key.DirectionCenter)
+        }
+        composeRule.onNodeWithText("720p").assertIsDisplayed()
+
+        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+        composeRule.onNodeWithText("720p").assertDoesNotExist()
+        more.assertIsFocused()
+
+        more.performClick()
+        composeRule.onNodeWithText("720p").performClick()
+        assertEquals(listOf(alternative.rowId to alternative.url), openedTorrServe)
     }
 
     @Test
@@ -218,7 +273,7 @@ class DetailsScreenTest {
     }
 
     @Test
-    fun detailsScreen_showsOnlyLoginAction_whenAnonymous() {
+    fun detailsScreen_showsLoginAndBrowsingActions_whenAnonymous() {
         val playbackRow = row("preferred", "1080p", "https://example.com/1080.torrent", true)
 
         composeRule.setDetailsContent(
@@ -236,7 +291,8 @@ class DetailsScreenTest {
         composeRule.onNodeWithText("Войти в LostFilm").assertIsDisplayed()
         assertEquals(0, composeRule.onAllNodesWithTag(torrServeTag("preferred")).fetchSemanticsNodes().size)
         assertEquals(0, composeRule.onAllNodesWithTag("details-favorite-action").fetchSemanticsNodes().size)
-        assertEquals(0, composeRule.onAllNodesWithTag("details-series-guide-action").fetchSemanticsNodes().size)
+        composeRule.onNodeWithTag("details-series-overview-action").assertIsDisplayed()
+        composeRule.onNodeWithTag("details-series-guide-action").assertIsDisplayed()
     }
 
     @Test
@@ -321,6 +377,7 @@ private fun AndroidComposeTestRule<*, *>.setDetailsContent(
             isSupported = true,
         )
     },
+    torrentRows: List<DetailsTorrentRowUiModel> = emptyList(),
     torrServeMessage: TorrServeMessage? = null,
     activeTorrServeRowId: String? = null,
     isTorrServeBusy: Boolean = false,
@@ -334,6 +391,7 @@ private fun AndroidComposeTestRule<*, *>.setDetailsContent(
                 isAuthenticated = isAuthenticated,
                 availableTorrentRowsCount = availableTorrentRowsCount,
                 playbackRow = playbackRow,
+                torrentRows = torrentRows,
                 torrServeMessage = torrServeMessage,
                 activeTorrServeRowId = activeTorrServeRowId,
                 isTorrServeBusy = isTorrServeBusy,

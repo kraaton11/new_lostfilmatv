@@ -194,6 +194,7 @@ fun DetailsRoute(
         isAuthenticated = isAuthenticated,
         availableTorrentRowsCount = supportedTorrentRows.size,
         playbackRow = playbackRow,
+        torrentRows = supportedTorrentRows,
         torrServeMessage = torrServeMessage,
         activeTorrServeRowId = activeTorrServeRowId,
         isTorrServeBusy = isTorrServeBusy,

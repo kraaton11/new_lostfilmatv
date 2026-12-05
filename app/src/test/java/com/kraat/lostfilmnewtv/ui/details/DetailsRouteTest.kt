@@ -260,12 +260,12 @@ class DetailsRouteTest {
             )
         }
 
-        composeRule.waitForNodeWithTag("details-primary-action")
+        composeRule.waitForNodeWithTag("details-series-overview-action")
         composeRule.onNodeWithText("Войти в LostFilm").assertExists()
-        composeRule.onNodeWithTag("details-series-overview-action").assertDoesNotExist()
+        composeRule.onNodeWithTag("details-series-overview-action").assertIsEnabled()
         composeRule.onNodeWithTag("details-watched-action").assertDoesNotExist()
         composeRule.onNodeWithTag("details-favorite-action").assertDoesNotExist()
-        composeRule.onNodeWithTag("details-series-guide-action").assertDoesNotExist()
+        composeRule.onNodeWithTag("details-series-guide-action").assertIsEnabled()
         composeRule.onNodeWithTag("details-primary-action").assertIsEnabled()
         composeRule.onNodeWithTag("details-primary-action")
             .performSemanticsAction(SemanticsActions.OnClick)

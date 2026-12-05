@@ -2,6 +2,7 @@ package com.kraat.lostfilmnewtv.ui.details
 
 import android.content.Intent
 import android.net.Uri
+import android.widget.Toast
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -22,7 +23,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.requiredWidthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -40,6 +40,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
@@ -53,6 +54,8 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.testTag
@@ -87,7 +90,25 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.roundToInt
 
 private val detailsWhitespaceRegex = Regex("""\s+""")
-private val detailsNextEpisodeRegex = Regex("""Следующая серия:\s*(.+)$""", RegexOption.IGNORE_CASE)
+private val DetailsPosterWidth = 242.dp
+
+internal object DetailsTypography {
+    val title = 30.sp
+    val titleLine = 35.sp
+    val episodeTitle = 22.sp
+    val episodeTitleLine = 25.sp
+    val description = 15.sp
+    val descriptionLine = 22.sp
+    val chip = 14.sp
+    val chipLine = 17.sp
+    val status = 15.sp
+    val statusLine = 19.sp
+    val action = 13.sp
+    val primaryAction = 14.sp
+    val actionLine = 17.sp
+    val panelTitle = 16.sp
+    val error = 18.sp
+}
 
 @Composable
 fun DetailsScreen(
@@ -109,6 +130,7 @@ fun DetailsScreen(
         isAuthenticated = isAuthenticated,
         availableTorrentRowsCount = torrentRows.size,
         playbackRow = torrentRows.firstOrNull(),
+        torrentRows = torrentRows,
         torrServeMessage = null,
         activeTorrServeRowId = null,
         isTorrServeBusy = false,
@@ -146,6 +168,7 @@ fun DetailsScreen(
     onSeriesGuideClick: () -> Unit = {},
     onAuthClick: () -> Unit = {},
     onOpenTorrServe: (String, String) -> Unit,
+    torrentRows: List<DetailsTorrentRowUiModel> = emptyList(),
 ) {
     when {
         state.errorMessage != null -> ErrorState(message = state.errorMessage, onRetry = onRetry)
@@ -165,6 +188,7 @@ fun DetailsScreen(
             onSeriesGuideClick = onSeriesGuideClick,
             onAuthClick = onAuthClick,
             onOpenTorrServe = onOpenTorrServe,
+            torrentRows = torrentRows,
         )
     }
 }
@@ -203,7 +227,7 @@ private fun LoadingState() {
             ) {
                 ShimmerSkeletonBox(
                     brush = shimmerBrush,
-                    modifier = Modifier.size(width = 242.dp, height = 360.dp),
+                    modifier = Modifier.size(width = DetailsPosterWidth, height = 360.dp),
                     shape = RoundedCornerShape(22.dp),
                     borderColor = DetailsBorderDefault.copy(alpha = 0.74f),
                 )
@@ -304,7 +328,7 @@ private fun ErrorState(message: String, onRetry: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         DetailsCenteredStatePanel {
-            Text(text = message, color = DetailsTextSecondary, fontSize = 18.sp)
+            Text(text = message, color = DetailsTextSecondary, fontSize = DetailsTypography.error)
             StageButton(
                 label = "Повторить",
                 subtitle = "Повторить загрузку",
@@ -333,6 +357,7 @@ private fun ContentState(
     onSeriesGuideClick: () -> Unit,
     onAuthClick: () -> Unit,
     onOpenTorrServe: (String, String) -> Unit,
+    torrentRows: List<DetailsTorrentRowUiModel>,
 ) {
     val details = state.details
     val stageUi = buildDetailsStageUi(
@@ -342,8 +367,21 @@ private fun ContentState(
         playbackRow = playbackRow,
         activeTorrServeRowId = activeTorrServeRowId,
         isTorrServeBusy = isTorrServeBusy,
-        torrServeMessageText = torrServeMessage?.takeIf { it.rowId == playbackRow?.rowId }?.text,
+        torrServeMessageText = torrServeMessage?.text,
+        torrentRows = torrentRows,
     )
+
+    val context = LocalContext.current
+    LaunchedEffect(state.watchedStatusMessage) {
+        state.watchedStatusMessage?.takeIf { it.isNotBlank() }?.let {
+            Toast.makeText(context, it, Toast.LENGTH_SHORT).show()
+        }
+    }
+    LaunchedEffect(state.favoriteStatusMessage) {
+        state.favoriteStatusMessage?.takeIf { it.isNotBlank() }?.let {
+            Toast.makeText(context, it, Toast.LENGTH_SHORT).show()
+        }
+    }
 
     Box(
         modifier = Modifier
@@ -351,23 +389,11 @@ private fun ContentState(
             .background(detailsBackgroundBrush()),
     ) {
         BackgroundPoster(details = details)
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(start = 44.dp, top = 44.dp, end = 48.dp, bottom = 40.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            if (state.showStaleBanner) {
-                DetailsStatusPanel(
-                    text = "Данные показаны из кэша и могут быть устаревшими",
-                    modifier = Modifier.testTag("details-stale-banner"),
-                )
-            }
-
-            stageUi.playbackStatus?.let { message ->
-                DetailsStatusPanel(text = message)
-            }
-
             HeroStage(
                 details = details,
                 stageUi = stageUi,
@@ -377,11 +403,25 @@ private fun ContentState(
                 onSeriesOverviewClick = onSeriesOverviewClick,
                 onSeriesGuideClick = onSeriesGuideClick,
                 onAuthClick = onAuthClick,
-                onOpenTorrServe = {
-                    val row = playbackRow ?: return@HeroStage
-                    onOpenTorrServe(row.rowId, row.url)
+                onOpenTorrServe = { rowId ->
+                    val row = playbackRow?.takeIf { it.rowId == rowId }
+                        ?: torrentRows.firstOrNull { it.rowId == rowId }
+                    if (row != null) onOpenTorrServe(row.rowId, row.url)
                 },
             )
+        }
+        Column(
+            modifier = Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 16.dp),
+            horizontalAlignment = Alignment.End,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            if (state.showStaleBanner) {
+                DetailsStatusPanel(
+                    text = "Данные показаны из кэша и могут быть устаревшими",
+                    modifier = Modifier.testTag("details-stale-banner"),
+                )
+            }
+            stageUi.playbackStatus?.let { DetailsStatusPanel(text = it, isError = true) }
         }
     }
 }
@@ -405,7 +445,7 @@ private fun BackgroundPoster(details: ReleaseDetails?) {
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
-                alpha = if (isMovie) 0.68f else 0.18f,
+                alpha = if (isMovie) 0.68f else 0.40f,
             )
         }
 
@@ -440,9 +480,9 @@ private fun BackgroundPoster(details: ReleaseDetails?) {
                         )
                     } else {
                         Brush.horizontalGradient(
-                            0f to LocalLostFilmColors.current.scrim.copy(alpha = 0.7216f),
-                            0.45f to LocalLostFilmColors.current.scrim.copy(alpha = 0.4f),
-                            1f to LocalLostFilmColors.current.scrim.copy(alpha = 0.8471f),
+                            0f to LocalLostFilmColors.current.scrim.copy(alpha = 0.82f),
+                            0.57f to LocalLostFilmColors.current.scrim.copy(alpha = 0.52f),
+                            1f to LocalLostFilmColors.current.scrim.copy(alpha = 0.22f),
                         )
                     },
                 ),
@@ -460,7 +500,7 @@ private fun HeroStage(
     onSeriesOverviewClick: () -> Unit,
     onSeriesGuideClick: () -> Unit,
     onAuthClick: () -> Unit,
-    onOpenTorrServe: () -> Unit,
+    onOpenTorrServe: (String) -> Unit,
 ) {
     val primaryActionRequester = remember(stageUi.primaryAction.actionId) { FocusRequester() }
     val overflowActions = stageUi.overflowActions
@@ -478,45 +518,37 @@ private fun HeroStage(
         }
     }
     val secondaryActions = stageUi.secondaryActions + listOfNotNull(moreAction)
-    val leadingAction = secondaryActions.firstOrNull { it.actionType == DetailsStageActionType.OPEN_SERIES_OVERVIEW }
-    val trailingActions = if (leadingAction == null) secondaryActions else secondaryActions.filterNot { it.actionId == leadingAction.actionId }
     var isPrimaryActionFocused by remember(stageUi.primaryAction.actionId, stageUi.title) { mutableStateOf(false) }
-    var isLeadingActionFocusable by remember(stageUi.primaryAction.actionId, leadingAction?.actionId) {
-        mutableStateOf(leadingAction == null)
-    }
     var isOverflowPanelVisible by remember(stageUi.title, overflowActions.map { it.actionId }) { mutableStateOf(false) }
-    val secondaryActionRequesters = remember(secondaryActions.map { it.actionId }) {
-        secondaryActions.associate { it.actionId to FocusRequester() }
-    }
+    val moreActionRequester = remember { FocusRequester() }
 
     LaunchedEffect(stageUi.primaryAction.actionId, stageUi.title) {
-        val focusApplied = requestDetailsFocusWhenReady(
+        requestDetailsFocusWhenReady(
             requester = primaryActionRequester,
             isFocused = { isPrimaryActionFocused },
         )
-        if (leadingAction != null && focusApplied) {
-            isLeadingActionFocusable = true
-        }
     }
 
     val isMovie = details?.kind == ReleaseKind.MOVIE
     val actions: @Composable (Modifier) -> Unit = { modifier ->
         Row(
             modifier = modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(if (isMovie) 18.dp else 26.dp),
+            horizontalArrangement = Arrangement.spacedBy(26.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             StageButton(
                 label = stageUi.primaryAction.label,
                 subtitle = stageUi.primaryAction.subtitle,
+                qualityLabel = stageUi.primaryAction.qualityLabel,
                 onClick = primaryActionClickHandler(
                     action = stageUi.primaryAction,
                     onAuthClick = onAuthClick,
-                    onOpenTorrServe = onOpenTorrServe,
+                    onOpenTorrServe = { stageUi.primaryAction.rowId?.let(onOpenTorrServe) },
                 ),
                 modifier = Modifier
-                    .width(if (isMovie) 186.dp else 242.dp)
+                    .width(DetailsPosterWidth)
                     .focusRequester(primaryActionRequester)
+                    .keepDetailsActionRowFocus()
                     .testTag(primaryActionTag(stageUi.primaryAction)),
                 isPrimary = true,
                 actionType = stageUi.primaryAction.actionType,
@@ -525,10 +557,10 @@ private fun HeroStage(
             )
             Row(
                 modifier = Modifier.weight(1f),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                leadingAction?.let { action ->
+                secondaryActions.forEach { action ->
                     StageButton(
                         label = action.label,
                         subtitle = action.subtitle,
@@ -539,34 +571,18 @@ private fun HeroStage(
                             onMovieOverviewClick = onMovieOverviewClick,
                             onSeriesOverviewClick = onSeriesOverviewClick,
                             onSeriesGuideClick = onSeriesGuideClick,
-                            onMoreClick = { isOverflowPanelVisible = !isOverflowPanelVisible },
+                            onMoreClick = { isOverflowPanelVisible = true },
                         ),
-                        modifier = detailsSecondaryActionModifier(action)
-                            .focusProperties { canFocus = isLeadingActionFocusable }
-                            .focusRequester(secondaryActionRequesters.getValue(action.actionId))
-                            .testTag(secondaryActionTag(action)),
-                        enabled = action.enabled,
-                        isHighlighted = action.isHighlighted,
-                        isSecondary = true,
-                        actionType = action.actionType,
-                    )
-                }
-                trailingActions.forEach { action ->
-                    StageButton(
-                        label = action.label,
-                        subtitle = action.subtitle,
-                        onClick = detailsActionClickHandler(
-                            action = action,
-                            onWatchedClick = onWatchedClick,
-                            onFavoriteClick = onFavoriteClick,
-                            onMovieOverviewClick = onMovieOverviewClick,
-                            onSeriesOverviewClick = onSeriesOverviewClick,
-                            onSeriesGuideClick = onSeriesGuideClick,
-                            onMoreClick = { isOverflowPanelVisible = !isOverflowPanelVisible },
-                        ),
-                        modifier = detailsSecondaryActionModifier(action)
-                            .focusRequester(secondaryActionRequesters.getValue(action.actionId))
-                            .testTag(secondaryActionTag(action)),
+                        modifier = (if (action == moreAction) {
+                            Modifier.width(48.dp).focusRequester(moreActionRequester)
+                        } else {
+                            val minWidth = Modifier.widthIn(min = 80.dp)
+                            if (action.actionType == DetailsStageActionType.TOGGLE_WATCHED) {
+                                minWidth.weight(1f, fill = false)
+                            } else {
+                                minWidth
+                            }
+                        }).keepDetailsActionRowFocus().testTag(secondaryActionTag(action)),
                         enabled = action.enabled,
                         isHighlighted = action.isHighlighted,
                         isSecondary = true,
@@ -596,7 +612,7 @@ private fun HeroStage(
                 horizontalArrangement = Arrangement.spacedBy(26.dp),
                 verticalAlignment = Alignment.Top,
             ) {
-                Box(modifier = Modifier.width(242.dp)) {
+                Box(modifier = Modifier.width(DetailsPosterWidth)) {
                     PosterCard(details = details)
                 }
 
@@ -609,9 +625,9 @@ private fun HeroStage(
                     Text(
                         text = stageUi.title.ifBlank { "Details" },
                         color = TextPrimary,
-                        fontSize = 28.sp,
+                        fontSize = DetailsTypography.title,
                         fontWeight = FontWeight.Bold,
-                        lineHeight = 32.sp,
+                        lineHeight = DetailsTypography.titleLine,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -619,9 +635,9 @@ private fun HeroStage(
                         Text(
                             text = stageUi.heroEpisodeTitle,
                             color = DetailsAccentGold,
-                            fontSize = 22.sp,
+                            fontSize = DetailsTypography.episodeTitle,
                             fontWeight = FontWeight.SemiBold,
-                            lineHeight = 25.sp,
+                            lineHeight = DetailsTypography.episodeTitleLine,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -640,7 +656,14 @@ private fun HeroStage(
                             }
                         }
                     }
-                    DetailsInfoRows(details = details, statusLine = stageUi.heroStatusLine)
+                    if (stageUi.heroStatusLine.isNotBlank()) {
+                        DetailsInfoRow(
+                            text = stageUi.heroStatusLine,
+                            modifier = Modifier.testTag("details-hero-status").semantics {
+                                contentDescription = "Статус сериала. ${stageUi.heroStatusLine}"
+                            },
+                        )
+                    }
                     DetailsDivider()
                     DetailsDescription(details = details)
                 }
@@ -651,21 +674,15 @@ private fun HeroStage(
         if (isOverflowPanelVisible && overflowActions.isNotEmpty()) {
             DetailsOverflowActionsPanel(
                 actions = overflowActions,
+                onDismiss = {
+                    isOverflowPanelVisible = false
+                    moreActionRequester.requestFocus()
+                },
                 onActionClick = { action ->
                     isOverflowPanelVisible = false
-                    detailsActionClickHandler(
-                        action = action,
-                        onWatchedClick = onWatchedClick,
-                        onFavoriteClick = onFavoriteClick,
-                        onMovieOverviewClick = onMovieOverviewClick,
-                        onSeriesOverviewClick = onSeriesOverviewClick,
-                        onSeriesGuideClick = onSeriesGuideClick,
-                        onMoreClick = {},
-                    ).invoke()
+                    moreActionRequester.requestFocus()
+                    action.rowId?.let(onOpenTorrServe)
                 },
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(start = 294.dp, end = 48.dp, bottom = 92.dp),
             )
         }
     }
@@ -688,8 +705,8 @@ private fun MovieDetailsInfo(details: ReleaseDetails) {
         Text(
             text = title,
             color = TextPrimary,
-            fontSize = 36.sp,
-            lineHeight = 41.sp,
+            fontSize = DetailsTypography.title,
+            lineHeight = DetailsTypography.titleLine,
             fontWeight = FontWeight.Bold,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
@@ -707,55 +724,6 @@ private fun MovieDetailsInfo(details: ReleaseDetails) {
     }
 }
 
-private fun detailsSecondaryActionModifier(action: DetailsStageActionUiModel): Modifier {
-    val width = when (action.actionType) {
-        DetailsStageActionType.OPEN_SERIES_OVERVIEW -> 118.dp
-        DetailsStageActionType.OPEN_SERIES_GUIDE -> 104.dp
-        DetailsStageActionType.TOGGLE_FAVORITE -> 128.dp
-        DetailsStageActionType.TOGGLE_WATCHED -> 152.dp
-        DetailsStageActionType.OPEN_MORE_ACTIONS -> 56.dp
-        else -> 116.dp
-    }
-    return Modifier.width(width)
-}
-
-@Composable
-private fun DetailsOverflowActionsPanel(
-    actions: List<DetailsStageActionUiModel>,
-    onActionClick: (DetailsStageActionUiModel) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier = modifier
-            .widthIn(min = 220.dp, max = 320.dp)
-            .background(DetailsSurfaceCard.copy(alpha = 0.96f), RoundedCornerShape(14.dp))
-            .border(1.dp, DetailsBorderDefault, RoundedCornerShape(14.dp))
-            .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Text(
-            text = "Еще",
-            color = TextPrimary,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.SemiBold,
-        )
-        actions.forEach { action ->
-            StageButton(
-                label = action.label,
-                subtitle = action.subtitle,
-                onClick = { onActionClick(action) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag(secondaryActionTag(action)),
-                enabled = action.enabled,
-                isHighlighted = action.isHighlighted,
-                isSecondary = true,
-                actionType = action.actionType,
-            )
-        }
-    }
-}
-
 @Composable
 private fun DetailsMetaChip(text: String) {
     Box(
@@ -769,9 +737,9 @@ private fun DetailsMetaChip(text: String) {
         Text(
             text = text,
             color = DetailsTextSecondary,
-            fontSize = 13.sp,
+            fontSize = DetailsTypography.chip,
             fontWeight = FontWeight.SemiBold,
-            lineHeight = 15.sp,
+            lineHeight = DetailsTypography.chipLine,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -782,56 +750,14 @@ private fun buildDetailsMetaChips(
     details: ReleaseDetails?,
     heroMetaLine: String,
 ): List<String> {
-    return buildList {
-        if (details?.kind == ReleaseKind.SERIES) {
-            details.seasonNumber?.let { add("Сезон $it") }
-            details.episodeNumber?.let { add("Серия $it") }
-        } else {
-            heroMetaLine.takeIf { it.isNotBlank() }?.let(::add)
-        }
-        details?.releaseDateRu?.takeIf { it.isNotBlank() }?.let(::add)
-        details?.kind?.let { kind ->
-            add(
-                when (kind) {
-                    ReleaseKind.SERIES -> "Сериал"
-                    ReleaseKind.MOVIE -> "Фильм"
-                },
-            )
-        }
-    }.distinct()
-}
-
-@Composable
-private fun DetailsInfoRows(
-    details: ReleaseDetails?,
-    statusLine: String,
-) {
-    Column(
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.testTag("details-info-rows"),
-    ) {
-        statusLine.takeIf { it.isNotBlank() }?.let { status ->
-            DetailsInfoRow(
-                iconType = DetailsInfoIconType.Calendar,
-                text = status,
-                modifier = Modifier.testTag("details-hero-status"),
-            )
-        }
-        details?.seriesStatusRu
-            ?.let(::extractNextEpisodeLine)
-            ?.takeIf { it.isNotBlank() }
-            ?.let { nextEpisode ->
-            DetailsInfoRow(
-                iconType = DetailsInfoIconType.Clock,
-                text = nextEpisode,
-            )
-        }
-    }
+    return listOfNotNull(
+        heroMetaLine.takeIf { it.isNotBlank() },
+        details?.releaseDateRu?.takeIf { it.isNotBlank() },
+    )
 }
 
 @Composable
 private fun DetailsInfoRow(
-    iconType: DetailsInfoIconType,
     text: String,
     modifier: Modifier = Modifier,
 ) {
@@ -848,91 +774,43 @@ private fun DetailsInfoRow(
                 .border(1.dp, DetailsBorderDefault.copy(alpha = 0.45f), RoundedCornerShape(8.dp)),
             contentAlignment = Alignment.Center,
         ) {
-            DetailsInfoIcon(type = iconType, tint = DetailsTextSecondary)
+            DetailsClockIcon(tint = DetailsTextSecondary)
         }
         Text(
             text = text,
             color = DetailsTextSecondary,
-            fontSize = 13.sp,
-            lineHeight = 16.sp,
+            fontSize = DetailsTypography.status,
+            lineHeight = DetailsTypography.statusLine,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
     }
 }
 
-private enum class DetailsInfoIconType {
-    Calendar,
-    Clock,
-}
-
 @Composable
-private fun DetailsInfoIcon(type: DetailsInfoIconType, tint: Color) {
+private fun DetailsClockIcon(tint: Color) {
     Canvas(modifier = Modifier.size(13.dp)) {
         val strokeWidth = 1.15.dp.toPx()
-        when (type) {
-            DetailsInfoIconType.Calendar -> {
-                drawRoundRect(
-                    color = tint.copy(alpha = 0.92f),
-                    topLeft = Offset(size.width * 0.16f, size.height * 0.22f),
-                    size = androidx.compose.ui.geometry.Size(size.width * 0.68f, size.height * 0.62f),
-                    cornerRadius = CornerRadius(1.5.dp.toPx(), 1.5.dp.toPx()),
-                    style = Stroke(width = strokeWidth),
-                )
-                drawLine(
-                    color = tint.copy(alpha = 0.92f),
-                    start = Offset(size.width * 0.16f, size.height * 0.40f),
-                    end = Offset(size.width * 0.84f, size.height * 0.40f),
-                    strokeWidth = strokeWidth,
-                    cap = StrokeCap.Round,
-                )
-                listOf(0.32f, 0.68f).forEach { xFactor ->
-                    drawLine(
-                        color = tint.copy(alpha = 0.92f),
-                        start = Offset(size.width * xFactor, size.height * 0.14f),
-                        end = Offset(size.width * xFactor, size.height * 0.29f),
-                        strokeWidth = strokeWidth,
-                        cap = StrokeCap.Round,
-                    )
-                }
-                drawLine(
-                    color = tint.copy(alpha = 0.92f),
-                    start = Offset(size.width * 0.37f, size.height * 0.58f),
-                    end = Offset(size.width * 0.63f, size.height * 0.58f),
-                    strokeWidth = strokeWidth,
-                    cap = StrokeCap.Round,
-                )
-            }
-            DetailsInfoIconType.Clock -> {
-                drawCircle(
-                    color = tint.copy(alpha = 0.92f),
-                    radius = size.minDimension * 0.38f,
-                    style = Stroke(width = strokeWidth),
-                )
-                drawLine(
-                    color = tint.copy(alpha = 0.92f),
-                    start = Offset(size.width * 0.50f, size.height * 0.50f),
-                    end = Offset(size.width * 0.50f, size.height * 0.31f),
-                    strokeWidth = strokeWidth,
-                    cap = StrokeCap.Round,
-                )
-                drawLine(
-                    color = tint.copy(alpha = 0.92f),
-                    start = Offset(size.width * 0.50f, size.height * 0.50f),
-                    end = Offset(size.width * 0.64f, size.height * 0.58f),
-                    strokeWidth = strokeWidth,
-                    cap = StrokeCap.Round,
-                )
-            }
-        }
+        drawCircle(
+            color = tint.copy(alpha = 0.92f),
+            radius = size.minDimension * 0.38f,
+            style = Stroke(width = strokeWidth),
+        )
+        drawLine(
+            color = tint.copy(alpha = 0.92f),
+            start = Offset(size.width * 0.50f, size.height * 0.50f),
+            end = Offset(size.width * 0.50f, size.height * 0.31f),
+            strokeWidth = strokeWidth,
+            cap = StrokeCap.Round,
+        )
+        drawLine(
+            color = tint.copy(alpha = 0.92f),
+            start = Offset(size.width * 0.50f, size.height * 0.50f),
+            end = Offset(size.width * 0.64f, size.height * 0.58f),
+            strokeWidth = strokeWidth,
+            cap = StrokeCap.Round,
+        )
     }
-}
-
-private fun extractNextEpisodeLine(status: String): String? {
-    val normalized = status.replace(detailsWhitespaceRegex, " ").trim()
-    val match = detailsNextEpisodeRegex.find(normalized)
-        ?: return null
-    return "Следующая серия: ${match.groupValues[1].trim()}"
 }
 
 @Composable
@@ -953,9 +831,9 @@ private fun DetailsDescription(details: ReleaseDetails?) {
     Text(
         text = description,
         color = DetailsTextSecondary,
-        fontSize = 14.sp,
-        lineHeight = 20.sp,
-        maxLines = if (details?.kind == ReleaseKind.MOVIE) 4 else 5,
+        fontSize = DetailsTypography.description,
+        lineHeight = DetailsTypography.descriptionLine,
+        maxLines = 4,
         overflow = TextOverflow.Ellipsis,
         modifier = Modifier
             .widthIn(max = 660.dp)
@@ -982,11 +860,11 @@ private fun buildDetailsDescription(details: ReleaseDetails?): String {
 private fun PosterCard(details: ReleaseDetails?) {
     val context = LocalContext.current
     val density = LocalDensity.current
-    val posterWidthPx = with(density) { 242.dp.toPx().roundToInt().coerceAtLeast(1) }
+    val posterWidthPx = with(density) { DetailsPosterWidth.toPx().roundToInt().coerceAtLeast(1) }
     val posterHeightPx = with(density) { 360.dp.toPx().roundToInt().coerceAtLeast(1) }
     Box(
         modifier = Modifier
-            .size(width = 242.dp, height = 360.dp)
+            .size(width = DetailsPosterWidth, height = 360.dp)
             .shadow(28.dp, RoundedCornerShape(22.dp))
             .clip(RoundedCornerShape(22.dp))
             .background(
@@ -1028,8 +906,13 @@ private fun PosterCard(details: ReleaseDetails?) {
     }
 }
 
+private fun Modifier.keepDetailsActionRowFocus(): Modifier = focusProperties {
+    up = FocusRequester.Cancel
+    down = FocusRequester.Cancel
+}
+
 @Composable
-private fun StageButton(
+internal fun StageButton(
     label: String,
     subtitle: String,
     onClick: () -> Unit,
@@ -1039,14 +922,15 @@ private fun StageButton(
     isSecondary: Boolean = false,
     isHighlighted: Boolean = false,
     actionType: DetailsStageActionType = DetailsStageActionType.NONE,
+    qualityLabel: String? = null,
     onFocusedChange: (Boolean) -> Unit = {},
 ) {
     var isFocused by remember { mutableStateOf(false) }
     val isInteractionEnabled = enabled
     val scale by animateFloatAsState(
-        targetValue = if (isFocused && isInteractionEnabled) 1.06f else 1f,
+        targetValue = if (isFocused && isInteractionEnabled) 1.04f else 1f,
         animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
+            dampingRatio = Spring.DampingRatioNoBouncy,
             stiffness = Spring.StiffnessMedium,
         ),
         label = "buttonScale",
@@ -1055,8 +939,6 @@ private fun StageButton(
     val background = when {
         !enabled -> DetailsSurfaceSoft.copy(alpha = 0.6f)
         isPrimary -> DetailsAccentGold
-        isHighlighted && isFocused -> DetailsSurfaceFocused
-        isHighlighted -> DetailsSurfaceSoft
         isFocused -> DetailsSurfaceFocused
         isSecondary -> DetailsSurfaceSoft
         else -> DetailsSurfaceCard
@@ -1065,8 +947,8 @@ private fun StageButton(
         isPrimary && isFocused -> DetailsAccentGoldFocus
         isPrimary -> DetailsAccentGold
         isHighlighted && isFocused -> DetailsAccentGoldFocus
-        isHighlighted -> DetailsAccentGold
         isFocused -> DetailsAccentBlue
+        isHighlighted -> Color.Transparent
         else -> DetailsBorderDefault
     }
     val textColor = when {
@@ -1090,7 +972,7 @@ private fun StageButton(
         enabled = true,
         shape = RoundedCornerShape(if (isPrimary) 12.dp else 10.dp),
         contentPadding = PaddingValues(
-            horizontal = if (isPrimary) 16.dp else 12.dp,
+            horizontal = if (isPrimary) 16.dp else 10.dp,
             vertical = 0.dp,
         ),
         colors = ButtonDefaults.buttonColors(
@@ -1098,58 +980,76 @@ private fun StageButton(
             disabledContainerColor = DetailsSurfaceSoft.copy(alpha = 0.55f),
         ),
         modifier = modifier
-            .then(if (enabled) Modifier else Modifier.semantics { disabled() })
+            .semantics {
+                if (!enabled) disabled()
+                if (actionType == DetailsStageActionType.TOGGLE_WATCHED) selected = isHighlighted
+            }
             .height(if (isPrimary) 56.dp else 48.dp)
             .graphicsLayer {
                 scaleX = scale
-                scaleY = 1f
+                scaleY = scale
+                if (isPrimary) transformOrigin = TransformOrigin(0f, 0.5f)
             }
-            .border(1.15.dp, border, RoundedCornerShape(if (isPrimary) 12.dp else 10.dp))
+            .border(if (isFocused) 2.dp else 1.dp, border, RoundedCornerShape(if (isPrimary) 12.dp else 10.dp))
             .onFocusChanged {
                 isFocused = it.isFocused
                 onFocusedChange(it.isFocused)
             },
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = if (isPrimary || isIconOnly) Modifier.fillMaxWidth() else Modifier,
             horizontalArrangement = when {
                 isIconOnly -> Arrangement.Center
                 isPrimary -> Arrangement.spacedBy(12.dp)
-                else -> Arrangement.spacedBy(9.dp)
+                else -> Arrangement.spacedBy(6.dp)
             },
             verticalAlignment = Alignment.CenterVertically,
         ) {
             StageButtonIcon(
                 actionType = actionType,
                 isPrimary = isPrimary,
+                label = label,
                 tint = if (enabled) textColor else DetailsTextMuted,
             )
             if (!isIconOnly) {
                 Column(
                     verticalArrangement = Arrangement.spacedBy(if (isPrimary) 1.dp else 0.dp),
-                    modifier = Modifier.requiredWidthIn(min = 0.dp),
+                    modifier = if (isPrimary) Modifier.weight(1f) else Modifier,
                 ) {
                     Text(
                         text = label,
                         color = if (enabled) textColor else DetailsTextMuted,
-                        fontSize = if (isPrimary) 14.sp else 12.sp,
+                        fontSize = if (isPrimary) DetailsTypography.primaryAction else DetailsTypography.action,
                         fontWeight = FontWeight.SemiBold,
-                        lineHeight = if (isPrimary) 17.sp else 15.sp,
+                        lineHeight = DetailsTypography.actionLine,
                         maxLines = if (isPrimary) 1 else 2,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    if (isPrimary && subtitle.isNotBlank()) {
+                    if (isPrimary && qualityLabel == null && subtitle.isNotBlank()) {
                         Text(
                             text = subtitle,
                             color = if (enabled) subtitleColor else DetailsTextMuted.copy(alpha = 0.8f),
-                            fontSize = if (isPrimary) 10.sp else 9.sp,
+                            fontSize = DetailsTypography.action,
                             fontWeight = FontWeight.Medium,
-                            letterSpacing = 0.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
+            }
+            if (isPrimary && !qualityLabel.isNullOrBlank()) {
+                Text(
+                    text = qualityLabel,
+                    color = subtitleColor,
+                    fontSize = DetailsTypography.action,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .widthIn(max = 92.dp)
+                        .background(LocalLostFilmColors.current.onAccent.copy(alpha = 0.12f), RoundedCornerShape(6.dp))
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                )
             }
         }
     }
@@ -1159,10 +1059,13 @@ private fun StageButton(
 private fun StageButtonIcon(
     actionType: DetailsStageActionType,
     isPrimary: Boolean,
+    label: String,
     tint: Color,
 ) {
-    val modifier = Modifier.size(if (isPrimary) 32.dp else 22.dp)
-    if (isPrimary) {
+    val modifier = Modifier.size(if (isPrimary) 32.dp else 18.dp).semantics {
+        contentDescription = label.ifBlank { "Выбор качества" }
+    }
+    if (isPrimary && actionType != DetailsStageActionType.OPEN_AUTH) {
         PrimaryPlayIcon(tint = DetailsAccentGold, modifier = modifier)
     } else {
         when (actionType) {
@@ -1171,6 +1074,7 @@ private fun StageButtonIcon(
             DetailsStageActionType.OPEN_SERIES_GUIDE -> EpisodeListIcon(tint = tint, modifier = modifier)
             DetailsStageActionType.TOGGLE_FAVORITE -> HeartIcon(tint = tint, modifier = modifier)
             DetailsStageActionType.TOGGLE_WATCHED -> WatchedIcon(tint = tint, modifier = modifier)
+            DetailsStageActionType.OPEN_TORRSERVE -> PrimaryPlayIcon(tint = tint, modifier = modifier)
             DetailsStageActionType.OPEN_MORE_ACTIONS -> MoreIcon(tint = tint, modifier = modifier)
             else -> InfoIcon(tint = tint, modifier = modifier)
         }

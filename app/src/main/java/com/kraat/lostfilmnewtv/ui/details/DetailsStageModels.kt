@@ -4,7 +4,7 @@ import com.kraat.lostfilmnewtv.data.model.ReleaseDetails
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
 
 private val stageWhitespaceRegex = Regex("""\s+""")
-private val stageNextEpisodeRegex = Regex("""\.\s*Следующая серия:.*$""", RegexOption.IGNORE_CASE)
+private val stageNextEpisodeRegex = Regex("""\s*\.?\s*Следующая серия:\s*(.*)$""", RegexOption.IGNORE_CASE)
 
 data class DetailsStageUiModel(
     val activeRowId: String?,
@@ -37,6 +37,7 @@ fun buildDetailsStageUi(
     activeTorrServeRowId: String?,
     isTorrServeBusy: Boolean,
     torrServeMessageText: String? = null,
+    torrentRows: List<DetailsTorrentRowUiModel> = emptyList(),
 ): DetailsStageUiModel {
     val details = state.details
     val isBusy = isTorrServeBusy && activeTorrServeRowId == playbackRow?.rowId
@@ -66,26 +67,21 @@ fun buildDetailsStageUi(
     }
     val heroMetaLine = buildHeroMetaLine(details = details)
     val heroStatusLine = buildHeroStatusLine(details = details)
+    val showAccountActions = isAuthenticated && details?.kind == ReleaseKind.SERIES
     val favoriteAction = details
-        ?.takeIf { it.favoriteTargetId != null || state.favoriteActionLabel.isNotBlank() }
+        ?.takeIf { showAccountActions && (it.favoriteTargetId != null || state.favoriteActionLabel.isNotBlank()) }
         ?.let {
-        DetailsStageActionUiModel(
-            actionId = "favorite",
-            rowId = null,
-            label = favoriteActionLabel(state.favoriteActionLabel, details.isFavorite),
-            subtitle = when {
-                !isAuthenticated -> "Требуется авторизация"
-                state.isFavoriteMutationInFlight -> "Синхронизация"
-                details.favoriteTargetId == null || details.isFavorite == null -> "Состояние недоступно"
-                else -> "Синхронизация"
-            },
-            qualityLabel = null,
-            actionType = DetailsStageActionType.TOGGLE_FAVORITE,
-            enabled = state.isFavoriteActionEnabled,
-        )
-    }
+            DetailsStageActionUiModel(
+                actionId = "favorite",
+                rowId = null,
+                label = favoriteActionLabel(state.favoriteActionLabel, it.isFavorite),
+                subtitle = "",
+                actionType = DetailsStageActionType.TOGGLE_FAVORITE,
+                enabled = state.isFavoriteActionEnabled,
+            )
+        }
     val watchedAction = details
-        ?.takeIf { it.playEpisodeId != null || state.watchedActionLabel.isNotBlank() }
+        ?.takeIf { showAccountActions && (it.playEpisodeId != null || state.watchedActionLabel.isNotBlank()) }
         ?.let {
             DetailsStageActionUiModel(
                 actionId = "watched",
@@ -149,19 +145,17 @@ fun buildDetailsStageUi(
         heroMetaLine = heroMetaLine,
         heroStatusLine = heroStatusLine,
         primaryAction = primaryAction,
-        secondaryActions = if (isAuthenticated) {
-            val isMovie = details?.kind == ReleaseKind.MOVIE
-            listOfNotNull(
-                movieDescriptionAction,
-                overviewAction,
-                guideAction,
-                favoriteAction.takeUnless { isMovie },
-                watchedAction.takeUnless { isMovie },
-            )
+        secondaryActions = listOfNotNull(movieDescriptionAction, overviewAction, guideAction, favoriteAction, watchedAction),
+        overflowActions = if (isAuthenticated && availableTorrentRowsCount > 1 && torrentRows.size > 1) {
+            torrentRows.map { row ->
+                row.toPrimaryAction(isBusy = isTorrServeBusy, isAuthenticated = true).copy(
+                    label = row.label,
+                    subtitle = "",
+                )
+            }
         } else {
             emptyList()
         },
-        overflowActions = emptyList(),
         playbackStatus = torrServeMessageText?.takeIf { it.isNotBlank() },
     )
 }
@@ -182,41 +176,26 @@ private fun buildHeroEpisodeTitle(details: ReleaseDetails?): String {
 }
 
 private fun buildHeroMetaLine(details: ReleaseDetails?): String {
-    return when (details?.kind) {
-        ReleaseKind.SERIES -> {
-            val season = details.seasonNumber
-            val episode = details.episodeNumber
-            if (season != null && episode != null) {
-                "Сезон $season • Серия $episode"
-            } else {
-                "Сериал"
-            }
-        }
-        ReleaseKind.MOVIE -> "Фильм"
-        null -> ""
-    }
+    if (details?.kind != ReleaseKind.SERIES) return ""
+    return listOfNotNull(
+        details.seasonNumber?.let { "$it сезон" },
+        details.episodeNumber?.let { "$it серия" },
+    ).joinToString(" · ")
 }
 
 private fun buildHeroStatusLine(details: ReleaseDetails?): String {
-    if (details?.kind != ReleaseKind.SERIES) {
-        return ""
-    }
+    if (details?.kind != ReleaseKind.SERIES) return ""
 
-    val status = details.seriesStatusRu
-        ?.replace(stageWhitespaceRegex, " ")
-        ?.replace(stageNextEpisodeRegex, "")
-        ?.trim()
-        .orEmpty()
-
-    if (status.isBlank()) {
-        return ""
-    }
-
-    return if (status.startsWith("Статус:", ignoreCase = true)) {
-        status
-    } else {
-        "Статус: $status"
-    }
+    val rawStatus = details.seriesStatusRu?.replace(stageWhitespaceRegex, " ")?.trim().orEmpty()
+    val nextEpisode = stageNextEpisodeRegex.find(rawStatus)
+    val status = rawStatus.substring(0, nextEpisode?.range?.first ?: rawStatus.length)
+        .replaceFirst(Regex("""^Статус:\s*""", RegexOption.IGNORE_CASE), "")
+        .trim()
+    val nextDate = nextEpisode?.groupValues?.get(1)?.takeIf { it.isNotBlank() }
+    return listOfNotNull(
+        status.takeIf { it.isNotBlank() },
+        nextDate?.let { if (status.isBlank()) "Следующая серия $it" else "следующая серия $it" },
+    ).joinToString(" · ")
 }
 
 private fun DetailsTorrentRowUiModel.toPrimaryAction(
