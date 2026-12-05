@@ -4,6 +4,7 @@ import com.kraat.lostfilmnewtv.data.model.SeriesOverview
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
+import java.util.concurrent.ConcurrentHashMap
 
 private val labeledHtmlBreakRegex = Regex("""<br\s*/?>""", setOf(RegexOption.IGNORE_CASE))
 private val plotSectionRegex = Regex(
@@ -85,13 +86,23 @@ private fun Element?.extractLabeledValue(label: String): String? {
         return null
     }
 
-    val regex = Regex(
-        """${Regex.escape(label)}\s*(.*?)${labeledHtmlBreakRegex.pattern}""",
-        setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL),
-    )
-    val fragment = regex.find(html)?.groupValues?.getOrNull(1).orEmpty()
+    val fragment = labeledValueRegex(label).find(html)?.groupValues?.getOrNull(1).orEmpty()
     return fragment.htmlFragmentToText()
 }
+
+private val labeledValueRegexCache = ConcurrentHashMap<String, Regex>()
+
+/**
+ * «Метка: значение» до ближайшего `<br>` — или до конца блока, если это последняя строка.
+ * Раньше без завершающего `<br>` значение терялось. Регулярка строится один раз на метку.
+ */
+private fun labeledValueRegex(label: String): Regex =
+    labeledValueRegexCache.getOrPut(label) {
+        Regex(
+            """${Regex.escape(label)}\s*(.*?)(?:${labeledHtmlBreakRegex.pattern}|\z)""",
+            setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL),
+        )
+    }
 
 private fun String?.htmlFragmentToText(): String? {
     val fragment = this.orEmpty().trim()
@@ -109,4 +120,4 @@ private fun String?.htmlFragmentToText(): String? {
         .takeIf { it.isNotBlank() }
 }
 
-private fun String.normalizeOverviewText(): String = normalizeText().replace(Regex("""\s+"""), " ")
+private fun String.normalizeOverviewText(): String = normalizeText().replace(whitespaceRegex, " ")

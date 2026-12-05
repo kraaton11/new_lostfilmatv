@@ -1,6 +1,5 @@
 package com.kraat.lostfilmnewtv.data.parser
 
-import android.util.Log
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
 import com.kraat.lostfilmnewtv.data.model.ReleaseSummary
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -8,7 +7,7 @@ import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
 
 val BASE_URL: String get() = LostFilmBaseUrl.get()
-private val seasonEpisodeRegex = Regex("""(\d+)\s+сезон\s+(\d+)\s+серия""")
+private val seasonEpisodeRegex = Regex("""(\d+)\s*сезон\s*(\d+)\s*серия""", RegexOption.IGNORE_CASE)
 private val specialEpisodeRegex = Regex("""спецэпизод\s+(\d+)""", RegexOption.IGNORE_CASE)
 private val episodePathRegex = Regex(
     """/series/[^/]+/(?:season_(\d+)|additional)/episode_(\d+)/?""",
@@ -30,7 +29,8 @@ class LostFilmListParser {
     ): List<ReleaseSummary> {
         val document = Jsoup.parse(html, BASE_URL)
 
-        return document.select(".serials-list .row").mapIndexedNotNull { index, row ->
+        val rows = document.select(".serials-list .row")
+        val items = rows.mapIndexedNotNull { index, row ->
             try {
                 parseRow(
                     row = row,
@@ -39,10 +39,19 @@ class LostFilmListParser {
                     fetchedAt = fetchedAt,
                 )
             } catch (e: Exception) {
-                Log.w("LostFilmListParser", "Skipping malformed row $index", e)
+                logParserWarning("LostFilmListParser", "Skipping malformed row $index", e)
                 null
             }
         }
+
+        // Карточки на странице есть, а разобрать не удалось ни одной — это не «пустая страница»,
+        // а изменившаяся вёрстка. Иначе репозиторий сохранит пустой список поверх кеша.
+        if (rows.isNotEmpty() && items.isEmpty()) {
+            throw LostFilmMarkupException(
+                "Не удалось разобрать ни одной из ${rows.size} карточек: возможно, изменилась вёрстка LostFilm",
+            )
+        }
+        return items
     }
 
     fun parseWatchMarkers(html: String): List<ReleaseWatchMarker> {
@@ -95,7 +104,7 @@ class LostFilmListParser {
         val posterUrl = contentLink.lostFilmImagePath("img.thumb, .picture-box img").orEmpty()
         val isWatched = row.selectFirst(".haveseen-btn.checked") != null
         val releaseDateRu = detailsPaneValues
-            .firstOrNull { it.startsWith("Дата выхода Ru:") }
+            .firstOrNull { it.startsWith("Дата выхода Ru:", ignoreCase = true) }
             ?.substringAfter(':')
             ?.trim()
             .orEmpty()
@@ -162,7 +171,7 @@ class LostFilmListParser {
             return null to specialEpisodeNumber
         }
 
-        Log.w("LostFilmListParser", "Cannot parse season/episode from '$overlayLabel'")
+        logParserWarning("LostFilmListParser", "Cannot parse season/episode from '$overlayLabel'")
         return null to null
     }
 }

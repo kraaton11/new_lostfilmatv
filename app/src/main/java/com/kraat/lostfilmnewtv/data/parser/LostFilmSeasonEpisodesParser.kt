@@ -13,7 +13,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
 
-private val goToUrlRegex = Regex("""goTo\('([^']+)'""")
+private val goToUrlRegex = Regex("""goTo\(\s*['"]([^'"]+)['"]""")
 private val ruReleaseDateRegex = Regex("""Ru:\s*(\d{2}\.\d{2}\.\d{4})""")
 private val ruReleaseLabelRegex = Regex("""Ru:\s*(.*?)(?:\s*Eng:|$)""", RegexOption.IGNORE_CASE)
 private val seasonSerialIdRegex = Regex("""\bserial_id\s*=\s*['"](\d+)['"]""")
@@ -80,6 +80,10 @@ class LostFilmSeasonEpisodesParser {
         maxEpisodesPerSeason: Int = Int.MAX_VALUE,
         maxSeasons: Int = Int.MAX_VALUE,
     ): List<ReleaseSummary> {
+        if (maxEpisodesPerSeason <= 0 || maxSeasons <= 0) {
+            return emptyList()
+        }
+
         val document = Jsoup.parse(html, BASE_URL)
 
         val seriesPoster = document.lostFilmImagePath(".main_poster img")
@@ -98,10 +102,6 @@ class LostFilmSeasonEpisodesParser {
                 )
             }
             .distinctBy { it.detailsUrl }
-
-        if (maxEpisodesPerSeason <= 0 || maxSeasons <= 0) {
-            return emptyList()
-        }
 
         if (maxEpisodesPerSeason == Int.MAX_VALUE && maxSeasons == Int.MAX_VALUE) {
             return episodes
@@ -126,42 +126,23 @@ class LostFilmSeasonEpisodesParser {
         fetchedAt: Long,
         watchedEpisodeIds: Set<String>,
     ): ReleaseSummary? {
-        val betaCell = row.selectFirst("td.beta")
-        val gammaCell = row.selectFirst("td.gamma")
-        val deltaCell = row.selectFirst("td.delta")
-
-        val detailsUrl = sequenceOf(
-            betaCell?.attr("onclick"),
-            gammaCell?.attr("onclick"),
-            row.attr("onclick"),
-        )
-            .mapNotNull { onclick -> goToUrlRegex.find(onclick.orEmpty())?.groupValues?.getOrNull(1) }
-            .map(::resolveUrl)
-            .firstOrNull()
-            ?: return null
-
-        val (seasonNumber, episodeNumber) = episodeNumbersFromUrl(detailsUrl) ?: return null
-        val releaseDateRu = deltaCell.releaseDateRu() ?: return null
-
-        val episodeTitleRu = gammaCell.extractEpisodeTitle()
-        val watchedButton = row.selectFirst(".haveseen-btn")
-        val isWatched = watchedButton?.classNames()?.contains("checked") == true ||
-            watchedButton?.attr("data-episode").orEmpty() in watchedEpisodeIds
+        val parsed = parseEpisodeRow(row, watchedEpisodeIds) ?: return null
+        val releaseDateRu = parsed.releaseDateRu ?: return null
 
         return ReleaseSummary(
-            id = detailsUrl,
+            id = parsed.detailsUrl,
             kind = ReleaseKind.SERIES,
             titleRu = series.titleRu,
-            episodeTitleRu = episodeTitleRu,
-            seasonNumber = seasonNumber,
-            episodeNumber = episodeNumber,
+            episodeTitleRu = parsed.episodeTitleRu,
+            seasonNumber = parsed.seasonNumber,
+            episodeNumber = parsed.episodeNumber,
             releaseDateRu = releaseDateRu,
             posterUrl = posterUrl.orEmpty(),
-            detailsUrl = detailsUrl,
+            detailsUrl = parsed.detailsUrl,
             pageNumber = 0,
             positionInPage = 0,
             fetchedAt = fetchedAt,
-            isWatched = isWatched,
+            isWatched = parsed.isWatched,
         )
     }
 
@@ -169,6 +150,24 @@ class LostFilmSeasonEpisodesParser {
         row: Element,
         watchedEpisodeIds: Set<String>,
     ): SeriesGuideEpisode? {
+        val parsed = parseEpisodeRow(row, watchedEpisodeIds) ?: return null
+
+        return SeriesGuideEpisode(
+            detailsUrl = parsed.detailsUrl,
+            episodeId = parsed.episodeId,
+            seasonNumber = parsed.seasonNumber ?: SPECIAL_EPISODES_SEASON_NUMBER,
+            episodeNumber = parsed.episodeNumber,
+            episodeTitleRu = parsed.episodeTitleRu,
+            releaseDateRu = parsed.releaseDateRu.orEmpty(),
+            isWatched = parsed.isWatched,
+        )
+    }
+
+    /** Общий разбор строки таблицы серий: гид по сезонам и избранное читают одну и ту же вёрстку. */
+    private fun parseEpisodeRow(
+        row: Element,
+        watchedEpisodeIds: Set<String>,
+    ): ParsedEpisodeRow? {
         val betaCell = row.selectFirst("td.beta")
         val gammaCell = row.selectFirst("td.gamma")
         val deltaCell = row.selectFirst("td.delta")
@@ -184,9 +183,6 @@ class LostFilmSeasonEpisodesParser {
             ?: return null
 
         val (seasonNumber, episodeNumber) = episodeNumbersFromUrl(detailsUrl) ?: return null
-        val releaseDateRu = deltaCell.releaseDateRu() ?: return null
-
-        val episodeTitleRu = gammaCell.extractEpisodeTitle()
 
         val watchedButton = row.selectFirst(".haveseen-btn")
         val episodeId = watchedButton
@@ -194,19 +190,29 @@ class LostFilmSeasonEpisodesParser {
             ?.trim()
             ?.takeIf { it.isNotEmpty() }
         val isWatched = watchedButton?.classNames()?.contains("checked") == true ||
-            episodeId in watchedEpisodeIds
+            (episodeId != null && episodeId in watchedEpisodeIds)
 
-        return SeriesGuideEpisode(
+        return ParsedEpisodeRow(
             detailsUrl = detailsUrl,
-            episodeId = episodeId,
-            seasonNumber = seasonNumber ?: SPECIAL_EPISODES_SEASON_NUMBER,
+            seasonNumber = seasonNumber,
             episodeNumber = episodeNumber,
-            episodeTitleRu = episodeTitleRu,
-            releaseDateRu = releaseDateRu,
+            episodeTitleRu = gammaCell.extractEpisodeTitle(),
+            releaseDateRu = deltaCell.releaseDateRu(),
+            episodeId = episodeId,
             isWatched = isWatched,
         )
     }
 }
+
+private data class ParsedEpisodeRow(
+    val detailsUrl: String,
+    val seasonNumber: Int?,
+    val episodeNumber: Int,
+    val episodeTitleRu: String?,
+    val releaseDateRu: String?,
+    val episodeId: String?,
+    val isWatched: Boolean,
+)
 
 private fun Element?.extractEpisodeTitle(): String? {
     return this
@@ -226,8 +232,7 @@ private fun Element?.releaseDateRu(): String? {
     if (!explicitDate.isNullOrBlank()) return explicitDate
 
     val text = textOrEmpty()
-    val date = ruReleaseDateRegex.find(text)?.groupValues?.get(1)
-    if (date != null) return date
+    ruReleaseDateRegex.find(text)?.groupValues?.get(1)?.let { return it }
 
     val rawDate = ruReleaseLabelRegex.find(text)?.groupValues?.get(1).orEmpty()
     return "".takeIf { rawDate.isBlank() }

@@ -29,6 +29,17 @@ class LostFilmPortraitTest {
     }
 
     @Test
+    fun usesEpisodeSeasonForUnnumberedSeriesIcon() {
+        val icon = "/Static/Images/462/Posters/icon.jpg"
+        assertEquals(
+            "$mirror/Static/Images/462/Posters/shmoster_s3.jpg",
+            lostFilmPortraitUrl(icon, mirror, episodeSeason = 3),
+        )
+        assertNull(lostFilmPortraitUrl(icon, mirror, episodeSeason = 0))
+        assertNull(lostFilmPortraitUrl("/Static/Images/462/Posters/e_1_3.jpg", mirror, episodeSeason = 1))
+    }
+
+    @Test
     fun ignoresFilmImagesAndUnrelatedHosts() {
         assertNull(lostFilmPortraitUrl("$mirror/Static/Images/1080/Posters/poster.jpg", mirror))
         assertNull(lostFilmPortraitUrl("https://example.com/Static/Images/362/Posters/image_s10.jpg", mirror))

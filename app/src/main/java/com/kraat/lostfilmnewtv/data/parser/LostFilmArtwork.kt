@@ -34,16 +34,25 @@ private val lostFilmSeasonThumbnail =
 private val lostFilmSeriesThumbnail =
     Regex("""(/Static/Images/\d+/Posters/)(?:image|icon)\.jpg""", RegexOption.IGNORE_CASE)
 
+private val lostFilmSeriesIcon =
+    Regex("""(/Static/Images/\d+/Posters/)icon\.jpg""", RegexOption.IGNORE_CASE)
+
 /** Resolves a portrait for a published season or, by request, a series catalog cover. */
 internal fun lostFilmPortraitUrl(
     raw: String,
     baseUrl: String = BASE_URL,
     preferSeriesPortrait: Boolean = false,
+    episodeSeason: Int? = null,
 ): String? {
     val path = lostFilmArtworkPath(raw, baseUrl)?.substringBefore('?') ?: return null
     lostFilmSeasonThumbnail.matchEntire(path)?.let { match ->
         val (directory, seasonFileSuffix) = match.destructured
         return lostFilmArtworkUrl("${directory}shmoster$seasonFileSuffix", baseUrl)
+    }
+    if (episodeSeason != null && episodeSeason > 0) {
+        lostFilmSeriesIcon.matchEntire(path)?.let { match ->
+            return lostFilmArtworkUrl("${match.groupValues[1]}shmoster_s$episodeSeason.jpg", baseUrl)
+        }
     }
     if (!preferSeriesPortrait) return null
     val series = lostFilmSeriesThumbnail.matchEntire(path) ?: return null

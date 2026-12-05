@@ -12,12 +12,13 @@ import org.jsoup.nodes.Document
 private val playEpisodeRegex = Regex("""PlayEpisode\('?(\d+)'?\)""")
 private val torrentRedirectRegex = Regex("""/V/\?[^"'\s<]+""")
 private val followSerialRegex = Regex("""FollowSerial\((\d+),\s*(true|false)\)""", RegexOption.IGNORE_CASE)
-private val userDataBlockRegex = Regex("""UserData\s*=\s*\{.*?\}""", setOf(RegexOption.DOT_MATCHES_ALL))
+private val userDataOpenRegex = Regex("""UserData\s*=\s*\{""")
 private val userDataSessionRegex = Regex("""["']session["']\s*:\s*["']([^"']+)["']""")
 private val userDataSessionAssignmentRegex = Regex("""UserData\.session\s*=\s*["']([^"']+)["']""")
 
 private val durationRegex = Regex("""Длительность:\s*(\d+)\s*мин""", RegexOption.IGNORE_CASE)
 private val imdbRegex = Regex("""Рейтинг IMDb:\s*(\d+(?:[.,]\d+)?)""", RegexOption.IGNORE_CASE)
+private val qualityInTitleRegex = Regex("""\b(\d{3,4}p)\b""", RegexOption.IGNORE_CASE)
 
 internal const val LOSTFILM_OVERVIEW_SOURCE = "LOSTFILM"
 
@@ -26,9 +27,15 @@ class LostFilmDetailsParser {
         html: String,
         detailsUrl: String,
         fetchedAt: Long = 0L,
+    ): ReleaseDetails = parseSeries(Jsoup.parse(html, BASE_URL), detailsUrl, fetchedAt)
+
+    /** Вариант для вызова, когда документ уже разобран: не парсим тяжёлую страницу повторно. */
+    fun parseSeries(
+        document: Document,
+        detailsUrl: String,
+        fetchedAt: Long = 0L,
     ): ReleaseDetails {
-        val document = Jsoup.parse(html, BASE_URL)
-        val favoriteMetadata = parseFavoriteMetadata(html)
+        val favoriteMetadata = parseFavoriteMetadata(document)
         val absoluteDetailsUrl = resolveUrl(detailsUrl)
         val (seasonNumber, episodeNumber) = checkNotNull(episodeNumbersFromUrl(absoluteDetailsUrl)) {
             "Cannot parse season/episode from '$detailsUrl'"
@@ -58,9 +65,14 @@ class LostFilmDetailsParser {
         html: String,
         detailsUrl: String,
         fetchedAt: Long = 0L,
+    ): ReleaseDetails = parseMovie(Jsoup.parse(html, BASE_URL), detailsUrl, fetchedAt)
+
+    fun parseMovie(
+        document: Document,
+        detailsUrl: String,
+        fetchedAt: Long = 0L,
     ): ReleaseDetails {
-        val document = Jsoup.parse(html, BASE_URL)
-        val favoriteMetadata = parseFavoriteMetadata(html)
+        val favoriteMetadata = parseFavoriteMetadata(document)
 
         val facts = document.selectFirst(".details-pane .left-box")?.text().orEmpty()
         val movieMetadata = MovieMetadata(
@@ -106,7 +118,8 @@ class LostFilmDetailsParser {
 
     fun parseTorrentRedirect(html: String): String? {
         val match = torrentRedirectRegex.find(html) ?: return null
-        return resolveUrl(match.value)
+        // Если ссылка взята из атрибута, амперсанды приходят как «&amp;» — приводим к обычным.
+        return resolveUrl(match.value.replace("&amp;", "&"))
     }
 
     fun parseTorrentLinks(html: String): List<TorrentLink> {
@@ -115,7 +128,7 @@ class LostFilmDetailsParser {
             .select(".inner-box--item")
             .mapIndexedNotNull { index, item ->
                 val mainLink = item.selectFirst(".inner-box--link.main a")
-                val href = item.selectFirst(".inner-box--link.main a")
+                val href = mainLink
                     ?.absUrl("href")
                     .orEmpty()
                 if (href.isBlank()) {
@@ -169,7 +182,9 @@ class LostFilmDetailsParser {
 
     fun parseAjaxSessionToken(html: String): String? {
         userDataSessionAssignmentRegex.find(html)?.groupValues?.getOrNull(1)?.let { return it }
-        val userDataBlock = userDataBlockRegex.find(html)?.value ?: return null
+        // Раньше блок обрывался на первой «}», и токен терялся при вложенных объектах до ключа session.
+        val openBrace = userDataOpenRegex.find(html)?.range?.last ?: return null
+        val userDataBlock = html.balancedBraceBlock(openBrace) ?: return null
         return userDataSessionRegex.find(userDataBlock)?.groupValues?.getOrNull(1)
     }
 
@@ -197,8 +212,10 @@ class LostFilmDetailsParser {
         }
     }
 
-    fun parseFavoriteMetadata(html: String): FavoriteMetadata? {
-        val document = Jsoup.parse(html, BASE_URL)
+    fun parseFavoriteMetadata(html: String): FavoriteMetadata? =
+        parseFavoriteMetadata(Jsoup.parse(html, BASE_URL))
+
+    fun parseFavoriteMetadata(document: Document): FavoriteMetadata? {
         val favoriteElement = document.selectFirst("[onClick*=FollowSerial]")
             ?: return null
         val onClick = favoriteElement.attr("onClick")
@@ -293,10 +310,43 @@ private fun String.normalizeTorrentLabel(index: Int, fallbackText: String = ""):
 
 private fun String.extractQualityFromTitle(): String? {
     val normalized = normalizeText()
-    return Regex("""\b(\d{3,4}p)\b""", RegexOption.IGNORE_CASE)
+    return qualityInTitleRegex
         .find(normalized)
         ?.groupValues
         ?.getOrNull(1)
         ?.lowercase()
         ?.replaceFirstChar { it.uppercase() }
+}
+
+/**
+ * Возвращает фрагмент от `{` с индексом [openIndex] до парной `}`, учитывая вложенность и
+ * строки в кавычках. Нужен для JS-объектов вида `UserData = {...}`, где обычная регулярка
+ * останавливается на первой закрывающей скобке.
+ */
+private fun String.balancedBraceBlock(openIndex: Int, maxLength: Int = 8_000): String? {
+    var depth = 0
+    var quote: Char? = null
+    var escaped = false
+    val end = minOf(length, openIndex + maxLength)
+
+    for (index in openIndex until end) {
+        val char = this[index]
+        if (quote != null) {
+            when {
+                escaped -> escaped = false
+                char == '\\' -> escaped = true
+                char == quote -> quote = null
+            }
+            continue
+        }
+        when (char) {
+            '"', '\'' -> quote = char
+            '{' -> depth++
+            '}' -> {
+                depth--
+                if (depth == 0) return substring(openIndex, index + 1)
+            }
+        }
+    }
+    return null
 }

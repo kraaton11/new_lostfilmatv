@@ -4,6 +4,7 @@ import com.kraat.lostfilmnewtv.data.model.ReleaseKind
 import com.kraat.lostfilmnewtv.data.model.ScheduleDay
 import com.kraat.lostfilmnewtv.data.model.ScheduleItem
 import com.kraat.lostfilmnewtv.data.model.ScheduleMonth
+import java.time.DateTimeException
 import java.time.LocalDate
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
@@ -101,7 +102,7 @@ class LostFilmScheduleParser {
             val day = dateMatch.groupValues[2].toIntOrNull() ?: return@forEach
             val month = dateMatch.groupValues[3].toIntOrNull() ?: return@forEach
             val year = dateMatch.groupValues[4].toIntOrNull() ?: return@forEach
-            val date = LocalDate.of(year, month, day)
+            val date = safeLocalDate(year, month, day) ?: return@forEach
             val dateLabel = dateMatch.value.normalizeText()
 
             val targetUrl = listOfNotNull(
@@ -181,7 +182,7 @@ class LostFilmScheduleParser {
         val day = match.groupValues[2].toIntOrNull() ?: return@map null
         val month = match.groupValues[3].toIntOrNull() ?: return@map null
         val year = activeMonth?.yearFor(month) ?: return@map null
-        val date = LocalDate.of(year, month, day)
+        val date = safeLocalDate(year, month, day) ?: return@map null
         val isToday = header.hasClass("today") || text.contains("Сегодня", ignoreCase = true)
         dayBuilders.getOrPut(date) {
             ScheduleDayBuilder(
@@ -229,6 +230,14 @@ class LostFilmScheduleParser {
         return ActiveMonth(month = month, year = year)
     }
 }
+
+/** Страница может содержать «31.02» или месяц 13 — такую ячейку пропускаем, а не роняем весь месяц. */
+private fun safeLocalDate(year: Int, month: Int, day: Int): LocalDate? =
+    try {
+        LocalDate.of(year, month, day)
+    } catch (_: DateTimeException) {
+        null
+    }
 
 private fun Element.onclickGoToUrl(): String =
     goToUrlRegex.find(attr("onclick"))

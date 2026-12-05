@@ -3,12 +3,11 @@ package com.kraat.lostfilmnewtv.data.parser
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
 import com.kraat.lostfilmnewtv.data.model.ReleaseSummary
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
 
@@ -30,8 +29,15 @@ class LostFilmSeriesCatalogParser {
         fetchedAt: Long = 0L,
         favoritesOnly: Boolean = false,
     ): List<ReleaseSummary> {
-        val root = Json.parseToJsonElement(json).jsonObject
-        val data = root["data"]?.jsonArray ?: return emptyList()
+        val root = try {
+            Json.parseToJsonElement(json) as? JsonObject
+        } catch (e: IllegalArgumentException) {
+            throw LostFilmMarkupException(
+                "Каталог LostFilm вернул не JSON: возможно, страница обслуживания или капча",
+                e,
+            )
+        } ?: throw LostFilmMarkupException("Каталог LostFilm вернул JSON неожиданной структуры")
+        val data = root["data"] as? JsonArray ?: return emptyList()
 
         return buildList {
             data.forEachIndexed { index, element ->

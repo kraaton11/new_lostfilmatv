@@ -67,6 +67,7 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.kraat.lostfilmnewtv.data.model.ReleaseDetails
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
+import com.kraat.lostfilmnewtv.data.network.EPISODE_POSTER_SEASON
 import com.kraat.lostfilmnewtv.ui.components.PosterImage
 import com.kraat.lostfilmnewtv.ui.components.ShimmerSkeletonBox
 import com.kraat.lostfilmnewtv.ui.components.rememberShimmerSkeletonBrush
@@ -874,11 +875,15 @@ private fun PosterCard(details: ReleaseDetails?) {
             .border(1.dp, DetailsBorderDefault.copy(alpha = 0.74f), LostFilmShapes.ExtraLarge),
     ) {
         if (details != null) {
+            val episodeSeason = details.seasonNumber?.takeIf { details.kind == ReleaseKind.SERIES && it > 0 }
             val posterModel = resolveArtworkForDisplay(details.posterUrl)?.let { url ->
-                remember(context, url, posterWidthPx, posterHeightPx) {
+                remember(context, url, posterWidthPx, posterHeightPx, episodeSeason) {
                     ImageRequest.Builder(context)
                         .data(url)
                         .size(posterWidthPx, posterHeightPx)
+                        .apply {
+                            if (episodeSeason != null) setParameter(EPISODE_POSTER_SEASON, episodeSeason)
+                        }
                         .build()
                 }
             }
