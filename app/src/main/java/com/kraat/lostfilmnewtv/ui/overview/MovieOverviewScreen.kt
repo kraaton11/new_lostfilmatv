@@ -47,9 +47,11 @@ import com.kraat.lostfilmnewtv.ui.theme.TextPrimary
 
 private val movieOverviewWhitespaceRegex = Regex("""\s+""")
 private val movieOverviewSentenceSplitRegex = Regex("""(?<=[.!?…])\s+""")
+private val moviePlotHeadingRegex = Regex("""(?:^|(?<=[.!?…])\s+)Сюжет(?:\s*:\s*|\s+(?=[А-ЯЁ]))""")
 
-private data class MovieOverviewBlock(
+internal data class MovieOverviewBlock(
     val key: String,
+    val title: String,
     val body: String,
     val tag: String,
 )
@@ -169,19 +171,8 @@ private fun MovieOverviewCenteredStatePanel(
 @Composable
 private fun MovieOverviewContent(details: ReleaseDetails?) {
     val safeDetails = details ?: return
-    val description = safeDetails.episodeOverviewRu
-        ?.replace(movieOverviewWhitespaceRegex, " ")
-        ?.trim()
-        .orEmpty()
-    val blocks = remember(description) {
-        description.chunkForMovieReading(maxChars = 520)
-            .mapIndexed { index, chunk ->
-                MovieOverviewBlock(
-                    key = "description-$index",
-                    body = chunk,
-                    tag = if (index == 0) "movie-overview-description" else "movie-overview-description-$index",
-                )
-            }
+    val blocks = remember(safeDetails.episodeOverviewRu) {
+        movieOverviewReadingBlocks(safeDetails.episodeOverviewRu.orEmpty())
     }
     val heroRequester = remember { FocusRequester() }
 
@@ -231,9 +222,34 @@ private fun MovieOverviewContent(details: ReleaseDetails?) {
             key = { block -> block.key },
         ) { block ->
             OverviewReadingBlock(
-                title = if (block.key == "description-0") "Описание" else "",
+                title = block.title,
                 body = block.body,
                 tag = block.tag,
+            )
+        }
+    }
+}
+
+internal fun movieOverviewReadingBlocks(rawDescription: String): List<MovieOverviewBlock> {
+    val description = rawDescription.replace(movieOverviewWhitespaceRegex, " ").trim()
+    val heading = moviePlotHeadingRegex.find(description)
+    val plot = heading?.let { description.substring(it.range.last + 1).trim() }.orEmpty()
+    val introduction = if (heading != null && plot.isNotEmpty()) {
+        description.substring(0, heading.range.first).trim()
+    } else {
+        description
+    }
+
+    return listOf(
+        Triple("description", "Описание", introduction),
+        Triple("plot", "Сюжет", plot),
+    ).flatMap { (section, title, body) ->
+        body.chunkForMovieReading(maxChars = 520).mapIndexed { index, chunk ->
+            MovieOverviewBlock(
+                key = "$section-$index",
+                title = if (index == 0) title else "",
+                body = chunk,
+                tag = if (index == 0) "movie-overview-$section" else "movie-overview-$section-$index",
             )
         }
     }
