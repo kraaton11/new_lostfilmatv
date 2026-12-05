@@ -360,6 +360,7 @@ class FavoritesRepositoryImpl @Inject constructor(
             rawItems.map { item ->
                 async {
                     publishCheckSemaphore.withPermit {
+                        if (item.releaseDateRu.isBlank()) return@withPermit item
                         val releaseDate = parseFavoriteReleaseDate(item.releaseDateRu) ?: return@withPermit null
                         when {
                             releaseDate.isBefore(today) -> item
@@ -556,6 +557,7 @@ class FavoritesRepositoryImpl @Inject constructor(
     }
 
     private fun parseFavoriteReleaseDate(value: String): LocalDate? {
+        if (value.isBlank()) return null
         return try {
             LocalDate.parse(value, favoriteReleaseDateFormatter)
         } catch (e: DateTimeParseException) {

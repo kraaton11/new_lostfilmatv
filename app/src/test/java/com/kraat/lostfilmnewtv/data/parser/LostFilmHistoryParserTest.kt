@@ -23,7 +23,7 @@ class LostFilmHistoryParserTest {
                     <a class="body" href="/series/Unwatched"><div class="title-ru">Без просмотров</div></a>
                 </div>
                 <div class="serial-box">
-                    <a class="body" href="/series/Alpha"><div class="title-ru">Альфа</div></a>
+                    <a class="body" href="https://www.lostfilm.tv/series/Alpha/"><div class="title-ru">Альфа</div></a>
                     <a class="rate-box" href="/series/Alpha/seasons">
                         <div class="bar-active"><div class="value">1</div></div>
                         <div class="bar"><div class="value">3</div></div>
@@ -35,6 +35,7 @@ class LostFilmHistoryParserTest {
         val entries = checkNotNull(LostFilmHistoryParser().parse(html))
         assertEquals(listOf("Бета", "Альфа"), entries.map { it.titleRu })
         assertEquals("Beta", entries.first().titleEn)
+        assertEquals("$BASE_URL/series/Alpha", entries.last().seriesUrl)
         assertEquals("$BASE_URL/series/Beta", entries.first().seriesUrl)
         assertEquals("/Static/Images/123/Posters/icon.jpg", entries.first().posterUrl)
         assertEquals(2, entries.first().watchedCount)

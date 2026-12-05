@@ -10,7 +10,10 @@ import org.jsoup.nodes.Element
 val BASE_URL: String get() = LostFilmBaseUrl.get()
 private val seasonEpisodeRegex = Regex("""(\d+)\s+сезон\s+(\d+)\s+серия""")
 private val specialEpisodeRegex = Regex("""спецэпизод\s+(\d+)""", RegexOption.IGNORE_CASE)
-private val additionalEpisodeUrlRegex = Regex(""".*/additional/episode_(\d+)/?""")
+private val episodePathRegex = Regex(
+    """/series/[^/]+/(?:season_(\d+)|additional)/episode_(\d+)/?""",
+    RegexOption.IGNORE_CASE,
+)
 private val yearRegex = Regex("""\b(19|20)\d{2}\b""")
 
 data class ReleaseWatchMarker(
@@ -145,17 +148,16 @@ class LostFilmListParser {
         detailsUrl: String,
     ): Pair<Int?, Int?> {
         seasonEpisodeRegex.find(overlayLabel)?.let { match ->
-            return match.groupValues[1].toInt() to match.groupValues[2].toInt()
+            val seasonNumber = match.groupValues[1].toIntOrNull()
+            val episodeNumber = match.groupValues[2].toIntOrNull()
+            if (seasonNumber != null && episodeNumber != null) return seasonNumber to episodeNumber
         }
 
-        val specialEpisodeNumber = additionalEpisodeUrlRegex.matchEntire(detailsUrl)
+        episodeNumbersFromUrl(detailsUrl)?.let { return it }
+        val specialEpisodeNumber = specialEpisodeRegex.find(overlayLabel)
             ?.groupValues
             ?.getOrNull(1)
             ?.toIntOrNull()
-            ?: specialEpisodeRegex.find(overlayLabel)
-                ?.groupValues
-                ?.getOrNull(1)
-                ?.toIntOrNull()
         if (specialEpisodeNumber != null) {
             return null to specialEpisodeNumber
         }
@@ -163,6 +165,14 @@ class LostFilmListParser {
         Log.w("LostFilmListParser", "Cannot parse season/episode from '$overlayLabel'")
         return null to null
     }
+}
+
+internal fun episodeNumbersFromUrl(detailsUrl: String): Pair<Int?, Int>? {
+    val path = detailsUrl.toHttpUrlOrNull()?.encodedPath ?: return null
+    val match = episodePathRegex.matchEntire(path) ?: return null
+    val season = match.groups[1]?.let { it.value.toIntOrNull() ?: return null }
+    val episode = match.groupValues[2].toIntOrNull() ?: return null
+    return season to episode
 }
 
 fun String.extractYear(): Int? =

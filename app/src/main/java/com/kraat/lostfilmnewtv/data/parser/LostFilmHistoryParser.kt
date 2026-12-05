@@ -1,6 +1,7 @@
 package com.kraat.lostfilmnewtv.data.parser
 
 import com.kraat.lostfilmnewtv.data.model.WatchHistoryEntry
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.jsoup.Jsoup
 
 class LostFilmHistoryParser {
@@ -14,7 +15,9 @@ class LostFilmHistoryParser {
             if (watched <= 0 || total < watched) return@mapNotNull null
 
             val link = box.selectFirst("a.body") ?: return@mapNotNull null
-            val path = link.attr("href").trim().trimEnd('/')
+            val url = link.absoluteUrl("href").toHttpUrlOrNull() ?: return@mapNotNull null
+            if (url.host != BASE_URL.toHttpUrlOrNull()?.host) return@mapNotNull null
+            val path = url.encodedPath.trimEnd('/')
             val titleRu = link.selectFirst(".title-ru").textOrEmpty()
             val titleEn = link.selectFirst(".title-en").textOrEmpty()
             if (!seriesPath.matches(path) || (titleRu.isBlank() && titleEn.isBlank())) {

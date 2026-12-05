@@ -1109,6 +1109,13 @@ class LostFilmRepositoryTest {
                                 releaseDateRu = "15.03.2026",
                                 episodeId = "1001001002",
                             ),
+                            SeasonEpisodeRow(
+                                seasonNumber = null,
+                                episodeNumber = 3,
+                                episodeTitle = "Alpha Special",
+                                releaseDateRu = "",
+                                episodeId = "1001000003",
+                            ),
                         ),
                     )
                     "https://www.lostfilm.today/series/alpha/season_1/episode_2/" -> seriesEpisodeDetailsHtml(playEpisodeId = "1001001002")
@@ -1151,11 +1158,13 @@ class LostFilmRepositoryTest {
             detailsRequests.toSet(),
         )
         val feedDetails = result.items.map { it.detailsUrl }
-        assertEquals(2, feedDetails.size)
+        assertEquals(3, feedDetails.size)
         assertEquals(2, result.favoriteSeriesCount)
         assertTrue(feedDetails.contains("https://www.lostfilm.today/series/alpha/season_1/episode_2/"))
         assertTrue(feedDetails.contains("https://www.lostfilm.today/series/beta/season_3/episode_1/"))
-        assertEquals(listOf("Alpha", "Beta"), result.items.map { it.titleRu })
+        assertEquals(listOf("Alpha", "Beta", "Alpha"), result.items.map { it.titleRu })
+        assertEquals("https://www.lostfilm.today/series/alpha/additional/episode_3/", result.items.last().detailsUrl)
+        assertEquals("", result.items.last().releaseDateRu)
     }
 
     @Test
@@ -2545,15 +2554,18 @@ private fun favoriteSeriesSeasonsPageHtml(
     episodes: List<SeasonEpisodeRow>,
 ): String {
     val rows = episodes.joinToString(separator = "\n") { episode ->
+        val seasonPath = episode.seasonNumber?.let { "season_$it" } ?: "additional"
+        val episodeLabel = episode.seasonNumber?.let { "$it сезон ${episode.episodeNumber} серия" }
+            ?: "Спецэпизод ${episode.episodeNumber}"
         """
         <tr>
             <td class="alpha">
                 <div class="haveseen-btn" data-episode="${episode.episodeId}"></div>
             </td>
-            <td class="beta" onClick="goTo('/series/$seriesSlug/season_${episode.seasonNumber}/episode_${episode.episodeNumber}/',false)">
-                ${episode.seasonNumber} сезон ${episode.episodeNumber} серия
+            <td class="beta" onClick="goTo('/series/$seriesSlug/$seasonPath/episode_${episode.episodeNumber}/',false)">
+                $episodeLabel
             </td>
-            <td class="gamma" onClick="goTo('/series/$seriesSlug/season_${episode.seasonNumber}/episode_${episode.episodeNumber}/',false)">
+            <td class="gamma" onClick="goTo('/series/$seriesSlug/$seasonPath/episode_${episode.episodeNumber}/',false)">
                 ${episode.episodeTitle}
             </td>
             <td class="delta">
@@ -2637,7 +2649,7 @@ private fun expectedSearchItems(): List<LostFilmSearchItem> = listOf(
 )
 
 private data class SeasonEpisodeRow(
-    val seasonNumber: Int,
+    val seasonNumber: Int?,
     val episodeNumber: Int,
     val episodeTitle: String,
     val releaseDateRu: String,

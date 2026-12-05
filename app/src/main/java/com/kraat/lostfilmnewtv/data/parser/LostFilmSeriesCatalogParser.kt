@@ -3,10 +3,12 @@ package com.kraat.lostfilmnewtv.data.parser
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
 import com.kraat.lostfilmnewtv.data.model.ReleaseSummary
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
 
@@ -33,13 +35,14 @@ class LostFilmSeriesCatalogParser {
 
         return buildList {
             data.forEachIndexed { index, element ->
-                val item = element.jsonObject
+                val item = element as? JsonObject ?: return@forEachIndexed
                 if (favoritesOnly && item.booleanValue("not_favorited")) return@forEachIndexed
-                val detailsUrl = resolveUrl(item.stringValue("link")).takeIf { it.isNotBlank() } ?: return@forEachIndexed
+                val link = item.stringValue("link").trim().ifBlank { return@forEachIndexed }
+                val detailsUrl = resolveUrl(link)
                 val titleRu = item.stringValue("title").normalizeText().takeIf { it.isNotBlank() } ?: return@forEachIndexed
                 val titleEn = item.stringValue("title_orig").normalizeText().takeIf { it.isNotBlank() }
                 val posterUrl = lostFilmArtworkPath(item.stringValue("img")).orEmpty()
-                val year = item.stringValue("date").extractYear()
+                val year = (item["date"] as? JsonPrimitive)?.contentOrNull?.extractYear()
 
                 add(
                     ReleaseSummary(
@@ -100,8 +103,8 @@ class LostFilmSeriesCatalogParser {
     }
 }
 
-private fun Map<String, kotlinx.serialization.json.JsonElement>.stringValue(key: String): String =
-    this[key]?.jsonPrimitive?.content.orEmpty()
+private fun JsonObject.stringValue(key: String): String =
+    (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull.orEmpty()
 
-private fun Map<String, kotlinx.serialization.json.JsonElement>.booleanValue(key: String): Boolean =
-    this[key]?.jsonPrimitive?.booleanOrNull ?: false
+private fun JsonObject.booleanValue(key: String): Boolean =
+    (this[key] as? JsonPrimitive)?.let { it.booleanOrNull ?: (it.content == "1") } ?: false

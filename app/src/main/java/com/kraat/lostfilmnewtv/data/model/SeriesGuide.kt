@@ -1,5 +1,7 @@
 package com.kraat.lostfilmnewtv.data.model
 
+internal const val SPECIAL_EPISODES_SEASON_NUMBER = 0
+
 data class SeriesGuide(
     val seriesTitleRu: String,
     val posterUrl: String?,

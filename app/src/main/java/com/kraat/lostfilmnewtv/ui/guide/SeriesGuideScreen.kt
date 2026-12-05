@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.kraat.lostfilmnewtv.ui.components.resolveArtworkForDisplay
+import com.kraat.lostfilmnewtv.data.model.SPECIAL_EPISODES_SEASON_NUMBER
 import com.kraat.lostfilmnewtv.data.model.SeriesGuideEpisode
 import com.kraat.lostfilmnewtv.data.model.SeriesGuideSeason
 import com.kraat.lostfilmnewtv.ui.components.ShimmerSkeletonBox
@@ -417,7 +418,7 @@ private fun SeasonProgressHeader(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = "Сезон ${season.seasonNumber} · просмотрено $watchedCount из $totalCount",
+                text = "${season.displayName()} · просмотрено $watchedCount из $totalCount",
                 modifier = Modifier
                     .weight(1f)
                     .padding(end = 12.dp),
@@ -490,7 +491,7 @@ private fun SeasonSidebarItem(
                 verticalArrangement = Arrangement.spacedBy(5.dp),
             ) {
                 Text(
-                    text = "Сезон ${season.seasonNumber}",
+                    text = season.displayName(),
                     color = if (isSelected) DetailsAccentGold else textColor,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
@@ -554,6 +555,7 @@ private fun EpisodeRow(
     var isFocused by remember { mutableStateOf(false) }
 
     val shape = RoundedCornerShape(18.dp)
+    val isSpecialEpisode = episode.seasonNumber == SPECIAL_EPISODES_SEASON_NUMBER
 
     val background = when {
         isFocused -> DetailsSurfaceFocused
@@ -602,7 +604,7 @@ private fun EpisodeRow(
         ) {
             Box(
                 modifier = Modifier
-                    .size(width = 70.dp, height = 30.dp)
+                    .size(width = if (isSpecialEpisode) 110.dp else 70.dp, height = 30.dp)
                     .background(
                         if (isSelected) DetailsAccentGold.copy(alpha = 0.16f) else DetailsSurfaceSoft.copy(alpha = 0.64f),
                         RoundedCornerShape(12.dp),
@@ -615,7 +617,11 @@ private fun EpisodeRow(
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = "S${episode.seasonNumber.toString().padStart(2, '0')}E${episode.episodeNumber.toString().padStart(2, '0')}",
+                    text = if (isSpecialEpisode) {
+                        "Спецэпизод ${episode.episodeNumber}"
+                    } else {
+                        "S${episode.seasonNumber.toString().padStart(2, '0')}E${episode.episodeNumber.toString().padStart(2, '0')}"
+                    },
                     color = if (isSelected) DetailsAccentGold else DetailsTextSecondary,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
@@ -734,3 +740,6 @@ private fun guideBackgroundBrush(): Brush {
         1f to BackgroundPrimary,
     )
 }
+
+private fun SeriesGuideSeason.displayName(): String =
+    if (seasonNumber == SPECIAL_EPISODES_SEASON_NUMBER) "Спецэпизоды" else "Сезон $seasonNumber"

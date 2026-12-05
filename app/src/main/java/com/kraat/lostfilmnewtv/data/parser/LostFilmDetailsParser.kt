@@ -9,8 +9,6 @@ import com.kraat.lostfilmnewtv.data.model.TorrentLink
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 
-private val detailsSeasonEpisodeRegex = Regex(""".*/season_(\d+)/episode_(\d+)/?""")
-private val detailsAdditionalEpisodeRegex = Regex(""".*/additional/episode_(\d+)/?""")
 private val playEpisodeRegex = Regex("""PlayEpisode\('?(\d+)'?\)""")
 private val torrentRedirectRegex = Regex("""/V/\?[^"'\s<]+""")
 private val followSerialRegex = Regex("""FollowSerial\((\d+),\s*(true|false)\)""", RegexOption.IGNORE_CASE)
@@ -32,7 +30,7 @@ class LostFilmDetailsParser {
         val document = Jsoup.parse(html, BASE_URL)
         val favoriteMetadata = parseFavoriteMetadata(html)
         val absoluteDetailsUrl = resolveUrl(detailsUrl)
-        val (seasonNumber, episodeNumber) = checkNotNull(parseSeriesNumbers(absoluteDetailsUrl)) {
+        val (seasonNumber, episodeNumber) = checkNotNull(episodeNumbersFromUrl(absoluteDetailsUrl)) {
             "Cannot parse season/episode from '$detailsUrl'"
         }
 
@@ -54,21 +52,6 @@ class LostFilmDetailsParser {
             isFavorite = favoriteMetadata?.isFavorite,
             originalReleaseYear = document.originalReleaseYear(),
         )
-    }
-
-    private fun parseSeriesNumbers(detailsUrl: String): Pair<Int?, Int>? {
-        detailsSeasonEpisodeRegex.matchEntire(detailsUrl)?.let { match ->
-            val seasonNumber = match.groupValues[1].toIntOrNull() ?: return null
-            val episodeNumber = match.groupValues[2].toIntOrNull() ?: return null
-            return seasonNumber to episodeNumber
-        }
-
-        detailsAdditionalEpisodeRegex.matchEntire(detailsUrl)?.let { match ->
-            val episodeNumber = match.groupValues[1].toIntOrNull() ?: return null
-            return null to episodeNumber
-        }
-
-        return null
     }
 
     fun parseMovie(
@@ -191,35 +174,25 @@ class LostFilmDetailsParser {
     }
 
     fun parseWatchedState(html: String): Boolean? {
-        val watchedElement = Jsoup.parse(html, BASE_URL)
-            .selectFirst(".isawthat-btn, .haveseen-btn")
+        val document = Jsoup.parse(html, BASE_URL)
+        val buttons = document.select(".isawthat-btn, .haveseen-btn")
+        val episodeId = document.playEpisodeId()
+        val matchingButtons = buttons.filter { it.attr("data-episode").trim() == episodeId }
+        val titleButtons = buttons.filter { it.closest(".title-block") != null }
+        val watchedElement = matchingButtons.filter { it in titleButtons }.singleOrNull()
+            ?: matchingButtons.singleOrNull()
+            ?: titleButtons.singleOrNull()?.takeIf { episodeId == null || it.attr("data-episode").isBlank() }
+            ?: buttons.singleOrNull()?.takeIf { episodeId == null && it.closest("tr, .row") == null }
             ?: return null
 
-        val checked = watchedElement.hasClass("checked") ||
-                watchedElement.classNames().contains("checked") ||
-                (watchedElement.attr("title").contains("просмотрен", ignoreCase = true) &&
-                        !watchedElement.attr("title").contains("пометить", ignoreCase = true) &&
-                        !watchedElement.attr("title").contains("отметить", ignoreCase = true)) ||
-                (watchedElement.attr("title").contains("просмотрена", ignoreCase = true) &&
-                        !watchedElement.attr("title").contains("пометить", ignoreCase = true) &&
-                        !watchedElement.attr("title").contains("отметить", ignoreCase = true))
+        if (watchedElement.hasClass("checked")) return true
 
-        if (checked) {
-            return true
-        }
-
-        val normalizedText = watchedElement.text().lowercase()
+        val cues = listOf(watchedElement.attr("title"), watchedElement.text())
+            .map { it.normalizeText().lowercase() }
         return when {
-            normalizedText.contains("не просмотрена") -> false
-            normalizedText.contains("не просмотрен") -> false
-            normalizedText.contains("not watched") -> false
-            normalizedText.contains("отметить просмотренным") -> false
-            normalizedText.contains("отметить просмотренной") -> false
-            normalizedText.contains("отметить как просмотренное") -> false
-            normalizedText.contains("непросмотрен") -> true
-            normalizedText.contains("просмотрена") -> true
-            normalizedText.contains("просмотрен") -> true
-            normalizedText.contains("watched") -> true
+            cues.any { "не просмотрен" in it || "непросмотрен" in it || "not watched" in it } -> false
+            cues.any { ("просмотрен" in it || "watched" in it) && "пометить" !in it && "отметить" !in it } -> true
+            cues.any { "просмотрен" in it && ("пометить" in it || "отметить" in it) } -> false
             else -> null
         }
     }

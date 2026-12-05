@@ -1,5 +1,6 @@
 package com.kraat.lostfilmnewtv.data.parser
 
+import com.kraat.lostfilmnewtv.data.model.SPECIAL_EPISODES_SEASON_NUMBER
 import com.kraat.lostfilmnewtv.data.model.SeriesGuideEpisode
 import com.kraat.lostfilmnewtv.data.model.SeriesGuideSeason
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
@@ -12,9 +13,9 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
 
-private val seasonEpisodeUrlRegex = Regex("""/series/([^/]+)/season_(\d+)/episode_(\d+)/?""")
 private val goToUrlRegex = Regex("""goTo\('([^']+)'""")
 private val ruReleaseDateRegex = Regex("""Ru:\s*(\d{2}\.\d{2}\.\d{4})""")
+private val ruReleaseLabelRegex = Regex("""Ru:\s*(.*?)(?:\s*Eng:|$)""", RegexOption.IGNORE_CASE)
 private val seasonSerialIdRegex = Regex("""\bserial_id\s*=\s*['"](\d+)['"]""")
 
 class LostFilmSeasonEpisodesParser {
@@ -65,20 +66,10 @@ class LostFilmSeasonEpisodesParser {
     ): List<SeriesGuideSeason> {
         val document = Jsoup.parse(html, BASE_URL)
 
-        return document.select(".serie-block")
-            .mapNotNull { seasonBlock ->
-                val episodes = seasonBlock.select("table.movie-parts-list tr")
-                    .mapNotNull { row -> parseGuideEpisodeRow(row, watchedEpisodeIds) }
-
-                if (episodes.isEmpty()) {
-                    null
-                } else {
-                    SeriesGuideSeason(
-                        seasonNumber = episodes.first().seasonNumber,
-                        episodes = episodes,
-                    )
-                }
-            }
+        return document.select(".serie-block table.movie-parts-list tr")
+            .mapNotNull { row -> parseGuideEpisodeRow(row, watchedEpisodeIds) }
+            .groupBy { it.seasonNumber }
+            .map { (seasonNumber, episodes) -> SeriesGuideSeason(seasonNumber, episodes) }
     }
 
     fun parse(
@@ -116,11 +107,11 @@ class LostFilmSeasonEpisodesParser {
             return episodes
         }
 
-        return episodes
-            .groupBy { it.seasonNumber ?: Int.MIN_VALUE }
-            .toSortedMap(compareByDescending { it })
-            .values
-            .take(maxSeasons)
+        val episodesBySeason = episodes.groupBy { it.seasonNumber }
+        val regularSeasons = episodesBySeason.keys.filterNotNull().sortedDescending().take(maxSeasons)
+        val selectedSeasons = regularSeasons + listOf<Int?>(null)
+        return selectedSeasons
+            .mapNotNull(episodesBySeason::get)
             .flatMap { seasonEpisodes ->
                 seasonEpisodes
                     .sortedByDescending { it.episodeNumber ?: Int.MIN_VALUE }
@@ -149,16 +140,8 @@ class LostFilmSeasonEpisodesParser {
             .firstOrNull()
             ?: return null
 
-        val match = seasonEpisodeUrlRegex.find(detailsUrl) ?: return null
-        val releaseDateRu = ruReleaseDateRegex.find(deltaCell.textOrEmpty())
-            ?.groupValues
-            ?.getOrNull(1)
-            .orEmpty()
-            .normalizeText()
-
-        if (releaseDateRu.isBlank()) {
-            return null
-        }
+        val (seasonNumber, episodeNumber) = episodeNumbersFromUrl(detailsUrl) ?: return null
+        val releaseDateRu = deltaCell.releaseDateRu() ?: return null
 
         val episodeTitleRu = gammaCell.extractEpisodeTitle()
         val watchedButton = row.selectFirst(".haveseen-btn")
@@ -170,8 +153,8 @@ class LostFilmSeasonEpisodesParser {
             kind = ReleaseKind.SERIES,
             titleRu = series.titleRu,
             episodeTitleRu = episodeTitleRu,
-            seasonNumber = match.groupValues[2].toIntOrNull(),
-            episodeNumber = match.groupValues[3].toIntOrNull(),
+            seasonNumber = seasonNumber,
+            episodeNumber = episodeNumber,
             releaseDateRu = releaseDateRu,
             posterUrl = posterUrl.orEmpty(),
             detailsUrl = detailsUrl,
@@ -200,17 +183,8 @@ class LostFilmSeasonEpisodesParser {
             .firstOrNull()
             ?: return null
 
-        val match = seasonEpisodeUrlRegex.find(detailsUrl) ?: return null
-        val releaseDateRu = deltaCell
-            ?.selectFirst("span[data-released]")
-            ?.attr("data-released")
-            ?.normalizeText()
-            ?.ifBlank { null }
-            ?: ruReleaseDateRegex.find(deltaCell.textOrEmpty())
-                ?.groupValues
-                ?.getOrNull(1)
-                ?.normalizeText()
-                ?: return null
+        val (seasonNumber, episodeNumber) = episodeNumbersFromUrl(detailsUrl) ?: return null
+        val releaseDateRu = deltaCell.releaseDateRu() ?: return null
 
         val episodeTitleRu = gammaCell.extractEpisodeTitle()
 
@@ -225,8 +199,8 @@ class LostFilmSeasonEpisodesParser {
         return SeriesGuideEpisode(
             detailsUrl = detailsUrl,
             episodeId = episodeId,
-            seasonNumber = match.groupValues[2].toIntOrNull() ?: return null,
-            episodeNumber = match.groupValues[3].toIntOrNull() ?: return null,
+            seasonNumber = seasonNumber ?: SPECIAL_EPISODES_SEASON_NUMBER,
+            episodeNumber = episodeNumber,
             episodeTitleRu = episodeTitleRu,
             releaseDateRu = releaseDateRu,
             isWatched = isWatched,
@@ -245,4 +219,16 @@ private fun Element?.extractEpisodeTitle(): String? {
             .orEmpty()
             .normalizeText()
             .ifBlank { null }
+}
+
+private fun Element?.releaseDateRu(): String? {
+    val explicitDate = this?.selectFirst("span[data-released]")?.attr("data-released")?.normalizeText()
+    if (!explicitDate.isNullOrBlank()) return explicitDate
+
+    val text = textOrEmpty()
+    val date = ruReleaseDateRegex.find(text)?.groupValues?.get(1)
+    if (date != null) return date
+
+    val rawDate = ruReleaseLabelRegex.find(text)?.groupValues?.get(1).orEmpty()
+    return "".takeIf { rawDate.isBlank() }
 }
