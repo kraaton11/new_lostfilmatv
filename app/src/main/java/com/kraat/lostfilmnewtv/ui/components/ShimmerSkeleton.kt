@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import com.kraat.lostfilmnewtv.ui.theme.BackgroundSurface
 import com.kraat.lostfilmnewtv.ui.theme.DetailsSurfaceSoft
 import com.kraat.lostfilmnewtv.ui.theme.LocalLostFilmColors
+import com.kraat.lostfilmnewtv.ui.theme.LostFilmShapes
 
 @Composable
 fun rememberShimmerSkeletonBrush(
@@ -63,7 +64,7 @@ fun rememberShimmerSkeletonBrush(
 fun ShimmerSkeletonBox(
     brush: Brush,
     modifier: Modifier = Modifier,
-    shape: RoundedCornerShape = RoundedCornerShape(12.dp),
+    shape: RoundedCornerShape = LostFilmShapes.Medium,
     baseColor: Color = BackgroundSurface.copy(alpha = 0.46f),
     borderColor: Color = Color.Transparent,
 ) {

@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Text
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -26,22 +25,23 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.tv.material3.Border
 import androidx.tv.material3.Card
 import androidx.tv.material3.CardDefaults
 import androidx.tv.material3.Glow
-import androidx.tv.material3.Border
 import coil.request.ImageRequest
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
 import com.kraat.lostfilmnewtv.data.model.ReleaseSummary
 import com.kraat.lostfilmnewtv.data.network.PREFER_SERIES_PORTRAIT
 import com.kraat.lostfilmnewtv.ui.theme.FocusBorder
-import com.kraat.lostfilmnewtv.ui.theme.FocusBackground
 import com.kraat.lostfilmnewtv.ui.theme.HomeAccentGold
 import com.kraat.lostfilmnewtv.ui.theme.HomeAccentGoldGlow
 import com.kraat.lostfilmnewtv.ui.theme.HomePanelBorder
-import com.kraat.lostfilmnewtv.ui.theme.HomePanelSurface
 import com.kraat.lostfilmnewtv.ui.theme.HomePanelSurfaceStrong
 import com.kraat.lostfilmnewtv.ui.theme.LocalLostFilmColors
+import com.kraat.lostfilmnewtv.ui.theme.LostFilmShapes
+import com.kraat.lostfilmnewtv.ui.theme.PosterTextColor
+import com.kraat.lostfilmnewtv.ui.theme.PosterTextScrim
 import kotlin.math.roundToInt
 
 private val POSTER_CARD_WIDTH = 112.dp
@@ -57,9 +57,8 @@ fun PosterCard(
     preferSeriesPortrait: Boolean = false,
     showReleaseLabel: Boolean = false,
 ) {
-    val shape = RoundedCornerShape(12.dp)
-    val borderColor = if (isFocused) FocusBorder.copy(alpha = 0.88f) else HomePanelBorder.copy(alpha = 0.14f)
-    val overlayColor = if (isFocused) FocusBackground.copy(alpha = 0.82f) else HomePanelSurface.copy(alpha = 0.62f)
+    val shape = LostFilmShapes.Medium
+    val borderColor = if (isFocused) FocusBorder else HomePanelBorder.copy(alpha = 0.14f)
     val highlightWatchedBadge = showReleaseLabel || isFocused
     val watchedBadgeColor = when {
         showReleaseLabel -> HomeAccentGold
@@ -88,7 +87,7 @@ fun PosterCard(
                 shape = shape
             ),
             focusedBorder = Border(
-                border = BorderStroke(1.2.dp, FocusBorder.copy(alpha = 0.88f)),
+                border = BorderStroke(2.dp, FocusBorder),
                 shape = shape
             )
         ),
@@ -112,7 +111,7 @@ fun PosterCard(
                         Brush.verticalGradient(
                             0f to Color.Transparent,
                             0.42f to Color.Transparent,
-                            1f to overlayColor,
+                            1f to PosterTextScrim,
                         ),
                     ),
             )
@@ -128,17 +127,12 @@ fun PosterCard(
                         .align(Alignment.BottomStart)
                         .fillMaxWidth()
                         .testTag("poster-meta:${item.detailsUrl}")
-                        .background(
-                            Brush.verticalGradient(
-                                0f to Color.Transparent,
-                                1f to overlayColor,
-                            ),
-                        )
+                        .background(PosterTextScrim)
                         .padding(horizontal = 13.dp, vertical = 12.dp),
                 ) {
                     Text(
                         text = label,
-                        color = Color.White,
+                        color = PosterTextColor,
                         fontSize = 13.sp,
                         lineHeight = 15.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -153,7 +147,7 @@ fun PosterCard(
                 if (releaseLabel != null) {
                     Text(
                         text = releaseLabel,
-                        color = Color.White,
+                        color = PosterTextColor,
                         fontSize = 10.sp,
                         lineHeight = 13.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -162,7 +156,7 @@ fun PosterCard(
                         modifier = Modifier
                             .widthIn(max = POSTER_CARD_WIDTH - 44.dp)
                             .testTag("poster-meta:${item.detailsUrl}")
-                            .background(HomePanelSurfaceStrong.copy(alpha = 0.92f), RoundedCornerShape(999.dp))
+                            .background(PosterTextScrim, LostFilmShapes.Pill)
                             .padding(horizontal = 6.dp, vertical = 3.dp),
                     )
                 }
@@ -174,7 +168,7 @@ fun PosterCard(
                             modifier = Modifier
                                 .align(Alignment.TopStart)
                                 .padding(horizontal = 8.dp)
-                                .background(HomeAccentGold.copy(alpha = 0.94f), RoundedCornerShape(999.dp)),
+                                .background(HomeAccentGold.copy(alpha = 0.94f), LostFilmShapes.Pill),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
@@ -198,7 +192,7 @@ fun PosterCard(
                         .padding(top = if (showReleaseLabel) 10.dp else 8.dp, end = if (showReleaseLabel) 6.dp else 8.dp)
                         .then(badgeModifier)
                         .testTag("poster-watched:${item.detailsUrl}")
-                        .background(watchedBadgeColor, RoundedCornerShape(999.dp)),
+                        .background(watchedBadgeColor, LostFilmShapes.Pill),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(

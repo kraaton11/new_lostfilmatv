@@ -5,9 +5,11 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -27,8 +29,11 @@ import androidx.tv.material3.CardDefaults
 import com.kraat.lostfilmnewtv.data.model.ReleaseSummary
 import com.kraat.lostfilmnewtv.ui.components.PosterImage
 import com.kraat.lostfilmnewtv.ui.components.resolveArtworkForDisplay
-import com.kraat.lostfilmnewtv.ui.theme.HomeAccentGold
+import com.kraat.lostfilmnewtv.ui.theme.FocusBorder
 import com.kraat.lostfilmnewtv.ui.theme.HomePanelSurfaceStrong
+import com.kraat.lostfilmnewtv.ui.theme.LostFilmShapes
+import com.kraat.lostfilmnewtv.ui.theme.PosterTextColor
+import com.kraat.lostfilmnewtv.ui.theme.PosterTextScrim
 
 @Composable
 internal fun HomeCarouselCard(
@@ -43,7 +48,7 @@ internal fun HomeCarouselCard(
     val poster = resolveArtworkForDisplay(item.posterUrl)
     val backdrop = resolveArtworkForDisplay(item.backdropUrl)
     val artwork = if (isSeries) poster else backdrop ?: poster
-    val shape = RoundedCornerShape(14.dp)
+    val shape = LostFilmShapes.Large
 
     Card(
         onClick = onClick,
@@ -54,7 +59,7 @@ internal fun HomeCarouselCard(
                 scaleY = scaleX
             },
         shape = CardDefaults.shape(shape),
-        border = CardDefaults.border(focusedBorder = Border(BorderStroke(2.dp, HomeAccentGold), shape = shape)),
+        border = CardDefaults.border(focusedBorder = Border(BorderStroke(2.dp, FocusBorder), shape = shape)),
         scale = CardDefaults.scale(focusedScale = 1f),
         colors = CardDefaults.colors(
             containerColor = HomePanelSurfaceStrong,
@@ -63,30 +68,31 @@ internal fun HomeCarouselCard(
     ) {
         Box(Modifier.fillMaxSize()) {
             PosterImage(model = artwork, contentDescription = null, modifier = Modifier.fillMaxSize())
-            Box(
-                Modifier.fillMaxSize().background(
-                    Brush.verticalGradient(
-                        0.40f to Color.Transparent,
-                        1f to Color.Black.copy(alpha = 0.90f),
+            Column(Modifier.align(Alignment.BottomStart).fillMaxWidth()) {
+                Spacer(
+                    Modifier.fillMaxWidth().height(18.dp).background(
+                        Brush.verticalGradient(listOf(Color.Transparent, PosterTextScrim)),
                     ),
-                ),
-            )
-            Column(
-                modifier = Modifier.align(Alignment.BottomStart).padding(horizontal = 12.dp, vertical = 9.dp),
-            ) {
-                Text(
-                    text = item.titleRu,
-                    color = Color.White,
-                    fontSize = 16.sp,
-                    lineHeight = 19.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = if (isFocused) Modifier.loopingTitle() else Modifier,
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = if (isFocused) TextOverflow.Clip else TextOverflow.Ellipsis,
                 )
-                item.originalReleaseYear?.let { year ->
-                    Text(text = year.toString(), color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp)
+                Column(
+                    Modifier.fillMaxWidth()
+                        .background(PosterTextScrim)
+                        .padding(horizontal = 12.dp, vertical = 9.dp),
+                ) {
+                    Text(
+                        text = item.titleRu,
+                        color = PosterTextColor,
+                        fontSize = 16.sp,
+                        lineHeight = 19.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = if (isFocused) Modifier.loopingTitle() else Modifier,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = if (isFocused) TextOverflow.Clip else TextOverflow.Ellipsis,
+                    )
+                    item.originalReleaseYear?.let { year ->
+                        Text(text = year.toString(), color = PosterTextColor.copy(alpha = 0.8f), fontSize = 12.sp)
+                    }
                 }
             }
             if (emphasis < 1f) {

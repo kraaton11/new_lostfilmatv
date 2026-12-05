@@ -21,9 +21,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
@@ -40,38 +39,38 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.disabled
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
-import com.kraat.lostfilmnewtv.ui.components.resolveArtworkForDisplay
-import com.kraat.lostfilmnewtv.ui.components.PosterImage
 import com.kraat.lostfilmnewtv.data.model.ReleaseDetails
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
+import com.kraat.lostfilmnewtv.ui.components.PosterImage
 import com.kraat.lostfilmnewtv.ui.components.ShimmerSkeletonBox
 import com.kraat.lostfilmnewtv.ui.components.rememberShimmerSkeletonBrush
+import com.kraat.lostfilmnewtv.ui.components.resolveArtworkForDisplay
 import com.kraat.lostfilmnewtv.ui.theme.BackgroundPrimary
 import com.kraat.lostfilmnewtv.ui.theme.DetailsAccentBlue
 import com.kraat.lostfilmnewtv.ui.theme.DetailsAccentGold
@@ -85,9 +84,10 @@ import com.kraat.lostfilmnewtv.ui.theme.DetailsSurfaceSoft
 import com.kraat.lostfilmnewtv.ui.theme.DetailsTextMuted
 import com.kraat.lostfilmnewtv.ui.theme.DetailsTextSecondary
 import com.kraat.lostfilmnewtv.ui.theme.LocalLostFilmColors
+import com.kraat.lostfilmnewtv.ui.theme.LostFilmShapes
 import com.kraat.lostfilmnewtv.ui.theme.TextPrimary
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.roundToInt
+import kotlinx.coroutines.withTimeoutOrNull
 
 private val detailsWhitespaceRegex = Regex("""\s+""")
 private val DetailsPosterWidth = 242.dp
@@ -198,7 +198,6 @@ private fun LoadingState() {
     val shimmerBrush = rememberShimmerSkeletonBrush(
         label = "detailsSkeleton",
         baseColor = DetailsSurfaceSoft,
-        highlightColor = DetailsBorderDefault,
         baseAlpha = 0.56f,
         highlightAlpha = 0.68f,
         startOffset = -560f,
@@ -228,7 +227,7 @@ private fun LoadingState() {
                 ShimmerSkeletonBox(
                     brush = shimmerBrush,
                     modifier = Modifier.size(width = DetailsPosterWidth, height = 360.dp),
-                    shape = RoundedCornerShape(22.dp),
+                    shape = LostFilmShapes.ExtraLarge,
                     borderColor = DetailsBorderDefault.copy(alpha = 0.74f),
                 )
                 Column(
@@ -238,19 +237,19 @@ private fun LoadingState() {
                     ShimmerSkeletonBox(
                         brush = shimmerBrush,
                         modifier = Modifier.size(width = 540.dp, height = 32.dp),
-                        shape = RoundedCornerShape(10.dp),
+                        shape = LostFilmShapes.Medium,
                     )
                     ShimmerSkeletonBox(
                         brush = shimmerBrush,
                         modifier = Modifier.size(width = 360.dp, height = 25.dp),
-                        shape = RoundedCornerShape(8.dp),
+                        shape = LostFilmShapes.Small,
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         repeat(4) { index ->
                             ShimmerSkeletonBox(
                                 brush = shimmerBrush,
                                 modifier = Modifier.size(width = listOf(78.dp, 72.dp, 92.dp, 64.dp)[index], height = 27.dp),
-                                shape = RoundedCornerShape(999.dp),
+                                shape = LostFilmShapes.Pill,
                                 borderColor = DetailsBorderDefault.copy(alpha = 0.58f),
                             )
                         }
@@ -263,26 +262,26 @@ private fun LoadingState() {
                             ShimmerSkeletonBox(
                                 brush = shimmerBrush,
                                 modifier = Modifier.size(22.dp),
-                                shape = RoundedCornerShape(8.dp),
+                                shape = LostFilmShapes.Small,
                                 borderColor = DetailsBorderDefault.copy(alpha = 0.45f),
                             )
                             ShimmerSkeletonBox(
                                 brush = shimmerBrush,
                                 modifier = Modifier.size(width = if (index == 0) 310.dp else 250.dp, height = 16.dp),
-                                shape = RoundedCornerShape(8.dp),
+                                shape = LostFilmShapes.Small,
                             )
                         }
                     }
                     ShimmerSkeletonBox(
                         brush = shimmerBrush,
                         modifier = Modifier.size(width = 640.dp, height = 1.dp),
-                        shape = RoundedCornerShape(1.dp),
+                        shape = LostFilmShapes.ExtraSmall,
                     )
                     repeat(4) { index ->
                         ShimmerSkeletonBox(
                             brush = shimmerBrush,
                             modifier = Modifier.size(width = listOf(660.dp, 640.dp, 610.dp, 470.dp)[index], height = 16.dp),
-                            shape = RoundedCornerShape(8.dp),
+                            shape = LostFilmShapes.Small,
                         )
                     }
                 }
@@ -296,14 +295,14 @@ private fun LoadingState() {
                 ShimmerSkeletonBox(
                     brush = shimmerBrush,
                     modifier = Modifier.size(width = 242.dp, height = 56.dp),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = LostFilmShapes.Medium,
                     borderColor = DetailsAccentGold.copy(alpha = 0.70f),
                 )
                 repeat(4) { index ->
                     ShimmerSkeletonBox(
                         brush = shimmerBrush,
                         modifier = Modifier.size(width = listOf(118.dp, 104.dp, 128.dp, 152.dp)[index], height = 48.dp),
-                        shape = RoundedCornerShape(10.dp),
+                        shape = LostFilmShapes.Medium,
                         borderColor = DetailsBorderDefault,
                     )
                 }
@@ -728,9 +727,9 @@ private fun MovieDetailsInfo(details: ReleaseDetails) {
 private fun DetailsMetaChip(text: String) {
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(999.dp))
+            .clip(LostFilmShapes.Pill)
             .background(DetailsSurfaceSoft.copy(alpha = 0.72f))
-            .border(1.dp, DetailsBorderDefault.copy(alpha = 0.58f), RoundedCornerShape(999.dp))
+            .border(1.dp, DetailsBorderDefault.copy(alpha = 0.58f), LostFilmShapes.Pill)
             .padding(horizontal = 14.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -769,9 +768,9 @@ private fun DetailsInfoRow(
         Box(
             modifier = Modifier
                 .size(22.dp)
-                .clip(RoundedCornerShape(8.dp))
+                .clip(LostFilmShapes.Small)
                 .background(DetailsSurfaceSoft.copy(alpha = 0.72f))
-                .border(1.dp, DetailsBorderDefault.copy(alpha = 0.45f), RoundedCornerShape(8.dp)),
+                .border(1.dp, DetailsBorderDefault.copy(alpha = 0.45f), LostFilmShapes.Small),
             contentAlignment = Alignment.Center,
         ) {
             DetailsClockIcon(tint = DetailsTextSecondary)
@@ -865,14 +864,14 @@ private fun PosterCard(details: ReleaseDetails?) {
     Box(
         modifier = Modifier
             .size(width = DetailsPosterWidth, height = 360.dp)
-            .shadow(28.dp, RoundedCornerShape(22.dp))
-            .clip(RoundedCornerShape(22.dp))
+            .shadow(28.dp, LostFilmShapes.ExtraLarge)
+            .clip(LostFilmShapes.ExtraLarge)
             .background(
                 Brush.verticalGradient(
                     listOf(LocalLostFilmColors.current.posterPlaceholderTop, LocalLostFilmColors.current.posterPlaceholderMid, LocalLostFilmColors.current.posterPlaceholderEnd),
                 ),
             )
-            .border(1.dp, DetailsBorderDefault.copy(alpha = 0.74f), RoundedCornerShape(22.dp)),
+            .border(1.dp, DetailsBorderDefault.copy(alpha = 0.74f), LostFilmShapes.ExtraLarge),
     ) {
         if (details != null) {
             val posterModel = resolveArtworkForDisplay(details.posterUrl)?.let { url ->
@@ -970,7 +969,7 @@ internal fun StageButton(
             }
         },
         enabled = true,
-        shape = RoundedCornerShape(if (isPrimary) 12.dp else 10.dp),
+        shape = LostFilmShapes.Medium,
         contentPadding = PaddingValues(
             horizontal = if (isPrimary) 16.dp else 10.dp,
             vertical = 0.dp,
@@ -990,7 +989,7 @@ internal fun StageButton(
                 scaleY = scale
                 if (isPrimary) transformOrigin = TransformOrigin(0f, 0.5f)
             }
-            .border(if (isFocused) 2.dp else 1.dp, border, RoundedCornerShape(if (isPrimary) 12.dp else 10.dp))
+            .border(if (isFocused) 2.dp else 1.dp, border, LostFilmShapes.Medium)
             .onFocusChanged {
                 isFocused = it.isFocused
                 onFocusedChange(it.isFocused)
@@ -1047,7 +1046,7 @@ internal fun StageButton(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
                         .widthIn(max = 92.dp)
-                        .background(LocalLostFilmColors.current.onAccent.copy(alpha = 0.12f), RoundedCornerShape(6.dp))
+                        .background(LocalLostFilmColors.current.onAccent.copy(alpha = 0.12f), LostFilmShapes.Small)
                         .padding(horizontal = 8.dp, vertical = 4.dp),
                 )
             }

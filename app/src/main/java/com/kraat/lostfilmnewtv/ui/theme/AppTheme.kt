@@ -247,4 +247,7 @@ private val PorcelainColors = ClassicColors.copy(
     posterPlaceholderTop = Color(0xFFD7C7B4),
     posterPlaceholderMid = Color(0xFFEBE0D1),
     posterPlaceholderEnd = Color(0xFFF4EDE3),
+    remoteKeyColors = listOf(
+        Color(0xFFA12834), Color(0xFF216241), Color(0xFF785900), Color(0xFF205BA3),
+    ),
 )

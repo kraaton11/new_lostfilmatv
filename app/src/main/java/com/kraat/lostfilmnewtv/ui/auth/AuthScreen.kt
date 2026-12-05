@@ -1,23 +1,31 @@
 package com.kraat.lostfilmnewtv.ui.auth
 
 import android.graphics.BitmapFactory
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.kraat.lostfilmnewtv.ui.components.tvTextFieldColors
+import com.kraat.lostfilmnewtv.ui.components.tvPanelSurface
+import com.kraat.lostfilmnewtv.ui.theme.LocalLostFilmColors
+import com.kraat.lostfilmnewtv.ui.theme.ScreenPadding
 
 @Composable
 fun AuthScreen(
@@ -43,12 +51,29 @@ fun AuthScreen(
         }
     }
 
-    Column(
+    val colors = LocalLostFilmColors.current
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .padding(32.dp),
+            .background(Brush.verticalGradient(listOf(colors.detailsBackgroundTop, colors.backgroundPrimary)))
+            .padding(ScreenPadding),
+        contentAlignment = Alignment.Center,
+    ) {
+        CompositionLocalProvider(LocalContentColor provides colors.textPrimary) {
+            AuthPanel(uiState, viewModel, onNavigateBack)
+        }
+    }
+}
+
+@Composable
+private fun AuthPanel(uiState: AuthUiState, viewModel: AuthViewModel, onNavigateBack: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .widthIn(max = 580.dp)
+            .tvPanelSurface(gradient = true)
+            .verticalScroll(rememberScrollState())
+            .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
     ) {
         when (val state = uiState) {
             AuthUiState.CreatingCode -> {
@@ -168,6 +193,7 @@ fun AuthScreen(
                 Text("Вход в LostFilm", style = MaterialTheme.typography.headlineMedium)
                 Spacer(modifier = Modifier.height(16.dp))
                 OutlinedTextField(
+                    colors = tvTextFieldColors(),
                     value = email,
                     onValueChange = { email = it },
                     label = { Text("E-mail") },
@@ -179,6 +205,7 @@ fun AuthScreen(
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 OutlinedTextField(
+                    colors = tvTextFieldColors(),
                     value = password,
                     onValueChange = { password = it },
                     label = { Text("Пароль") },
@@ -203,6 +230,7 @@ fun AuthScreen(
                         modifier = Modifier.height(60.dp),
                     )
                     OutlinedTextField(
+                        colors = tvTextFieldColors(),
                         value = captcha,
                         onValueChange = { captcha = it },
                         label = { Text("Код с картинки") },
@@ -231,7 +259,7 @@ fun AuthScreen(
             AuthUiState.Idle -> {
                 Text(
                     text = "Вход в LostFilm",
-                    style = MaterialTheme.typography.headlineLarge
+                    style = MaterialTheme.typography.headlineMedium
                 )
                 Spacer(modifier = Modifier.height(32.dp))
                 Button(onClick = { viewModel.startPhoneLoginLan() }) {

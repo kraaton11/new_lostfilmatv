@@ -3,9 +3,9 @@ package com.kraat.lostfilmnewtv.ui.guide
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
@@ -49,12 +48,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
-import com.kraat.lostfilmnewtv.ui.components.resolveArtworkForDisplay
 import com.kraat.lostfilmnewtv.data.model.SPECIAL_EPISODES_SEASON_NUMBER
 import com.kraat.lostfilmnewtv.data.model.SeriesGuideEpisode
 import com.kraat.lostfilmnewtv.data.model.SeriesGuideSeason
 import com.kraat.lostfilmnewtv.ui.components.ShimmerSkeletonBox
 import com.kraat.lostfilmnewtv.ui.components.rememberShimmerSkeletonBrush
+import com.kraat.lostfilmnewtv.ui.components.resolveArtworkForDisplay
 import com.kraat.lostfilmnewtv.ui.theme.BackgroundPrimary
 import com.kraat.lostfilmnewtv.ui.theme.DetailsAccentBlue
 import com.kraat.lostfilmnewtv.ui.theme.DetailsAccentGold
@@ -70,6 +69,10 @@ import com.kraat.lostfilmnewtv.ui.theme.DetailsTextSecondary
 import com.kraat.lostfilmnewtv.ui.theme.HomePanelBorder
 import com.kraat.lostfilmnewtv.ui.theme.HomePanelSurface
 import com.kraat.lostfilmnewtv.ui.theme.LocalLostFilmColors
+import com.kraat.lostfilmnewtv.ui.components.TvStatePanel
+import com.kraat.lostfilmnewtv.ui.theme.LostFilmShapes
+import com.kraat.lostfilmnewtv.ui.theme.LostFilmTypography
+import com.kraat.lostfilmnewtv.ui.theme.ScreenPadding
 import com.kraat.lostfilmnewtv.ui.theme.TextPrimary
 import kotlin.math.roundToInt
 
@@ -138,7 +141,6 @@ private fun GuideLoadingState() {
     val shimmerBrush = rememberShimmerSkeletonBrush(
         label = "guideSkeleton",
         baseColor = DetailsSurfaceSoft,
-        highlightColor = DetailsBorderDefault,
         baseAlpha = 0.56f,
         highlightAlpha = 0.66f,
         startOffset = -560f,
@@ -151,14 +153,14 @@ private fun GuideLoadingState() {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(start = 48.dp, top = 24.dp, end = 48.dp, bottom = 20.dp)
+            .padding(ScreenPadding)
             .testTag("series-guide-loading"),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         ShimmerSkeletonBox(
             brush = shimmerBrush,
             modifier = Modifier.size(width = 360.dp, height = 38.dp),
-            shape = RoundedCornerShape(10.dp),
+            shape = LostFilmShapes.Medium,
         )
 
         Row(Modifier.fillMaxWidth().weight(1f)) {
@@ -166,7 +168,7 @@ private fun GuideLoadingState() {
                 modifier = Modifier
                     .width(130.dp)
                     .fillMaxHeight()
-                    .background(DetailsBackgroundMid.copy(alpha = 0.72f), RoundedCornerShape(14.dp))
+                    .background(DetailsBackgroundMid.copy(alpha = 0.72f), LostFilmShapes.Large)
                     .padding(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -182,14 +184,14 @@ private fun GuideLoadingState() {
                 ShimmerSkeletonBox(
                     shimmerBrush,
                     Modifier.fillMaxWidth().height(46.dp),
-                    RoundedCornerShape(16.dp),
+                    LostFilmShapes.Large,
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     repeat(8) {
                         ShimmerSkeletonBox(
                             shimmerBrush,
                             Modifier.fillMaxWidth().height(48.dp),
-                            RoundedCornerShape(18.dp),
+                            LostFilmShapes.Large,
                         )
                     }
                 }
@@ -218,7 +220,7 @@ private fun GuideErrorState(
             Text(
                 text = message,
                 color = DetailsTextSecondary,
-                fontSize = 18.sp,
+                style = LostFilmTypography.StateMessage,
             )
             GuideActionButton(
                 label = "Повторить",
@@ -248,7 +250,7 @@ private fun GuideEmptyState(onRetry: () -> Unit) {
             Text(
                 text = "Список серий пока недоступен",
                 color = TextPrimary,
-                fontSize = 18.sp,
+                style = LostFilmTypography.StateMessage,
             )
             GuideActionButton(
                 label = "Повторить",
@@ -265,16 +267,7 @@ private fun GuideEmptyState(onRetry: () -> Unit) {
 private fun GuideCenteredStatePanel(
     content: @Composable () -> Unit,
 ) {
-    val shape = RoundedCornerShape(28.dp)
-
-    Column(
-        modifier = Modifier
-            .background(DetailsSurfaceReadable, shape)
-            .border(1.dp, DetailsBorderDefault, shape)
-            .padding(horizontal = 28.dp, vertical = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
+    TvStatePanel(horizontalAlignment = Alignment.CenterHorizontally) {
         content()
     }
 }
@@ -311,7 +304,7 @@ private fun GuideContent(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(start = 48.dp, top = 24.dp, end = 48.dp, bottom = 20.dp),
+            .padding(ScreenPadding),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Text(
@@ -335,7 +328,7 @@ private fun GuideContent(
                 modifier = Modifier
                     .width(130.dp)
                     .fillMaxHeight()
-                    .background(DetailsBackgroundMid.copy(alpha = 0.72f), RoundedCornerShape(14.dp))
+                    .background(DetailsBackgroundMid.copy(alpha = 0.72f), LostFilmShapes.Large)
                     .padding(horizontal = 8.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -407,8 +400,8 @@ private fun SeasonProgressHeader(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(DetailsSurfaceReadable.copy(alpha = 0.74f), RoundedCornerShape(16.dp))
-            .border(1.dp, DetailsBorderDefault.copy(alpha = 0.48f), RoundedCornerShape(16.dp))
+            .background(DetailsSurfaceReadable.copy(alpha = 0.74f), LostFilmShapes.Large)
+            .border(1.dp, DetailsBorderDefault.copy(alpha = 0.48f), LostFilmShapes.Large)
             .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(5.dp),
     ) {
@@ -455,7 +448,7 @@ private fun SeasonSidebarItem(
     val watchedCount = remember(season) { season.episodes.count { it.isWatched } }
     val totalCount = season.episodes.size
     val progress = if (totalCount == 0) 0f else watchedCount / totalCount.toFloat()
-    val shape = RoundedCornerShape(12.dp)
+    val shape = LostFilmShapes.Medium
     val textColor = if (isSelected) TextPrimary else DetailsTextSecondary
 
     Box(
@@ -524,7 +517,7 @@ private fun GuideProgressBar(
 ) {
     val accent = DetailsAccentGold
     val clampedProgress = progress.coerceIn(0f, 1f)
-    val shape = RoundedCornerShape(999.dp)
+    val shape = LostFilmShapes.Pill
 
     Box(
         modifier = modifier
@@ -554,7 +547,7 @@ private fun EpisodeRow(
 ) {
     var isFocused by remember { mutableStateOf(false) }
 
-    val shape = RoundedCornerShape(18.dp)
+    val shape = LostFilmShapes.Large
     val isSpecialEpisode = episode.seasonNumber == SPECIAL_EPISODES_SEASON_NUMBER
 
     val background = when {
@@ -607,12 +600,12 @@ private fun EpisodeRow(
                     .size(width = if (isSpecialEpisode) 110.dp else 70.dp, height = 30.dp)
                     .background(
                         if (isSelected) DetailsAccentGold.copy(alpha = 0.16f) else DetailsSurfaceSoft.copy(alpha = 0.64f),
-                        RoundedCornerShape(12.dp),
+                        LostFilmShapes.Medium,
                     )
                     .border(
                         1.dp,
                         if (isSelected) DetailsAccentGold.copy(alpha = 0.72f) else DetailsBorderDefault.copy(alpha = 0.52f),
-                        RoundedCornerShape(12.dp),
+                        LostFilmShapes.Medium,
                     ),
                 contentAlignment = Alignment.Center,
             ) {
@@ -651,7 +644,7 @@ private fun EpisodeRow(
             if (episode.isWatched) {
                 Box(
                     modifier = Modifier
-                        .background(DetailsAccentGold.copy(alpha = 0.9f), RoundedCornerShape(999.dp))
+                        .background(DetailsAccentGold.copy(alpha = 0.9f), LostFilmShapes.Pill)
                         .padding(horizontal = 10.dp, vertical = 6.dp),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -685,7 +678,7 @@ private fun GuideActionButton(
         label = "buttonScale",
     )
 
-    val shape = RoundedCornerShape(22.dp)
+    val shape = LostFilmShapes.ExtraLarge
     val background = when {
         isPrimary -> DetailsAccentGold
         isFocused -> DetailsSurfaceFocused

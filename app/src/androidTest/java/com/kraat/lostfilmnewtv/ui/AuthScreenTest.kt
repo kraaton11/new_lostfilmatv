@@ -10,6 +10,7 @@ import com.kraat.lostfilmnewtv.data.auth.AuthRepositoryContract
 import com.kraat.lostfilmnewtv.data.model.AuthState
 import com.kraat.lostfilmnewtv.ui.auth.AuthScreen
 import com.kraat.lostfilmnewtv.ui.auth.AuthViewModel
+import com.kraat.lostfilmnewtv.ui.theme.AppTheme
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmTheme
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
@@ -23,7 +24,7 @@ class AuthScreenTest {
 
     @Test
     fun startSignIn_showsLocalQrCode() {
-        setAuthContent()
+        setAuthContent(theme = AppTheme.PORCELAIN)
 
         composeRule.onNodeWithText("Войти с телефона (по Wi-Fi)").performClick()
 
@@ -34,16 +35,20 @@ class AuthScreenTest {
 
     @Test
     fun autoStartWithoutLan_offersRetry() {
-        setAuthContent(hasLan = false, autoStart = true)
+        setAuthContent(theme = AppTheme.BLUE, hasLan = false, autoStart = true)
 
         composeRule.onNodeWithText("Получить новый код").assertIsDisplayed()
         composeRule.onNodeWithText("Назад").assertIsDisplayed()
     }
 
-    private fun setAuthContent(hasLan: Boolean = true, autoStart: Boolean = false) {
+    private fun setAuthContent(
+        theme: AppTheme,
+        hasLan: Boolean = true,
+        autoStart: Boolean = false,
+    ) {
         val viewModel = AuthViewModel(FakeAuthRepository(hasLan), Dispatchers.Main.immediate)
         composeRule.setContent {
-            LostFilmTheme {
+            LostFilmTheme(theme) {
                 AuthScreen(
                     viewModel = viewModel,
                     autoStart = autoStart,

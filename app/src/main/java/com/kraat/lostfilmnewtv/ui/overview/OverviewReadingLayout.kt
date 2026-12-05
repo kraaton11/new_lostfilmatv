@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -42,6 +41,8 @@ import com.kraat.lostfilmnewtv.ui.theme.DetailsBorderDefault
 import com.kraat.lostfilmnewtv.ui.theme.DetailsSurfaceReadable
 import com.kraat.lostfilmnewtv.ui.theme.DetailsSurfaceSoft
 import com.kraat.lostfilmnewtv.ui.theme.DetailsTextSecondary
+import com.kraat.lostfilmnewtv.ui.theme.LostFilmShapes
+import com.kraat.lostfilmnewtv.ui.theme.ScreenHorizontalPadding
 import com.kraat.lostfilmnewtv.ui.theme.TextPrimary
 
 private val overviewArtworkSize = DpSize(192.dp, 132.dp)
@@ -52,7 +53,6 @@ internal fun OverviewLoadingLayout(tag: String, showSubtitle: Boolean) {
     val brush = rememberShimmerSkeletonBrush(
         label = tag,
         baseColor = DetailsSurfaceSoft,
-        highlightColor = DetailsBorderDefault,
         baseAlpha = 0.56f,
         highlightAlpha = 0.66f,
     )
@@ -60,7 +60,7 @@ internal fun OverviewLoadingLayout(tag: String, showSubtitle: Boolean) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(start = 48.dp, top = 22.dp, end = 48.dp, bottom = 22.dp)
+            .padding(start = ScreenHorizontalPadding, top = 22.dp, end = ScreenHorizontalPadding, bottom = 22.dp)
             .testTag(tag),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
@@ -69,7 +69,7 @@ internal fun OverviewLoadingLayout(tag: String, showSubtitle: Boolean) {
             horizontalArrangement = Arrangement.spacedBy(24.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            ShimmerSkeletonBox(brush, Modifier.size(overviewArtworkSize), RoundedCornerShape(16.dp))
+            ShimmerSkeletonBox(brush, Modifier.size(overviewArtworkSize), LostFilmShapes.Large)
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -80,7 +80,7 @@ internal fun OverviewLoadingLayout(tag: String, showSubtitle: Boolean) {
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (width in listOf(84.dp, 64.dp, 100.dp)) {
-                        ShimmerSkeletonBox(brush, Modifier.size(width, 26.dp), RoundedCornerShape(20.dp))
+                        ShimmerSkeletonBox(brush, Modifier.size(width, 26.dp), LostFilmShapes.ExtraLarge)
                     }
                 }
             }
@@ -89,7 +89,7 @@ internal fun OverviewLoadingLayout(tag: String, showSubtitle: Boolean) {
             modifier = Modifier
                 .widthIn(max = overviewReadingWidth)
                 .fillMaxWidth()
-                .background(DetailsSurfaceReadable.copy(alpha = 0.86f), RoundedCornerShape(14.dp))
+                .background(DetailsSurfaceReadable.copy(alpha = 0.86f), LostFilmShapes.Large)
                 .padding(horizontal = 18.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -110,7 +110,7 @@ internal fun OverviewHeader(
     facts: List<String>,
     modifier: Modifier = Modifier,
 ) {
-    val shape = RoundedCornerShape(16.dp)
+    val shape = LostFilmShapes.Large
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(24.dp),
@@ -157,7 +157,7 @@ internal fun OverviewHeader(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier
-                                .background(DetailsSurfaceSoft.copy(alpha = 0.88f), RoundedCornerShape(20.dp))
+                                .background(DetailsSurfaceSoft.copy(alpha = 0.88f), LostFilmShapes.ExtraLarge)
                                 .padding(horizontal = 10.dp, vertical = 5.dp),
                         )
                     }
@@ -170,7 +170,7 @@ internal fun OverviewHeader(
 @Composable
 internal fun OverviewReadingBlock(title: String, body: String, tag: String) {
     var focused by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(14.dp)
+    val shape = LostFilmShapes.Large
     Column(
         modifier = Modifier
             .widthIn(max = overviewReadingWidth)

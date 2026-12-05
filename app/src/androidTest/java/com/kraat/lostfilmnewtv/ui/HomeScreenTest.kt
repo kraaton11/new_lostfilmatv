@@ -36,6 +36,7 @@ import com.kraat.lostfilmnewtv.ui.home.HomeModeContentState
 import com.kraat.lostfilmnewtv.ui.home.posterTag
 import com.kraat.lostfilmnewtv.ui.home.HomeScreen
 import com.kraat.lostfilmnewtv.ui.home.HomeUiState
+import com.kraat.lostfilmnewtv.ui.theme.AppTheme
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmTheme
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
@@ -105,6 +106,30 @@ class HomeScreenTest {
         }
         composeRule.onNodeWithTag(posterTag(HOME_RAIL_MOVIES, rankedMovie.detailsUrl)).assertIsFocused()
         composeRule.onNodeWithText("Показать меню").assertDoesNotExist()
+    }
+
+    @Test
+    fun favoriteSeriesSort_blueKeySelectsRatingInPorcelain() {
+        val series = seededModeState().favoriteItems.first()
+        val state = seededModeState().copy(
+            selectedMode = HomeFeedMode.Favorites,
+            showFavoriteSeries = true,
+        ).updateMode(HomeFeedMode.Favorites) {
+            it.copy(catalogSort = CatalogSort.Added)
+        }
+        var selectedSort: CatalogSort? = null
+        composeRule.setContent {
+            LostFilmTheme(AppTheme.PORCELAIN) {
+                HomeScreen(state = state, onCatalogSortSelected = { selectedSort = it })
+            }
+        }
+
+        composeRule.onNodeWithTag(posterTag(HOME_RAIL_FAVORITES, series.detailsUrl)).assertIsFocused()
+        composeRule.runOnIdle {
+            composeRule.activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_PROG_BLUE))
+            composeRule.activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_PROG_BLUE))
+            assertEquals(CatalogSort.Rating, selectedSort)
+        }
     }
 
     @Test

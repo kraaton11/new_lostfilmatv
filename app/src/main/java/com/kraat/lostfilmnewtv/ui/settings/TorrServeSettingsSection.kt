@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -35,6 +34,7 @@ import com.kraat.lostfilmnewtv.ui.home.requestFocusWhenReady
 import com.kraat.lostfilmnewtv.ui.theme.HomeAccentGold
 import com.kraat.lostfilmnewtv.ui.theme.HomePanelSurface
 import com.kraat.lostfilmnewtv.ui.theme.LocalLostFilmColors
+import com.kraat.lostfilmnewtv.ui.theme.LostFilmShapes
 
 @Composable
 internal fun TorrServeSettingsSection(
@@ -97,7 +97,7 @@ internal fun TorrServeSettingsSection(
         SettingsOverviewCard(
             title = normalizeTorrServeBaseUrl(torrServeBaseUrl) ?: "Укажите адрес TorrServe",
             tag = "settings-torrserve-overview",
-            modifier = Modifier.background(HomePanelSurface, RoundedCornerShape(12.dp)).padding(8.dp),
+            modifier = Modifier.background(HomePanelSurface, LostFilmShapes.Medium).padding(8.dp),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,

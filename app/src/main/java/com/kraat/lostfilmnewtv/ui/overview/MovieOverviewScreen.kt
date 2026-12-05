@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
@@ -33,16 +32,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
-import com.kraat.lostfilmnewtv.ui.components.resolveArtworkForDisplay
 import com.kraat.lostfilmnewtv.data.model.ReleaseDetails
+import com.kraat.lostfilmnewtv.ui.components.resolveArtworkForDisplay
 import com.kraat.lostfilmnewtv.ui.theme.BackgroundPrimary
 import com.kraat.lostfilmnewtv.ui.theme.DetailsAccentGold
 import com.kraat.lostfilmnewtv.ui.theme.DetailsBackgroundMid
 import com.kraat.lostfilmnewtv.ui.theme.DetailsBackgroundTop
-import com.kraat.lostfilmnewtv.ui.theme.DetailsBorderDefault
-import com.kraat.lostfilmnewtv.ui.theme.DetailsSurfaceReadable
 import com.kraat.lostfilmnewtv.ui.theme.DetailsTextSecondary
 import com.kraat.lostfilmnewtv.ui.theme.LocalLostFilmColors
+import com.kraat.lostfilmnewtv.ui.components.TvStatePanel
+import com.kraat.lostfilmnewtv.ui.theme.LostFilmTypography
+import com.kraat.lostfilmnewtv.ui.theme.ScreenHorizontalPadding
 import com.kraat.lostfilmnewtv.ui.theme.TextPrimary
 
 private val movieOverviewWhitespaceRegex = Regex("""\s+""")
@@ -126,7 +126,7 @@ private fun MovieOverviewErrorState(
         Text(
             text = message,
             color = DetailsTextSecondary,
-            fontSize = 18.sp,
+            style = LostFilmTypography.StateMessage,
         )
         Button(
             onClick = onRetry,
@@ -146,7 +146,7 @@ private fun MovieOverviewEmptyState() {
         Text(
             text = "Описание фильма пока недоступно",
             color = TextPrimary,
-            fontSize = 18.sp,
+            style = LostFilmTypography.StateMessage,
         )
     }
 }
@@ -158,19 +158,11 @@ private fun MovieOverviewCenteredStatePanel(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(48.dp),
+            .padding(horizontal = ScreenHorizontalPadding),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Column(
-            modifier = Modifier
-                .background(DetailsSurfaceReadable, RoundedCornerShape(28.dp))
-                .border(1.dp, DetailsBorderDefault, RoundedCornerShape(28.dp))
-                .padding(horizontal = 28.dp, vertical = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            content = content,
-        )
+        TvStatePanel(horizontalAlignment = Alignment.CenterHorizontally, content = content)
     }
 }
 
@@ -201,7 +193,7 @@ private fun MovieOverviewContent(details: ReleaseDetails?) {
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .padding(start = 48.dp, top = 22.dp, end = 48.dp, bottom = 22.dp),
+            .padding(start = ScreenHorizontalPadding, top = 22.dp, end = ScreenHorizontalPadding, bottom = 22.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item(key = "hero") {

@@ -42,6 +42,7 @@ data class LostFilmColors(
     val posterPlaceholderTop: Color,
     val posterPlaceholderMid: Color,
     val posterPlaceholderEnd: Color,
+    val remoteKeyColors: List<Color>,
 )
 
 internal val ClassicColors = LostFilmColors(
@@ -79,6 +80,9 @@ internal val ClassicColors = LostFilmColors(
     posterPlaceholderTop = Color(0xFF3F586E),
     posterPlaceholderMid = Color(0xFF172734),
     posterPlaceholderEnd = Color(0xFF0A131B),
+    remoteKeyColors = listOf(
+        Color(0xFFFF636B), Color(0xFF69DD93), Color(0xFFFFD46E), Color(0xFF71B2FF),
+    ),
 )
 
 val LocalLostFilmColors = staticCompositionLocalOf { ClassicColors }
@@ -166,3 +170,6 @@ internal val DetailsTextMuted: Color
 
 internal val DetailsStatusError: Color
     @Composable @ReadOnlyComposable get() = LocalLostFilmColors.current.statusError
+
+internal val PosterTextScrim = Color.Black.copy(alpha = 0.88f)
+internal val PosterTextColor = Color.White

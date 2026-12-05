@@ -1,10 +1,10 @@
 package com.kraat.lostfilmnewtv.ui.history
 
 import android.view.KeyEvent
-import androidx.compose.foundation.background
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,10 +33,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -50,7 +48,9 @@ import androidx.tv.material3.ButtonDefaults
 import com.kraat.lostfilmnewtv.data.model.WatchHistoryEntry
 import com.kraat.lostfilmnewtv.data.model.WatchHistoryFilter
 import com.kraat.lostfilmnewtv.ui.components.PosterImage
+import com.kraat.lostfilmnewtv.ui.components.RemoteColorKey
 import com.kraat.lostfilmnewtv.ui.components.TvColorKeyLabel
+import com.kraat.lostfilmnewtv.ui.components.TvStatePanel
 import com.kraat.lostfilmnewtv.ui.components.resolveArtworkForDisplay
 import com.kraat.lostfilmnewtv.ui.home.requestFocusWhenReady
 import com.kraat.lostfilmnewtv.ui.theme.BackgroundPrimary
@@ -58,28 +58,29 @@ import com.kraat.lostfilmnewtv.ui.theme.DetailsAccentGold
 import com.kraat.lostfilmnewtv.ui.theme.DetailsAccentGoldFocus
 import com.kraat.lostfilmnewtv.ui.theme.DetailsBackgroundMid
 import com.kraat.lostfilmnewtv.ui.theme.DetailsBackgroundTop
-import com.kraat.lostfilmnewtv.ui.theme.DetailsBorderDefault
 import com.kraat.lostfilmnewtv.ui.theme.DetailsSurfaceReadable
 import com.kraat.lostfilmnewtv.ui.theme.DetailsTextSecondary
+import com.kraat.lostfilmnewtv.ui.theme.FocusBorder
 import com.kraat.lostfilmnewtv.ui.theme.HomePanelBorder
 import com.kraat.lostfilmnewtv.ui.theme.LocalLostFilmColors
+import com.kraat.lostfilmnewtv.ui.theme.LostFilmShapes
+import com.kraat.lostfilmnewtv.ui.theme.LostFilmTypography
+import com.kraat.lostfilmnewtv.ui.theme.ScreenPadding
 import com.kraat.lostfilmnewtv.ui.theme.TextPrimary
 
-private val HistoryRowShape = RoundedCornerShape(8.dp)
-private val HistoryPanelShape = RoundedCornerShape(28.dp)
+private val HistoryRowShape = LostFilmShapes.Small
 
 private data class HistoryFilterOption(
     val filter: WatchHistoryFilter,
-    val keyCode: Int,
+    val key: RemoteColorKey,
     val label: String,
-    val color: Color,
 )
 
 private val HistoryFilterOptions = listOf(
-    HistoryFilterOption(WatchHistoryFilter.All, KeyEvent.KEYCODE_PROG_RED, "Все", Color(0xFFFF636B)),
-    HistoryFilterOption(WatchHistoryFilter.Favorites, KeyEvent.KEYCODE_PROG_GREEN, "Избранные", Color(0xFF69DD93)),
-    HistoryFilterOption(WatchHistoryFilter.Ongoing, KeyEvent.KEYCODE_PROG_YELLOW, "Снимающиеся", Color(0xFFFFD46E)),
-    HistoryFilterOption(WatchHistoryFilter.Completed, KeyEvent.KEYCODE_PROG_BLUE, "Завершённые", Color(0xFF71B2FF)),
+    HistoryFilterOption(WatchHistoryFilter.All, RemoteColorKey.Red, "Все"),
+    HistoryFilterOption(WatchHistoryFilter.Favorites, RemoteColorKey.Green, "Избранные"),
+    HistoryFilterOption(WatchHistoryFilter.Ongoing, RemoteColorKey.Yellow, "Снимающиеся"),
+    HistoryFilterOption(WatchHistoryFilter.Completed, RemoteColorKey.Blue, "Завершённые"),
 )
 
 @Composable
@@ -119,7 +120,7 @@ internal fun HistoryRoute(
             .onPreviewKeyEvent { event ->
                 if (!isAuthenticated) return@onPreviewKeyEvent false
                 val keyEvent = event.nativeKeyEvent
-                val option = HistoryFilterOptions.firstOrNull { it.keyCode == keyEvent.keyCode }
+                val option = HistoryFilterOptions.firstOrNull { it.key.keyCode == keyEvent.keyCode }
                     ?: return@onPreviewKeyEvent false
                 if (keyEvent.action == KeyEvent.ACTION_DOWN && keyEvent.repeatCount == 0) {
                     selectFilter(option.filter)
@@ -133,17 +134,17 @@ internal fun HistoryRoute(
                     1f to BackgroundPrimary,
                 ),
             )
-            .padding(start = 48.dp, top = 24.dp, end = 48.dp, bottom = 20.dp),
+            .padding(ScreenPadding),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text("История", color = TextPrimary, fontSize = 30.sp, fontWeight = FontWeight.SemiBold)
+        Text("История", color = TextPrimary, style = LostFilmTypography.ScreenTitle)
         if (isAuthenticated) {
             Row(
                 modifier = if (focusFilters) Modifier.focusRequester(filtersRequester).focusable() else Modifier,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 HistoryFilterOptions.forEach { option ->
-                    TvColorKeyLabel(option.label, option.color, selectedFilter == option.filter) {
+                    TvColorKeyLabel(option.label, option.key, selectedFilter == option.filter) {
                         selectFilter(option.filter)
                     }
                 }
@@ -214,7 +215,7 @@ private fun HistoryRow(entry: WatchHistoryEntry, onClick: () -> Unit, modifier: 
         scale = ButtonDefaults.scale(focusedScale = 1f),
         border = ButtonDefaults.border(
             border = Border(BorderStroke(1.dp, HomePanelBorder), shape = HistoryRowShape),
-            focusedBorder = Border(BorderStroke(1.5.dp, DetailsAccentGoldFocus), shape = HistoryRowShape),
+            focusedBorder = Border(BorderStroke(2.dp, FocusBorder), shape = HistoryRowShape),
         ),
         contentPadding = PaddingValues(start = 10.dp, end = 18.dp),
     ) {
@@ -226,7 +227,7 @@ private fun HistoryRow(entry: WatchHistoryEntry, onClick: () -> Unit, modifier: 
             PosterImage(
                 model = resolveArtworkForDisplay(entry.posterUrl),
                 contentDescription = null,
-                modifier = Modifier.size(54.dp).clip(RoundedCornerShape(6.dp)),
+                modifier = Modifier.size(54.dp).clip(LostFilmShapes.Small),
             )
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(
@@ -260,15 +261,8 @@ private fun HistoryRow(entry: WatchHistoryEntry, onClick: () -> Unit, modifier: 
 @Composable
 private fun ColumnScope.HistoryStatePanel(message: String, action: (@Composable () -> Unit)? = null) {
     Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-        Column(
-            modifier = Modifier
-                .background(DetailsSurfaceReadable, HistoryPanelShape)
-                .border(1.dp, DetailsBorderDefault, HistoryPanelShape)
-                .padding(horizontal = 28.dp, vertical = 24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Text(message, color = DetailsTextSecondary, fontSize = 18.sp)
+        TvStatePanel(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(message, color = DetailsTextSecondary, style = LostFilmTypography.StateMessage)
             action?.invoke()
         }
     }

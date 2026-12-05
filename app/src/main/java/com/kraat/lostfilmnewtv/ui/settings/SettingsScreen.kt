@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -50,6 +49,9 @@ import com.kraat.lostfilmnewtv.ui.theme.AppTheme
 import com.kraat.lostfilmnewtv.ui.theme.BackgroundPrimary
 import com.kraat.lostfilmnewtv.ui.theme.BackgroundSurface
 import com.kraat.lostfilmnewtv.ui.theme.HomeTextMuted
+import com.kraat.lostfilmnewtv.ui.theme.LostFilmShapes
+import com.kraat.lostfilmnewtv.ui.theme.LostFilmTypography
+import com.kraat.lostfilmnewtv.ui.theme.ScreenHorizontalPadding
 import com.kraat.lostfilmnewtv.ui.theme.TextPrimary
 import com.kraat.lostfilmnewtv.updates.UpdateCheckMode
 
@@ -220,15 +222,13 @@ fun SettingsScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(BackgroundPrimary)
-            .padding(horizontal = 48.dp, vertical = 27.dp),
+            .padding(horizontal = ScreenHorizontalPadding, vertical = 27.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(
             text = "Настройки",
             color = TextPrimary,
-            fontSize = 26.sp,
-            lineHeight = 30.sp,
-            fontWeight = FontWeight.SemiBold,
+            style = LostFilmTypography.ScreenTitle,
         )
         Row(
             modifier = Modifier
@@ -272,7 +272,7 @@ fun SettingsScreen(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
-                    .background(BackgroundSurface, RoundedCornerShape(18.dp))
+                    .background(BackgroundSurface, LostFilmShapes.Large)
                     .onFocusChanged { contentHasFocus = it.hasFocus }
                     .focusGroup()
                     .padding(16.dp),
@@ -472,7 +472,7 @@ private fun SettingsRemoteHints(
                     fontSize = 14.sp,
                     lineHeight = 18.sp,
                     modifier = Modifier
-                        .background(BackgroundSurface, RoundedCornerShape(4.dp))
+                        .background(BackgroundSurface, LostFilmShapes.ExtraSmall)
                         .padding(horizontal = 5.dp),
                 )
                 Text(text = label, color = HomeTextMuted, fontSize = 14.sp, lineHeight = 18.sp)
@@ -520,7 +520,7 @@ private fun SettingsSectionRail(
 ) {
     BoxWithConstraints(
         modifier = modifier
-            .background(BackgroundSurface, RoundedCornerShape(18.dp))
+            .background(BackgroundSurface, LostFilmShapes.Large)
             .padding(6.dp),
     ) {
         val showGroupLabels = maxHeight >= 388.dp

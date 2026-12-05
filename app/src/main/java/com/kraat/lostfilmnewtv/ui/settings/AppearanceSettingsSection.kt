@@ -1,12 +1,10 @@
 package com.kraat.lostfilmnewtv.ui.settings
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -24,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.kraat.lostfilmnewtv.ui.components.TvDialog
+import com.kraat.lostfilmnewtv.ui.components.tvPanelSurface
 import com.kraat.lostfilmnewtv.ui.home.requestFocusWhenReady
 import com.kraat.lostfilmnewtv.ui.theme.AppTheme
 
@@ -93,7 +92,7 @@ private fun ThemePickerDialog(
         Column(
             modifier = Modifier
                 .width(420.dp)
-                .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp))
+                .tvPanelSurface(gradient = true)
                 .testTag("settings-theme-dialog")
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),

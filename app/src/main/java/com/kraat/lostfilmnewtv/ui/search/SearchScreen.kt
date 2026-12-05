@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -56,13 +55,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.request.ImageRequest
-import com.kraat.lostfilmnewtv.ui.components.resolveArtworkForDisplay
-import com.kraat.lostfilmnewtv.ui.components.PosterImage
 import com.kraat.lostfilmnewtv.data.model.LostFilmSearchItem
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
+import com.kraat.lostfilmnewtv.ui.components.tvTextFieldColors
+import com.kraat.lostfilmnewtv.ui.components.PosterImage
+import com.kraat.lostfilmnewtv.ui.components.TvStatePanel
+import com.kraat.lostfilmnewtv.ui.components.resolveArtworkForDisplay
 import com.kraat.lostfilmnewtv.ui.theme.BackgroundPrimary
 import com.kraat.lostfilmnewtv.ui.theme.DetailsAccentGold
-import com.kraat.lostfilmnewtv.ui.theme.DetailsAccentGoldFocus
 import com.kraat.lostfilmnewtv.ui.theme.DetailsBackgroundMid
 import com.kraat.lostfilmnewtv.ui.theme.DetailsBackgroundTop
 import com.kraat.lostfilmnewtv.ui.theme.DetailsBorderDefault
@@ -70,8 +70,12 @@ import com.kraat.lostfilmnewtv.ui.theme.DetailsSurfaceFocused
 import com.kraat.lostfilmnewtv.ui.theme.DetailsSurfaceReadable
 import com.kraat.lostfilmnewtv.ui.theme.DetailsSurfaceSoft
 import com.kraat.lostfilmnewtv.ui.theme.DetailsTextSecondary
+import com.kraat.lostfilmnewtv.ui.theme.FocusBorder
 import com.kraat.lostfilmnewtv.ui.theme.HomePanelBorder
 import com.kraat.lostfilmnewtv.ui.theme.LocalLostFilmColors
+import com.kraat.lostfilmnewtv.ui.theme.LostFilmShapes
+import com.kraat.lostfilmnewtv.ui.theme.LostFilmTypography
+import com.kraat.lostfilmnewtv.ui.theme.ScreenPadding
 import com.kraat.lostfilmnewtv.ui.theme.TextPrimary
 import kotlin.math.roundToInt
 
@@ -106,7 +110,7 @@ fun SearchScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(start = 48.dp, top = 24.dp, end = 48.dp, bottom = 20.dp),
+                .padding(ScreenPadding),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Column(
@@ -115,8 +119,7 @@ fun SearchScreen(
                 Text(
                     text = "Поиск LostFilm",
                     color = TextPrimary,
-                    fontSize = 30.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    style = LostFilmTypography.ScreenTitle,
                 )
                 Text(
                     text = "Ищите сериалы и фильмы напрямую на LostFilm",
@@ -131,6 +134,7 @@ fun SearchScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 OutlinedTextField(
+                    colors = tvTextFieldColors(),
                     value = state.query,
                     onValueChange = onQueryChanged,
                     modifier = Modifier
@@ -195,7 +199,7 @@ fun SearchScreen(
                         Text(
                             text = state.errorMessage,
                             color = DetailsTextSecondary,
-                            fontSize = 18.sp,
+                            style = LostFilmTypography.StateMessage,
                         )
                         Button(
                             onClick = onRetry,
@@ -220,7 +224,7 @@ fun SearchScreen(
                         Text(
                             text = emptyMessage,
                             color = TextPrimary,
-                            fontSize = 18.sp,
+                            style = LostFilmTypography.StateMessage,
                         )
                     }
                 }
@@ -296,7 +300,7 @@ private fun SearchResultCard(
         label = "buttonScale",
     )
     val background = if (isFocused) DetailsSurfaceFocused else DetailsSurfaceReadable
-    val border = if (isFocused) DetailsAccentGoldFocus else HomePanelBorder
+    val border = if (isFocused) FocusBorder else HomePanelBorder
     val kindLabel = when (item.kind) {
         ReleaseKind.SERIES -> "Сериал"
         ReleaseKind.MOVIE -> "Фильм"
@@ -304,7 +308,7 @@ private fun SearchResultCard(
 
     Button(
         onClick = onClick,
-        shape = RoundedCornerShape(24.dp),
+        shape = LostFilmShapes.ExtraLarge,
         colors = ButtonDefaults.buttonColors(containerColor = background),
         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 18.dp),
         modifier = modifier
@@ -313,7 +317,7 @@ private fun SearchResultCard(
                 scaleX = scale
                 scaleY = scale
             }
-            .border(1.dp, border, RoundedCornerShape(24.dp))
+            .border(if (isFocused) 2.dp else 1.dp, border, LostFilmShapes.ExtraLarge)
             .onFocusChanged { isFocused = it.isFocused },
     ) {
         Row(
@@ -323,8 +327,8 @@ private fun SearchResultCard(
             Box(
                 modifier = Modifier
                     .size(width = 86.dp, height = 124.dp)
-                    .background(DetailsSurfaceSoft, RoundedCornerShape(16.dp))
-                    .border(1.dp, DetailsBorderDefault, RoundedCornerShape(16.dp)),
+                    .background(DetailsSurfaceSoft, LostFilmShapes.Large)
+                    .border(1.dp, DetailsBorderDefault, LostFilmShapes.Large),
             ) {
                 val posterUrl = resolveArtworkForDisplay(item.posterUrl)
                 if (posterUrl != null) {
@@ -401,15 +405,7 @@ private fun ColumnScope.SearchCenteredStatePanel(
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Column(
-            modifier = Modifier
-                .background(DetailsSurfaceReadable, RoundedCornerShape(28.dp))
-                .border(1.dp, DetailsBorderDefault, RoundedCornerShape(28.dp))
-                .padding(horizontal = 28.dp, vertical = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            content = content,
-        )
+        TvStatePanel(horizontalAlignment = Alignment.CenterHorizontally, content = content)
     }
 }
 

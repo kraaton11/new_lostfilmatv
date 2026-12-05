@@ -1,13 +1,11 @@
 package com.kraat.lostfilmnewtv.ui.settings
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -18,11 +16,11 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.kraat.lostfilmnewtv.ui.auth.QrCodeGenerator
 import com.kraat.lostfilmnewtv.ui.components.TvDialog
+import com.kraat.lostfilmnewtv.ui.components.tvPanelSurface
 import com.kraat.lostfilmnewtv.ui.home.requestFocusWhenReady
-import com.kraat.lostfilmnewtv.ui.theme.BackgroundSurface
+import com.kraat.lostfilmnewtv.ui.theme.LostFilmTypography
 import com.kraat.lostfilmnewtv.ui.theme.TextPrimary
 
 @Composable
@@ -34,7 +32,7 @@ internal fun PhoneAddressDialog(state: PhoneAddressInput, section: SettingsSecti
         Column(
             modifier = Modifier
                 .width(400.dp)
-                .background(BackgroundSurface, RoundedCornerShape(16.dp))
+                .tvPanelSurface(gradient = true)
                 .padding(18.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -42,7 +40,7 @@ internal fun PhoneAddressDialog(state: PhoneAddressInput, section: SettingsSecti
             Text(
                 if (isMirror) "Ввести адрес зеркала с телефона" else "Ввести адрес с телефона",
                 color = TextPrimary,
-                fontSize = 22.sp,
+                style = LostFilmTypography.PanelTitle,
             )
             when (state) {
                 PhoneAddressInput.Starting -> Text("Открываем форму…", color = TextPrimary)

@@ -1,11 +1,12 @@
 package com.kraat.lostfilmnewtv.ui.home
+
 import android.view.KeyEvent
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.MarqueeSpacing
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
-import androidx.compose.foundation.MarqueeSpacing
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
@@ -13,39 +14,38 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusDirection
-import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -63,19 +63,22 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.flow.StateFlow
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
-import com.kraat.lostfilmnewtv.ui.components.resolveArtworkForDisplay
 import com.kraat.lostfilmnewtv.data.model.CatalogSort
-import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
-import com.kraat.lostfilmnewtv.data.model.SeriesStatus
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
 import com.kraat.lostfilmnewtv.data.model.ReleaseSummary
+import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
+import com.kraat.lostfilmnewtv.data.model.SeriesStatus
+import com.kraat.lostfilmnewtv.data.parser.LostFilmBaseUrl
 import com.kraat.lostfilmnewtv.data.parser.extractYear
-import com.kraat.lostfilmnewtv.updates.SavedAppUpdate
+import com.kraat.lostfilmnewtv.ui.components.RemoteColorKey
 import com.kraat.lostfilmnewtv.ui.components.ShimmerSkeletonBox
+import com.kraat.lostfilmnewtv.ui.components.TvColorKeyLabel
+import com.kraat.lostfilmnewtv.ui.components.TvStatePanel
 import com.kraat.lostfilmnewtv.ui.components.rememberShimmerSkeletonBrush
+import com.kraat.lostfilmnewtv.ui.components.resolveArtworkForDisplay
+import com.kraat.lostfilmnewtv.ui.components.tvPanelSurface
 import com.kraat.lostfilmnewtv.ui.theme.BackgroundPrimary
 import com.kraat.lostfilmnewtv.ui.theme.HomeAccentBlue
 import com.kraat.lostfilmnewtv.ui.theme.HomeAccentGold
@@ -85,11 +88,14 @@ import com.kraat.lostfilmnewtv.ui.theme.HomePanelSurfaceStrong
 import com.kraat.lostfilmnewtv.ui.theme.HomeStatusError
 import com.kraat.lostfilmnewtv.ui.theme.HomeTextSecondary
 import com.kraat.lostfilmnewtv.ui.theme.LocalLostFilmColors
+import com.kraat.lostfilmnewtv.ui.theme.LostFilmShapes
+import com.kraat.lostfilmnewtv.ui.theme.LostFilmTypography
 import com.kraat.lostfilmnewtv.ui.theme.TextPrimary
+import com.kraat.lostfilmnewtv.updates.SavedAppUpdate
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.coroutines.delay
-import com.kraat.lostfilmnewtv.data.parser.LostFilmBaseUrl
 
 private val ReleaseHeroHeight = 212.dp
 
@@ -367,19 +373,13 @@ fun HomeScreen(
                     if (isInitialPress) switchFavoritesView()
                     return@onPreviewKeyEvent true
                 }
-                if (isFavoriteSeries) {
-                    val option = favoriteSeriesSortOptions.firstOrNull { it.keyCode == keyEvent.keyCode }
-                        ?: return@onPreviewKeyEvent false
-                    if (isInitialPress) selectCatalogSort(option.sort)
-                    return@onPreviewKeyEvent true
-                }
                 if (hasReleaseWatchFilter) {
-                    val option = releaseFilterOptions.firstOrNull { it.keyCode == keyEvent.keyCode }
+                    val option = releaseFilterOptions.firstOrNull { it.key.keyCode == keyEvent.keyCode }
                         ?: return@onPreviewKeyEvent false
                     if (isInitialPress) selectReleaseFilter(option.filter)
                     return@onPreviewKeyEvent true
                 }
-                if (!isCatalog) return@onPreviewKeyEvent false
+                if (!isCatalog && !isFavoriteSeries) return@onPreviewKeyEvent false
                 if (isSeriesCatalog && keyEvent.keyCode == KeyEvent.KEYCODE_INFO) {
                     if (isInitialPress) openSeriesStatuses()
                     return@onPreviewKeyEvent true
@@ -393,7 +393,7 @@ fun HomeScreen(
                     }
                     return@onPreviewKeyEvent true
                 }
-                val option = sortOptions.firstOrNull { it.keyCode == keyEvent.keyCode }
+                val option = sortOptions.firstOrNull { it.key.keyCode == keyEvent.keyCode }
                     ?: return@onPreviewKeyEvent false
                 if (isInitialPress) selectCatalogSort(option.sort)
                 true
@@ -512,7 +512,7 @@ fun HomeScreen(
                     ) {
                         if (isFavoriteSeries) {
                             CatalogSortLegend(
-                                options = favoriteSeriesSortOptions,
+                                options = sortOptions,
                                 selectedSort = activeModeData.catalogSort,
                                 onSortSelected = ::selectCatalogSort,
                             )
@@ -754,23 +754,15 @@ fun HomeScreen(
 
 private data class CatalogSortOption(
     val sort: CatalogSort,
-    val keyCode: Int,
-    val color: Color,
+    val key: RemoteColorKey,
     val label: String,
 )
 
 private val catalogSortOptions = listOf(
-    CatalogSortOption(CatalogSort.Added, KeyEvent.KEYCODE_PROG_RED, Color(0xFFFF636B), "По добавлению"),
-    CatalogSortOption(CatalogSort.Newest, KeyEvent.KEYCODE_PROG_GREEN, Color(0xFF69DD93), "По новизне"),
-    CatalogSortOption(CatalogSort.Alphabetical, KeyEvent.KEYCODE_PROG_YELLOW, Color(0xFFFFD46E), "По алфавиту"),
-    CatalogSortOption(CatalogSort.Rating, KeyEvent.KEYCODE_PROG_BLUE, Color(0xFF71B2FF), "По рейтингу"),
-)
-
-private val favoriteSeriesSortOptions = listOf(
-    CatalogSortOption(CatalogSort.Newest, KeyEvent.KEYCODE_PROG_RED, Color(0xFFFF636B), "По новизне"),
-    CatalogSortOption(CatalogSort.Alphabetical, KeyEvent.KEYCODE_PROG_GREEN, Color(0xFF69DD93), "По алфавиту"),
-    CatalogSortOption(CatalogSort.Rating, KeyEvent.KEYCODE_PROG_YELLOW, Color(0xFFFFD46E), "По рейтингу"),
-    CatalogSortOption(CatalogSort.Added, KeyEvent.KEYCODE_PROG_BLUE, Color(0xFF71B2FF), "По добавлению"),
+    CatalogSortOption(CatalogSort.Added, RemoteColorKey.Red, "По добавлению"),
+    CatalogSortOption(CatalogSort.Newest, RemoteColorKey.Green, "По новизне"),
+    CatalogSortOption(CatalogSort.Alphabetical, RemoteColorKey.Yellow, "По алфавиту"),
+    CatalogSortOption(CatalogSort.Rating, RemoteColorKey.Blue, "По рейтингу"),
 )
 
 private val completedSeriesSortOptions = catalogSortOptions.map { option ->
@@ -801,7 +793,7 @@ private fun SeriesStatusPicker(selectedStatus: SeriesStatus, onSelected: (Series
         Column(
             modifier = Modifier
                 .width(300.dp)
-                .background(HomePanelSurfaceStrong, RoundedCornerShape(12.dp))
+                .tvPanelSurface(gradient = true)
                 .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
@@ -812,7 +804,7 @@ private fun SeriesStatusPicker(selectedStatus: SeriesStatus, onSelected: (Series
                     onClick = { onSelected(status) },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .border(2.dp, if (focused) TextPrimary else Color.Transparent, RoundedCornerShape(24.dp))
+                        .border(2.dp, if (focused) TextPrimary else Color.Transparent, LostFilmShapes.ExtraLarge)
                         .onFocusChanged { focused = it.isFocused }
                         .then(if (status == selectedStatus) Modifier.focusRequester(selectedRequester) else Modifier)
                         .focusProperties {
@@ -843,7 +835,7 @@ private fun CatalogSortLegend(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         options.forEach { option ->
-            RemoteModeLabel(option.label, option.color, selected = option.sort == selectedSort) {
+            TvColorKeyLabel(option.label, option.key, selected = option.sort == selectedSort) {
                 onSortSelected(option.sort)
             }
         }
@@ -864,19 +856,18 @@ private fun CatalogSortLegend(
 
 private data class FavoriteFilterOption(
     val filter: ReleaseWatchFilter,
-    val keyCode: Int,
-    val color: Color,
+    val key: RemoteColorKey,
     val label: String,
 )
 
 private val favoriteFilterOptions = listOf(
-    FavoriteFilterOption(ReleaseWatchFilter.All, KeyEvent.KEYCODE_PROG_RED, Color(0xFFFF636B), "Все"),
-    FavoriteFilterOption(ReleaseWatchFilter.Unwatched, KeyEvent.KEYCODE_PROG_GREEN, Color(0xFF69DD93), "Непросмотренные"),
-    FavoriteFilterOption(ReleaseWatchFilter.Watched, KeyEvent.KEYCODE_PROG_YELLOW, Color(0xFFFFD46E), "Просмотренные"),
+    FavoriteFilterOption(ReleaseWatchFilter.All, RemoteColorKey.Red, "Все"),
+    FavoriteFilterOption(ReleaseWatchFilter.Unwatched, RemoteColorKey.Green, "Непросмотренные"),
+    FavoriteFilterOption(ReleaseWatchFilter.Watched, RemoteColorKey.Yellow, "Просмотренные"),
 )
 
 private val newReleaseFilterOptions = favoriteFilterOptions +
-    FavoriteFilterOption(ReleaseWatchFilter.Favorites, KeyEvent.KEYCODE_PROG_BLUE, Color(0xFF71B2FF), "Избранное")
+    FavoriteFilterOption(ReleaseWatchFilter.Favorites, RemoteColorKey.Blue, "Избранное")
 
 @Composable
 private fun ReleaseWatchFilterLegend(
@@ -891,32 +882,10 @@ private fun ReleaseWatchFilterLegend(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         options.forEach { option ->
-            RemoteModeLabel(option.label, option.color, selected = option.filter == selectedFilter) {
+            TvColorKeyLabel(option.label, option.key, selected = option.filter == selectedFilter) {
                 onFilterSelected(option.filter)
             }
         }
-    }
-}
-
-@Composable
-private fun RemoteModeLabel(label: String, color: Color, selected: Boolean, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .focusProperties { canFocus = false }
-            .clickable(onClick = onClick)
-            .border(1.dp, if (selected) color else Color.Transparent, RoundedCornerShape(6.dp))
-            .padding(horizontal = 7.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.size(7.dp).background(color, RoundedCornerShape(50)))
-        Text(
-            text = if (selected) "$label ✓" else label,
-            color = if (selected) TextPrimary else HomeTextSecondary,
-            fontSize = 12.sp,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-            maxLines = 1,
-        )
     }
 }
 
@@ -1124,7 +1093,7 @@ private fun HeroMetaPill(
     label: String,
     highlighted: Boolean = false,
 ) {
-    val shape = RoundedCornerShape(999.dp)
+    val shape = LostFilmShapes.Pill
     Text(
         text = label,
         color = TextPrimary,
@@ -1320,7 +1289,7 @@ private fun HomeLoadingSkeleton(
                 ShimmerSkeletonBox(
                     brush = shimmerBrush,
                     modifier = Modifier.size(width = 112.dp, height = 172.dp),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = LostFilmShapes.Medium,
                     baseColor = HomePanelSurfaceStrong,
                     borderColor = HomePanelBorder.copy(alpha = 0.14f),
                 )
@@ -1338,11 +1307,11 @@ private fun ReleaseHeroSkeleton(brush: Brush) {
             .padding(start = 2.dp, top = 4.dp, end = 280.dp, bottom = 8.dp),
         verticalArrangement = Arrangement.spacedBy(9.dp),
     ) {
-        ShimmerSkeletonBox(brush, Modifier.size(540.dp, 40.dp), RoundedCornerShape(10.dp))
-        ShimmerSkeletonBox(brush, Modifier.size(240.dp, 19.dp), RoundedCornerShape(8.dp))
-        ShimmerSkeletonBox(brush, Modifier.size(330.dp, 22.dp), RoundedCornerShape(8.dp))
+        ShimmerSkeletonBox(brush, Modifier.size(540.dp, 40.dp), LostFilmShapes.Medium)
+        ShimmerSkeletonBox(brush, Modifier.size(240.dp, 19.dp), LostFilmShapes.Small)
+        ShimmerSkeletonBox(brush, Modifier.size(330.dp, 22.dp), LostFilmShapes.Small)
         listOf(680.dp, 660.dp, 480.dp).forEach { width ->
-            ShimmerSkeletonBox(brush, Modifier.size(width, 13.dp), RoundedCornerShape(8.dp))
+            ShimmerSkeletonBox(brush, Modifier.size(width, 13.dp), LostFilmShapes.Small)
         }
     }
 }
@@ -1362,13 +1331,13 @@ private fun CatalogLoadingSkeleton(
                 .padding(start = 12.dp, top = 4.dp, end = 24.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            ShimmerSkeletonBox(brush, Modifier.size(420.dp, 30.dp), RoundedCornerShape(10.dp))
-            ShimmerSkeletonBox(brush, Modifier.size(250.dp, 18.dp), RoundedCornerShape(8.dp))
+            ShimmerSkeletonBox(brush, Modifier.size(420.dp, 30.dp), LostFilmShapes.Medium)
+            ShimmerSkeletonBox(brush, Modifier.size(250.dp, 18.dp), LostFilmShapes.Small)
             repeat(4) { index ->
                 ShimmerSkeletonBox(
                     brush,
                     Modifier.size(width = if (index == 3) 440.dp else 680.dp, height = 13.dp),
-                    RoundedCornerShape(8.dp),
+                    LostFilmShapes.Small,
                 )
             }
         }
@@ -1393,7 +1362,7 @@ private fun CatalogLoadingSkeleton(
                                 scaleX = if (index == 0) 1f else 0.82f
                                 scaleY = scaleX
                             },
-                        shape = RoundedCornerShape(14.dp),
+                        shape = LostFilmShapes.Large,
                     )
                 }
             }
@@ -1410,7 +1379,7 @@ private fun HomeStatusPanel(
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
 ) {
-    val shape = RoundedCornerShape(24.dp)
+    val shape = LostFilmShapes.ExtraLarge
     val background = if (isError) LocalLostFilmColors.current.errorSurface else HomePanelSurfaceStrong
     val borderColor = if (isError) HomeStatusError.copy(alpha = 0.42f) else HomeAccentBlue.copy(alpha = 0.35f)
 
@@ -1459,23 +1428,15 @@ private fun HomeActionPanel(
     actionTestTag: String? = null,
     onAction: (() -> Unit)? = null,
 ) {
-    val shape = RoundedCornerShape(28.dp)
     Box(
         modifier = modifier,
         contentAlignment = Alignment.Center,
     ) {
-        Column(
-            modifier = Modifier
-                .testTag("home-centered-panel")
-                .background(HomePanelSurfaceStrong, shape)
-                .border(BorderStroke(1.dp, HomePanelBorder), shape)
-                .padding(horizontal = 28.dp, vertical = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
+        TvStatePanel(modifier = Modifier.testTag("home-centered-panel")) {
             Text(
                 text = message,
                 color = TextPrimary,
-                fontSize = 18.sp,
+                style = LostFilmTypography.StateMessage,
             )
             if (actionLabel != null && onAction != null) {
                 Button(
