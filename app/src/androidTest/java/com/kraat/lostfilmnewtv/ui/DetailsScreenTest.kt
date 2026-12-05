@@ -12,6 +12,8 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -25,6 +27,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.kraat.lostfilmnewtv.data.model.MovieMetadata
 import com.kraat.lostfilmnewtv.data.model.ReleaseDetails
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
 import com.kraat.lostfilmnewtv.data.model.ReleaseSummary
@@ -33,6 +36,7 @@ import com.kraat.lostfilmnewtv.ui.details.DetailsScreen
 import com.kraat.lostfilmnewtv.ui.details.DetailsTorrentRowUiModel
 import com.kraat.lostfilmnewtv.ui.details.DetailsUiState
 import com.kraat.lostfilmnewtv.ui.details.TorrServeMessage
+import com.kraat.lostfilmnewtv.ui.home.HomeModeContentState
 import com.kraat.lostfilmnewtv.ui.home.HomeScreen
 import com.kraat.lostfilmnewtv.ui.home.HomeUiState
 import com.kraat.lostfilmnewtv.ui.home.posterTag
@@ -48,26 +52,29 @@ class DetailsScreenTest {
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     @Test
-    fun seriesDetails_showSeparatedHeroMetaAndBottomStageContext() {
+    fun seriesDetails_showsEpisodeMetadataAndPlaybackQuality() {
         composeRule.setDetailsContent(state = DetailsUiState(details = seriesDetails()))
 
         assertTrue(composeRule.onAllNodesWithText("9-1-1").fetchSemanticsNodes().isNotEmpty())
         assertTrue(composeRule.onAllNodesWithText("Маменькин сынок").fetchSemanticsNodes().isNotEmpty())
         composeRule.onNodeWithTag("details-hero-meta").assertExists()
-        assertTrue(composeRule.onAllNodesWithText("Сезон 9 • Серия 13").fetchSemanticsNodes().isNotEmpty())
-        assertTrue(composeRule.onAllNodesWithText("1080p • TorrServe").fetchSemanticsNodes().isNotEmpty())
+        composeRule.onNodeWithText("Сезон 9").assertExists()
+        composeRule.onNodeWithText("Серия 13").assertExists()
+        composeRule.onNodeWithText("1080p").assertExists()
         assertEquals(1, composeRule.onAllNodesWithText("14 марта 2026").fetchSemanticsNodes().size)
     }
 
     @Test
-    fun movieDetails_showMovieMetaAndBottomStageSupport() {
-        composeRule.setDetailsContent(state = DetailsUiState(details = movieDetails()))
+    fun movieDetails_showsMovieMetadataAndPlaybackQuality() {
+        val movie = movieDetails().copy(movieMetadata = MovieMetadata(genres = listOf("Драма"), durationMinutes = 97))
+        composeRule.setDetailsContent(state = DetailsUiState(details = movie))
 
         assertTrue(composeRule.onAllNodesWithText("Необратимость").fetchSemanticsNodes().isNotEmpty())
         assertTrue(composeRule.onAllNodesWithText("Маменькин сынок").fetchSemanticsNodes().isEmpty())
-        assertTrue(composeRule.onAllNodesWithText("Фильм").fetchSemanticsNodes().isNotEmpty())
-        assertTrue(composeRule.onAllNodesWithText("1080p • TorrServe").fetchSemanticsNodes().isNotEmpty())
-        assertEquals(1, composeRule.onAllNodesWithText("13 марта 2026").fetchSemanticsNodes().size)
+        composeRule.onNodeWithTag("details-hero-meta").assertExists()
+        composeRule.onNodeWithText("Драма").assertExists()
+        composeRule.onNodeWithText("97 мин").assertExists()
+        composeRule.onNodeWithText("1080p").assertExists()
     }
 
     @Test
@@ -81,8 +88,8 @@ class DetailsScreenTest {
         )
 
         composeRule.onNodeWithTag(torrServeTag("preferred")).assertIsDisplayed()
-        composeRule.onNodeWithText("Сезон 9 • Серия 13").assertExists()
-        composeRule.onNodeWithText("720p • TorrServe").assertExists()
+        composeRule.onNodeWithText("720p").assertExists()
+        composeRule.onNodeWithText("1080p").assertDoesNotExist()
     }
 
     @Test
@@ -104,7 +111,7 @@ class DetailsScreenTest {
     }
 
     @Test
-    fun detailsScreen_placesBottomStageBelowHero_andAboveBottomEdge() {
+    fun detailsScreen_placesPlaybackBelowMetadata_andAboveBottomEdge() {
         val playbackRow = row("preferred", "1080p", "https://example.com/1080.torrent", true)
 
         composeRule.setDetailsContent(
@@ -117,10 +124,10 @@ class DetailsScreenTest {
 
         val rootBounds = composeRule.onRoot().fetchSemanticsNode().boundsInRoot
         val buttonBounds = composeRule.onNodeWithTag(torrServeTag("preferred")).fetchSemanticsNode().boundsInRoot
-        val stageBounds = composeRule.onNodeWithTag("details-bottom-stage").fetchSemanticsNode().boundsInRoot
+        val metadataBounds = composeRule.onNodeWithTag("details-hero-meta").fetchSemanticsNode().boundsInRoot
 
-        assertTrue(stageBounds.top > buttonBounds.bottom)
-        assertTrue(stageBounds.bottom < rootBounds.bottom - 16f)
+        assertTrue(buttonBounds.top > metadataBounds.bottom)
+        assertTrue(buttonBounds.bottom < rootBounds.bottom - 16f)
     }
 
     @Test
@@ -149,11 +156,11 @@ class DetailsScreenTest {
         )
 
         composeRule.onNodeWithTag("details-primary-action").assertIsNotEnabled()
-        composeRule.onNodeWithText("Видео недоступно").assertExists()
+        composeRule.onNodeWithText("Недоступно").assertExists()
     }
 
     @Test
-    fun detailsScreen_unavailableStatus_keepsBottomInsetInsideStage() {
+    fun detailsScreen_unavailablePlaybackAction_keepsBottomInset() {
         composeRule.setDetailsContent(
             state = DetailsUiState(details = seriesDetails().copy(torrentLinks = emptyList())),
             availableTorrentRowsCount = 0,
@@ -162,10 +169,10 @@ class DetailsScreenTest {
 
         composeRule.waitForIdle()
 
-        val stageBounds = composeRule.onNodeWithTag("details-bottom-stage").fetchSemanticsNode().boundsInRoot
-        val statusBounds = composeRule.onNodeWithText("Видео недоступно").fetchSemanticsNode().boundsInRoot
+        val rootBounds = composeRule.onRoot().fetchSemanticsNode().boundsInRoot
+        val actionBounds = composeRule.onNodeWithTag("details-primary-action").fetchSemanticsNode().boundsInRoot
 
-        assertTrue("stageBounds=$stageBounds statusBounds=$statusBounds", stageBounds.bottom - statusBounds.bottom > 18f)
+        assertTrue(rootBounds.bottom - actionBounds.bottom > 18f)
     }
 
     @Test
@@ -178,7 +185,7 @@ class DetailsScreenTest {
             playbackRow = playbackRow,
         )
 
-        composeRule.onNodeWithTag(torrServeTag("preferred")).assertIsFocused()
+        composeRule.waitUntilExactlyOneExists(hasTestTag(torrServeTag("preferred")) and isFocused(), 5_000)
         composeRule.onNodeWithTag(torrServeTag("preferred")).performKeyInput {
             keyDown(Key.DirectionUp)
             keyUp(Key.DirectionUp)
@@ -207,7 +214,7 @@ class DetailsScreenTest {
         )
 
         composeRule.onNodeWithTag("details-favorite-action").assertIsDisplayed()
-        composeRule.onNodeWithTag(torrServeTag("preferred")).assertIsFocused()
+        composeRule.waitUntilExactlyOneExists(hasTestTag(torrServeTag("preferred")) and isFocused(), 5_000)
     }
 
     @Test
@@ -286,8 +293,11 @@ class DetailsScreenTest {
         composeRule.onNodeWithTag(posterTag(movieDetailsUrl)).assertIsFocused()
         assertTrue(composeRule.onAllNodesWithText("Необратимость").fetchSemanticsNodes().isNotEmpty())
 
-        composeRule.onNodeWithTag(posterTag(movieDetailsUrl)).performClick()
-        composeRule.waitForIdle()
+        composeRule.onNodeWithTag(posterTag(movieDetailsUrl)).performKeyInput {
+            keyDown(Key.DirectionCenter)
+            keyUp(Key.DirectionCenter)
+        }
+        composeRule.onNodeWithTag("details-movie-stage").assertIsDisplayed()
 
         composeRule.activityRule.scenario.onActivity { activity ->
             activity.onBackPressedDispatcher.onBackPressed()
@@ -388,10 +398,12 @@ private fun seededHomeState(selectedSecond: Boolean = false): HomeUiState {
         fetchedAt = 0L,
     )
 
+    val items = listOf(first, second)
     val selectedItem = if (selectedSecond) second else first
 
     return HomeUiState(
-        items = listOf(first, second),
+        items = items,
+        allNewModeState = HomeModeContentState.Content(items),
         selectedItem = selectedItem,
         selectedItemKey = selectedItem.detailsUrl,
         hasNextPage = true,

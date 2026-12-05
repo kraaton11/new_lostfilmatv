@@ -53,6 +53,8 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -360,6 +362,10 @@ private fun ContentState(
                     text = "Данные показаны из кэша и могут быть устаревшими",
                     modifier = Modifier.testTag("details-stale-banner"),
                 )
+            }
+
+            stageUi.playbackStatus?.let { message ->
+                DetailsStatusPanel(text = message)
             }
 
             HeroStage(
@@ -1092,6 +1098,7 @@ private fun StageButton(
             disabledContainerColor = DetailsSurfaceSoft.copy(alpha = 0.55f),
         ),
         modifier = modifier
+            .then(if (enabled) Modifier else Modifier.semantics { disabled() })
             .height(if (isPrimary) 56.dp else 48.dp)
             .graphicsLayer {
                 scaleX = scale

@@ -9,9 +9,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -240,7 +242,7 @@ class HomeScreenTest {
     }
 
     @Test
-    fun movingFocus_updatesBottomStage() {
+    fun movingFocus_updatesHeroStage() {
         composeRule.setContent {
             LostFilmTheme {
                 var state by remember { mutableStateOf(seededState()) }
@@ -256,8 +258,8 @@ class HomeScreenTest {
             }
         }
 
-        composeRule.onNodeWithTag("home-bottom-stage").assertExists()
-        composeRule.onNodeWithText("9-1-1").assertExists()
+        val inHeroStage = hasAnyAncestor(hasTestTag("home-hero-stage"))
+        composeRule.onNode(inHeroStage and hasText("9-1-1")).assertExists()
 
         composeRule.onNodeWithTag(posterTag(firstDetailsUrl)).performSemanticsAction(SemanticsActions.RequestFocus)
         composeRule.waitForIdle()
@@ -270,8 +272,7 @@ class HomeScreenTest {
         composeRule.waitForIdle()
 
         composeRule.onNodeWithTag(posterTag(secondDetailsUrl)).assertIsFocused()
-        composeRule.onNodeWithTag("home-bottom-stage").assertExists()
-        composeRule.onNodeWithText("Необратимость").assertExists()
+        composeRule.onNode(inHeroStage and hasText("Необратимость")).assertExists()
     }
 
     @Test
@@ -320,30 +321,31 @@ class HomeScreenTest {
             }.getOrDefault(false)
         }
 
-        assertEquals(
-            0,
-            composeRule.onAllNodesWithTag("home-rail-title-favorites").fetchSemanticsNodes().size,
-        )
+        val allNewPoster = composeRule.onNodeWithTag(posterTag(HOME_RAIL_ALL_NEW, firstDetailsUrl))
+        val favoritePoster = composeRule.onNodeWithTag(posterTag(HOME_RAIL_FAVORITES, favoriteDetailsUrl))
+        val selectedMode = composeRule.onNodeWithTag("home-mode-toggle")
+        val favoritesMode = composeRule.onNodeWithTag("home-mode-favorites")
 
-        composeRule.onNodeWithTag(posterTag(HOME_RAIL_ALL_NEW, firstDetailsUrl)).performKeyInput {
+        favoritePoster.assertDoesNotExist()
+        allNewPoster.performKeyInput {
             keyDown(Key.Back)
             keyUp(Key.Back)
         }
-        composeRule.waitForIdle()
-
-        composeRule.onNodeWithTag("home-mode-toggle")
-            .performSemanticsAction(SemanticsActions.OnClick)
-        composeRule.waitForIdle()
-
-        composeRule.onNodeWithTag("home-mode-toggle").assertIsFocused()
-
-        composeRule.onNodeWithTag("home-mode-toggle").performKeyInput {
+        selectedMode.assertIsFocused().performKeyInput {
             keyDown(Key.DirectionDown)
             keyUp(Key.DirectionDown)
         }
-        composeRule.waitForIdle()
+        favoritesMode.assertIsFocused().performKeyInput {
+            keyDown(Key.DirectionCenter)
+            keyUp(Key.DirectionCenter)
+        }
+        selectedMode.assertIsFocused().performKeyInput {
+            keyDown(Key.DirectionRight)
+            keyUp(Key.DirectionRight)
+        }
 
-        composeRule.onNodeWithTag(posterTag(HOME_RAIL_FAVORITES, favoriteDetailsUrl)).assertIsFocused()
+        favoritePoster.assertIsFocused()
+        allNewPoster.assertDoesNotExist()
         composeRule.onNodeWithText("Любимчики").assertExists()
     }
 
@@ -516,7 +518,7 @@ class HomeScreenTest {
         composeRule.onNodeWithTag("home-mode-toggle").assertIsFocused()
 
         composeRule.onNodeWithTag("home-mode-toggle").performKeyInput {
-            repeat(5) {
+            repeat(4) {
                 keyDown(Key.DirectionDown)
                 keyUp(Key.DirectionDown)
             }

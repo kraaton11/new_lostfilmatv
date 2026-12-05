@@ -6,6 +6,11 @@ import org.junit.Test
 class AppShellSmokeTest {
     @Test
     fun applicationId_matchesPlan() {
-        assertEquals("com.kraat.lostfilmnewtv", BuildConfig.APPLICATION_ID)
+        val expectedApplicationId = if (BuildConfig.DEBUG) {
+            "com.kraat.lostfilmnewtv.debug"
+        } else {
+            "com.kraat.lostfilmnewtv"
+        }
+        assertEquals(expectedApplicationId, BuildConfig.APPLICATION_ID)
     }
 }

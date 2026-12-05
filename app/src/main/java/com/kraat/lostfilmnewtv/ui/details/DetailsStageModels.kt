@@ -15,6 +15,7 @@ data class DetailsStageUiModel(
     val primaryAction: DetailsStageActionUiModel,
     val secondaryActions: List<DetailsStageActionUiModel>,
     val overflowActions: List<DetailsStageActionUiModel> = emptyList(),
+    val playbackStatus: String? = null,
 )
 
 data class DetailsStageActionUiModel(
@@ -161,6 +162,7 @@ fun buildDetailsStageUi(
             emptyList()
         },
         overflowActions = emptyList(),
+        playbackStatus = torrServeMessageText?.takeIf { it.isNotBlank() },
     )
 }
 
