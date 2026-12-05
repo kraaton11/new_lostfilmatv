@@ -350,6 +350,7 @@ class HomeScreenTest {
         favoritePoster.assertIsFocused()
         allNewPoster.assertDoesNotExist()
         composeRule.onNodeWithText("Любимчики").assertExists()
+        composeRule.onNodeWithText("Серия 7").assertExists()
     }
 
     @Test

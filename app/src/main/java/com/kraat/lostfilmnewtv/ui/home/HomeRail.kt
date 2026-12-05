@@ -221,7 +221,8 @@ fun HomeRail(
                             isFocused = focusedCardKey == item.detailsUrl,
                             modifier = cardModifier,
                             preferSeriesPortrait = preferSeriesPortrait,
-                            showReleaseLabel = railId == HOME_RAIL_ALL_NEW,
+                            showReleaseLabel = railId == HOME_RAIL_ALL_NEW ||
+                                (railId == HOME_RAIL_FAVORITES && !preferSeriesPortrait),
                         )
                     }
                 }
