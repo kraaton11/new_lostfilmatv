@@ -258,6 +258,8 @@ class HomeScreenTest {
             }
         }
 
+        composeRule.onNodeWithText("Фильм", useUnmergedTree = true).assertExists()
+
         val inHeroStage = hasAnyAncestor(hasTestTag("home-hero-stage"))
         composeRule.onNode(inHeroStage and hasText("9-1-1")).assertExists()
 
@@ -272,6 +274,7 @@ class HomeScreenTest {
         composeRule.waitForIdle()
 
         composeRule.onNodeWithTag(posterTag(secondDetailsUrl)).assertIsFocused()
+        composeRule.onNodeWithText("Серия 13", useUnmergedTree = true).assertExists()
         composeRule.onNode(inHeroStage and hasText("Необратимость")).assertExists()
     }
 

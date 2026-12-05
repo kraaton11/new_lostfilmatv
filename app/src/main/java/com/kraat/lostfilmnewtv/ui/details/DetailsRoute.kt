@@ -99,6 +99,14 @@ fun DetailsRoute(
             }
         }
     }
+    val watchedDetailsUrl = state.details?.detailsUrl
+    LaunchedEffect(watchedDetailsUrl, state.isWatched) {
+        val isWatched = state.isWatched
+        if (watchedDetailsUrl != null && isWatched != null) {
+            onWatchedStateChanged(watchedDetailsUrl, isWatched)
+        }
+    }
+
     LaunchedEffect(state.watchedContentVersion) {
         if (state.watchedContentVersion > handledWatchedContentVersion) {
             handledWatchedContentVersion = state.watchedContentVersion
@@ -106,7 +114,6 @@ fun DetailsRoute(
             val isWatched = state.isWatched
             if (currentDetails != null && isWatched != null) {
                 if (isWatched) onMarkedWatched(currentDetails.detailsUrl)
-                onWatchedStateChanged(currentDetails.detailsUrl, isWatched)
                 onChannelContentChanged()
             }
         }
@@ -123,7 +130,6 @@ fun DetailsRoute(
     suspend fun markWatched(detailsUrl: String, playEpisodeId: String) {
         if (detailsViewModel.markEpisodeWatched(detailsUrl, playEpisodeId)) {
             onMarkedWatched(detailsUrl)
-            onWatchedStateChanged(detailsUrl, true)
             onChannelContentChanged()
         }
     }

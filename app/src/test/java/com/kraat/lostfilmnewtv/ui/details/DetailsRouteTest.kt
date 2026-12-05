@@ -536,7 +536,7 @@ class DetailsRouteTest {
     }
 
     @Test
-    fun route_notifiesHome_afterManualUnwatchedMutation() {
+    fun route_notifiesHome_afterReadingWatchedStateAndAfterManualUnwatchedMutation() {
         val detailsUrl = "https://www.lostfilm.today/series/manual-unmark"
         val repository = RouteFakeDetailsRepository.success(detailsUrl, watchedStateResult = true)
         val watchedChanges = CopyOnWriteArrayList<Pair<String, Boolean>>()
@@ -553,13 +553,16 @@ class DetailsRouteTest {
             )
         }
 
+        composeRule.waitUntil(timeoutMillis = 5_000) { watchedChanges == listOf(detailsUrl to true) }
+        assertEquals(emptyList<Pair<String, String>>(), repository.markedEpisodes)
+        assertEquals(0, channelSyncCalls.get())
         composeRule.waitForNodeWithTag("details-watched-action")
         composeRule.onNodeWithTag("details-watched-action")
             .performSemanticsAction(SemanticsActions.OnClick)
-        composeRule.waitUntil(timeoutMillis = 5_000) { watchedChanges.isNotEmpty() }
+        composeRule.waitUntil(timeoutMillis = 5_000) { watchedChanges.size == 2 }
 
         assertEquals(listOf(detailsUrl to "362009013"), repository.markedEpisodes)
-        assertEquals(listOf(detailsUrl to false), watchedChanges)
+        assertEquals(listOf(detailsUrl to true, detailsUrl to false), watchedChanges)
         assertEquals(1, channelSyncCalls.get())
     }
 

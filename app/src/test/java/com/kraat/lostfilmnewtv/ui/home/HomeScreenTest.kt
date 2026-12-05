@@ -192,7 +192,15 @@ class HomeScreenTest {
                 HomeScreen(
                     loadReleasePreview = {
                         if (it == movie.detailsUrl) {
-                            HomeReleasePreview("Сюжет фильма с LostFilm.", "/Static/Images/1080/Posters/poster.jpg")
+                            HomeReleasePreview(
+                                description = "Сюжет фильма с LostFilm.",
+                                backdropUrl = "/Static/Images/1080/Posters/poster.jpg",
+                                movieMetadata = MovieMetadata(
+                                    genres = listOf("Драма", "Триллер"),
+                                    durationMinutes = 113,
+                                    imdbRating = "8.0",
+                                ),
+                            )
                         } else {
                             HomeReleasePreview()
                         }
@@ -210,6 +218,9 @@ class HomeScreenTest {
 
         composeRule.mainClock.advanceTimeBy(400)
         composeRule.onNodeWithText("Сюжет фильма с LostFilm.").assertExists()
+        composeRule.onNodeWithText("113 мин  ·  Драма  ·  13.03.2026").assertExists()
+        composeRule.onNodeWithText("IMDb", substring = true).assertDoesNotExist()
+        composeRule.onNodeWithText("Триллер", substring = true).assertDoesNotExist()
         composeRule.onNodeWithTag("home-backdrop").assertExists()
         composeRule.onNodeWithText("Фильм доступен в релизах LostFilm.").assertDoesNotExist()
     }
@@ -717,37 +728,24 @@ class HomeScreenTest {
     }
 
     @Test
-    fun homeScreen_rendersSeasonEpisodeOverlayOnlyOnFocusedSeriesCard() {
+    @Config(qualifiers = "w1366dp-h768dp-land")
+    fun homeScreen_newReleasesLabelBothPostersWithoutRequiringFocus() {
         composeRule.setContent {
             LostFilmTheme {
-                HomeScreen(state = seededState())
+                HomeScreen(state = seededState(movieWatched = true))
             }
         }
 
-        composeRule.waitUntil(timeoutMillis = 5_000) {
-            val node = composeRule.onAllNodesWithTag(posterTag(firstDetailsUrl))
-                .fetchSemanticsNodes()
-                .singleOrNull()
-                ?: return@waitUntil false
-            SemanticsProperties.Focused in node.config && node.config[SemanticsProperties.Focused]
-        }
-
-        composeRule.onNodeWithTag("poster-meta:$firstDetailsUrl", useUnmergedTree = true).assertExists()
-        assertEquals(
-            1,
-            composeRule.onAllNodesWithText("Сезон 9, серия 13").fetchSemanticsNodes().size,
-        )
-    }
-
-    @Test
-    fun homeScreen_doesNotRenderSeasonEpisodeOverlayForMovieCard() {
-        composeRule.setContent {
-            LostFilmTheme {
-                HomeScreen(state = seededState())
-            }
-        }
-
-        composeRule.onNodeWithTag("poster-meta:$secondDetailsUrl", useUnmergedTree = true).assertDoesNotExist()
+        val filmLabel = composeRule.onNodeWithTag("poster-meta:$secondDetailsUrl", useUnmergedTree = true)
+        val watchedBadge = composeRule.onNodeWithTag("poster-watched:$secondDetailsUrl", useUnmergedTree = true)
+        val filmBounds = filmLabel.fetchSemanticsNode().boundsInRoot
+        val watchedBounds = watchedBadge.fetchSemanticsNode().boundsInRoot
+        assertTrue("Watched badge $watchedBounds must sit to the right of $filmBounds", filmBounds.right <= watchedBounds.left)
+        assertTrue("Watched badge $watchedBounds must share the label row $filmBounds", watchedBounds.center.y in filmBounds.top..filmBounds.bottom)
+        composeRule.onNodeWithTag(posterTag(secondDetailsUrl))
+            .performSemanticsAction(SemanticsActions.RequestFocus)
+        composeRule.onNodeWithTag(posterTag(secondDetailsUrl)).assertIsFocused()
+        composeRule.onNodeWithText("Серия 13", useUnmergedTree = true).assertExists()
     }
 
     @Test
@@ -1655,6 +1653,7 @@ private fun seededState(
     releaseDateRu: String = "14.03.2026",
     episodeOverviewRu: String? = null,
     seriesOverviewRu: String? = null,
+    movieWatched: Boolean = false,
 ): HomeUiState {
     val first = release(
         detailsUrl = firstDetailsUrl,
@@ -1679,7 +1678,7 @@ private fun seededState(
         kind = ReleaseKind.MOVIE,
         pageNumber = 1,
         positionInPage = 1,
-    )
+    ).copy(isWatched = movieWatched)
 
     return HomeUiState(
         items = listOf(first, second),

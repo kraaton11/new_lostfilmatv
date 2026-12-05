@@ -607,6 +607,7 @@ fun HomeScreen(
                                     }
                                     else -> HomeHeroStage(
                                         item = heroItem,
+                                        compactMovieMetadata = state.selectedMode == HomeFeedMode.AllNew,
                                         modifier = Modifier.fillMaxWidth(),
                                         releasePreview = releasePreview,
                                     )
@@ -986,6 +987,7 @@ internal fun Modifier.loopingTitle(): Modifier = basicMarquee(
 private fun HomeHeroStage(
     item: ReleaseSummary?,
     releasePreview: HomeReleasePreview,
+    compactMovieMetadata: Boolean,
     modifier: Modifier = Modifier,
 ) {
     Crossfade(
@@ -1049,7 +1051,9 @@ private fun HomeHeroStage(
                 )
             }
 
-            if (targetItem != null) ReleaseHeroDetails(targetItem, preview, headerPadding)
+            if (targetItem != null) {
+                ReleaseHeroDetails(targetItem, preview, compactMovieMetadata, headerPadding)
+            }
 
             targetItem.heroDescription().takeIf { it.isNotBlank() }?.let { description ->
                 Text(
@@ -1070,6 +1074,7 @@ private fun HomeHeroStage(
 private fun ReleaseHeroDetails(
     item: ReleaseSummary,
     preview: HomeReleasePreview?,
+    compactMovieMetadata: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val movie = preview?.movieMetadata
@@ -1077,6 +1082,12 @@ private fun ReleaseHeroDetails(
         listOfNotNull(
             item.seasonNumber?.let { "Сезон $it" },
             item.episodeNumber?.let { "Серия $it" },
+            item.releaseDateRu.takeIf { it.isNotBlank() },
+        )
+    } else if (compactMovieMetadata) {
+        listOfNotNull(
+            movie?.durationMinutes?.let { "$it мин" },
+            movie?.genres?.firstOrNull { it.isNotBlank() },
             item.releaseDateRu.takeIf { it.isNotBlank() },
         )
     } else {

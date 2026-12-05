@@ -3,10 +3,12 @@ package com.kraat.lostfilmnewtv.ui.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Text
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -21,6 +23,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Card
@@ -52,11 +55,17 @@ fun PosterCard(
     isFocused: Boolean = false,
     modifier: Modifier = Modifier,
     preferSeriesPortrait: Boolean = false,
+    showReleaseLabel: Boolean = false,
 ) {
     val shape = RoundedCornerShape(12.dp)
     val borderColor = if (isFocused) FocusBorder.copy(alpha = 0.88f) else HomePanelBorder.copy(alpha = 0.14f)
     val overlayColor = if (isFocused) FocusBackground.copy(alpha = 0.82f) else HomePanelSurface.copy(alpha = 0.62f)
-    val watchedBadgeColor = if (isFocused) HomeAccentGoldGlow.copy(alpha = 0.86f) else HomePanelSurfaceStrong.copy(alpha = 0.86f)
+    val highlightWatchedBadge = showReleaseLabel || isFocused
+    val watchedBadgeColor = when {
+        showReleaseLabel -> HomeAccentGold
+        isFocused -> HomeAccentGoldGlow.copy(alpha = 0.86f)
+        else -> HomePanelSurfaceStrong.copy(alpha = 0.86f)
+    }
     val posterRequest = resolveArtworkForDisplay(item.posterUrl)?.let {
         rememberPosterImageRequest(it, preferSeriesPortrait)
     }
@@ -108,7 +117,12 @@ fun PosterCard(
                     ),
             )
 
-            if (isFocused) seasonEpisodeLabel(item)?.let { label ->
+            val releaseLabel = if (showReleaseLabel) {
+                if (item.kind == ReleaseKind.MOVIE) "Фильм" else item.episodeNumber?.let { "Серия $it" }
+            } else {
+                null
+            }
+            if (!showReleaseLabel && isFocused) seasonEpisodeLabel(item)?.let { label ->
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
@@ -132,40 +146,68 @@ fun PosterCard(
                 }
             }
 
-            item.availabilityLabel?.takeIf { it.isNotBlank() }?.let { label ->
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(8.dp)
-                        .background(HomeAccentGold.copy(alpha = 0.94f), RoundedCornerShape(999.dp)),
-                    contentAlignment = Alignment.Center,
-                ) {
+            Column(
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                if (releaseLabel != null) {
                     Text(
-                        text = label,
-                        color = LocalLostFilmColors.current.onAccent,
-                        fontSize = 11.sp,
+                        text = releaseLabel,
+                        color = Color.White,
+                        fontSize = 10.sp,
                         lineHeight = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .widthIn(max = POSTER_CARD_WIDTH - 44.dp)
+                            .testTag("poster-meta:${item.detailsUrl}")
+                            .background(HomePanelSurfaceStrong.copy(alpha = 0.92f), RoundedCornerShape(999.dp))
+                            .padding(horizontal = 6.dp, vertical = 3.dp),
                     )
+                }
+                Box(
+                    modifier = Modifier.fillMaxWidth().padding(top = if (releaseLabel != null) 5.dp else 0.dp),
+                ) {
+                    item.availabilityLabel?.takeIf { it.isNotBlank() }?.let { label ->
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopStart)
+                                .padding(horizontal = 8.dp)
+                                .background(HomeAccentGold.copy(alpha = 0.94f), RoundedCornerShape(999.dp)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = label,
+                                color = LocalLostFilmColors.current.onAccent,
+                                fontSize = 11.sp,
+                                lineHeight = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                            )
+                        }
+                    }
                 }
             }
 
             if (item.isWatched) {
+                val badgeModifier = if (showReleaseLabel) Modifier.size(15.dp) else Modifier
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .padding(8.dp)
+                        .padding(top = if (showReleaseLabel) 10.dp else 8.dp, end = if (showReleaseLabel) 6.dp else 8.dp)
+                        .then(badgeModifier)
+                        .testTag("poster-watched:${item.detailsUrl}")
                         .background(watchedBadgeColor, RoundedCornerShape(999.dp)),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
                         text = "✓",
-                        color = if (isFocused) LocalLostFilmColors.current.onAccent else HomeAccentGoldGlow,
-                        fontSize = 11.sp,
+                        color = if (highlightWatchedBadge) LocalLostFilmColors.current.onAccent else HomeAccentGoldGlow,
+                        fontSize = if (showReleaseLabel) 10.sp else 11.sp,
                         lineHeight = 11.sp,
                         fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
+                        modifier = if (showReleaseLabel) Modifier else Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
                     )
                 }
             }
