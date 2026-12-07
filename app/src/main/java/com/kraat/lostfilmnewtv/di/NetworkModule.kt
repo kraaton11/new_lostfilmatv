@@ -18,6 +18,7 @@ import java.io.File
 import java.util.concurrent.TimeUnit
 import javax.inject.Qualifier
 import javax.inject.Singleton
+import okhttp3.ConnectionSpec
 import okhttp3.Cache
 import okhttp3.Dispatcher
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -63,6 +64,7 @@ object NetworkModule {
             maxRequestsPerHost = LOSTFILM_MAX_CONCURRENT_REQUESTS
         }
         return OkHttpClient.Builder()
+            .connectionSpecs(listOf(ConnectionSpec.MODERN_TLS))
             .dispatcher(dispatcher)
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(20, TimeUnit.SECONDS)

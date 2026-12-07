@@ -7,10 +7,16 @@ import com.kraat.lostfilmnewtv.data.model.PageState
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeAvailabilityChecker
 import java.io.File
 import java.io.IOException
+import java.net.Inet6Address
+import java.net.InetAddress
+import java.net.Proxy
+import java.net.UnknownHostException
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.ConnectionSpec
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Credentials
 import okhttp3.OkHttpClient
@@ -48,14 +54,23 @@ class OkHttpTorrServeEndpointChecker(
     }
 
     private fun responseStatus(baseUrl: String, login: String, password: String): Int? {
-        val client = okHttpClient.newBuilder()
+        val echoUrl = baseUrl.toHttpUrl().newBuilder().encodedPath("/echo").build()
+        val clientBuilder = okHttpClient.newBuilder()
             .followRedirects(false)
             .followSslRedirects(false)
             .connectTimeout(2, TimeUnit.SECONDS)
             .readTimeout(2, TimeUnit.SECONDS)
             .callTimeout(3, TimeUnit.SECONDS)
-            .build()
-        val echoUrl = baseUrl.trimEnd('/') + "/echo"
+        if (!echoUrl.isHttps) {
+            clientBuilder
+                .connectionSpecs(listOf(ConnectionSpec.CLEARTEXT))
+                .proxy(Proxy.NO_PROXY)
+                .dns { host ->
+                    okHttpClient.dns.lookup(host).filter(InetAddress::isLocalTorrServeAddress)
+                        .ifEmpty { throw UnknownHostException("TorrServe HTTP requires a local address") }
+                }
+        }
+        val client = clientBuilder.build()
         val request = Request.Builder().url(echoUrl).apply {
             if (login.isNotEmpty() || password.isNotEmpty()) {
                 header("Authorization", Credentials.basic(login, password))
@@ -72,6 +87,10 @@ class OkHttpTorrServeEndpointChecker(
         }
     }
 }
+
+private fun InetAddress.isLocalTorrServeAddress(): Boolean =
+    isLoopbackAddress || isSiteLocalAddress || isLinkLocalAddress ||
+        (this is Inet6Address && (address[0].toInt() and 0xfe) == 0xfc)
 
 fun normalizeTorrServeBaseUrl(raw: String): String? {
     val withScheme = raw.trim()

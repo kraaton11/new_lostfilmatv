@@ -23,9 +23,7 @@ class TorrServeTorrentDownloader(
         .build()
 
     fun prepare(context: Context, rawUrl: String): String? {
-        if (!rawUrl.startsWith("http://", ignoreCase = true) &&
-            !rawUrl.startsWith("https://", ignoreCase = true)
-        ) {
+        if (!rawUrl.startsWith("https://", ignoreCase = true)) {
             return rawUrl
         }
 

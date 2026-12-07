@@ -22,6 +22,7 @@
         android:name="android.hardware.touchscreen"
         android:required="false" />
 
+    <!-- The TorrServe status check applies its LAN policy in OkHttp because the user sets the address at runtime. -->
     <application
         android:name=".LostFilmApplication"
         android:allowBackup="true"

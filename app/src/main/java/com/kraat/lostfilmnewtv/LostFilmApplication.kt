@@ -58,6 +58,7 @@ class LostFilmApplication : Application(), Configuration.Provider, ImageLoaderFa
 
     override fun newImageLoader(): ImageLoader {
         return ImageLoader.Builder(this)
+            .callFactory { okHttpClient.get() }
             .memoryCache {
                 MemoryCache.Builder(this)
                     .maxSizePercent(0.25)
