@@ -222,7 +222,7 @@ class OkHttpLostFilmHttpClient(
             .url(parsedUrl)
             .header("User-Agent", USER_AGENT_PUBLIC)
 
-        cookieHeader?.let { requestBuilder.header("Cookie", it) }
+        requestBuilder.addLostFilmSessionCookie(parsedUrl, cookieHeader)
 
         val body = okHttpClient.newCall(requestBuilder.build()).awaitBody { response ->
             if (!response.isSuccessful) {
@@ -280,7 +280,7 @@ class OkHttpLostFilmHttpClient(
                     .build(),
             )
 
-        cookieHeader?.let { requestBuilder.header("Cookie", it) }
+        requestBuilder.addLostFilmSessionCookie(ajaxUrl, cookieHeader)
 
         okHttpClient.newCall(requestBuilder.build()).execute().use { response ->
             if (!response.isSuccessful) {
@@ -351,7 +351,7 @@ private suspend fun executeFetchSeasonWatchedEpisodeMarks(
                 .build(),
         )
 
-    cookieHeader?.takeIf { it.isNotBlank() }?.let { requestBuilder.header("Cookie", it) }
+    requestBuilder.addLostFilmSessionCookie(ajaxUrl, cookieHeader)
 
     return okHttpClient.newCall(requestBuilder.build()).awaitBody { response ->
         if (!response.isSuccessful) {
@@ -392,7 +392,7 @@ private fun executeSetEpisodeWatched(
                 .build(),
         )
 
-    cookieHeader?.takeIf { it.isNotBlank() }?.let { requestBuilder.header("Cookie", it) }
+    requestBuilder.addLostFilmSessionCookie(ajaxUrl, cookieHeader)
 
     okHttpClient.newCall(requestBuilder.build()).execute().use { response ->
         if (!response.isSuccessful) {
@@ -435,7 +435,7 @@ private fun executeToggleFavorite(
                 .build(),
         )
 
-    cookieHeader?.takeIf { it.isNotBlank() }?.let { requestBuilder.header("Cookie", it) }
+    requestBuilder.addLostFilmSessionCookie(ajaxUrl, cookieHeader)
 
     okHttpClient.newCall(requestBuilder.build()).execute().use { response ->
         if (!response.isSuccessful) {

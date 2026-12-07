@@ -7,6 +7,8 @@ import com.kraat.lostfilmnewtv.data.network.LostFilmConcurrencyLimits.LOSTFILM_M
 import com.kraat.lostfilmnewtv.data.network.LostFilmHttpClient
 import com.kraat.lostfilmnewtv.data.network.LostFilmLoginClient
 import com.kraat.lostfilmnewtv.data.network.OkHttpLostFilmHttpClient
+import com.kraat.lostfilmnewtv.data.network.requireLostFilmAccountUrl
+import com.kraat.lostfilmnewtv.data.network.withLostFilmAccountRedirectGuard
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -18,6 +20,7 @@ import javax.inject.Qualifier
 import javax.inject.Singleton
 import okhttp3.Cache
 import okhttp3.Dispatcher
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 
 @Qualifier
@@ -95,11 +98,17 @@ object NetworkModule {
         // (favorites, watched marks, account pages), and OkHttp's cache key ignores cookies.
         // Reusing the anonymous cache here previously risked serving one account's cached page
         // to another session. Connection pool is still shared via okHttpClient.
-        OkHttpLostFilmHttpClient(sessionStore = sessionStore, okHttpClient = okHttpClient, mirror = mirror)
+        OkHttpLostFilmHttpClient(
+            sessionStore = sessionStore,
+            okHttpClient = okHttpClient.withLostFilmAccountRedirectGuard(),
+            mirror = mirror,
+        )
 
     @Provides
     @Singleton
     fun provideLostFilmLoginClient(okHttpClient: OkHttpClient, mirror: LostFilmBaseUrl): LostFilmLoginClient =
-        LostFilmLoginClient(okHttpClient, mirror::get)
+        LostFilmLoginClient(okHttpClient) {
+            mirror.get().also { requireLostFilmAccountUrl(it.toHttpUrlOrNull()) }
+        }
 
 }

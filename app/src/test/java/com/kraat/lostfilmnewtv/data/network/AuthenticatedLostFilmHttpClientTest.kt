@@ -7,6 +7,7 @@ import com.kraat.lostfilmnewtv.data.model.FavoriteToggleNetworkResult
 import com.kraat.lostfilmnewtv.data.model.LostFilmCookie
 import com.kraat.lostfilmnewtv.data.model.LostFilmSession
 import com.kraat.lostfilmnewtv.data.parser.BASE_URL
+import com.kraat.lostfilmnewtv.data.parser.LostFilmBaseUrl
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.test.runTest
@@ -203,6 +204,24 @@ class AuthenticatedLostFilmHttpClientTest {
             fail("Expected third-party URL rejection")
         } catch (_: IOException) {
             assertEquals(null, capturedRequest)
+        }
+    }
+
+    @Test
+    fun fetchNewPage_rejectsSessionRequestToConfiguredUnknownMirror() = runTest {
+        val client = OkHttpLostFilmHttpClient(
+            sessionStore = FakeSessionStore(
+                LostFilmSession(cookies = listOf(LostFilmCookie("lf_session", "cookie-value", ".lostfilm.today"))),
+            ),
+            okHttpClient = recordingClient { "ok" },
+            mirror = LostFilmBaseUrl().apply { set("https://mirror.example.com") },
+        )
+
+        try {
+            client.fetchNewPage(1)
+            fail("Expected unknown mirror rejection")
+        } catch (_: IOException) {
+            // Rejected before the HTTP request.
         }
     }
 

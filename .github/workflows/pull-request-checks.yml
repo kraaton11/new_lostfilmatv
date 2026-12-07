@@ -33,3 +33,6 @@ jobs:
 
       - name: Run Android Lint
         run: ./gradlew --no-parallel lint
+
+      - name: Build unsigned release APK
+        run: ./gradlew --no-parallel assembleRelease

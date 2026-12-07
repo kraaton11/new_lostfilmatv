@@ -5,23 +5,32 @@ import com.kraat.lostfilmnewtv.data.model.LostFilmSession
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 
 class LostFilmSessionVerifier(
-    private val okHttpClient: OkHttpClient,
+    okHttpClient: OkHttpClient,
     private val probeUrl: String = "",
     private val baseUrl: () -> String = { LostFilmBaseUrl.DEFAULT },
 ) {
+    private val client = if (probeUrl.isBlank()) {
+        okHttpClient.withLostFilmAccountRedirectGuard()
+    } else {
+        okHttpClient
+    }
+
     suspend fun verify(session: LostFilmSession): Boolean = withContext(Dispatchers.IO) {
-        val target = probeUrl.ifBlank { "${baseUrl()}/" }
+        val target = probeUrl.ifBlank {
+            "${baseUrl().trimEnd('/')}/".also { requireLostFilmAccountUrl(it.toHttpUrlOrNull()) }
+        }
         val request = Request.Builder()
             .url(target)
             .header("User-Agent", USER_AGENT)
             .header("Cookie", session.toCookieString())
             .build()
 
-        okHttpClient.newCall(request).execute().use { response ->
+        client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) {
                 throw IOException("HTTP ${response.code} for $target")
             }
