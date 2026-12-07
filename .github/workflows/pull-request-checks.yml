@@ -29,13 +29,7 @@ jobs:
         run: chmod +x gradlew
 
       - name: Run unit tests
-        env:
-          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
-          TMDB_BEARER_TOKEN: ${{ secrets.TMDB_BEARER_TOKEN }}
         run: ./gradlew --no-parallel testDebugUnitTest
 
       - name: Run Android Lint
-        env:
-          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
-          TMDB_BEARER_TOKEN: ${{ secrets.TMDB_BEARER_TOKEN }}
         run: ./gradlew --no-parallel lint

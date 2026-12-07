@@ -379,7 +379,6 @@ private fun movieDetails(): ReleaseDetails = ReleaseDetails(
     posterUrl = "https://example.com/poster.jpg",
     fetchedAt = 0L,
     episodeOverviewRu = "Полное описание фильма с LostFilm",
-    movieOverviewRu = "Короткое описание фильма из TMDB",
     torrentLinks = listOf(
         TorrentLink(
             label = "1080p",

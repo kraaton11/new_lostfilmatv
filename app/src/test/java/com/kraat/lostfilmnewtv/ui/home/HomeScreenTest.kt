@@ -146,20 +146,18 @@ class HomeScreenTest {
     }
 
     @Test
-    fun homeScreen_heroStage_prefersEpisodeOverviewOverSeriesOverview() {
+    fun homeScreen_heroStage_showsEpisodeOverview() {
         composeRule.setContent {
             LostFilmTheme {
                 HomeScreen(
                     state = seededState(
                         episodeOverviewRu = "Описание серии.",
-                        seriesOverviewRu = "Описание сериала.",
                     ),
                 )
             }
         }
 
         composeRule.onNodeWithText("Описание серии.").assertExists()
-        composeRule.onNodeWithText("Описание сериала.").assertDoesNotExist()
     }
 
     @Test
@@ -1652,7 +1650,6 @@ private fun seededState(
     episodeTitleRu: String? = "Маменькин сынок",
     releaseDateRu: String = "14.03.2026",
     episodeOverviewRu: String? = null,
-    seriesOverviewRu: String? = null,
     movieWatched: Boolean = false,
 ): HomeUiState {
     val first = release(
@@ -1666,7 +1663,6 @@ private fun seededState(
         pageNumber = 1,
         positionInPage = 0,
         episodeOverviewRu = episodeOverviewRu,
-        seriesOverviewRu = seriesOverviewRu,
     )
     val second = release(
         detailsUrl = secondDetailsUrl,
@@ -1748,8 +1744,6 @@ private fun release(
     pageNumber: Int = 1,
     positionInPage: Int = 0,
     episodeOverviewRu: String? = null,
-    seriesOverviewRu: String? = null,
-    movieOverviewRu: String? = null,
 ): ReleaseSummary {
     val posterUrl = when (kind) {
         ReleaseKind.SERIES -> "https://www.lostfilm.today/Static/Images/362/Posters/image_s9.jpg"
@@ -1769,7 +1763,5 @@ private fun release(
         positionInPage = positionInPage,
         fetchedAt = 0L,
         episodeOverviewRu = episodeOverviewRu,
-        seriesOverviewRu = seriesOverviewRu,
-        movieOverviewRu = movieOverviewRu,
     )
 }

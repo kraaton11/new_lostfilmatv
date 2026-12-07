@@ -28,11 +28,33 @@ class MigrationFromBuild180Test {
 
     @Test
     fun upgradesBuild180DatabaseAndPreservesCachedData() {
-        createBuild180Database()
+        assertUpgradePreservesCachedData(22)
+    }
+
+    @Test
+    fun upgradesVersion23DatabaseAndPreservesCachedData() {
+        assertUpgradePreservesCachedData(23)
+    }
+
+    private fun assertUpgradePreservesCachedData(version: Int) {
+        createLegacyDatabase(version)
 
         withAppDatabase { database ->
             val db = database.openHelper.writableDatabase
-            assertTrue(db.version > 22)
+            assertEquals(24, db.version)
+            val removedColumns = setOf("tmdbRating", "seriesOverviewRu", "movieOverviewRu")
+            for (table in listOf("release_summaries", "release_details", "favorite_release_cache")) {
+                db.query("PRAGMA table_info(`$table`)").use { columns ->
+                    val nameIndex = columns.getColumnIndexOrThrow("name")
+                    while (columns.moveToNext()) {
+                        assertFalse(columns.getString(nameIndex) in removedColumns)
+                    }
+                }
+            }
+            db.query("SELECT episodeOverviewRu FROM release_details WHERE detailsUrl = '/episode'").use {
+                assertTrue(it.moveToFirst())
+                assertEquals("Episode overview", it.getString(0))
+            }
             db.query("SELECT name FROM sqlite_master WHERE name = 'tmdb_poster_mappings'").use {
                 assertFalse(it.moveToFirst())
             }
@@ -85,9 +107,9 @@ class MigrationFromBuild180Test {
         }
     }
 
-    private fun createBuild180Database() {
+    private fun createLegacyDatabase(version: Int) {
         val schema = checkNotNull(
-            javaClass.getResourceAsStream("/${LostFilmDatabase::class.java.name}/22.json"),
+            javaClass.getResourceAsStream("/${LostFilmDatabase::class.java.name}/$version.json"),
         ).bufferedReader().use { JSONObject(it.readText()).getJSONObject("database") }
 
         context.openOrCreateDatabase(databaseName, Context.MODE_PRIVATE, null).use { db ->
@@ -118,6 +140,13 @@ class MigrationFromBuild180Test {
                 INSERT INTO favorite_release_cache
                 (detailsUrl, kind, titleRu, releaseDateRu, posterUrl, positionInList, fetchedAt, isWatched)
                 VALUES ('/episode', 'SERIES', 'Episode', '', '', 0, 123, 1)
+                """.trimIndent(),
+            )
+            db.execSQL(
+                """
+                INSERT INTO release_details
+                (detailsUrl, kind, titleRu, releaseDateRu, posterUrl, fetchedAt, episodeOverviewRu, tmdbRating)
+                VALUES ('/episode', 'SERIES', 'Episode', '', '', 123, 'Episode overview', '8.1')
                 """.trimIndent(),
             )
             db.execSQL("INSERT INTO page_cache_metadata (pageNumber, fetchedAt, itemCount, hasNextPage) VALUES (1, 123, 5, 1)")

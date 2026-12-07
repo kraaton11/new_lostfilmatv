@@ -19,6 +19,4 @@ data class ReleaseSummary(
     val backdropUrl: String? = null,
     val episodeOverviewRu: String? = null,
     val episodeOverviewSource: String? = null,
-    val seriesOverviewRu: String? = null,
-    val movieOverviewRu: String? = null,
 )

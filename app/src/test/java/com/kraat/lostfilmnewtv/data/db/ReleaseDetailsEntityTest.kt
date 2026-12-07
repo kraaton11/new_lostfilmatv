@@ -19,12 +19,12 @@ class ReleaseDetailsEntityTest {
             posterUrl = "https://example.com/poster.jpg",
             fetchedAt = 1L,
             episodeOverviewSource = "LOSTFILM",
-            movieOverviewRu = "Описание фильма.",
+            episodeOverviewRu = "Описание фильма.",
         )
 
         val restored = ReleaseDetailsEntity.fromModel(model).toModel()
 
         assertEquals("LOSTFILM", restored.episodeOverviewSource)
-        assertEquals("Описание фильма.", restored.movieOverviewRu)
+        assertEquals("Описание фильма.", restored.episodeOverviewRu)
     }
 }

@@ -842,18 +842,10 @@ private fun DetailsDescription(details: ReleaseDetails?) {
 }
 
 private fun buildDetailsDescription(details: ReleaseDetails?): String {
-    if (details == null) return ""
-    return when (details.kind) {
-        ReleaseKind.SERIES -> details.episodeOverviewRu
-            ?.replace(detailsWhitespaceRegex, " ")
-            ?.trim()
-            ?.takeIf { it.isNotBlank() }
-            .orEmpty()
-        ReleaseKind.MOVIE -> (details.episodeOverviewRu?.takeIf { it.isNotBlank() } ?: details.movieOverviewRu)
-            ?.replace(detailsWhitespaceRegex, " ")
-            ?.trim()
-            .orEmpty()
-    }
+    return details?.episodeOverviewRu
+        ?.replace(detailsWhitespaceRegex, " ")
+        ?.trim()
+        .orEmpty()
 }
 
 @Composable

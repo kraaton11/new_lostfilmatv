@@ -36,7 +36,6 @@ class ReleaseDaoReplacePageTest {
         val cached = parsed("a").copy(
             posterUrl = "https://image.tmdb.org/poster.jpg",
             backdropUrl = "https://auth.bazuka.pp.ua/api/tmdb/t/p/w780/legacy.jpg",
-            tmdbRating = "8.1",
         )
         dao.replacePage(pageNumber = 1, summaries = listOf(cached), metadata = metadata(1))
 

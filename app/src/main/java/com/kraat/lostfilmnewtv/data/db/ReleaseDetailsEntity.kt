@@ -32,9 +32,7 @@ data class ReleaseDetailsEntity(
     val isFavorite: Boolean?,
     val episodeOverviewRu: String? = null,
     val episodeOverviewSource: String? = null,
-    val movieOverviewRu: String? = null,
     // Retained for compatibility with the existing Room schema.
-    val tmdbRating: String? = null,
     val originalReleaseYear: Int? = null,
 ) {
     fun toModel(): ReleaseDetails = ReleaseDetails(
@@ -57,7 +55,6 @@ data class ReleaseDetailsEntity(
         isFavorite = isFavorite,
         episodeOverviewRu = episodeOverviewRu,
         episodeOverviewSource = episodeOverviewSource,
-        movieOverviewRu = movieOverviewRu,
         originalReleaseYear = originalReleaseYear,
     )
 
@@ -80,7 +77,6 @@ data class ReleaseDetailsEntity(
             isFavorite = model.isFavorite,
             episodeOverviewRu = model.episodeOverviewRu,
             episodeOverviewSource = model.episodeOverviewSource,
-            movieOverviewRu = model.movieOverviewRu,
             originalReleaseYear = model.originalReleaseYear,
         )
     }

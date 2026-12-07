@@ -276,12 +276,7 @@ fun HomeScreen(
         }
     }
     val heroItem = focusedItem?.let { item ->
-        val overview = releasePreview.description
-        when {
-            overview == null -> item
-            item.kind == ReleaseKind.MOVIE -> item.copy(movieOverviewRu = overview)
-            else -> item.copy(episodeOverviewRu = overview)
-        }
+        releasePreview.description?.let { item.copy(episodeOverviewRu = it) } ?: item
     }
     fun switchModeFromRail(offset: Int) {
         val currentIndex = modeSwitchOrder.indexOf(state.selectedMode)
@@ -928,8 +923,7 @@ private fun CatalogInfoPanel(item: ReleaseSummary?, preview: HomeReleasePreview,
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        val summaryDescription = if (isSeries) item?.seriesOverviewRu else item?.movieOverviewRu
-        (preview.description ?: summaryDescription)?.takeIf { it.isNotBlank() }?.let { description ->
+        preview.description?.takeIf { it.isNotBlank() }?.let { description ->
             Text(
                 text = description,
                 color = HomeTextSecondary,
@@ -1024,7 +1018,7 @@ private fun HomeHeroStage(
                 ReleaseHeroDetails(targetItem, preview, compactMovieMetadata, headerPadding)
             }
 
-            targetItem.heroDescription().takeIf { it.isNotBlank() }?.let { description ->
+            targetItem?.episodeOverviewRu?.takeIf { it.isNotBlank() }?.let { description ->
                 Text(
                     text = description,
                     color = HomeTextSecondary,
@@ -1114,16 +1108,6 @@ private fun HeroMetaPill(
             )
             .padding(horizontal = 11.dp, vertical = 4.dp),
     )
-}
-
-private fun ReleaseSummary?.heroDescription(): String {
-    val item = this ?: return ""
-    return when (item.kind) {
-        ReleaseKind.SERIES -> item.episodeOverviewRu
-            ?.takeIf { it.isNotBlank() }
-            ?: item.seriesOverviewRu?.takeIf { it.isNotBlank() }.orEmpty()
-        ReleaseKind.MOVIE -> item.movieOverviewRu.orEmpty()
-    }
 }
 
 @Composable
