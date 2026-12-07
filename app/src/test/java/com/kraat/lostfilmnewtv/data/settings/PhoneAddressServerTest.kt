@@ -11,6 +11,8 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
@@ -27,14 +29,23 @@ class PhoneAddressServerTest {
         }
         try {
             val url = qr.await()
+            assertNull(url.query)
+            val token = checkNotNull(url.fragment).removePrefix("t=")
             client.newCall(Request.Builder().url(url).build()).execute().use {
                 assertEquals(200, it.code)
                 assertEquals("no-store", it.header("Cache-Control"))
-                assertTrue(it.body!!.string().contains("Адрес TorrServe"))
+                val html = it.body!!.string()
+                assertTrue(html.contains("Адрес TorrServe"))
+                assertFalse(html.contains(token))
+                assertTrue(html.contains("/form.js"))
             }
             assertEquals(401, submit(url, "nas.local:8090", "wrong"))
-            assertEquals(400, submit(url, "invalid", url.queryParameter("t")!!))
-            assertEquals(200, submit(url, "nas.local:8090", url.queryParameter("t")!!))
+            val queryOnly = url.resolve("/address")!!.newBuilder().addQueryParameter("t", token).build()
+            val queryRequest = Request.Builder().url(queryOnly)
+                .post(FormBody.Builder().add("address", "nas.local:8090").build()).build()
+            client.newCall(queryRequest).execute().use { assertEquals(401, it.code) }
+            assertEquals(400, submit(url, "invalid", token))
+            assertEquals(200, submit(url, "nas.local:8090", token))
             assertEquals("nas.local:8090", result.await())
         } finally {
             result.cancelAndJoin()

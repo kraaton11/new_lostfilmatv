@@ -536,7 +536,7 @@ class SettingsViewModelTest {
 
         val session = viewModel.uiState.value.phoneAddressInput as PhoneAddressInput.Waiting
         val url = session.url.toHttpUrl()
-        val form = FormBody.Builder().add("t", requireNotNull(url.queryParameter("t")))
+        val form = FormBody.Builder().add("t", requireNotNull(url.fragment).removePrefix("t="))
             .add("address", "nas.local:8090").build()
         val request = Request.Builder().url(requireNotNull(url.resolve("/address"))).post(form).build()
         OkHttpClient().newCall(request).execute().use {
@@ -580,7 +580,7 @@ class SettingsViewModelTest {
         }
         val submitUrl = requireNotNull(url.resolve("/address"))
         fun submit(address: String): Int {
-            val form = FormBody.Builder().add("t", requireNotNull(url.queryParameter("t")))
+            val form = FormBody.Builder().add("t", requireNotNull(url.fragment).removePrefix("t="))
                 .add("address", address).build()
             return client.newCall(Request.Builder().url(submitUrl).post(form).build()).execute().use {
                 it.body?.string()
@@ -617,8 +617,11 @@ class SettingsViewModelTest {
         runCurrent()
         val second = (viewModel.uiState.value.phoneAddressInput as PhoneAddressInput.Waiting).url.toHttpUrl()
         val http = OkHttpClient()
-        val staleToken = second.newBuilder().setQueryParameter("t", first.queryParameter("t")).build()
-        http.newCall(Request.Builder().url(staleToken).build()).execute().use {
+        val staleForm = FormBody.Builder()
+            .add("t", requireNotNull(first.fragment).removePrefix("t="))
+            .add("address", "stale.local:8090").build()
+        val staleRequest = Request.Builder().url(requireNotNull(second.resolve("/address"))).post(staleForm).build()
+        http.newCall(staleRequest).execute().use {
             assertEquals(401, it.code)
         }
         viewModel.stopPhoneAddressInput()
