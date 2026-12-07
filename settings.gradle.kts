@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "new_lostfilm"
+rootProject.name = "new_lostfilmatv"
 include(":app")
