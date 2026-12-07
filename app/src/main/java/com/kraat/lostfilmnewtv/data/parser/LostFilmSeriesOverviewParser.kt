@@ -16,18 +16,18 @@ private val overviewParagraphBreakRegex = Regex(
     RegexOption.IGNORE_CASE,
 )
 
-class LostFilmSeriesOverviewParser {
+class LostFilmSeriesOverviewParser(private val baseUrl: () -> String = { BASE_URL }) {
     fun parse(
         html: String,
         seriesUrl: String,
     ): SeriesOverview {
-        val document = Jsoup.parse(html, BASE_URL)
+        val document = Jsoup.parse(html, baseUrl())
         val leftBox = document.selectFirst(".details-pane .left-box")
         val rightBox = document.selectFirst(".details-pane .right-box")
         val (descriptionRu, plotRu) = document.descriptionAndPlot()
 
         return SeriesOverview(
-            seriesUrl = resolveUrl(seriesUrl),
+            seriesUrl = resolveUrl(seriesUrl, baseUrl()),
             titleRu = document.selectFirst(".title-block .header .title-ru, h1.title-ru").textOrEmpty(),
             titleEn = document.selectFirst(".title-block .header .title-en, h2.title-en")
                 ?.text()
@@ -36,7 +36,7 @@ class LostFilmSeriesOverviewParser {
                 ?.text()
                 ?.substringAfter("Статус:")
                 ?.normalizeOverviewText(),
-            posterUrl = document.lostFilmImagePath(".main_poster img"),
+            posterUrl = document.lostFilmImagePath(".main_poster img", baseUrl()),
             premiereDateRu = leftBox.extractLabeledValue("Премьера:"),
             channelCountryRu = leftBox.extractLabeledValue("Канал, Страна:"),
             imdbRating = leftBox.extractLabeledValue("Рейтинг IMDb:"),

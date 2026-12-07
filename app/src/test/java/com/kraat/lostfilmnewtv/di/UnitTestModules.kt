@@ -1,5 +1,9 @@
 package com.kraat.lostfilmnewtv.di
 
+import com.kraat.lostfilmnewtv.data.model.CatalogSort
+import com.kraat.lostfilmnewtv.data.model.SeriesStatus
+import com.kraat.lostfilmnewtv.data.repository.SeriesOverviewResult
+import com.kraat.lostfilmnewtv.data.repository.RepositoryFake
 import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
 import com.kraat.lostfilmnewtv.data.auth.AuthRepositoryContract
 import com.kraat.lostfilmnewtv.data.model.AuthState
@@ -63,7 +67,7 @@ object UnitTestNetworkModule {
 
 }
 
-class UnitTestFakeRepository : LostFilmRepository, FavoritesRepository {
+internal class UnitTestFakeRepository : RepositoryFake() {
     var pageState: PageState = PageState.Content(
         pageNumber = 1, items = emptyList(), hasNextPage = false, isStale = false,
     )
@@ -73,6 +77,15 @@ class UnitTestFakeRepository : LostFilmRepository, FavoritesRepository {
     var markWatchedResult: Boolean? = false
     var favoriteResult: FavoriteMutationResult = FavoriteMutationResult.RequiresLogin()
     var favoriteReleasesResult: FavoriteReleasesResult = FavoriteReleasesResult.Unavailable()
+
+    override suspend fun loadMovies(pageNumber: Int, sort: CatalogSort): PageState =
+        PageState.Content(pageNumber, emptyList(), hasNextPage = false, isStale = false)
+
+    override suspend fun loadSeriesCatalog(pageNumber: Int, sort: CatalogSort, status: SeriesStatus): PageState =
+        PageState.Content(pageNumber, emptyList(), hasNextPage = false, isStale = false)
+
+    override suspend fun loadSeriesOverview(detailsUrl: String): SeriesOverviewResult =
+        SeriesOverviewResult.Error("No series overview configured")
 
     override suspend fun loadPage(pageNumber: Int) = pageState
     override suspend fun loadDetails(detailsUrl: String) = detailsResult

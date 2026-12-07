@@ -21,12 +21,12 @@ fun lostFilmArtworkUrl(raw: String?, baseUrl: String = BASE_URL): String? {
     return baseUrl.toHttpUrlOrNull()?.resolve(path)?.toString()
 }
 
-internal fun Element.lostFilmImagePath(selector: String): String? =
-    select(selector).firstNotNullOfOrNull { lostFilmArtworkPath(it.attr("src")) }
+internal fun Element.lostFilmImagePath(selector: String, baseUrl: String = BASE_URL): String? =
+    select(selector).firstNotNullOfOrNull { lostFilmArtworkPath(it.attr("src"), baseUrl) }
 
-internal fun hasLegacyArtwork(poster: String, backdrop: String?): Boolean =
-    (poster.isNotBlank() && lostFilmArtworkPath(poster) == null) ||
-        (!backdrop.isNullOrBlank() && lostFilmArtworkPath(backdrop) == null)
+internal fun hasLegacyArtwork(poster: String, backdrop: String?, baseUrl: String = BASE_URL): Boolean =
+    (poster.isNotBlank() && lostFilmArtworkPath(poster, baseUrl) == null) ||
+        (!backdrop.isNullOrBlank() && lostFilmArtworkPath(backdrop, baseUrl) == null)
 
 private val lostFilmSeasonThumbnail =
     Regex("""(/Static/Images/\d+/Posters/)(?:image|icon|t_shmoster)(_s\d+\.jpg)""", RegexOption.IGNORE_CASE)

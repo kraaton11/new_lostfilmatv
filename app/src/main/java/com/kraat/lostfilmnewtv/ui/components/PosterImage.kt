@@ -7,16 +7,20 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.ScaleFactor
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import coil.compose.SubcomposeAsyncImage
-import coil.compose.SubcomposeAsyncImageContent
+import coil.compose.AsyncImage
 import coil.compose.AsyncImagePainter
 import coil.request.ImageRequest
 import com.kraat.lostfilmnewtv.R
@@ -46,45 +50,48 @@ fun PosterImage(
         return
     }
 
-    SubcomposeAsyncImage(
-        model = effectiveModel,
-        contentDescription = contentDescription,
-        modifier = modifier,
-        contentScale = contentScale,
-        alpha = alpha,
-    ) {
-        when (val state = painter.state) {
-            is AsyncImagePainter.State.Error -> PosterPlaceholder(Modifier.fillMaxSize())
-            is AsyncImagePainter.State.Success -> {
-                val size = painter.intrinsicSize
-                val scale = if (size.width >= size.height) ContentScale.Fit else contentScale
-                val bitmap = (state.result.drawable as? BitmapDrawable)?.bitmap
-                if (fillLandscapeBackground && size.width > size.height && bitmap != null) {
-                    val background = remember(bitmap) {
-                        // Upscaling a tiny copy blends the poster colors on older Android TVs too.
-                        val width = 12
-                        val height = (width * bitmap.height.toFloat() / bitmap.width)
-                            .roundToInt().coerceAtLeast(1)
-                        Bitmap.createScaledBitmap(bitmap, width, height, true).asImageBitmap()
-                    }
-                    Box(Modifier.fillMaxSize()) {
-                        Image(
-                            bitmap = background,
-                            contentDescription = null,
-                            modifier = Modifier.matchParentSize(),
-                            contentScale = ContentScale.Crop,
-                            alpha = alpha * 0.55f,
-                        )
-                        this@SubcomposeAsyncImage.SubcomposeAsyncImageContent(
-                            modifier = Modifier.matchParentSize(),
-                            contentScale = scale,
-                        )
-                    }
-                } else {
-                    SubcomposeAsyncImageContent(contentScale = scale)
-                }
+    var state by remember(effectiveModel) {
+        mutableStateOf<AsyncImagePainter.State>(AsyncImagePainter.State.Empty)
+    }
+    val success = state as? AsyncImagePainter.State.Success
+    val size = success?.painter?.intrinsicSize
+    val scale = remember(contentScale) {
+        object : ContentScale {
+            override fun computeScaleFactor(srcSize: Size, dstSize: Size): ScaleFactor {
+                val selected = if (srcSize.width >= srcSize.height) ContentScale.Fit else contentScale
+                return selected.computeScaleFactor(srcSize, dstSize)
             }
-            else -> SubcomposeAsyncImageContent()
+        }
+    }
+    val bitmap = (success?.result?.drawable as? BitmapDrawable)?.bitmap
+
+    Box(modifier, contentAlignment = Alignment.Center) {
+        if (fillLandscapeBackground && size != null && size.width > size.height && bitmap != null) {
+            val background = remember(bitmap) {
+                // Upscaling a tiny copy blends the poster colors on older Android TVs too.
+                val width = 12
+                val height = (width * bitmap.height.toFloat() / bitmap.width)
+                    .roundToInt().coerceAtLeast(1)
+                Bitmap.createScaledBitmap(bitmap, width, height, true).asImageBitmap()
+            }
+            Image(
+                bitmap = background,
+                contentDescription = null,
+                modifier = Modifier.matchParentSize(),
+                contentScale = ContentScale.Crop,
+                alpha = alpha * 0.55f,
+            )
+        }
+        AsyncImage(
+            model = effectiveModel,
+            contentDescription = contentDescription,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = scale,
+            alpha = if (state is AsyncImagePainter.State.Error) 0f else alpha,
+            onState = { state = it },
+        )
+        if (state is AsyncImagePainter.State.Error) {
+            PosterPlaceholder(Modifier.matchParentSize())
         }
     }
 }

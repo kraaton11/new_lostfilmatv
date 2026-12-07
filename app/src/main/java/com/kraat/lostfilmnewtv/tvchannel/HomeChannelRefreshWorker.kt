@@ -5,6 +5,7 @@ import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.ListenableWorker
 import androidx.work.WorkerParameters
+import com.kraat.lostfilmnewtv.LostFilmApplication
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import java.io.IOException
@@ -19,6 +20,7 @@ class HomeChannelRefreshWorker @AssistedInject constructor(
 
     override suspend fun doWork(): Result =
         try {
+            (applicationContext as? LostFilmApplication)?.awaitSettings()
             runner.run().toWorkerResult()
         } catch (exception: CancellationException) {
             throw exception

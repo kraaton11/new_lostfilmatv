@@ -1,5 +1,6 @@
 package com.kraat.lostfilmnewtv.ui.details
 
+import com.kraat.lostfilmnewtv.ui.components.LocalLostFilmBaseUrl
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -51,6 +52,7 @@ fun DetailsRoute(
     val detailsViewModel: DetailsViewModel = viewModel ?: hiltViewModel()
     val state by detailsViewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val baseUrl = LocalLostFilmBaseUrl.current
     val scope = rememberCoroutineScope()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var resumeCount by remember(lifecycle) { mutableIntStateOf(0) }
@@ -151,7 +153,7 @@ fun DetailsRoute(
                         context,
                         url,
                         currentDetails?.titleRu.orEmpty(),
-                        currentDetails?.posterUrl?.let { lostFilmPortraitUrl(it) ?: lostFilmArtworkUrl(it) }.orEmpty(),
+                        currentDetails?.posterUrl?.let { lostFilmPortraitUrl(it, baseUrl) ?: lostFilmArtworkUrl(it, baseUrl) }.orEmpty(),
                     )
                 ) {
                     TorrServeOpenResult.Success -> {

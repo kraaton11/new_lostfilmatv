@@ -18,13 +18,13 @@ private val ruReleaseDateRegex = Regex("""Ru:\s*(\d{2}\.\d{2}\.\d{4})""")
 private val ruReleaseLabelRegex = Regex("""Ru:\s*(.*?)(?:\s*Eng:|$)""", RegexOption.IGNORE_CASE)
 private val seasonSerialIdRegex = Regex("""\bserial_id\s*=\s*['"](\d+)['"]""")
 
-class LostFilmSeasonEpisodesParser {
+class LostFilmSeasonEpisodesParser(private val baseUrl: () -> String = { BASE_URL }) {
     fun parseSerialId(html: String): String? {
         return seasonSerialIdRegex.find(html)?.groupValues?.getOrNull(1)
     }
 
     fun parseWatchedEpisodeIdsFromPage(html: String): Set<String> {
-        val document = Jsoup.parse(html, BASE_URL)
+        val document = Jsoup.parse(html, baseUrl())
 
         return document.select(".haveseen-btn, .isawthat-btn")
             .mapNotNull { watchedElement ->
@@ -64,7 +64,7 @@ class LostFilmSeasonEpisodesParser {
         html: String,
         watchedEpisodeIds: Set<String> = emptySet(),
     ): List<SeriesGuideSeason> {
-        val document = Jsoup.parse(html, BASE_URL)
+        val document = Jsoup.parse(html, baseUrl())
 
         return document.select(".serie-block table.movie-parts-list tr")
             .mapNotNull { row -> parseGuideEpisodeRow(row, watchedEpisodeIds) }
@@ -84,12 +84,12 @@ class LostFilmSeasonEpisodesParser {
             return emptyList()
         }
 
-        val document = Jsoup.parse(html, BASE_URL)
+        val document = Jsoup.parse(html, baseUrl())
 
-        val seriesPoster = document.lostFilmImagePath(".main_poster img")
-            ?: lostFilmArtworkPath(series.posterUrl)
+        val seriesPoster = document.lostFilmImagePath(".main_poster img", baseUrl())
+            ?: lostFilmArtworkPath(series.posterUrl, baseUrl())
         val seasonPosters = document.select(".serie-block").associateWith { season ->
-            season.lostFilmImagePath(".movie-cover-box img.cover")
+            season.lostFilmImagePath(".movie-cover-box img.cover", baseUrl())
         }
         val episodes = document.select("tr")
             .mapNotNull { row ->

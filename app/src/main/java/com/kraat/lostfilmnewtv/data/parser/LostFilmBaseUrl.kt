@@ -1,8 +1,11 @@
 package com.kraat.lostfilmnewtv.data.parser
 
+import javax.inject.Singleton
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
 
 private val lostFilmMirrorHosts = setOf(
     "lostfilm.today",
@@ -13,20 +16,18 @@ private val lostFilmMirrorHosts = setOf(
 internal fun String.isKnownLostFilmMirror(): Boolean =
     removePrefix("www.").removePrefix("static.") in lostFilmMirrorHosts
 
-/**
- * Runtime holder for the LostFilm base URL.
- *
- * The address used to be a compile-time constant (`BASE_URL`). It is now configurable from the
- * app Settings, so the current value lives here and is read by every request builder.
- * [DEFAULT] keeps the historical behaviour until the user changes the host.
- */
-object LostFilmBaseUrl {
-    const val DEFAULT = "https://www.lostfilm.today"
-
-    val failoverMirrors = listOf("https://www.lostfilm.download", "https://www.lostfilm.tv")
-    val selectableMirrors = listOf(DEFAULT) + failoverMirrors
+/** Owns the active mirror for one application component. */
+@Singleton
+class LostFilmBaseUrl @Inject constructor() {
+    companion object {
+        const val DEFAULT = "https://www.lostfilm.today"
+        internal val failoverMirrors = listOf("https://www.lostfilm.download", "https://www.lostfilm.tv")
+        val selectableMirrors = listOf(DEFAULT) + failoverMirrors
+    }
 
     internal data class Selection(val activeUrl: String, val automatic: Boolean, val revision: Long = 0)
+
+    internal val failoverMutex = Mutex()
 
     @Volatile
     internal var selection = Selection(DEFAULT, false)

@@ -7,7 +7,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.kraat.lostfilmnewtv.data.parser.LostFilmBaseUrl
+import com.kraat.lostfilmnewtv.ui.components.LocalLostFilmBaseUrl
 
 @Composable
 fun SettingsRoute(
@@ -48,7 +48,7 @@ fun SettingsRoute(
         isTorrServeClientAvailable = state.value.isTorrServeClientAvailable,
         lostFilmHost = state.value.lostFilmHost,
         appliedLostFilmHost = state.value.appliedLostFilmHost,
-        activeLostFilmHost = LostFilmBaseUrl.url.collectAsStateWithLifecycle().value,
+        activeLostFilmHost = LocalLostFilmBaseUrl.current,
         isCheckingLostFilmHost = state.value.isCheckingLostFilmHost,
         isLostFilmAutomaticMirror = state.value.isLostFilmAutomaticMirror,
         lostFilmHostStatusText = state.value.lostFilmHostStatusText,

@@ -1,5 +1,6 @@
 package com.kraat.lostfilmnewtv.ui.home
 
+import com.kraat.lostfilmnewtv.data.repository.RepositoryFake
 import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
 import com.kraat.lostfilmnewtv.data.model.CatalogSort
 import com.kraat.lostfilmnewtv.data.model.SeriesStatus
@@ -1998,7 +1999,7 @@ private class FakeLostFilmRepository(
     val seriesResults: MutableMap<Int, PageState> = mutableMapOf(),
     private val favoriteSeriesPaths: Set<String>? = null,
     private val favoritePathsGate: CompletableDeferred<Unit>? = null,
-) : LostFilmRepository, FavoritesRepository {
+) : RepositoryFake() {
     override suspend fun loadFavoriteSeriesPaths(): Set<String>? {
         favoritePathsGate?.await()
         return favoriteSeriesPaths
@@ -2052,7 +2053,7 @@ private class FakeLostFilmRepository(
     override suspend fun loadSeriesCatalog(pageNumber: Int, sort: CatalogSort, status: SeriesStatus): PageState {
         seriesRequests += pageNumber to sort
         seriesStatuses += status
-        return seriesResults[pageNumber] ?: super<LostFilmRepository>.loadSeriesCatalog(pageNumber, sort, status)
+        return seriesResults[pageNumber] ?: PageState.Error(pageNumber, "Каталог сериалов недоступен")
     }
 
     override suspend fun loadDetails(detailsUrl: String): DetailsResult {

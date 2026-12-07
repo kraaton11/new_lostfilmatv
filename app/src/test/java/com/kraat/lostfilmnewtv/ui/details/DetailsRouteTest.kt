@@ -1,5 +1,6 @@
 package com.kraat.lostfilmnewtv.ui.details
 
+import com.kraat.lostfilmnewtv.data.repository.RepositoryFake
 import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -738,7 +739,7 @@ private class ImmediateLauncher(
 private class RouteFakeDetailsRepository(
     detailsResults: Map<String, MutableList<DetailsResult>>,
     private val watchedStateResult: Boolean? = false,
-) : LostFilmRepository, FavoritesRepository {
+) : RepositoryFake() {
     private val scriptedResults = ConcurrentHashMap(detailsResults)
     val loadedDetailsUrls = CopyOnWriteArrayList<String>()
     val markedEpisodes = CopyOnWriteArrayList<Pair<String, String>>()

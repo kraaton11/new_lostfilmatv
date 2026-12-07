@@ -1,5 +1,6 @@
 package com.kraat.lostfilmnewtv.di
 
+import com.kraat.lostfilmnewtv.data.parser.LostFilmBaseUrl
 import android.content.Context
 import androidx.work.WorkManager
 import com.kraat.lostfilmnewtv.BuildConfig
@@ -101,8 +102,8 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideTorrServeTorrentDownloader(okHttpClient: OkHttpClient): TorrServeTorrentDownloader =
-        TorrServeTorrentDownloader(okHttpClient)
+    fun provideTorrServeTorrentDownloader(okHttpClient: OkHttpClient, mirror: LostFilmBaseUrl): TorrServeTorrentDownloader =
+        TorrServeTorrentDownloader(okHttpClient, mirror::get)
 
     @Provides
     @Singleton
@@ -127,8 +128,10 @@ object AppModule {
     fun provideHomeChannelContentRepository(
         releaseDao: ReleaseDao,
         favoritesRepository: FavoritesRepository,
+        mirror: LostFilmBaseUrl,
     ): HomeChannelContentRepository = HomeChannelContentRepository(
         releaseDao = releaseDao,
+        mirror = mirror,
         loadFavoriteReleases = { favoritesRepository.observeFavoriteReleases().last() },
     )
 
@@ -162,6 +165,7 @@ object AppModule {
         repository: LostFilmRepository,
         homeChannelSyncManager: HomeChannelSyncManager,
         releaseDao: ReleaseDao,
+        mirror: LostFilmBaseUrl,
     ): HomeChannelBackgroundRefreshRunner = HomeChannelBackgroundRefreshRunner(
         readMode = playbackPreferencesStore::readAndroidTvChannelMode,
         readSession = sessionStore::read,
@@ -171,7 +175,7 @@ object AppModule {
         readFirstPageFetchedAt = {
             releaseDao.getPageMetadata(pageNumber = 1)?.fetchedAt?.takeUnless {
                 releaseDao.getPageSummaries(pageNumber = 1).any {
-                    hasLegacyArtwork(it.posterUrl, it.backdropUrl)
+                    hasLegacyArtwork(it.posterUrl, it.backdropUrl, mirror.get())
                 }
             }
         },

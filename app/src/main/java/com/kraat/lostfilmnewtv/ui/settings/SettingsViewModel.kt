@@ -60,6 +60,7 @@ class SettingsViewModel @Inject constructor(
     private val phoneAddressServer: PhoneAddressServer,
     private val cacheCleaner: AppCacheCleaner,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val lostFilmMirror: LostFilmBaseUrl = LostFilmBaseUrl(),
 ) : ViewModel() {
 
     private val savedUpdateState: StateFlow<SavedAppUpdate?> = appUpdateCoordinator.savedUpdateState
@@ -349,7 +350,7 @@ class SettingsViewModel @Inject constructor(
     fun onToggleLostFilmAutomaticMirror() {
         val enabled = !_uiState.value.isLostFilmAutomaticMirror
         preferencesStore.writeLostFilmAutomaticMirror(enabled)
-        LostFilmBaseUrl.setAutomatic(enabled)
+        lostFilmMirror.setAutomatic(enabled)
         _uiState.update { it.copy(isLostFilmAutomaticMirror = enabled) }
     }
 
@@ -380,9 +381,9 @@ class SettingsViewModel @Inject constructor(
         }
         lostFilmCheckJob?.cancel()
         preferencesStore.writeLostFilmBaseUrl(normalized)
-        val previousBaseUrl = LostFilmBaseUrl.get()
-        LostFilmBaseUrl.set(normalized)
-        if (LostFilmBaseUrl.get() != previousBaseUrl && _uiState.value.channelMode != AndroidTvChannelMode.DISABLED) {
+        val previousBaseUrl = lostFilmMirror.get()
+        lostFilmMirror.set(normalized)
+        if (lostFilmMirror.get() != previousBaseUrl && _uiState.value.channelMode != AndroidTvChannelMode.DISABLED) {
             viewModelScope.launch(ioDispatcher) { homeChannelSyncManager.syncNow() }
         }
         _uiState.update {
@@ -399,9 +400,9 @@ class SettingsViewModel @Inject constructor(
         lostFilmCheckJob?.cancel()
         preferencesStore.resetLostFilmBaseUrl()
         val restored = preferencesStore.readLostFilmBaseUrl()
-        val previousBaseUrl = LostFilmBaseUrl.get()
-        LostFilmBaseUrl.set(restored)
-        if (LostFilmBaseUrl.get() != previousBaseUrl && _uiState.value.channelMode != AndroidTvChannelMode.DISABLED) {
+        val previousBaseUrl = lostFilmMirror.get()
+        lostFilmMirror.set(restored)
+        if (lostFilmMirror.get() != previousBaseUrl && _uiState.value.channelMode != AndroidTvChannelMode.DISABLED) {
             viewModelScope.launch(ioDispatcher) { homeChannelSyncManager.syncNow() }
         }
         _uiState.update {

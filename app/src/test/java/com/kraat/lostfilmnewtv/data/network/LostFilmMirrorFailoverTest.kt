@@ -14,15 +14,17 @@ import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class LostFilmMirrorFailoverTest {
+    private val mirror = LostFilmBaseUrl()
+
     @After
     fun restoreDefault() {
-        LostFilmBaseUrl.set(LostFilmBaseUrl.DEFAULT)
-        LostFilmBaseUrl.setAutomatic(false)
+        mirror.set(LostFilmBaseUrl.DEFAULT)
+        mirror.setAutomatic(false)
     }
 
     @Test
     fun retriesRequestedPageOnFirstAvailableMirror() {
-        LostFilmBaseUrl.setAutomatic(true)
+        mirror.setAutomatic(true)
         val requests = mutableListOf<String>()
         val client = client { url ->
             requests += "${url.host}${url.encodedPath}"
@@ -43,15 +45,15 @@ class LostFilmMirrorFailoverTest {
             ),
             requests,
         )
-        assertEquals("https://www.lostfilm.tv", LostFilmBaseUrl.get())
+        assertEquals("https://www.lostfilm.tv", mirror.get())
 
-        LostFilmBaseUrl.setAutomatic(false)
-        assertEquals(LostFilmBaseUrl.DEFAULT, LostFilmBaseUrl.get())
+        mirror.setAutomatic(false)
+        assertEquals(LostFilmBaseUrl.DEFAULT, mirror.get())
     }
 
     @Test
     fun retriesSearchOnTheActiveMirror() {
-        LostFilmBaseUrl.setAutomatic(true)
+        mirror.setAutomatic(true)
         val client = client { url ->
             if (url.host == "www.lostfilm.today") throw IOException("offline")
             if (url.encodedPath == "/new/") 200 to RELEASES else 200 to url.encodedQuery.orEmpty()
@@ -63,22 +65,22 @@ class LostFilmMirrorFailoverTest {
 
     @Test
     fun rejectsAnHtmlBlockPageWithSuccessfulStatus() {
-        LostFilmBaseUrl.setAutomatic(true)
+        mirror.setAutomatic(true)
         val client = client { url ->
             200 to if (url.host == "www.lostfilm.today") "<html>Provider block</html>" else RELEASES
         }
 
         assertEquals(RELEASES, runBlocking { client.fetchNewPage(1) })
-        assertEquals("https://www.lostfilm.download", LostFilmBaseUrl.get())
+        assertEquals("https://www.lostfilm.download", mirror.get())
     }
 
     @Test
     fun leavesAddressUnchangedWhenAllMirrorsFail() {
-        LostFilmBaseUrl.setAutomatic(true)
+        mirror.setAutomatic(true)
         val client = client { throw IOException("offline") }
 
         assertThrows(IOException::class.java) { runBlocking { client.fetchNewPage(1) } }
-        assertEquals(LostFilmBaseUrl.DEFAULT, LostFilmBaseUrl.get())
+        assertEquals(LostFilmBaseUrl.DEFAULT, mirror.get())
     }
 
     @Test
@@ -86,26 +88,26 @@ class LostFilmMirrorFailoverTest {
         val requests = mutableListOf<String>()
         val client = client { url ->
             requests += url.host
-            if (LostFilmBaseUrl.selection.automatic) 404 to "" else throw IOException("offline")
+            if (mirror.selection.automatic) 404 to "" else throw IOException("offline")
         }
 
         assertThrows(IOException::class.java) { runBlocking { client.fetchNewPage(2) } }
-        LostFilmBaseUrl.setAutomatic(true)
+        mirror.setAutomatic(true)
         assertThrows(IOException::class.java) { runBlocking { client.fetchNewPage(2) } }
         assertEquals(listOf("www.lostfilm.today", "www.lostfilm.today"), requests)
     }
 
     @Test
     fun preservesManualSelectionMadeDuringProbe() {
-        LostFilmBaseUrl.setAutomatic(true)
+        mirror.setAutomatic(true)
         val client = client { url ->
             if (url.host == "www.lostfilm.today") throw IOException("offline")
-            LostFilmBaseUrl.set("https://example.com")
+            mirror.set("https://example.com")
             200 to RELEASES
         }
 
         assertThrows(IOException::class.java) { runBlocking { client.fetchNewPage(1) } }
-        assertEquals("https://example.com", LostFilmBaseUrl.get())
+        assertEquals("https://example.com", mirror.get())
     }
 
     private fun client(respond: (HttpUrl) -> Pair<Int, String>): LostFilmHttpClient {
@@ -116,7 +118,7 @@ class LostFilmMirrorFailoverTest {
             Response.Builder().request(request).protocol(Protocol.HTTP_1_1)
                 .code(code).message("Test").body(body.toResponseBody()).build()
         }.build()
-        return OkHttpLostFilmHttpClient(okHttpClient = client)
+        return OkHttpLostFilmHttpClient(okHttpClient = client, mirror = mirror)
     }
 
     private companion object {

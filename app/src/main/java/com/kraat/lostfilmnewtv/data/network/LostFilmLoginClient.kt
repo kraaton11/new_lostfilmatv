@@ -31,7 +31,7 @@ import okhttp3.Request
  */
 class LostFilmLoginClient(
     okHttpClient: OkHttpClient,
-    private val baseUrlProvider: () -> String = { LostFilmBaseUrl.get() },
+    private val baseUrlProvider: () -> String = { LostFilmBaseUrl.DEFAULT },
 ) {
     sealed interface LoginResult {
         data class Success(val session: LostFilmSession) : LoginResult

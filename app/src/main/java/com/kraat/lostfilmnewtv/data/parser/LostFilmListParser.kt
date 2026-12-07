@@ -6,7 +6,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
 
-val BASE_URL: String get() = LostFilmBaseUrl.get()
+const val BASE_URL = LostFilmBaseUrl.DEFAULT
 private val seasonEpisodeRegex = Regex("""(\d+)\s*сезон\s*(\d+)\s*серия""", RegexOption.IGNORE_CASE)
 private val specialEpisodeRegex = Regex("""спецэпизод\s+(\d+)""", RegexOption.IGNORE_CASE)
 private val episodePathRegex = Regex(
@@ -21,13 +21,13 @@ data class ReleaseWatchMarker(
     val serialId: String,
 )
 
-class LostFilmListParser {
+class LostFilmListParser(private val baseUrl: () -> String = { BASE_URL }) {
     fun parse(
         html: String,
         pageNumber: Int,
         fetchedAt: Long = 0L,
     ): List<ReleaseSummary> {
-        val document = Jsoup.parse(html, BASE_URL)
+        val document = Jsoup.parse(html, baseUrl())
 
         val rows = document.select(".serials-list .row")
         val items = rows.mapIndexedNotNull { index, row ->
@@ -55,11 +55,11 @@ class LostFilmListParser {
     }
 
     fun parseWatchMarkers(html: String): List<ReleaseWatchMarker> {
-        val document = Jsoup.parse(html, BASE_URL)
+        val document = Jsoup.parse(html, baseUrl())
 
         return document.select(".serials-list .row").mapNotNull { row ->
             val detailsUrl = row.selectFirst("a[href]:not(.comment-blue-box)")
-                .absoluteUrl("href")
+                .absoluteUrl("href", baseUrl())
                 .takeIf { it.isNotBlank() }
                 ?: return@mapNotNull null
             val watchedButton = row.selectFirst(".haveseen-btn, .isawthat-btn")
@@ -91,7 +91,7 @@ class LostFilmListParser {
         val contentLink = row.selectFirst("a[href]:not(.comment-blue-box)")
             ?: return null
         val overlayLabel = contentLink.selectFirst(".overlay .left-part").textOrEmpty()
-        val detailsUrl = contentLink.absoluteUrl("href")
+        val detailsUrl = contentLink.absoluteUrl("href", baseUrl())
         val isMovie = overlayLabel.contains("Фильм", ignoreCase = true) || detailsUrl.contains("/movies/")
         val availabilityLabel = contentLink.selectFirst(".picture-box .small-block")
             .textOrEmpty()
@@ -101,7 +101,7 @@ class LostFilmListParser {
             .map { it.text().normalizeText() }
             .ifEmpty { listOfNotNull(detailsPane?.text()?.normalizeText()) }
 
-        val posterUrl = contentLink.lostFilmImagePath("img.thumb, .picture-box img").orEmpty()
+        val posterUrl = contentLink.lostFilmImagePath("img.thumb, .picture-box img", baseUrl()).orEmpty()
         val isWatched = row.selectFirst(".haveseen-btn.checked") != null
         val releaseDateRu = detailsPaneValues
             .firstOrNull { it.startsWith("Дата выхода Ru:", ignoreCase = true) }
@@ -189,10 +189,10 @@ fun String.extractYear(): Int? =
         ?.value
         ?.toIntOrNull()
 
-fun Element?.absoluteUrl(attributeName: String): String {
+fun Element?.absoluteUrl(attributeName: String, baseUrl: String = BASE_URL): String {
     val value = this?.attr("abs:$attributeName").orEmpty()
 
-    return resolveUrl(value.ifBlank { this?.attr(attributeName).orEmpty() })
+    return resolveUrl(value.ifBlank { this?.attr(attributeName).orEmpty() }, baseUrl)
 }
 
 fun Element?.textOrEmpty(): String = this?.text()?.normalizeText().orEmpty()

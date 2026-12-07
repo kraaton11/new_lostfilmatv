@@ -1,5 +1,13 @@
 package com.kraat.lostfilmnewtv.di
 
+import kotlinx.coroutines.flow.flow
+import com.kraat.lostfilmnewtv.data.repository.SeriesOverviewResult
+import com.kraat.lostfilmnewtv.data.repository.ScheduleResult
+import com.kraat.lostfilmnewtv.data.model.WatchHistoryFilter
+import com.kraat.lostfilmnewtv.data.model.WatchHistoryEntry
+import com.kraat.lostfilmnewtv.data.model.SeriesStatus
+import com.kraat.lostfilmnewtv.data.model.ReleaseDetails
+import com.kraat.lostfilmnewtv.data.model.CatalogSort
 import com.kraat.lostfilmnewtv.data.auth.AuthRepositoryContract
 import com.kraat.lostfilmnewtv.data.model.AuthState
 import com.kraat.lostfilmnewtv.data.model.FavoriteMutationResult
@@ -54,6 +62,38 @@ object TestDataModule {
  * Свойства можно переопределять прямо в тесте через [TestFakeRepository.pageState] и т.д.
  */
 class TestFakeRepository : LostFilmRepository, FavoritesRepository {
+    override suspend fun clearCache() = Unit
+
+    override fun observePage(pageNumber: Int): Flow<PageState> = flow { emit(loadPage(pageNumber)) }
+
+    override suspend fun loadMovies(pageNumber: Int, sort: CatalogSort): PageState =
+        PageState.Content(pageNumber, emptyList(), hasNextPage = false, isStale = false)
+
+    override suspend fun loadSeriesCatalog(pageNumber: Int, sort: CatalogSort, status: SeriesStatus): PageState =
+        PageState.Content(pageNumber, emptyList(), hasNextPage = false, isStale = false)
+
+    override suspend fun loadDetailsPreview(detailsUrl: String): DetailsResult = loadDetails(detailsUrl)
+
+    override suspend fun loadMovieDetailsPreview(detailsUrl: String): DetailsResult = loadDetailsPreview(detailsUrl)
+
+    override suspend fun refreshDetailsExtras(details: ReleaseDetails): DetailsResult =
+        DetailsResult.Success(details, isStale = false)
+
+    override suspend fun loadSeriesOverview(detailsUrl: String): SeriesOverviewResult =
+        SeriesOverviewResult.Error("No series overview configured")
+
+    override suspend fun loadSchedule(favoritesOnly: Boolean): ScheduleResult =
+        error("Unexpected loadSchedule call")
+
+    override suspend fun loadWatchHistory(filter: WatchHistoryFilter): List<WatchHistoryEntry> =
+        error("Unexpected loadWatchHistory call")
+
+    override val sessionRevision: Long = 0L
+
+    override suspend fun loadFavoriteSeriesPaths(): Set<String>? = null
+
+    override suspend fun changeSession(change: suspend () -> Unit) = change()
+
     var pageState: PageState = PageState.Content(pageNumber = 1, items = emptyList(), hasNextPage = false, isStale = false)
     var detailsResult: DetailsResult = DetailsResult.Error("detailsUrl", "Not configured")
     var seriesGuideResult: SeriesGuideResult = SeriesGuideResult.Error("Not configured")

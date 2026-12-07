@@ -6,6 +6,8 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class LostFilmHostNormalizationTest {
+    private val mirror = LostFilmBaseUrl()
+
 
     @Test
     fun addsHttpsSchemeWhenMissing() {
@@ -52,18 +54,18 @@ class LostFilmHostNormalizationTest {
     @Test
     fun defaultBaseUrlIsLostFilm() {
         assertEquals("https://www.lostfilm.today", LostFilmBaseUrl.DEFAULT)
-        assertEquals("https://www.lostfilm.today", LostFilmBaseUrl.get())
+        assertEquals("https://www.lostfilm.today", mirror.get())
     }
 
     @Test
     fun holderNormalizesAndFallsBackToDefault() {
         try {
-            LostFilmBaseUrl.set("https://mirror.example.com/")
-            assertEquals("https://mirror.example.com", LostFilmBaseUrl.get())
-            LostFilmBaseUrl.set("   ")
-            assertEquals("https://www.lostfilm.today", LostFilmBaseUrl.get())
+            mirror.set("https://mirror.example.com/")
+            assertEquals("https://mirror.example.com", mirror.get())
+            mirror.set("   ")
+            assertEquals("https://www.lostfilm.today", mirror.get())
         } finally {
-            LostFilmBaseUrl.set(LostFilmBaseUrl.DEFAULT)
+            mirror.set(LostFilmBaseUrl.DEFAULT)
         }
     }
 }

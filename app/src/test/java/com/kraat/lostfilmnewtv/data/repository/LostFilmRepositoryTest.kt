@@ -34,6 +34,7 @@ import java.io.IOException
 import java.time.Instant
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.last
 import com.kraat.lostfilmnewtv.data.repository.FavoritesRepository
@@ -44,6 +45,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -58,6 +60,8 @@ private const val SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000L
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class LostFilmRepositoryTest {
+    private val mirror = LostFilmBaseUrl()
+
     private lateinit var database: LostFilmDatabase
     private lateinit var releaseDao: ReleaseDao
     private lateinit var favoritesRepository: FavoritesRepository
@@ -420,7 +424,7 @@ class LostFilmRepositoryTest {
 
     @Test
     fun loadDetailsPreview_fallsBackToCachedDetailsAfterSwitchingMirrors() = runTest {
-        val originalMirror = LostFilmBaseUrl.get()
+        val originalMirror = mirror.get()
         val cachedUrl = "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/"
         val mirrorUrl = cachedUrl.replace("lostfilm.today", "lostfilm.download")
         seedDetails(cachedUrl, fetchedAt = NOW)
@@ -432,13 +436,13 @@ class LostFilmRepositoryTest {
             },
         )
 
-        LostFilmBaseUrl.set("https://www.lostfilm.download")
+        mirror.set("https://www.lostfilm.download")
         try {
             val result = repository.loadDetailsPreview(cachedUrl) as DetailsResult.Success
             assertEquals("/Static/Images/362/Posters/icon_s9.jpg", result.details.posterUrl)
             assertTrue(result.isStale)
         } finally {
-            LostFilmBaseUrl.set(originalMirror)
+            mirror.set(originalMirror)
         }
     }
 
@@ -1227,7 +1231,10 @@ class LostFilmRepositoryTest {
             now = Instant.parse("2026-03-14T21:00:00Z").toEpochMilli(),
         )
 
-        val result = favoritesRepository.observeFavoriteReleases().last()
+        val results = favoritesRepository.observeFavoriteReleases().toList()
+        val streamed = results.filterIsInstance<FavoriteReleasesResult.Partial>().flatMap { it.items }
+        assertEquals(listOf("https://www.lostfilm.today/series/beta/season_3/episode_1/"), streamed.map { it.detailsUrl })
+        val result = results.last()
 
         assertTrue(result is FavoriteReleasesResult.Success)
         result as FavoriteReleasesResult.Success
@@ -1774,6 +1781,27 @@ class LostFilmRepositoryTest {
     }
 
     @Test
+    fun loadFavoriteReleases_cancelsTimedOutRefreshWithoutPersistingIt() = runTest {
+        var cancelled = false
+        createRepository(
+            pageHandler = { fixture("new-page-1.html") },
+            accountPageHandler = {
+                try {
+                    awaitCancellation()
+                } finally {
+                    cancelled = true
+                }
+            },
+            isAuthenticated = true,
+            refreshTimeoutMillis = 250,
+        )
+
+        assertTrue(favoritesRepository.observeFavoriteReleases().last() is FavoriteReleasesResult.Unavailable)
+        assertTrue(cancelled)
+        assertNull(releaseDao.getFavoriteReleaseCacheMetadata())
+    }
+
+    @Test
     fun loadFavoriteReleases_servesFromRoomCache_whenCacheIsFresh() = runTest {
         // Seed Room with cached favorite releases (fetched 5 minutes ago — within 15-min TTL).
         val cachedFetchedAt = NOW - 5 * 60 * 1000L
@@ -2266,6 +2294,7 @@ class LostFilmRepositoryTest {
         isAuthenticated: Boolean = false,
         cachePreferences: android.content.SharedPreferences? = null,
         now: Long = NOW,
+        refreshTimeoutMillis: Long = 60_000L,
     ): LostFilmRepository {
         val fakeHttpClient = FakeLostFilmHttpClient(
             pageHandler = pageHandler,
@@ -2278,7 +2307,9 @@ class LostFilmRepositoryTest {
             accountPageHandler = accountPageHandler,
         )
         favoritesRepository = FavoritesRepositoryImpl(
+            refreshTimeoutMillis = refreshTimeoutMillis,
             httpClient = fakeHttpClient,
+            mirror = mirror,
             releaseDao = releaseDao,
             cachePreferences = cachePreferences,
             hasAuthenticatedSession = { isAuthenticated },
@@ -2286,10 +2317,11 @@ class LostFilmRepositoryTest {
         )
         return LostFilmRepositoryImpl(
             httpClient = fakeHttpClient,
+            mirror = mirror,
             releaseDao = releaseDao,
-            listParser = LostFilmListParser(),
-            detailsParser = LostFilmDetailsParser(),
-            seasonEpisodesParser = LostFilmSeasonEpisodesParser(),
+            listParser = LostFilmListParser(mirror::get),
+            detailsParser = LostFilmDetailsParser(mirror::get),
+            seasonEpisodesParser = LostFilmSeasonEpisodesParser(mirror::get),
             hasAuthenticatedSession = { isAuthenticated },
             favoritesRepository = dagger.internal.DoubleCheck.lazy { favoritesRepository },
             clock = { now },

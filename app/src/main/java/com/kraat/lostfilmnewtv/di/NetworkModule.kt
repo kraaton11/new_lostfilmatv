@@ -1,5 +1,6 @@
 package com.kraat.lostfilmnewtv.di
 
+import com.kraat.lostfilmnewtv.data.parser.LostFilmBaseUrl
 import android.content.Context
 import com.kraat.lostfilmnewtv.data.auth.EncryptedSessionStore
 import com.kraat.lostfilmnewtv.data.network.LostFilmConcurrencyLimits.LOSTFILM_MAX_CONCURRENT_REQUESTS
@@ -71,6 +72,7 @@ object NetworkModule {
     @AnonymousHttpClient
     fun provideAnonymousLostFilmHttpClient(
         okHttpClient: OkHttpClient,
+        mirror: LostFilmBaseUrl,
         @ApplicationContext context: Context,
     ): LostFilmHttpClient {
         // Anonymous pages (new releases, movies, series catalog) are not account-specific, so
@@ -78,7 +80,7 @@ object NetworkModule {
         val cachedClient = okHttpClient.newBuilder()
             .cache(Cache(File(context.cacheDir, "okhttp_cache_anonymous"), 10L * 1024 * 1024))
             .build()
-        return OkHttpLostFilmHttpClient(sessionStore = null, okHttpClient = cachedClient)
+        return OkHttpLostFilmHttpClient(sessionStore = null, okHttpClient = cachedClient, mirror = mirror)
     }
 
     @Provides
@@ -87,16 +89,17 @@ object NetworkModule {
     fun provideAuthenticatedLostFilmHttpClient(
         sessionStore: EncryptedSessionStore,
         okHttpClient: OkHttpClient,
+        mirror: LostFilmBaseUrl,
     ): LostFilmHttpClient =
         // Deliberately uncached: every authenticated response depends on the session cookie
         // (favorites, watched marks, account pages), and OkHttp's cache key ignores cookies.
         // Reusing the anonymous cache here previously risked serving one account's cached page
         // to another session. Connection pool is still shared via okHttpClient.
-        OkHttpLostFilmHttpClient(sessionStore = sessionStore, okHttpClient = okHttpClient)
+        OkHttpLostFilmHttpClient(sessionStore = sessionStore, okHttpClient = okHttpClient, mirror = mirror)
 
     @Provides
     @Singleton
-    fun provideLostFilmLoginClient(okHttpClient: OkHttpClient): LostFilmLoginClient =
-        LostFilmLoginClient(okHttpClient)
+    fun provideLostFilmLoginClient(okHttpClient: OkHttpClient, mirror: LostFilmBaseUrl): LostFilmLoginClient =
+        LostFilmLoginClient(okHttpClient, mirror::get)
 
 }

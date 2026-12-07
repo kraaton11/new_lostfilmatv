@@ -7,9 +7,9 @@ import org.jsoup.nodes.Element
 
 private val searchDetailsBreakRegex = Regex("""<br\s*/?>""", setOf(RegexOption.IGNORE_CASE))
 
-class LostFilmSearchParser {
+class LostFilmSearchParser(private val baseUrl: () -> String = { BASE_URL }) {
     fun parse(html: String): List<LostFilmSearchItem> {
-        val document = Jsoup.parse(html, BASE_URL)
+        val document = Jsoup.parse(html, baseUrl())
 
         return document.select(".search-result .row-search")
             .mapNotNull(::parseRow)
@@ -17,7 +17,7 @@ class LostFilmSearchParser {
 
     private fun parseRow(row: Element): LostFilmSearchItem? {
         val contentLink = row.selectFirst("a[href].no-decoration") ?: return null
-        val targetUrl = contentLink.absoluteUrl("href")
+        val targetUrl = contentLink.absoluteUrl("href", baseUrl())
         val kind = when {
             targetUrl.contains("/movies/", ignoreCase = true) -> ReleaseKind.MOVIE
             targetUrl.contains("/series/", ignoreCase = true) -> ReleaseKind.SERIES
@@ -38,7 +38,7 @@ class LostFilmSearchParser {
                 ?.normalizeText()
                 ?.takeIf { it.isNotBlank() },
             subtitle = subtitle,
-            posterUrl = contentLink.lostFilmImagePath("img.thumb, .picture-box img"),
+            posterUrl = contentLink.lostFilmImagePath("img.thumb, .picture-box img", baseUrl()),
             targetUrl = targetUrl,
             kind = kind,
         )

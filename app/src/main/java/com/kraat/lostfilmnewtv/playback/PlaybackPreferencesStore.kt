@@ -23,6 +23,10 @@ class PlaybackPreferencesStore(
 ) {
     private val prefs = PlaybackPreferencesDataStore.get(context, prefsName)
 
+    internal suspend fun awaitInitialRead() {
+        prefs.awaitInitialRead()
+    }
+
     fun readAppTheme(): AppTheme = AppTheme.fromStorageValue(prefs[KEY_APP_THEME])
 
     fun writeAppTheme(value: AppTheme) {

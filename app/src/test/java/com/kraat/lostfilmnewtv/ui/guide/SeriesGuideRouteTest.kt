@@ -1,5 +1,6 @@
 package com.kraat.lostfilmnewtv.ui.guide
 
+import com.kraat.lostfilmnewtv.data.repository.RepositoryFake
 import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
 import androidx.lifecycle.SavedStateHandle
 import androidx.compose.ui.test.assertIsSelected
@@ -21,7 +22,6 @@ import com.kraat.lostfilmnewtv.data.model.SeriesGuideEpisode
 import com.kraat.lostfilmnewtv.data.model.SeriesGuideSeason
 import com.kraat.lostfilmnewtv.data.repository.DetailsResult
 import com.kraat.lostfilmnewtv.data.repository.LostFilmRepository
-import com.kraat.lostfilmnewtv.data.repository.FavoritesRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import com.kraat.lostfilmnewtv.data.repository.SeriesGuideResult
@@ -152,7 +152,7 @@ private fun routeViewModel(
 
 private class FakeSeriesGuideRepository(
     private val scriptedGuideResults: ConcurrentHashMap<String, MutableList<SeriesGuideResult>>,
-) : LostFilmRepository, FavoritesRepository {
+) : RepositoryFake() {
     override fun observeFavoriteReleases(pageNumber: Int, filter: ReleaseWatchFilter): Flow<FavoriteReleasesResult> = flow { emit(FavoriteReleasesResult.Unavailable()) }
     override suspend fun invalidateCache() {}
     val loadedGuideUrls = CopyOnWriteArrayList<String>()

@@ -29,9 +29,9 @@ private val monthNumbers = mapOf(
     "декабрь" to 12,
 )
 
-class LostFilmScheduleParser {
+class LostFilmScheduleParser(private val baseUrl: () -> String = { BASE_URL }) {
     fun parse(html: String): ScheduleMonth {
-        val document = Jsoup.parse(html, BASE_URL)
+        val document = Jsoup.parse(html, baseUrl())
         val title = document.selectFirst(".schedule-list-page .active-month")
             .textOrEmpty()
             .ifBlank { document.selectFirst(".schedule-list-page .title-ru").textOrEmpty() }
@@ -132,7 +132,7 @@ class LostFilmScheduleParser {
             val relativeDateLabel = delta.selectFirst(".when")
                 .textOrEmpty()
                 .takeIf { it.isNotBlank() }
-            val posterUrl = alpha.lostFilmImagePath("img")
+            val posterUrl = alpha.lostFilmImagePath("img", baseUrl())
 
             val sectionKey = currentSection.ifBlank { dateLabel }.lowercase()
             val builder = sectionBuilders.getOrPut(sectionKey) {
@@ -197,7 +197,7 @@ class LostFilmScheduleParser {
 
     private fun parseCellItems(cell: Element): List<ScheduleItem> {
         return cell.select("a.title[href]").mapNotNull { link ->
-            val targetUrl = link.absoluteUrl("href")
+            val targetUrl = link.absoluteUrl("href", baseUrl())
             val kind = when {
                 targetUrl.contains("/movies/", ignoreCase = true) -> ReleaseKind.MOVIE
                 targetUrl.contains("/series/", ignoreCase = true) -> ReleaseKind.SERIES

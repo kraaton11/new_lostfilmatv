@@ -1,5 +1,6 @@
 package com.kraat.lostfilmnewtv.di
 
+import com.kraat.lostfilmnewtv.data.parser.LostFilmBaseUrl
 import android.content.Context
 import com.kraat.lostfilmnewtv.data.auth.AuthRepository
 import com.kraat.lostfilmnewtv.data.auth.AuthRepositoryContract
@@ -47,8 +48,8 @@ object DataModule {
 
     @Provides
     @Singleton
-    fun provideLostFilmSessionVerifier(okHttpClient: OkHttpClient): LostFilmSessionVerifier =
-        LostFilmSessionVerifier(okHttpClient)
+    fun provideLostFilmSessionVerifier(okHttpClient: OkHttpClient, mirror: LostFilmBaseUrl): LostFilmSessionVerifier =
+        LostFilmSessionVerifier(okHttpClient, baseUrl = mirror::get)
 
     @Provides
     @Singleton
@@ -57,8 +58,10 @@ object DataModule {
         @AuthenticatedHttpClient httpClient: LostFilmHttpClient,
         releaseDao: ReleaseDao,
         sessionStore: EncryptedSessionStore,
+        mirror: LostFilmBaseUrl,
     ): FavoritesRepository = FavoritesRepositoryImpl(
         httpClient = httpClient,
+        mirror = mirror,
         releaseDao = releaseDao,
         cachePreferences = context.getSharedPreferences("lostfilm_favorite_cache", Context.MODE_PRIVATE),
         hasAuthenticatedSession = {
@@ -75,15 +78,17 @@ object DataModule {
         releaseDao: ReleaseDao,
         favoritesRepository: Lazy<FavoritesRepository>,
         sessionStore: EncryptedSessionStore,
+        mirror: LostFilmBaseUrl,
     ): LostFilmRepository = LostFilmRepositoryImpl(
         httpClient = httpClient,
+        mirror = mirror,
         anonymousHttpClient = anonymousHttpClient,
         releaseDao = releaseDao,
-        listParser = LostFilmListParser(),
-        detailsParser = LostFilmDetailsParser(),
-        seasonEpisodesParser = LostFilmSeasonEpisodesParser(),
-        searchParser = LostFilmSearchParser(),
-        scheduleParser = LostFilmScheduleParser(),
+        listParser = LostFilmListParser(mirror::get),
+        detailsParser = LostFilmDetailsParser(mirror::get),
+        seasonEpisodesParser = LostFilmSeasonEpisodesParser(mirror::get),
+        searchParser = LostFilmSearchParser(mirror::get),
+        scheduleParser = LostFilmScheduleParser(mirror::get),
         favoritesRepository = favoritesRepository,
         hasAuthenticatedSession = {
             val session = sessionStore.read()

@@ -1,5 +1,6 @@
 package com.kraat.lostfilmnewtv
 
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.view.KeyEvent
@@ -54,9 +55,12 @@ import org.junit.runner.RunWith
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.mockingDetails
 import org.mockito.Mockito.reset
+import org.mockito.Mockito.timeout
+import org.mockito.Mockito.verify
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.util.ReflectionHelpers
 
 @HiltAndroidTest
 @RunWith(RobolectricTestRunner::class)
@@ -122,18 +126,25 @@ class MainActivityTest {
 
     @Test
     fun bootCompletedBroadcast_requestsPeriodicChannelRefresh() {
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        HomeChannelRefreshBootstrapReceiver().onReceive(context, Intent(Intent.ACTION_BOOT_COMPLETED))
+        receiveBootstrapBroadcast(Intent.ACTION_BOOT_COMPLETED)
         assertEquals(1, enqueueUniquePeriodicWorkCount(homeChannelWM))
         assertEquals(0, enqueueUniqueWorkCount(homeChannelWM))
     }
 
     @Test
     fun packageReplacedBroadcast_requestsPeriodicChannelRefresh() {
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        HomeChannelRefreshBootstrapReceiver().onReceive(context, Intent(Intent.ACTION_MY_PACKAGE_REPLACED))
+        receiveBootstrapBroadcast(Intent.ACTION_MY_PACKAGE_REPLACED)
         assertEquals(1, enqueueUniquePeriodicWorkCount(homeChannelWM))
         assertEquals(0, enqueueUniqueWorkCount(homeChannelWM))
+    }
+
+    private fun receiveBootstrapBroadcast(action: String) {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val receiver = HomeChannelRefreshBootstrapReceiver()
+        val pendingResult = mock(BroadcastReceiver.PendingResult::class.java)
+        ReflectionHelpers.setField(receiver, "mPendingResult", pendingResult)
+        receiver.onReceive(context, Intent(action))
+        verify(pendingResult, timeout(5_000)).finish()
     }
 
     private companion object {

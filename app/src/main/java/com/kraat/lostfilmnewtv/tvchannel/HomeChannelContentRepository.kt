@@ -14,15 +14,18 @@ class HomeChannelContentRepository(
     private val loadFavoriteReleases: suspend () -> FavoriteReleasesResult = {
         FavoriteReleasesResult.Unavailable()
     },
+    private val mirror: LostFilmBaseUrl = LostFilmBaseUrl(),
 ) : HomeChannelProgramSource {
     constructor(
         releaseDao: ReleaseDao,
         loadFavoriteReleases: suspend () -> FavoriteReleasesResult = {
             FavoriteReleasesResult.Unavailable()
         },
+        mirror: LostFilmBaseUrl = LostFilmBaseUrl(),
     ) : this(
         reader = DaoHomeChannelSummaryReader(releaseDao),
         loadFavoriteReleases = loadFavoriteReleases,
+        mirror = mirror,
     )
 
     override suspend fun loadPrograms(
@@ -49,7 +52,7 @@ class HomeChannelContentRepository(
     }
 
     private suspend fun mapPrograms(items: List<ReleaseSummary>): List<HomeChannelProgram> {
-        val baseUrl = LostFilmBaseUrl.get()
+        val baseUrl = mirror.get()
         return buildList {
             for (item in items) {
                 val backdropUrl = item.backdropUrl?.takeIf { it.isNotBlank() }

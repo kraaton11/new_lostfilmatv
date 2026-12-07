@@ -1,5 +1,6 @@
 package com.kraat.lostfilmnewtv.data.repository
 
+import com.kraat.lostfilmnewtv.data.parser.LostFilmBaseUrl
 import com.kraat.lostfilmnewtv.data.model.CatalogSort
 import com.kraat.lostfilmnewtv.data.model.SeriesStatus
 import com.kraat.lostfilmnewtv.data.db.PageCacheMetadataEntity
@@ -7,7 +8,6 @@ import com.kraat.lostfilmnewtv.data.db.ReleaseDao
 import com.kraat.lostfilmnewtv.data.db.ReleaseDetailsEntity
 import com.kraat.lostfilmnewtv.data.parser.LOSTFILM_OVERVIEW_SOURCE
 import com.kraat.lostfilmnewtv.data.model.FavoriteMetadata
-import com.kraat.lostfilmnewtv.data.model.LostFilmSearchItem
 import com.kraat.lostfilmnewtv.data.model.MovieMetadata
 import com.kraat.lostfilmnewtv.data.model.PageState
 import com.kraat.lostfilmnewtv.data.model.ReleaseDetails
@@ -18,7 +18,6 @@ import com.kraat.lostfilmnewtv.data.model.WatchHistoryEntry
 import com.kraat.lostfilmnewtv.data.model.WatchHistoryFilter
 import com.kraat.lostfilmnewtv.data.network.LostFilmConcurrencyLimits.WATCHED_MARKS_LOAD_CONCURRENCY
 import com.kraat.lostfilmnewtv.data.network.LostFilmHttpClient
-import com.kraat.lostfilmnewtv.data.parser.BASE_URL
 import com.kraat.lostfilmnewtv.data.parser.lostFilmArtworkPath
 import com.kraat.lostfilmnewtv.data.parser.lostFilmImagePath
 import com.kraat.lostfilmnewtv.data.parser.hasLegacyArtwork
@@ -30,7 +29,6 @@ import com.kraat.lostfilmnewtv.data.parser.LostFilmScheduleParser
 import com.kraat.lostfilmnewtv.data.parser.LostFilmSeriesCatalogParser
 import com.kraat.lostfilmnewtv.data.parser.LostFilmSeriesOverviewParser
 import com.kraat.lostfilmnewtv.data.parser.LostFilmSeasonEpisodesParser
-import com.kraat.lostfilmnewtv.data.parser.extractYear
 import com.kraat.lostfilmnewtv.data.parser.normalizeText
 import com.kraat.lostfilmnewtv.data.parser.resolveUrl
 import com.kraat.lostfilmnewtv.data.parser.textOrEmpty
@@ -43,7 +41,6 @@ import android.util.LruCache
 import java.io.IOException
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
-import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -69,8 +66,8 @@ private const val MOVIES_PAGE_SIZE = 20
 private const val SERIES_CATALOG_PAGE_SIZE = 20
 private const val CLEANUP_INTERVAL_MS = 6 * 60 * 60 * 1000L
 private val paginatorRegex = Regex("""/new/page_(\d+)""")
-private fun seriesFavoritePageRegex() = Regex("""${Regex.escape(BASE_URL)}/series/([^/]+)/season_\d+/episode_\d+/?""")
-private fun seriesRootUrlRegex() = Regex("""${Regex.escape(BASE_URL)}/series/([^/]+)(?:/.*)?/?""")
+private fun seriesFavoritePageRegex(baseUrl: String) = Regex("""${Regex.escape(baseUrl)}/series/([^/]+)/season_\d+/episode_\d+/?""")
+private fun seriesRootUrlRegex(baseUrl: String) = Regex("""${Regex.escape(baseUrl)}/series/([^/]+)(?:/.*)?/?""")
 private val searchWhitespaceRegex = Regex("""\s+""")
 
 private data class FetchedPage(
@@ -84,11 +81,12 @@ class LostFilmRepositoryImpl(
     private val releaseDao: ReleaseDao,
     private val listParser: LostFilmListParser,
     private val detailsParser: LostFilmDetailsParser,
-    private val seasonEpisodesParser: LostFilmSeasonEpisodesParser = LostFilmSeasonEpisodesParser(),
-    private val searchParser: LostFilmSearchParser = LostFilmSearchParser(),
-    private val scheduleParser: LostFilmScheduleParser = LostFilmScheduleParser(),
-    private val seriesCatalogParser: LostFilmSeriesCatalogParser = LostFilmSeriesCatalogParser(),
-    private val seriesOverviewParser: LostFilmSeriesOverviewParser = LostFilmSeriesOverviewParser(),
+    private val mirror: LostFilmBaseUrl = LostFilmBaseUrl(),
+    private val seasonEpisodesParser: LostFilmSeasonEpisodesParser = LostFilmSeasonEpisodesParser(mirror::get),
+    private val searchParser: LostFilmSearchParser = LostFilmSearchParser(mirror::get),
+    private val scheduleParser: LostFilmScheduleParser = LostFilmScheduleParser(mirror::get),
+    private val seriesCatalogParser: LostFilmSeriesCatalogParser = LostFilmSeriesCatalogParser(mirror::get),
+    private val seriesOverviewParser: LostFilmSeriesOverviewParser = LostFilmSeriesOverviewParser(mirror::get),
     private val favoritesRepository: Lazy<FavoritesRepository>,
     private val hasAuthenticatedSession: suspend () -> Boolean,
     private val clock: () -> Long = { System.currentTimeMillis() },
@@ -96,16 +94,16 @@ class LostFilmRepositoryImpl(
     private val moviePreviewMetadata = LruCache<String, MovieMetadata>(64)
     private val cleanupMutex = Mutex()
     private var lastCleanupAt = 0L
-    // Кеш (isWatched, ajaxSessionToken) после последнего loadWatchedState — позволяет
-    // setEpisodeWatched не делать повторный fetchDetails ради получения токена.
-    private val watchedPageCache = ConcurrentHashMap<String, Pair<Boolean?, String?>>()
+    private val episodeWatchStore = EpisodeWatchStore(
+        httpClient, releaseDao, detailsParser, favoritesRepository, hasAuthenticatedSession, mirror,
+    )
 
     override suspend fun clearCache() {
         anonymousHttpClient.clearCache()
         cleanupMutex.withLock {
             releaseDao.clearReleaseCache()
             moviePreviewMetadata.evictAll()
-            watchedPageCache.clear()
+            episodeWatchStore.clear()
         }
         favoritesRepository.get().invalidateCache()
     }
@@ -152,7 +150,7 @@ class LostFilmRepositoryImpl(
             val cacheFresh = metadata != null &&
                 (clock() - metadata.fetchedAt) < NEW_RELEASES_ROOM_FRESH_MS &&
                 cachedItems.none {
-                    it.pageNumber == pageNumber && hasLegacyArtwork(it.posterUrl, it.backdropUrl)
+                    it.pageNumber == pageNumber && hasLegacyArtwork(it.posterUrl, it.backdropUrl, mirror.get())
                 }
             emit(
                 PageState.Content(
@@ -276,7 +274,7 @@ class LostFilmRepositoryImpl(
     }
 
     override suspend fun loadDetails(detailsUrl: String): DetailsResult {
-        val normalizedDetailsUrl = resolveUrl(detailsUrl)
+        val normalizedDetailsUrl = resolveUrl(detailsUrl, mirror.get())
         cleanupExpiredDataIfNeeded()
         val currentCachedDetails = releaseDao.getReleaseDetails(normalizedDetailsUrl)
         val cachedDetails = currentCachedDetails ?: detailsUrl
@@ -288,7 +286,7 @@ class LostFilmRepositoryImpl(
             currentCachedDetails != null &&
             now - currentCachedDetails.fetchedAt <= FRESH_WINDOW_MS &&
             !currentCachedDetails.needsEpisodeOverviewRefresh() &&
-            !hasLegacyArtwork(currentCachedDetails.posterUrl, currentCachedDetails.backdropUrl)
+            !hasLegacyArtwork(currentCachedDetails.posterUrl, currentCachedDetails.backdropUrl, mirror.get())
         ) {
             val cachedModel = enrichWithSummaryEpisodeTitle(
                 refreshFavoriteMetadataIfNeeded(
@@ -339,7 +337,7 @@ class LostFilmRepositoryImpl(
         loadDetailsPreview(detailsUrl, includeMovieMetadata = true)
 
     private suspend fun loadDetailsPreview(detailsUrl: String, includeMovieMetadata: Boolean): DetailsResult {
-        val normalizedDetailsUrl = resolveUrl(detailsUrl)
+        val normalizedDetailsUrl = resolveUrl(detailsUrl, mirror.get())
         cleanupExpiredDataIfNeeded()
         val currentCachedDetails = releaseDao.getReleaseDetails(normalizedDetailsUrl)
         val cachedDetails = currentCachedDetails ?: detailsUrl
@@ -352,7 +350,7 @@ class LostFilmRepositoryImpl(
         val reusableDetails = currentCachedDetails?.takeIf {
             now - it.fetchedAt < RETENTION_WINDOW_MS &&
                 !it.needsEpisodeOverviewRefresh() &&
-                !hasLegacyArtwork(it.posterUrl, it.backdropUrl)
+                !hasLegacyArtwork(it.posterUrl, it.backdropUrl, mirror.get())
         }
         if (reusableDetails != null && !needsMovieMetadata) {
             return DetailsResult.Success(
@@ -376,7 +374,7 @@ class LostFilmRepositoryImpl(
                 currentCachedDetails != null &&
                 now - currentCachedDetails.fetchedAt < RETENTION_WINDOW_MS &&
                 currentCachedDetails.needsEpisodeOverviewRefresh() &&
-                !hasLegacyArtwork(currentCachedDetails.posterUrl, currentCachedDetails.backdropUrl)
+                !hasLegacyArtwork(currentCachedDetails.posterUrl, currentCachedDetails.backdropUrl, mirror.get())
             ) {
                 releaseDao.updateDetailsOverview(normalizedDetailsUrl, parsed.episodeOverviewRu, LOSTFILM_OVERVIEW_SOURCE)
                 currentCachedDetails.toModel().copy(
@@ -414,7 +412,7 @@ class LostFilmRepositoryImpl(
     }
 
     override suspend fun refreshDetailsExtras(details: ReleaseDetails): DetailsResult {
-        val normalizedDetailsUrl = resolveUrl(details.detailsUrl)
+        val normalizedDetailsUrl = resolveUrl(details.detailsUrl, mirror.get())
         return try {
             val enriched = coroutineScope {
                 val torrentDetails = async {
@@ -462,7 +460,7 @@ class LostFilmRepositoryImpl(
     }
 
     override suspend fun loadSeriesGuide(detailsUrl: String): SeriesGuideResult {
-        val normalizedDetailsUrl = resolveUrl(detailsUrl)
+        val normalizedDetailsUrl = resolveUrl(detailsUrl, mirror.get())
         val seriesRootUrl = seriesRootUrl(normalizedDetailsUrl)
             ?: return SeriesGuideResult.Error("Гид по сериям недоступен")
         val seasonsUrl = "${seriesRootUrl.trimEnd('/')}/seasons"
@@ -490,13 +488,13 @@ class LostFilmRepositoryImpl(
             } else {
                 emptySet()
             }
-            val guideDocument = Jsoup.parse(seasonsHtml, BASE_URL)
+            val guideDocument = Jsoup.parse(seasonsHtml, mirror.get())
             val seriesTitleRu = guideDocument.selectFirst(".title-block .title-ru, h1.title-ru, h1")
                 .textOrEmpty()
                 .ifBlank { fallbackSeriesTitle(seriesRootUrl) }
 
-            val posterUrl = guideDocument.lostFilmImagePath(".main_poster img")
-                ?: Jsoup.parse(seriesRootHtml, BASE_URL).lostFilmImagePath(".main_poster img")
+            val posterUrl = guideDocument.lostFilmImagePath(".main_poster img", mirror.get())
+                ?: Jsoup.parse(seriesRootHtml, mirror.get()).lostFilmImagePath(".main_poster img", mirror.get())
 
             SeriesGuideResult.Success(
                 guide = SeriesGuide(
@@ -517,7 +515,7 @@ class LostFilmRepositoryImpl(
     }
 
     override suspend fun loadSeriesOverview(detailsUrl: String): SeriesOverviewResult {
-        val normalizedDetailsUrl = resolveUrl(detailsUrl)
+        val normalizedDetailsUrl = resolveUrl(detailsUrl, mirror.get())
         val seriesRootUrl = seriesRootUrl(normalizedDetailsUrl)
             ?: return SeriesOverviewResult.Error("Обзор недоступен")
 
@@ -602,98 +600,18 @@ class LostFilmRepositoryImpl(
         val path = if (filter == WatchHistoryFilter.All) "/my/order_2" else "/my/order_2/type_${filter.type}"
         val html = httpClient.fetchAccountPage(path)
         return withContext(Dispatchers.Default) {
-            LostFilmHistoryParser().parse(html) ?: throw IOException("LostFilm history list missing")
+            LostFilmHistoryParser(mirror::get).parse(html) ?: throw IOException("LostFilm history list missing")
         }
     }
 
-    override suspend fun loadWatchedState(detailsUrl: String): Boolean? {
-        if (!hasAuthenticatedSession()) {
-            return null
-        }
-
-        val normalizedDetailsUrl = resolveUrl(detailsUrl)
-        return try {
-            val detailsHtml = httpClient.fetchDetails(normalizedDetailsUrl)
-            val watchedState = detailsParser.parseWatchedState(detailsHtml)
-            val ajaxToken = detailsParser.parseAjaxSessionToken(detailsHtml)
-            watchedPageCache[normalizedDetailsUrl] = watchedState to ajaxToken
-            watchedState?.let { isWatched ->
-                releaseDao.updateSummaryWatched(
-                    detailsUrl = normalizedDetailsUrl,
-                    isWatched = isWatched,
-                )
-            }
-            watchedState
-        } catch (e: IOException) {
-            Log.w(TAG, "Failed to load watched state", e)
-            null
-        }
-    }
-
+    override suspend fun loadWatchedState(detailsUrl: String): Boolean? =
+        episodeWatchStore.loadWatchedState(detailsUrl)
 
     override suspend fun setEpisodeWatched(
         detailsUrl: String,
         playEpisodeId: String,
         targetWatched: Boolean,
-    ): Boolean? {
-        if (!hasAuthenticatedSession()) {
-            return null
-        }
-
-        val normalizedDetailsUrl = resolveUrl(detailsUrl)
-        return try {
-            val cached = watchedPageCache[normalizedDetailsUrl]
-            val (currentWatched, ajaxSessionToken) = if (cached != null) {
-                cached
-            } else {
-                val detailsHtml = httpClient.fetchDetails(normalizedDetailsUrl)
-                val ws = detailsParser.parseWatchedState(detailsHtml)
-                val token = detailsParser.parseAjaxSessionToken(detailsHtml)
-                val fresh = ws to token
-                watchedPageCache[normalizedDetailsUrl] = fresh
-                fresh
-            }
-            if (ajaxSessionToken == null) {
-                Log.w(TAG, "setEpisodeWatched: no ajax token — session likely expired, cannot call API")
-                return null
-            }
-            if (currentWatched == targetWatched) {
-                return currentWatched
-            }
-            val requestSucceeded = httpClient.setEpisodeWatched(
-                detailsUrl = normalizedDetailsUrl,
-                playEpisodeId = playEpisodeId,
-                ajaxSessionToken = ajaxSessionToken,
-                targetWatched = targetWatched,
-            )
-            val effectiveWatched = if (requestSucceeded) {
-                targetWatched
-            } else {
-                val refreshedDetailsHtml = httpClient.fetchDetails(normalizedDetailsUrl)
-                val refreshedWatched = detailsParser.parseWatchedState(refreshedDetailsHtml)
-                val refreshedToken = detailsParser.parseAjaxSessionToken(refreshedDetailsHtml)
-                watchedPageCache[normalizedDetailsUrl] = refreshedWatched to refreshedToken
-                if (refreshedWatched == targetWatched) {
-                    refreshedWatched
-                } else {
-                    refreshedWatched ?: currentWatched
-                }
-            }
-            if (effectiveWatched != null) {
-                watchedPageCache[normalizedDetailsUrl] = effectiveWatched to ajaxSessionToken
-                releaseDao.updateSummaryWatched(
-                    detailsUrl = normalizedDetailsUrl,
-                    isWatched = effectiveWatched,
-                )
-                favoritesRepository.get().invalidateCache()
-            }
-            effectiveWatched
-        } catch (e: IOException) {
-            Log.w(TAG, "Failed to set episode watched state", e)
-            null
-        }
-    }
-
+    ): Boolean? = episodeWatchStore.setEpisodeWatched(detailsUrl, playEpisodeId, targetWatched)
 
     private suspend fun fetchAndPersistPage(pageNumber: Int): FetchedPage {
         val fetchedAt = clock()
@@ -821,9 +739,9 @@ class LostFilmRepositoryImpl(
         }
 
         val refererUrl = if (pageNumber <= 1) {
-            "$BASE_URL/new/"
+            "${mirror.get()}/new/"
         } else {
-            "$BASE_URL/new/page_$pageNumber"
+            "${mirror.get()}/new/page_$pageNumber"
         }
         // Watched-marker AJAX calls are per serial id, so cap them independently.
         val watchedMarksSemaphore = Semaphore(WATCHED_MARKS_LOAD_CONCURRENCY)
@@ -935,7 +853,7 @@ class LostFilmRepositoryImpl(
                 return details
             }
             val refreshed = try {
-                val html = httpClient.fetchDetails(resolveUrl(details.detailsUrl))
+                val html = httpClient.fetchDetails(resolveUrl(details.detailsUrl, mirror.get()))
                 val pid = detailsParser.parsePlayEpisodeId(html)
                 if (pid != null) details.copy(playEpisodeId = pid) else null
             } catch (e: Exception) { Log.w(TAG, "Failed to re-fetch playEpisodeId", e); null }
@@ -997,7 +915,7 @@ class LostFilmRepositoryImpl(
         return details.copy(
             episodeTitleRu = details.episodeTitleRu
                 ?: summary.episodeTitleRu?.takeIf { it.isNotBlank() },
-            posterUrl = details.posterUrl.ifBlank { lostFilmArtworkPath(summary.posterUrl).orEmpty() },
+            posterUrl = details.posterUrl.ifBlank { lostFilmArtworkPath(summary.posterUrl, mirror.get()).orEmpty() },
             episodeOverviewRu = details.episodeOverviewRu
                 ?: summary.episodeOverviewRu?.takeIf { summary.episodeOverviewSource == null && it.isNotBlank() },
         )
@@ -1077,10 +995,10 @@ class LostFilmRepositoryImpl(
 
 
     private fun favoriteMetadataPageUrl(detailsUrl: String): String {
-        val normalizedDetailsUrl = resolveUrl(detailsUrl)
-        val seriesMatch = seriesFavoritePageRegex().matchEntire(normalizedDetailsUrl)
+        val normalizedDetailsUrl = resolveUrl(detailsUrl, mirror.get())
+        val seriesMatch = seriesFavoritePageRegex(mirror.get()).matchEntire(normalizedDetailsUrl)
         return if (seriesMatch != null) {
-            "$BASE_URL/series/${seriesMatch.groupValues[1]}/"
+            "${mirror.get()}/series/${seriesMatch.groupValues[1]}/"
         } else {
             normalizedDetailsUrl
         }
@@ -1090,7 +1008,7 @@ class LostFilmRepositoryImpl(
         detailsUrl: String,
         kind: ReleaseKind? = null,
     ): List<String> {
-        val normalizedDetailsUrl = resolveUrl(detailsUrl)
+        val normalizedDetailsUrl = resolveUrl(detailsUrl, mirror.get())
         val primaryUrl = when (kind) {
             ReleaseKind.SERIES -> seriesRootUrl(normalizedDetailsUrl) ?: favoriteMetadataPageUrl(normalizedDetailsUrl)
             ReleaseKind.MOVIE -> favoriteMetadataPageUrl(normalizedDetailsUrl)
@@ -1119,14 +1037,14 @@ class LostFilmRepositoryImpl(
     }
 
     private fun seriesRootUrl(detailsUrl: String): String? {
-        val normalizedDetailsUrl = resolveUrl(detailsUrl).trimEnd('/')
-        val match = seriesRootUrlRegex().matchEntire(normalizedDetailsUrl) ?: return null
-        return "$BASE_URL/series/${match.groupValues[1]}/"
+        val normalizedDetailsUrl = resolveUrl(detailsUrl, mirror.get()).trimEnd('/')
+        val match = seriesRootUrlRegex(mirror.get()).matchEntire(normalizedDetailsUrl) ?: return null
+        return "${mirror.get()}/series/${match.groupValues[1]}/"
     }
 
     private fun fallbackSeriesTitle(seriesRootUrl: String): String {
         return seriesRootUrl
-            .removePrefix("$BASE_URL/series/")
+            .removePrefix("${mirror.get()}/series/")
             .trim('/')
             .replace('_', ' ')
             .normalizeText()

@@ -11,6 +11,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class HomeChannelContentRepositoryTest {
+    private val mirror = LostFilmBaseUrl()
+
     @Test
     fun loadPrograms_allNew_usesOrderedCachedRows() = runTest {
         val repository = HomeChannelContentRepository(
@@ -63,7 +65,7 @@ class HomeChannelContentRepositoryTest {
         assertEquals(listOf("Favorite 1"), results.map { it.title })
         assertEquals(listOf("Favorite episode"), results.map { it.description })
         assertEquals(
-            "${LostFilmBaseUrl.get()}/Static/Images/362/Posters/shmoster_s9.jpg",
+            "${mirror.get()}/Static/Images/362/Posters/shmoster_s9.jpg",
             results.single().posterUrl,
         )
     }
@@ -97,10 +99,11 @@ class HomeChannelContentRepositoryTest {
 
     @Test
     fun loadPrograms_usesCurrentMirrorAndSkipsLegacyProxyArtwork() = runTest {
-        val currentBaseUrl = LostFilmBaseUrl.get()
+        val currentBaseUrl = mirror.get()
         val posterPath = "/Static/Images/362/Posters/image_s9.jpg"
         val backdropPath = "/Static/Images/362/Posters/e_9_13.jpg"
         val repository = HomeChannelContentRepository(
+            mirror = mirror,
             reader = FakeSummaryReader(
                 allRows = listOf(
                     summary(
@@ -118,7 +121,7 @@ class HomeChannelContentRepositoryTest {
         )
 
         try {
-            LostFilmBaseUrl.set("https://www.lostfilm.download")
+            mirror.set("https://www.lostfilm.download")
             val results = repository.loadPrograms(AndroidTvChannelMode.ALL_NEW, limit = 30)
             assertEquals(
                 "https://www.lostfilm.download/Static/Images/362/Posters/shmoster_s9.jpg",
@@ -132,13 +135,13 @@ class HomeChannelContentRepositoryTest {
                 results[2].posterUrl,
             )
 
-            LostFilmBaseUrl.set("https://www.lostfilm.tv")
+            mirror.set("https://www.lostfilm.tv")
             assertEquals(
                 "https://www.lostfilm.tv/Static/Images/362/Posters/shmoster_s9.jpg",
                 repository.loadPrograms(AndroidTvChannelMode.ALL_NEW, limit = 30).first().posterUrl,
             )
         } finally {
-            LostFilmBaseUrl.set(currentBaseUrl)
+            mirror.set(currentBaseUrl)
         }
     }
 
@@ -155,7 +158,7 @@ class HomeChannelContentRepositoryTest {
 
         val result = repository.loadPrograms(AndroidTvChannelMode.ALL_NEW, limit = 30).single()
 
-        assertEquals("${LostFilmBaseUrl.get()}$backdropPath", result.backdropUrl)
+        assertEquals("${mirror.get()}$backdropPath", result.backdropUrl)
     }
 
 }

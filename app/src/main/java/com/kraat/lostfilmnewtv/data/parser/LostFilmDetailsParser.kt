@@ -22,12 +22,12 @@ private val qualityInTitleRegex = Regex("""\b(\d{3,4}p)\b""", RegexOption.IGNORE
 
 internal const val LOSTFILM_OVERVIEW_SOURCE = "LOSTFILM"
 
-class LostFilmDetailsParser {
+class LostFilmDetailsParser(private val baseUrl: () -> String = { BASE_URL }) {
     fun parseSeries(
         html: String,
         detailsUrl: String,
         fetchedAt: Long = 0L,
-    ): ReleaseDetails = parseSeries(Jsoup.parse(html, BASE_URL), detailsUrl, fetchedAt)
+    ): ReleaseDetails = parseSeries(Jsoup.parse(html, baseUrl()), detailsUrl, fetchedAt)
 
     /** Вариант для вызова, когда документ уже разобран: не парсим тяжёлую страницу повторно. */
     fun parseSeries(
@@ -36,7 +36,7 @@ class LostFilmDetailsParser {
         fetchedAt: Long = 0L,
     ): ReleaseDetails {
         val favoriteMetadata = parseFavoriteMetadata(document)
-        val absoluteDetailsUrl = resolveUrl(detailsUrl)
+        val absoluteDetailsUrl = resolveUrl(detailsUrl, baseUrl())
         val (seasonNumber, episodeNumber) = checkNotNull(episodeNumbersFromUrl(absoluteDetailsUrl)) {
             "Cannot parse season/episode from '$detailsUrl'"
         }
@@ -48,9 +48,9 @@ class LostFilmDetailsParser {
             seasonNumber = seasonNumber,
             episodeNumber = episodeNumber,
             releaseDateRu = document.releaseDateRu(),
-            posterUrl = document.lostFilmImagePath(".seria-header img.thumb").orEmpty(),
+            posterUrl = document.lostFilmImagePath(".seria-header img.thumb", baseUrl()).orEmpty(),
             fetchedAt = fetchedAt,
-            backdropUrl = document.lostFilmImagePath(".main_poster img"),
+            backdropUrl = document.lostFilmImagePath(".main_poster img", baseUrl()),
             episodeOverviewRu = document.releaseDescriptionRu(),
             episodeOverviewSource = LOSTFILM_OVERVIEW_SOURCE,
             playEpisodeId = document.playEpisodeId(),
@@ -65,7 +65,7 @@ class LostFilmDetailsParser {
         html: String,
         detailsUrl: String,
         fetchedAt: Long = 0L,
-    ): ReleaseDetails = parseMovie(Jsoup.parse(html, BASE_URL), detailsUrl, fetchedAt)
+    ): ReleaseDetails = parseMovie(Jsoup.parse(html, baseUrl()), detailsUrl, fetchedAt)
 
     fun parseMovie(
         document: Document,
@@ -81,13 +81,13 @@ class LostFilmDetailsParser {
             imdbRating = imdbRegex.find(facts)?.groupValues?.get(1),
         )
         return ReleaseDetails(
-            detailsUrl = resolveUrl(detailsUrl),
+            detailsUrl = resolveUrl(detailsUrl, baseUrl()),
             kind = ReleaseKind.MOVIE,
             titleRu = document.selectFirst("h1.title-ru").textOrEmpty(),
             seasonNumber = null,
             episodeNumber = null,
             releaseDateRu = document.releaseDateRu(),
-            posterUrl = document.lostFilmImagePath(".main_poster img").orEmpty(),
+            posterUrl = document.lostFilmImagePath(".main_poster img", baseUrl()).orEmpty(),
             fetchedAt = fetchedAt,
             playEpisodeId = document.playEpisodeId(),
             favoriteTargetId = favoriteMetadata?.targetId,
@@ -100,7 +100,7 @@ class LostFilmDetailsParser {
     }
 
     fun parseSeriesStatus(html: String): String? {
-        val statusText = Jsoup.parse(html, BASE_URL)
+        val statusText = Jsoup.parse(html, baseUrl())
             .selectFirst(".title-block .status")
             ?.text()
             ?.normalizeText()
@@ -119,11 +119,11 @@ class LostFilmDetailsParser {
     fun parseTorrentRedirect(html: String): String? {
         val match = torrentRedirectRegex.find(html) ?: return null
         // Если ссылка взята из атрибута, амперсанды приходят как «&amp;» — приводим к обычным.
-        return resolveUrl(match.value.replace("&amp;", "&"))
+        return resolveUrl(match.value.replace("&amp;", "&"), baseUrl())
     }
 
     fun parseTorrentLinks(html: String): List<TorrentLink> {
-        val document = Jsoup.parse(html, BASE_URL)
+        val document = Jsoup.parse(html, baseUrl())
         val linksFromOptionsPage = document
             .select(".inner-box--item")
             .mapIndexedNotNull { index, item ->
@@ -155,7 +155,7 @@ class LostFilmDetailsParser {
         val linksFromAnchors = document
             .select("a[href*=/V/?]")
             .mapIndexedNotNull { index, element ->
-                val href = element.absUrl("href").ifBlank { resolveUrl(element.attr("href")) }
+                val href = element.absUrl("href").ifBlank { resolveUrl(element.attr("href"), baseUrl()) }
                 if (href.isBlank()) {
                     return@mapIndexedNotNull null
                 }
@@ -177,7 +177,7 @@ class LostFilmDetailsParser {
     }
 
     fun parsePlayEpisodeId(html: String): String? {
-        return Jsoup.parse(html, BASE_URL).playEpisodeId()
+        return Jsoup.parse(html, baseUrl()).playEpisodeId()
     }
 
     fun parseAjaxSessionToken(html: String): String? {
@@ -189,7 +189,7 @@ class LostFilmDetailsParser {
     }
 
     fun parseWatchedState(html: String): Boolean? {
-        val document = Jsoup.parse(html, BASE_URL)
+        val document = Jsoup.parse(html, baseUrl())
         val buttons = document.select(".isawthat-btn, .haveseen-btn")
         val episodeId = document.playEpisodeId()
         val matchingButtons = buttons.filter { it.attr("data-episode").trim() == episodeId }
@@ -213,7 +213,7 @@ class LostFilmDetailsParser {
     }
 
     fun parseFavoriteMetadata(html: String): FavoriteMetadata? =
-        parseFavoriteMetadata(Jsoup.parse(html, BASE_URL))
+        parseFavoriteMetadata(Jsoup.parse(html, baseUrl()))
 
     fun parseFavoriteMetadata(document: Document): FavoriteMetadata? {
         val favoriteElement = document.selectFirst("[onClick*=FollowSerial]")

@@ -31,14 +31,12 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private const val FOCUS_KEY = "home.focused_item_key"
 private const val HOME_RESUME_REFRESH_INTERVAL_MS = 30 * 60 * 1000L
 private const val NEW_FAVORITES_MIN_ITEMS = 7
 private const val NEW_FAVORITES_PREFETCH_ITEMS = 3
@@ -114,8 +112,8 @@ class HomeViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(initialUiState)
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
 
-    private val _focusState = MutableStateFlow(HomeFocusState.from(initialUiState))
-    val focusState: StateFlow<HomeFocusState> = _focusState.asStateFlow()
+    private val focusTracker = HomeFocusTracker(initialUiState, savedStateHandle, viewModelScope, ioDispatcher)
+    val focusState: StateFlow<HomeFocusState> = focusTracker.state
 
     private val _selectedNavItem = MutableStateFlow(NavItem.HOME)
     val selectedNavItem: StateFlow<NavItem> = _selectedNavItem.asStateFlow()
@@ -123,10 +121,10 @@ class HomeViewModel @Inject constructor(
     val savedAppUpdate: StateFlow<SavedAppUpdate?> = appUpdateCoordinator.savedUpdateState
 
     private fun HomeUiState.resolveSelection(): HomeUiState =
-        withResolvedHomeSelection(_focusState.value)
+        withResolvedHomeSelection(focusState.value)
 
     private fun updateFocusFromResolvedState(state: HomeUiState) {
-        _focusState.value = HomeFocusState.from(state)
+        focusTracker.restore(state)
     }
 
     private var started = false
@@ -136,7 +134,6 @@ class HomeViewModel @Inject constructor(
     private var favoriteLoadJob: Job? = null
     private var moviesLoadJob: Job? = null
     private var seriesLoadJob: Job? = null
-    private var saveFocusJob: Job? = null
     private var lastAllNewRefreshAt = 0L
     private var favoriteSessionRevision = favoritesRepository.sessionRevision
 
@@ -316,22 +313,10 @@ class HomeViewModel @Inject constructor(
     fun onItemFocused(itemKey: String) {
         val state = _uiState.value
         val mode = itemMode(state, itemKey)
-        val normalizedKey = preferredDetailsUrl(itemKey) ?: itemKey
-        _focusState.update { focus ->
-            focus.copy(
-                rememberedItemKeyByMode = focus.rememberedItemKeyByMode + (mode to normalizedKey),
-                selectedItemKey = if (mode == state.selectedMode) normalizedKey else focus.selectedItemKey,
-            )
-        }
+        focusTracker.onItemFocused(mode, state.selectedMode, itemKey)
 
         if (mode == HomeFeedMode.AllNew && state.newReleaseFilter == ReleaseWatchFilter.Favorites) {
             continueFilteredNewFeed()
-        }
-
-        saveFocusJob?.cancel()
-        saveFocusJob = viewModelScope.launch(ioDispatcher) {
-            delay(500)
-            savedStateHandle[FOCUS_KEY] = normalizedKey
         }
     }
 
@@ -470,7 +455,7 @@ class HomeViewModel @Inject constructor(
                 preferencesStore.writeHomeSelectedFeedMode(mode)
                 // Сбрасываем запомненную позицию фокуса для целевого режима,
                 // чтобы при переключении фокус всегда вставал на первую карточку.
-                _focusState.update { focus ->
+                focusTracker.update { focus ->
                     focus.copy(
                         rememberedItemKeyByMode = focus.rememberedItemKeyByMode - mode,
                         selectedItemKey = null,
@@ -689,7 +674,7 @@ class HomeViewModel @Inject constructor(
             HomeFeedMode.AllNew -> {
                 if (state.newReleaseFilter == filter) return
                 preferencesStore.writeReleaseFilter(HomeFeedMode.AllNew, filter)
-                _focusState.update {
+                focusTracker.update {
                     it.copy(
                         rememberedItemKeyByMode = it.rememberedItemKeyByMode - HomeFeedMode.AllNew,
                         selectedItemKey = null,
@@ -754,7 +739,7 @@ class HomeViewModel @Inject constructor(
         val visibleItems = state.visibleNewItems
         var targetCount = 0
         if (state.newReleaseFilter == ReleaseWatchFilter.Favorites) {
-            val focusedKey = _focusState.value.selectedItemKey
+            val focusedKey = focusState.value.selectedItemKey
             val focusedIndex = visibleItems.indexOfFirst { it.detailsUrl == focusedKey }
             targetCount = maxOf(NEW_FAVORITES_MIN_ITEMS, focusedIndex + 1 + NEW_FAVORITES_PREFETCH_ITEMS)
         }
@@ -781,7 +766,7 @@ class HomeViewModel @Inject constructor(
         sort: CatalogSort? = null,
         updateSelection: (HomeUiState) -> HomeUiState = { it },
     ) {
-        _focusState.update { focus ->
+        focusTracker.update { focus ->
             focus.copy(
                 rememberedItemKeyByMode = focus.rememberedItemKeyByMode - HomeFeedMode.Favorites,
                 selectedItemKey = focus.selectedItemKey.takeUnless { _uiState.value.selectedMode == HomeFeedMode.Favorites },
@@ -1162,52 +1147,11 @@ private fun applyOptimisticFavoriteChange(
     return favoriteItemsWithoutSeries.toMutableList().apply { add(insertIndex, matchingAllNewItem) }
 }
 
-private fun HomeUiState.withResolvedHomeSelection(
-    focusState: HomeFocusState = HomeFocusState(
-        rememberedItemKeyByMode = rememberedItemKeyByMode,
-        selectedItemKey = selectedItemKey,
-    ),
-): HomeUiState {
-    val resolvedRails = if (rails.matchesHomeRailInputs(this)) {
-        rails
-    } else {
-        buildHomeRails(
-            items = items,
-            favoriteItems = favoriteItems,
-            movieItems = movieItems,
-            seriesItems = seriesItems,
-            isFavoritesRailVisible = isFavoritesRailVisible,
-            isMoviesVisible = isMoviesModeVisible,
-            isSeriesVisible = isSeriesModeVisible,
-        )
-    }
-    val normalizedSelectedMode = if (selectedMode in availableModes) selectedMode else HomeFeedMode.AllNew
-    val activeItems = itemsForMode(normalizedSelectedMode)
-    val preferredKey = focusState.rememberedItemKeyByMode[normalizedSelectedMode]
-        ?: preferredDetailsUrl(focusState.selectedItemKey)
-        ?: rememberedItemKeyByMode[normalizedSelectedMode]
-        ?: preferredDetailsUrl(selectedItemKey)
-    val selectedItem = activeItems.firstOrNull { it.detailsUrl == preferredKey } ?: activeItems.firstOrNull()
-    return copy(
-        selectedMode = normalizedSelectedMode,
-        availableModes = availableModes(
-            isFavoritesVisible = isFavoritesRailVisible,
-            isMoviesVisible = isMoviesModeVisible,
-            isSeriesVisible = isSeriesModeVisible,
-        ),
-        rails = resolvedRails,
-        rememberedItemKeyByMode = focusState.rememberedItemKeyByMode
-            .withDefaultRememberedKeys(this),
-        selectedItem = selectedItem,
-        selectedItemKey = selectedItem?.detailsUrl,
-    )
-}
-
 private fun List<ReleaseSummary>.updateWatched(detailsUrl: String, isWatched: Boolean): List<ReleaseSummary> =
     if (none { it.detailsUrl == detailsUrl }) this
     else map { if (it.detailsUrl == detailsUrl) it.copy(isWatched = isWatched) else it }
 
-private fun List<HomeContentRail>.matchesHomeRailInputs(state: HomeUiState): Boolean {
+internal fun List<HomeContentRail>.matchesHomeRailInputs(state: HomeUiState): Boolean {
     var index = 0
 
     if (!matchesRail(index, HOME_RAIL_ALL_NEW, state.items)) return false
@@ -1251,7 +1195,7 @@ private fun HomeModeContentState.optimisticallyUpdateFavoriteItems(items: List<R
     }
 }
 
-private fun availableModes(
+internal fun availableModes(
     isFavoritesVisible: Boolean,
     isMoviesVisible: Boolean,
     isSeriesVisible: Boolean,
@@ -1288,7 +1232,7 @@ private fun itemMode(state: HomeUiState, itemKey: String): HomeFeedMode = when (
     else -> state.selectedMode
 }
 
-private fun preferredDetailsUrl(itemKey: String?): String? {
+internal fun preferredDetailsUrl(itemKey: String?): String? {
     if (itemKey.isNullOrBlank()) return null
     return if (itemKey.contains("::")) itemKey.substringAfter("::", "") else itemKey
 }
@@ -1296,7 +1240,7 @@ private fun preferredDetailsUrl(itemKey: String?): String? {
 private fun favoriteSeriesSlug(detailsUrl: String): String? =
     favoriteSeriesSlugRegex.find(detailsUrl)?.groupValues?.getOrNull(1)
 
-private fun Map<HomeFeedMode, String>.withDefaultRememberedKeys(
+internal fun Map<HomeFeedMode, String>.withDefaultRememberedKeys(
     state: HomeUiState,
 ): Map<HomeFeedMode, String> {
     val current = toMutableMap()

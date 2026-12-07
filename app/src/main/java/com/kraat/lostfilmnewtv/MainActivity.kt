@@ -1,5 +1,8 @@
 package com.kraat.lostfilmnewtv
 
+import com.kraat.lostfilmnewtv.data.parser.LostFilmBaseUrl
+import androidx.compose.runtime.CompositionLocalProvider
+import com.kraat.lostfilmnewtv.ui.components.LocalLostFilmBaseUrl
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.View
@@ -11,13 +14,16 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import com.kraat.lostfilmnewtv.navigation.AppLaunchTarget
 import com.kraat.lostfilmnewtv.navigation.AppNavGraph
 import com.kraat.lostfilmnewtv.tvchannel.HomeChannelBackgroundScheduler
 import com.kraat.lostfilmnewtv.updates.AppUpdateBackgroundScheduler
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmTheme
 import com.kraat.lostfilmnewtv.ui.theme.ThemeController
+import dagger.Lazy
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -25,7 +31,9 @@ class MainActivity : ComponentActivity() {
 
     @Inject lateinit var homeChannelBackgroundScheduler: HomeChannelBackgroundScheduler
     @Inject lateinit var appUpdateBackgroundScheduler: AppUpdateBackgroundScheduler
-    @Inject lateinit var themeController: ThemeController
+    @Inject lateinit var themeController: Lazy<ThemeController>
+
+    @Inject lateinit var lostFilmMirror: LostFilmBaseUrl
 
     private var hasResumedOnce = false
 
@@ -34,10 +42,17 @@ class MainActivity : ComponentActivity() {
         window.interceptKeyEvents(::handleBackHold)
         hideLauncherBars()
         val initialDetailsUrl = AppLaunchTarget.parseDetailsUrl(intent)
-        setContent {
-            val theme by themeController.theme.collectAsStateWithLifecycle()
-            LostFilmTheme(theme) {
-                LostFilmApp(initialDetailsUrl = initialDetailsUrl)
+        lifecycleScope.launch {
+            (application as? LostFilmApplication)?.awaitSettings()
+            val controller = themeController.get()
+            setContent {
+                val theme by controller.theme.collectAsStateWithLifecycle()
+                val baseUrl by lostFilmMirror.url.collectAsStateWithLifecycle()
+                CompositionLocalProvider(LocalLostFilmBaseUrl provides baseUrl) {
+                    LostFilmTheme(theme) {
+                        LostFilmApp(initialDetailsUrl = initialDetailsUrl)
+                    }
+                }
             }
         }
     }
@@ -45,8 +60,11 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         if (hasResumedOnce) {
-            homeChannelBackgroundScheduler.requestImmediateRefresh()
-            appUpdateBackgroundScheduler.requestImmediateRefresh()
+            lifecycleScope.launch {
+                (application as? LostFilmApplication)?.awaitSettings()
+                homeChannelBackgroundScheduler.requestImmediateRefresh()
+                appUpdateBackgroundScheduler.requestImmediateRefresh()
+            }
         } else {
             hasResumedOnce = true
         }

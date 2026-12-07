@@ -5,6 +5,8 @@ import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.ListenableWorker
 import androidx.work.WorkerParameters
+import com.kraat.lostfilmnewtv.LostFilmApplication
+import dagger.Lazy
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 
@@ -12,11 +14,13 @@ import dagger.assisted.AssistedInject
 class AppUpdateBackgroundWorker @AssistedInject constructor(
     @Assisted appContext: Context,
     @Assisted params: WorkerParameters,
-    private val coordinator: AppUpdateCoordinator,
+    private val coordinator: Lazy<AppUpdateCoordinator>,
 ) : CoroutineWorker(appContext, params) {
 
-    override suspend fun doWork(): Result =
-        coordinator.refreshSavedUpdateState().toWorkerResult()
+    override suspend fun doWork(): Result {
+        (applicationContext as? LostFilmApplication)?.awaitSettings()
+        return coordinator.get().refreshSavedUpdateState().toWorkerResult()
+    }
 }
 
 internal fun AppUpdateRefreshResult.toWorkerResult(): ListenableWorker.Result =

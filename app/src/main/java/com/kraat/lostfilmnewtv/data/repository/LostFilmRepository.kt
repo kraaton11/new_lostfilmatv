@@ -10,9 +10,7 @@ import com.kraat.lostfilmnewtv.data.model.SeriesGuide
 import com.kraat.lostfilmnewtv.data.model.SeriesOverview
 import com.kraat.lostfilmnewtv.data.model.WatchHistoryEntry
 import com.kraat.lostfilmnewtv.data.model.WatchHistoryFilter
-import java.io.IOException
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
 
 sealed interface DetailsResult {
     data class Success(
@@ -69,7 +67,7 @@ sealed interface ScheduleResult {
 }
 
 interface LostFilmRepository {
-    suspend fun clearCache() = Unit
+    suspend fun clearCache()
 
     suspend fun loadPage(pageNumber: Int): PageState
 
@@ -77,43 +75,33 @@ interface LostFilmRepository {
      * Возвращает кэш из Room, если он есть, затем обновляет устаревшую страницу.
      * Каждая эмиссия [PageState.Content] содержит полный список до запрошенной страницы.
      */
-    fun observePage(pageNumber: Int = 1): Flow<PageState> = flow {
-        emit(loadPage(pageNumber))
-    }
+    fun observePage(pageNumber: Int = 1): Flow<PageState>
 
-    suspend fun loadMovies(pageNumber: Int = 1, sort: CatalogSort = CatalogSort.Added): PageState =
-        PageState.Error(pageNumber = pageNumber, message = "Фильмы недоступны")
+    suspend fun loadMovies(pageNumber: Int = 1, sort: CatalogSort = CatalogSort.Added): PageState
 
     suspend fun loadSeriesCatalog(
         pageNumber: Int = 1,
         sort: CatalogSort = CatalogSort.Added,
         status: SeriesStatus = SeriesStatus.All,
-    ): PageState =
-        PageState.Error(pageNumber = pageNumber, message = "Каталог сериалов недоступен")
+    ): PageState
 
     suspend fun loadDetails(detailsUrl: String): DetailsResult
 
-    suspend fun loadDetailsPreview(detailsUrl: String): DetailsResult =
-        loadDetails(detailsUrl)
+    suspend fun loadDetailsPreview(detailsUrl: String): DetailsResult
 
-    suspend fun loadMovieDetailsPreview(detailsUrl: String): DetailsResult = loadDetailsPreview(detailsUrl)
+    suspend fun loadMovieDetailsPreview(detailsUrl: String): DetailsResult
 
-    suspend fun refreshDetailsExtras(details: ReleaseDetails): DetailsResult =
-        DetailsResult.Success(details = details, isStale = false)
+    suspend fun refreshDetailsExtras(details: ReleaseDetails): DetailsResult
 
     suspend fun loadSeriesGuide(detailsUrl: String): SeriesGuideResult
 
-    suspend fun loadSeriesOverview(detailsUrl: String): SeriesOverviewResult =
-        SeriesOverviewResult.Error("Обзор недоступен")
+    suspend fun loadSeriesOverview(detailsUrl: String): SeriesOverviewResult
 
-    suspend fun search(query: String): SearchResultsResult =
-        SearchResultsResult.Error(query, "Поиск недоступен")
+    suspend fun search(query: String): SearchResultsResult
 
-    suspend fun loadSchedule(favoritesOnly: Boolean = false): ScheduleResult =
-        ScheduleResult.Error("Расписание недоступно")
+    suspend fun loadSchedule(favoritesOnly: Boolean = false): ScheduleResult
 
-    suspend fun loadWatchHistory(filter: WatchHistoryFilter): List<WatchHistoryEntry> =
-        throw IOException("История просмотра недоступна")
+    suspend fun loadWatchHistory(filter: WatchHistoryFilter): List<WatchHistoryEntry>
 
     suspend fun loadWatchedState(detailsUrl: String): Boolean?
 

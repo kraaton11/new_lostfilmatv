@@ -1,10 +1,10 @@
 package com.kraat.lostfilmnewtv.platform.torrserve
 
+import com.kraat.lostfilmnewtv.data.parser.LostFilmBaseUrl
 import android.content.Context
 import android.util.Log
 import androidx.core.content.FileProvider
 import com.kraat.lostfilmnewtv.data.network.OkHttpLostFilmHttpClient
-import com.kraat.lostfilmnewtv.data.parser.BASE_URL
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
@@ -14,6 +14,7 @@ import okhttp3.Request
 
 class TorrServeTorrentDownloader(
     okHttpClient: OkHttpClient,
+    private val baseUrl: () -> String = { LostFilmBaseUrl.DEFAULT },
 ) {
     private val downloadClient = okHttpClient.newBuilder()
         .connectTimeout(8, TimeUnit.SECONDS)
@@ -32,7 +33,7 @@ class TorrServeTorrentDownloader(
             .url(rawUrl)
             .header("User-Agent", OkHttpLostFilmHttpClient.USER_AGENT_PUBLIC)
             .header("Accept", "application/x-bittorrent,application/octet-stream,*/*")
-            .header("Referer", "$BASE_URL/")
+            .header("Referer", "${baseUrl()}/")
             .header("Cache-Control", "no-cache")
             .build()
 

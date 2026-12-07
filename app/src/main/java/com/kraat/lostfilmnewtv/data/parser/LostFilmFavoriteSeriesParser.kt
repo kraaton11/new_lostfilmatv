@@ -8,9 +8,9 @@ data class FavoriteSeriesRef(
     val seriesUrl: String,
 )
 
-class LostFilmFavoriteSeriesParser {
+class LostFilmFavoriteSeriesParser(private val baseUrl: () -> String = { BASE_URL }) {
     fun parse(html: String): List<FavoriteSeriesRef> {
-        val document = Jsoup.parse(html, BASE_URL)
+        val document = Jsoup.parse(html, baseUrl())
 
         return document.select(".serials-list-box .serial-box")
             .mapNotNull { box ->
@@ -20,8 +20,8 @@ class LostFilmFavoriteSeriesParser {
 
                 val titleRu = box.selectFirst(".title-ru").textOrEmpty()
                 val seriesHref = box.selectFirst("a.body")?.attr("href").orEmpty().trim()
-                val seriesUrl = if (seriesHref.isBlank()) "" else resolveUrl(seriesHref)
-                val posterUrl = box.lostFilmImagePath("img.avatar, a.body img").orEmpty()
+                val seriesUrl = if (seriesHref.isBlank()) "" else resolveUrl(seriesHref, baseUrl())
+                val posterUrl = box.lostFilmImagePath("img.avatar, a.body img", baseUrl()).orEmpty()
 
                 if (titleRu.isBlank() || seriesUrl.isBlank()) {
                     return@mapNotNull null

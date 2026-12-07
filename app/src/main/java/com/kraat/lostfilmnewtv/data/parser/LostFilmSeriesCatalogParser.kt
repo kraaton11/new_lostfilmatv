@@ -11,12 +11,12 @@ import kotlinx.serialization.json.contentOrNull
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
 
-class LostFilmSeriesCatalogParser {
+class LostFilmSeriesCatalogParser(private val baseUrl: () -> String = { BASE_URL }) {
     fun parse(
         html: String,
         fetchedAt: Long = 0L,
     ): List<ReleaseSummary> {
-        val document = Jsoup.parse(html, BASE_URL)
+        val document = Jsoup.parse(html, baseUrl())
 
         return document.select("#serials_list .row").mapIndexedNotNull { index, row ->
             parseRow(row, index, fetchedAt)
@@ -44,10 +44,10 @@ class LostFilmSeriesCatalogParser {
                 val item = element as? JsonObject ?: return@forEachIndexed
                 if (favoritesOnly && item.booleanValue("not_favorited")) return@forEachIndexed
                 val link = item.stringValue("link").trim().ifBlank { return@forEachIndexed }
-                val detailsUrl = resolveUrl(link)
+                val detailsUrl = resolveUrl(link, baseUrl())
                 val titleRu = item.stringValue("title").normalizeText().takeIf { it.isNotBlank() } ?: return@forEachIndexed
                 val titleEn = item.stringValue("title_orig").normalizeText().takeIf { it.isNotBlank() }
-                val posterUrl = lostFilmArtworkPath(item.stringValue("img")).orEmpty()
+                val posterUrl = lostFilmArtworkPath(item.stringValue("img"), baseUrl()).orEmpty()
                 val year = (item["date"] as? JsonPrimitive)?.contentOrNull?.extractYear()
 
                 add(
@@ -80,10 +80,10 @@ class LostFilmSeriesCatalogParser {
         val contentLink = row.selectFirst("a[href].no-decoration")
             ?: row.selectFirst("a[href*=/series/]")
             ?: return null
-        val detailsUrl = contentLink.absoluteUrl("href").takeIf { it.isNotBlank() } ?: return null
+        val detailsUrl = contentLink.absoluteUrl("href", baseUrl()).takeIf { it.isNotBlank() } ?: return null
         val titleRu = contentLink.selectFirst(".name-ru").textOrEmpty().takeIf { it.isNotBlank() } ?: return null
         val titleEn = contentLink.selectFirst(".name-en").textOrEmpty().takeIf { it.isNotBlank() }
-        val posterUrl = contentLink.lostFilmImagePath("img.thumb, .picture-box img").orEmpty()
+        val posterUrl = contentLink.lostFilmImagePath("img.thumb, .picture-box img", baseUrl()).orEmpty()
         val availabilityLabel = contentLink.selectFirst(".picture-box .small-block")
             .textOrEmpty()
             .takeIf { it.isNotBlank() }

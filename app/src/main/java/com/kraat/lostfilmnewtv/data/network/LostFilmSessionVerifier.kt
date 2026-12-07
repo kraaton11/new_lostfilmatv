@@ -1,7 +1,7 @@
 package com.kraat.lostfilmnewtv.data.network
 
+import com.kraat.lostfilmnewtv.data.parser.LostFilmBaseUrl
 import com.kraat.lostfilmnewtv.data.model.LostFilmSession
-import com.kraat.lostfilmnewtv.data.parser.BASE_URL
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -11,9 +11,10 @@ import okhttp3.Request
 class LostFilmSessionVerifier(
     private val okHttpClient: OkHttpClient,
     private val probeUrl: String = "",
+    private val baseUrl: () -> String = { LostFilmBaseUrl.DEFAULT },
 ) {
     suspend fun verify(session: LostFilmSession): Boolean = withContext(Dispatchers.IO) {
-        val target = probeUrl.ifBlank { "$BASE_URL/" }
+        val target = probeUrl.ifBlank { "${baseUrl()}/" }
         val request = Request.Builder()
             .url(target)
             .header("User-Agent", USER_AGENT)

@@ -8,6 +8,9 @@ import coil.disk.DiskCache
 import coil.memory.MemoryCache
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
@@ -32,13 +35,22 @@ class LostFilmApplication : Application(), Configuration.Provider, ImageLoaderFa
     override val workManagerConfiguration: Configuration
         get() = workerConfiguration
 
+    @Inject
+    lateinit var lostFilmMirror: LostFilmBaseUrl
+
+    private lateinit var settingsReady: Deferred<Unit>
+
+    internal suspend fun awaitSettings() = settingsReady.await()
+
     override fun onCreate() {
         super.onCreate()
-        // Apply the user-configured LostFilm host before any networking can happen.
-        LostFilmBaseUrl.set(playbackPreferencesStore.readLostFilmBaseUrl())
-        LostFilmBaseUrl.setAutomatic(playbackPreferencesStore.readLostFilmAutomaticMirror())
-        // Фоновый предпрогрев тяжелых синглтонов
-        CoroutineScope(Dispatchers.IO).launch {
+        val startupScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        settingsReady = startupScope.async {
+            playbackPreferencesStore.awaitInitialRead()
+            lostFilmMirror.set(playbackPreferencesStore.readLostFilmBaseUrl())
+            lostFilmMirror.setAutomatic(playbackPreferencesStore.readLostFilmAutomaticMirror())
+        }
+        startupScope.launch {
             okHttpClient.get()
             database.get()
         }
@@ -57,7 +69,7 @@ class LostFilmApplication : Application(), Configuration.Provider, ImageLoaderFa
                     .maxSizePercent(0.05)
                     .build()
             }
-            .components { add(LostFilmPortraitInterceptor()) }
+            .components { add(LostFilmPortraitInterceptor { lostFilmMirror.get() }) }
             .crossfade(false)
             .build()
     }

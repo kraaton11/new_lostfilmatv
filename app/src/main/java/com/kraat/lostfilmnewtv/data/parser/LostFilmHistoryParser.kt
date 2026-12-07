@@ -4,9 +4,9 @@ import com.kraat.lostfilmnewtv.data.model.WatchHistoryEntry
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.jsoup.Jsoup
 
-class LostFilmHistoryParser {
+class LostFilmHistoryParser(private val baseUrl: () -> String = { BASE_URL }) {
     fun parse(html: String): List<WatchHistoryEntry>? {
-        val list = Jsoup.parse(html, BASE_URL).selectFirst(".serials-list-box") ?: return null
+        val list = Jsoup.parse(html, baseUrl()).selectFirst(".serials-list-box") ?: return null
         return list.select(".serial-box").mapNotNull { box ->
             val watched = box.selectFirst(".rate-box .bar-active .value").textOrEmpty().toIntOrNull()
                 ?: return@mapNotNull null
@@ -15,8 +15,8 @@ class LostFilmHistoryParser {
             if (watched <= 0 || total < watched) return@mapNotNull null
 
             val link = box.selectFirst("a.body") ?: return@mapNotNull null
-            val url = link.absoluteUrl("href").toHttpUrlOrNull() ?: return@mapNotNull null
-            if (url.host != BASE_URL.toHttpUrlOrNull()?.host) return@mapNotNull null
+            val url = link.absoluteUrl("href", baseUrl()).toHttpUrlOrNull() ?: return@mapNotNull null
+            if (url.host != baseUrl().toHttpUrlOrNull()?.host) return@mapNotNull null
             val path = url.encodedPath.trimEnd('/')
             val titleRu = link.selectFirst(".title-ru").textOrEmpty()
             val titleEn = link.selectFirst(".title-en").textOrEmpty()
@@ -27,8 +27,8 @@ class LostFilmHistoryParser {
             WatchHistoryEntry(
                 titleRu = titleRu.ifBlank { titleEn },
                 titleEn = titleEn,
-                posterUrl = box.lostFilmImagePath("img.avatar"),
-                seriesUrl = resolveUrl(path),
+                posterUrl = box.lostFilmImagePath("img.avatar", baseUrl()),
+                seriesUrl = resolveUrl(path, baseUrl()),
                 watchedCount = watched,
                 totalCount = total,
             )

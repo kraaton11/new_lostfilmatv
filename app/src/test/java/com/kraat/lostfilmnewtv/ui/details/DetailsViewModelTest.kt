@@ -1,5 +1,6 @@
 package com.kraat.lostfilmnewtv.ui.details
 
+import com.kraat.lostfilmnewtv.data.repository.RepositoryFake
 import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
 import androidx.lifecycle.SavedStateHandle
 import com.kraat.lostfilmnewtv.data.model.FavoriteMutationResult
@@ -8,8 +9,6 @@ import com.kraat.lostfilmnewtv.data.model.PageState
 import com.kraat.lostfilmnewtv.data.model.ReleaseDetails
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
 import com.kraat.lostfilmnewtv.data.repository.DetailsResult
-import com.kraat.lostfilmnewtv.data.repository.LostFilmRepository
-import com.kraat.lostfilmnewtv.data.repository.FavoritesRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import com.kraat.lostfilmnewtv.navigation.AppDestination
@@ -529,7 +528,7 @@ class DetailsViewModelTest {
 private class PreviewThenExtrasRepository(
     private val previewResult: DetailsResult,
     private val extrasResult: CompletableDeferred<DetailsResult>,
-) : LostFilmRepository, FavoritesRepository {
+) : RepositoryFake() {
     override fun observeFavoriteReleases(pageNumber: Int, filter: ReleaseWatchFilter): Flow<FavoriteReleasesResult> = flow { emit(FavoriteReleasesResult.Unavailable()) }
     override suspend fun invalidateCache() {}
     override suspend fun loadPage(pageNumber: Int): PageState {
@@ -559,7 +558,7 @@ private class FakeDetailsRepository(
     private val detailsResult: DetailsResult,
     private val watchedStateResult: Boolean? = false,
     private val favoriteResult: CompletableDeferred<FavoriteMutationResult> = CompletableDeferred(FavoriteMutationResult.RequiresLogin()),
-) : LostFilmRepository, FavoritesRepository {
+) : RepositoryFake() {
     override fun observeFavoriteReleases(pageNumber: Int, filter: ReleaseWatchFilter): Flow<FavoriteReleasesResult> = flow { emit(FavoriteReleasesResult.Unavailable()) }
     override suspend fun invalidateCache() {}
     override suspend fun loadPage(pageNumber: Int): PageState {
@@ -582,7 +581,7 @@ private class FakeDetailsRepository(
 
 private class SequencedDetailsRepository(
     private val results: List<CompletableDeferred<DetailsResult>>,
-) : LostFilmRepository, FavoritesRepository {
+) : RepositoryFake() {
     override fun observeFavoriteReleases(pageNumber: Int, filter: ReleaseWatchFilter): Flow<FavoriteReleasesResult> = flow { emit(FavoriteReleasesResult.Unavailable()) }
     override suspend fun invalidateCache() {}
     private var index = 0
@@ -609,7 +608,7 @@ private class SequencedDetailsRepository(
 
 private class ReloadingDetailsRepository(
     private val results: List<DetailsResult>,
-) : LostFilmRepository, FavoritesRepository {
+) : RepositoryFake() {
     override fun observeFavoriteReleases(pageNumber: Int, filter: ReleaseWatchFilter): Flow<FavoriteReleasesResult> = flow { emit(FavoriteReleasesResult.Unavailable()) }
     override suspend fun invalidateCache() {}
     val loadedDetailsUrls = mutableListOf<String>()

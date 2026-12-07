@@ -22,23 +22,27 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.retry
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 internal class PlaybackPreferencesDataStore private constructor(
     private val store: DataStore<Preferences>,
 ) {
     val data = store.data
 
-    // Existing callers read synchronously. Load and migrate once, then serve
-    // the latest requested settings in memory while DataStore persists them.
-    private val initial by lazy {
-        runBlocking {
-            data.retry(2) { failure ->
-                val transient = failure is IOException && failure !is CorruptionException
-                if (transient) delay(100)
-                transient
-            }.first()
-        }
+    @Volatile
+    private var initialSnapshot: Preferences? = null
+
+    private val initializationMutex = Mutex()
+
+    suspend fun awaitInitialRead(): Preferences = initializationMutex.withLock {
+        initialSnapshot ?: data.retry(2) { failure ->
+            val transient = failure is IOException && failure !is CorruptionException
+            if (transient) delay(100)
+            transient
+        }.first().also { initialSnapshot = it }
     }
+
     private val pending = MutableStateFlow<Preferences?>(null)
     private val writeLock = Any()
 
@@ -58,7 +62,7 @@ internal class PlaybackPreferencesDataStore private constructor(
         }
     }
 
-    private fun current(): Preferences = pending.value ?: initial
+    private fun current(): Preferences = pending.value ?: initialSnapshot ?: runBlocking { awaitInitialRead() }
 
     private suspend fun persist(snapshot: Preferences) {
         while (true) {
