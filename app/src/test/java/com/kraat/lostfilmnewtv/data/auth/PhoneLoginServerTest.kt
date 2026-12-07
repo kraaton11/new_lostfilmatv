@@ -4,42 +4,66 @@ import okhttp3.FormBody
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PhoneLoginServerTest {
     @Test
-    fun servesPhoneFormAndAcceptsLoginOnlyWithCurrentQrToken() {
+    fun qrTokenIsOnlyInFragmentAndProtectedEndpointsRequireItInTheBody() {
+        val captcha = byteArrayOf(0xff.toByte(), 0xd8.toByte())
         val server = PhoneLoginServer(
             login = { email, password, _ ->
                 assertEquals("tv@example.test", email)
                 assertEquals("p&ss", password)
                 PasswordLoginResult.Authenticated
             },
-            captcha = { byteArrayOf() },
+            captcha = { captcha },
             lanAddress = { "127.0.0.1" },
         )
         val http = OkHttpClient()
         try {
-            val oldUrl = server.start().toHttpUrl()
+            val staleToken = server.start().toHttpUrl().fragment?.removePrefix("t=")
             val qrUrl = server.start().toHttpUrl()
-            val staleUrl = qrUrl.newBuilder().setQueryParameter("t", oldUrl.queryParameter("t")).build()
-            http.newCall(Request.Builder().url(staleUrl).build()).execute().use {
-                assertEquals(401, it.code)
-            }
+            assertNull(qrUrl.query)
+            val token = checkNotNull(qrUrl.fragment).removePrefix("t=")
+            assertTrue(token.matches(Regex("[a-f0-9]{32}")))
+
             http.newCall(Request.Builder().url(qrUrl).build()).execute().use {
                 assertEquals(200, it.code)
-                assertTrue(it.body!!.string().contains("Вход в LostFilm"))
+                val html = it.body!!.string()
+                assertTrue(html.contains("Вход в LostFilm"))
+                assertTrue(!html.contains(token))
             }
 
-            val form = FormBody.Builder()
-                .add("t", checkNotNull(qrUrl.queryParameter("t")))
+            val captchaUrl = qrUrl.resolve("/captcha")!!
+            val loginUrl = qrUrl.resolve("/login")!!
+            val tokenInQuery = captchaUrl.newBuilder().addQueryParameter("t", token).build()
+            val unexpectedBody = FormBody.Builder().add("unused", "ignored").build()
+            http.newCall(Request.Builder().url(tokenInQuery).post(unexpectedBody).build()).execute().use {
+                assertEquals(401, it.code)
+            }
+
+            val stale = FormBody.Builder().add("t", checkNotNull(staleToken)).build()
+            http.newCall(Request.Builder().url(captchaUrl).post(stale).build()).execute().use {
+                assertEquals(401, it.code)
+            }
+
+            val current = FormBody.Builder().add("t", token).build()
+            http.newCall(Request.Builder().url(captchaUrl).post(current).build()).execute().use {
+                val bytes = it.body!!.bytes()
+                assertEquals(bytes.decodeToString(), 200, it.code)
+                assertArrayEquals(captcha, bytes)
+            }
+
+            val login = FormBody.Builder()
+                .add("t", token)
                 .add("mail", "tv@example.test")
                 .add("pass", "p&ss")
                 .build()
-            val loginUrl = qrUrl.resolve("/login")!!
-            http.newCall(Request.Builder().url(loginUrl).post(form).build()).execute().use {
+            http.newCall(Request.Builder().url(loginUrl).post(login).build()).execute().use {
                 assertEquals(200, it.code)
                 assertEquals("""{"status":"ok"}""", it.body!!.string())
             }

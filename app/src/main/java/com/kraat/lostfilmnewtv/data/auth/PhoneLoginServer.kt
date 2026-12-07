@@ -61,7 +61,7 @@ class PhoneLoginServer(
             }
             server = candidate
             stopTask = stopAfter(candidate, ttlMillis)
-            return "http://$ip:$port/?t=$token"
+            return "http://$ip:$port/#t=$token"
         }
         throw lastError ?: IOException("No free port")
     }
@@ -108,14 +108,20 @@ class PhoneLoginServer(
                 return plain(Status.GONE, "Ссылка устарела. Получите новый QR-код на телевизоре.")
             }
 
-            if (session.method == Method.POST) {
-                val length = session.headers["content-length"]?.toIntOrNull() ?: 0
-                if (length > MAX_BODY_BYTES) return plain(Status.BAD_REQUEST, "Too large")
-                try {
-                    session.parseBody(HashMap())
-                } catch (_: Exception) {
-                    return plain(Status.BAD_REQUEST, "Bad request")
-                }
+            if (session.method == Method.GET && session.uri == "/") {
+                return noStore(newFixedLengthResponse(Status.OK, "text/html; charset=utf-8", PAGE))
+            }
+            if (session.method != Method.POST) return plain(Status.NOT_FOUND, "Not found")
+            if (session.parameters.isNotEmpty()) {
+                return plain(Status.UNAUTHORIZED, "Unauthorized")
+            }
+
+            val length = session.headers["content-length"]?.toIntOrNull() ?: 0
+            if (length > MAX_BODY_BYTES) return plain(Status.BAD_REQUEST, "Too large")
+            try {
+                session.parseBody(HashMap())
+            } catch (_: Exception) {
+                return plain(Status.BAD_REQUEST, "Bad request")
             }
 
             val params = session.parameters
@@ -123,12 +129,9 @@ class PhoneLoginServer(
                 return plain(Status.UNAUTHORIZED, "Unauthorized")
             }
 
-            return when {
-                session.method == Method.GET && session.uri == "/" -> noStore(
-                    newFixedLengthResponse(Status.OK, "text/html; charset=utf-8", PAGE),
-                )
-                session.method == Method.GET && session.uri == "/captcha" -> serveCaptcha()
-                session.method == Method.POST && session.uri == "/login" -> handleLogin(params)
+            return when (session.uri) {
+                "/captcha" -> serveCaptcha()
+                "/login" -> handleLogin(params)
                 else -> plain(Status.NOT_FOUND, "Not found")
             }
         }
@@ -186,7 +189,7 @@ class PhoneLoginServer(
         noStore(newFixedLengthResponse(status, "application/json; charset=utf-8", "{\"status\":\"$code\"}"))
 
     private fun plain(status: Status, text: String): NanoHTTPD.Response =
-        noStore(newFixedLengthResponse(status, "text/plain; charset=utf-8", text))
+        noStore(newFixedLengthResponse(status, "text/plain; charset=utf-8", text).apply { closeConnection(true) })
 
     private fun noStore(response: NanoHTTPD.Response): NanoHTTPD.Response = response.apply {
         addHeader("Cache-Control", "no-store")
@@ -250,9 +253,29 @@ button[disabled]{opacity:.6}
 (function(){
 var f=document.getElementById('f'),st=document.getElementById('st'),go=document.getElementById('go'),
 cb=document.getElementById('cb'),ci=document.getElementById('ci');
-var t=new URLSearchParams(location.search).get('t')||'';
+var t='';
 function msg(s,ok){st.textContent=s;st.className=ok?'ok':'err';}
-function captcha(){cb.hidden=false;ci.src='/captcha?t='+encodeURIComponent(t)+'&_='+Date.now();}
+function readQr(){
+var token=new URLSearchParams(location.hash.slice(1)).get('t')||'';
+if(!/^[a-f0-9]{32}$/.test(token))return;
+t=token;
+history.replaceState(null,'',location.pathname);
+go.disabled=false;msg('');
+}
+function post(path,body){
+return fetch(path,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:body.toString()});
+}
+function captcha(){
+cb.hidden=false;
+var b=new URLSearchParams();b.append('t',t);
+post('/captcha',b)
+.then(function(r){if(!r.ok)throw new Error();return r.blob();})
+.then(function(blob){
+if(ci.src.indexOf('blob:')===0)URL.revokeObjectURL(ci.src);
+ci.src=URL.createObjectURL(blob);
+})
+.catch(function(){msg('Не удалось загрузить капчу. Попробуйте ещё раз.');});
+}
 document.getElementById('cr').onclick=captcha;
 f.addEventListener('submit',function(e){
 e.preventDefault();msg('');go.disabled=true;
@@ -260,7 +283,7 @@ var b=new URLSearchParams();
 b.append('t',t);b.append('mail',f.elements.mail.value.trim());
 b.append('pass',f.elements.pass.value);b.append('captcha',f.elements.captcha.value.trim());
 var done=false;
-fetch('/login',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:b.toString()})
+post('/login',b)
 .then(function(r){return r.json();})
 .then(function(p){
 switch(p.status){
@@ -275,7 +298,9 @@ default:msg('Не удалось войти');}
 .catch(function(){msg('Ошибка сети или ссылка устарела');})
 .then(function(){go.disabled=done;});
 });
-go.disabled=false;
+window.addEventListener('hashchange',readQr);
+readQr();
+if(!t)msg('Отсканируйте QR-код на телевизоре.');
 })();
 </script></body></html>"""
     }
