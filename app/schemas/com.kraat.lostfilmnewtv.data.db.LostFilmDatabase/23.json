@@ -1,0 +1,489 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 23,
+    "identityHash": "ec31b3e4f0bec48f665f52631087e415",
+    "entities": [
+      {
+        "tableName": "release_summaries",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`detailsUrl` TEXT NOT NULL, `kind` TEXT NOT NULL, `titleRu` TEXT NOT NULL, `episodeTitleRu` TEXT, `seasonNumber` INTEGER, `episodeNumber` INTEGER, `releaseDateRu` TEXT NOT NULL, `posterUrl` TEXT NOT NULL, `pageNumber` INTEGER NOT NULL, `positionInPage` INTEGER NOT NULL, `fetchedAt` INTEGER NOT NULL, `isWatched` INTEGER NOT NULL, `backdropUrl` TEXT, `episodeOverviewRu` TEXT, `episodeOverviewSource` TEXT, `seriesOverviewRu` TEXT, `movieOverviewRu` TEXT, `tmdbRating` TEXT, `originalReleaseYear` INTEGER, PRIMARY KEY(`detailsUrl`))",
+        "fields": [
+          {
+            "fieldPath": "detailsUrl",
+            "columnName": "detailsUrl",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "kind",
+            "columnName": "kind",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "titleRu",
+            "columnName": "titleRu",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "episodeTitleRu",
+            "columnName": "episodeTitleRu",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "seasonNumber",
+            "columnName": "seasonNumber",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "episodeNumber",
+            "columnName": "episodeNumber",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "releaseDateRu",
+            "columnName": "releaseDateRu",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "posterUrl",
+            "columnName": "posterUrl",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "pageNumber",
+            "columnName": "pageNumber",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "positionInPage",
+            "columnName": "positionInPage",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fetchedAt",
+            "columnName": "fetchedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isWatched",
+            "columnName": "isWatched",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "backdropUrl",
+            "columnName": "backdropUrl",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "episodeOverviewRu",
+            "columnName": "episodeOverviewRu",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "episodeOverviewSource",
+            "columnName": "episodeOverviewSource",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "seriesOverviewRu",
+            "columnName": "seriesOverviewRu",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "movieOverviewRu",
+            "columnName": "movieOverviewRu",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "tmdbRating",
+            "columnName": "tmdbRating",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "originalReleaseYear",
+            "columnName": "originalReleaseYear",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "detailsUrl"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_release_summaries_pageNumber_positionInPage",
+            "unique": false,
+            "columnNames": [
+              "pageNumber",
+              "positionInPage"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_release_summaries_pageNumber_positionInPage` ON `${TABLE_NAME}` (`pageNumber`, `positionInPage`)"
+          },
+          {
+            "name": "index_release_summaries_isWatched_pageNumber_positionInPage",
+            "unique": false,
+            "columnNames": [
+              "isWatched",
+              "pageNumber",
+              "positionInPage"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_release_summaries_isWatched_pageNumber_positionInPage` ON `${TABLE_NAME}` (`isWatched`, `pageNumber`, `positionInPage`)"
+          },
+          {
+            "name": "index_release_summaries_fetchedAt",
+            "unique": false,
+            "columnNames": [
+              "fetchedAt"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_release_summaries_fetchedAt` ON `${TABLE_NAME}` (`fetchedAt`)"
+          }
+        ]
+      },
+      {
+        "tableName": "release_details",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`detailsUrl` TEXT NOT NULL, `kind` TEXT NOT NULL, `titleRu` TEXT NOT NULL, `seasonNumber` INTEGER, `episodeNumber` INTEGER, `releaseDateRu` TEXT NOT NULL, `posterUrl` TEXT NOT NULL, `backdropUrl` TEXT, `fetchedAt` INTEGER NOT NULL, `playEpisodeId` TEXT, `torrentLinksJson` TEXT, `seriesStatusRu` TEXT, `favoriteTargetId` INTEGER, `favoriteTargetKind` TEXT, `isFavorite` INTEGER, `episodeOverviewRu` TEXT, `episodeOverviewSource` TEXT, `movieOverviewRu` TEXT, `tmdbRating` TEXT, `originalReleaseYear` INTEGER, PRIMARY KEY(`detailsUrl`))",
+        "fields": [
+          {
+            "fieldPath": "detailsUrl",
+            "columnName": "detailsUrl",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "kind",
+            "columnName": "kind",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "titleRu",
+            "columnName": "titleRu",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "seasonNumber",
+            "columnName": "seasonNumber",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "episodeNumber",
+            "columnName": "episodeNumber",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "releaseDateRu",
+            "columnName": "releaseDateRu",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "posterUrl",
+            "columnName": "posterUrl",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "backdropUrl",
+            "columnName": "backdropUrl",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "fetchedAt",
+            "columnName": "fetchedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "playEpisodeId",
+            "columnName": "playEpisodeId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "torrentLinksJson",
+            "columnName": "torrentLinksJson",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "seriesStatusRu",
+            "columnName": "seriesStatusRu",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "favoriteTargetId",
+            "columnName": "favoriteTargetId",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "favoriteTargetKind",
+            "columnName": "favoriteTargetKind",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "isFavorite",
+            "columnName": "isFavorite",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "episodeOverviewRu",
+            "columnName": "episodeOverviewRu",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "episodeOverviewSource",
+            "columnName": "episodeOverviewSource",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "movieOverviewRu",
+            "columnName": "movieOverviewRu",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "tmdbRating",
+            "columnName": "tmdbRating",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "originalReleaseYear",
+            "columnName": "originalReleaseYear",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "detailsUrl"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_release_details_fetchedAt",
+            "unique": false,
+            "columnNames": [
+              "fetchedAt"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_release_details_fetchedAt` ON `${TABLE_NAME}` (`fetchedAt`)"
+          }
+        ]
+      },
+      {
+        "tableName": "page_cache_metadata",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`pageNumber` INTEGER NOT NULL, `fetchedAt` INTEGER NOT NULL, `itemCount` INTEGER NOT NULL, `hasNextPage` INTEGER NOT NULL, PRIMARY KEY(`pageNumber`))",
+        "fields": [
+          {
+            "fieldPath": "pageNumber",
+            "columnName": "pageNumber",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fetchedAt",
+            "columnName": "fetchedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "itemCount",
+            "columnName": "itemCount",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "hasNextPage",
+            "columnName": "hasNextPage",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "pageNumber"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_page_cache_metadata_fetchedAt",
+            "unique": false,
+            "columnNames": [
+              "fetchedAt"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_page_cache_metadata_fetchedAt` ON `${TABLE_NAME}` (`fetchedAt`)"
+          }
+        ]
+      },
+      {
+        "tableName": "favorite_release_cache",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`detailsUrl` TEXT NOT NULL, `kind` TEXT NOT NULL, `titleRu` TEXT NOT NULL, `episodeTitleRu` TEXT, `seasonNumber` INTEGER, `episodeNumber` INTEGER, `releaseDateRu` TEXT NOT NULL, `posterUrl` TEXT NOT NULL, `backdropUrl` TEXT, `positionInList` INTEGER NOT NULL, `fetchedAt` INTEGER NOT NULL, `isWatched` INTEGER NOT NULL, `episodeOverviewRu` TEXT, `episodeOverviewSource` TEXT, `seriesOverviewRu` TEXT, `movieOverviewRu` TEXT, `tmdbRating` TEXT, PRIMARY KEY(`detailsUrl`))",
+        "fields": [
+          {
+            "fieldPath": "detailsUrl",
+            "columnName": "detailsUrl",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "kind",
+            "columnName": "kind",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "titleRu",
+            "columnName": "titleRu",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "episodeTitleRu",
+            "columnName": "episodeTitleRu",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "seasonNumber",
+            "columnName": "seasonNumber",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "episodeNumber",
+            "columnName": "episodeNumber",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "releaseDateRu",
+            "columnName": "releaseDateRu",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "posterUrl",
+            "columnName": "posterUrl",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "backdropUrl",
+            "columnName": "backdropUrl",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "positionInList",
+            "columnName": "positionInList",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fetchedAt",
+            "columnName": "fetchedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isWatched",
+            "columnName": "isWatched",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "episodeOverviewRu",
+            "columnName": "episodeOverviewRu",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "episodeOverviewSource",
+            "columnName": "episodeOverviewSource",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "seriesOverviewRu",
+            "columnName": "seriesOverviewRu",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "movieOverviewRu",
+            "columnName": "movieOverviewRu",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "tmdbRating",
+            "columnName": "tmdbRating",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "detailsUrl"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_favorite_release_cache_fetchedAt",
+            "unique": false,
+            "columnNames": [
+              "fetchedAt"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_favorite_release_cache_fetchedAt` ON `${TABLE_NAME}` (`fetchedAt`)"
+          }
+        ]
+      },
+      {
+        "tableName": "favorite_release_cache_metadata",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `fetchedAt` INTEGER NOT NULL, `favoriteSeriesCount` INTEGER NOT NULL, `itemCount` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fetchedAt",
+            "columnName": "fetchedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "favoriteSeriesCount",
+            "columnName": "favoriteSeriesCount",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "itemCount",
+            "columnName": "itemCount",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        }
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'ec31b3e4f0bec48f665f52631087e415')"
+    ]
+  }
+}

@@ -39,6 +39,10 @@ val hasReleaseSigning = releaseKeystoreFile != null &&
     !releaseKeyAliasProvider.orNull.isNullOrBlank() &&
     !releaseKeyPasswordProvider.orNull.isNullOrBlank()
 
+ksp {
+    arg("room.schemaLocation", file("schemas").path)
+}
+
 android {
     namespace = "com.kraat.lostfilmnewtv"
     compileSdk = 35
@@ -100,6 +104,10 @@ android {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
+    }
+
+    sourceSets.named("test") {
+        resources.srcDir("schemas")
     }
 
     testOptions {

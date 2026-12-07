@@ -12,7 +12,7 @@ import androidx.room.RoomDatabase
         FavoriteReleaseCacheMetadataEntity::class,
     ],
     version = 23,
-    exportSchema = false,
+    exportSchema = true,
 )
 abstract class LostFilmDatabase : RoomDatabase() {
     abstract fun releaseDao(): ReleaseDao

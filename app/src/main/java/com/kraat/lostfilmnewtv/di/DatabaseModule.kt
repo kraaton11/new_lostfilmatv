@@ -24,7 +24,6 @@ object DatabaseModule {
             LostFilmDatabase::class.java,
             "lostfilm-new-tv.db",
         ).addMigrations(*ALL_MIGRATIONS)
-            .fallbackToDestructiveMigration(dropAllTables = true)
             .build()
 
     @Provides
