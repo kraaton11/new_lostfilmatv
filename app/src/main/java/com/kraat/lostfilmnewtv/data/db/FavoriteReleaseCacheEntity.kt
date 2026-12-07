@@ -29,7 +29,7 @@ data class FavoriteReleaseCacheEntity(
 ) {
     fun toModel(): ReleaseSummary = ReleaseSummary(
         id = detailsUrl,
-        kind = ReleaseKind.valueOf(kind),
+        kind = runCatching { ReleaseKind.valueOf(kind) }.getOrDefault(ReleaseKind.SERIES),
         titleRu = titleRu,
         episodeTitleRu = episodeTitleRu,
         seasonNumber = seasonNumber,

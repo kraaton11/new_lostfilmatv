@@ -8,7 +8,7 @@
 |---|---|
 | JDK | 17 |
 | Android SDK | compileSdk 35, minSdk 28 |
-| Gradle | 8.x (wrapper включен) |
+| Gradle | 8.13 (через `./gradlew`) |
 
 ## Сборка из исходников
 
@@ -35,17 +35,20 @@ app/build/outputs/apk/debug/app-debug.apk
 
 ```bash
 adb connect 192.168.x.x:5555
-adb install app/build/outputs/apk/debug/app-debug.apk
+adb devices -l
+adb -s 192.168.x.x:5555 install app/build/outputs/apk/debug/app-debug.apk
 ```
+
+Debug APK использует пакет `com.kraat.lostfilmnewtv.debug` и устанавливается отдельно от release. Для инструментальных тестов оставьте подключённым только целевое устройство Android TV.
 
 ## Разработка
 
 ### Основные команды
 
-Запуск всех проверок:
+Проверки на pull request и push в `main`:
 
 ```bash
-./gradlew testDebugUnitTest lint assembleDebug
+./gradlew testDebugUnitTest lint
 ```
 
 Отдельные команды:
@@ -85,12 +88,7 @@ export ANDROID_KEYSTORE_BASE64=$(cat keystore.jks | base64 -w 0)
 
 ### Версионирование
 
-Версия задается в `gradle.properties`:
-
-```properties
-releaseVersionCode=1
-releaseVersionName=1.0.0
-```
+Версию release APK задаёт CI через параметры Gradle `-PreleaseVersionCode` и `-PreleaseVersionName`. Для локальной проверки можно использовать значения по умолчанию.
 
 ### Сборка
 
@@ -98,7 +96,7 @@ releaseVersionName=1.0.0
 ./gradlew assembleRelease
 ```
 
-Release APK:
+С настроенной подписью APK появится по пути ниже. Для проверки компиляции и R8 можно запустить ту же команду без ключей. В этом случае Gradle соберёт `app-release-unsigned.apk`.
 
 ```text
 app/build/outputs/apk/release/app-release.apk
@@ -118,7 +116,7 @@ app/build/outputs/apk/release/app-release.apk
 - **Навигация:** Navigation Compose
 - **DI:** Hilt
 - **База данных:** Room
-- **Сеть:** OkHttp, Retrofit
+- **Сеть:** OkHttp
 - **HTML парсинг:** Jsoup
 - **Изображения:** Coil
 - **Фоновые задачи:** WorkManager
@@ -130,10 +128,13 @@ app/build/outputs/apk/release/app-release.apk
 new_lostfilmatv/
 ├── app/                          Android TV приложение
 │   ├── src/main/
-│   │   ├── java/com/example/lostfilm/
+│   │   ├── java/com/kraat/lostfilmnewtv/
 │   │   │   ├── ui/               Compose UI компоненты
-│   │   │   ├── data/             Репозитории, API, БД
-│   │   │   ├── domain/           Use cases, модели
+│   │   │   ├── data/             Репозитории, сетевые клиенты, модели, парсеры и БД
+│   │   │   ├── navigation/       Маршруты приложения
+│   │   │   ├── platform/         Интеграция с TorrServe
+│   │   │   ├── tvchannel/        Канал на главном экране Android TV
+│   │   │   ├── updates/          Проверка обновлений через GitHub Releases
 │   │   │   └── di/               Hilt модули
 │   │   ├── res/                  Ресурсы (layouts, drawables, strings)
 │   │   └── AndroidManifest.xml
@@ -141,7 +142,6 @@ new_lostfilmatv/
 ├── docs/                         Документация
 │   ├── screenshots/              Скриншоты приложения
 │   └── README.project.md         Описание проекта
-├── scripts/                      Вспомогательные скрипты
 ├── .github/workflows/            CI/CD пайплайны
 ├── README.md                     Основная документация (для пользователей)
 ├── DEVELOPMENT.md                Это руководство (для разработчиков)
@@ -163,22 +163,18 @@ new_lostfilmatv/
 ### Code style
 
 - Следуйте [Kotlin Coding Conventions](https://kotlinlang.org/docs/coding-conventions.html)
-- Используйте ktlint для форматирования (настроен в проекте)
 - Пишите осмысленные commit messages
 
 ### Тестирование
 
-- Добавляйте unit-тесты для новой бизнес-логики
+- Добавляйте unit-тесты для новых парсеров и нетривиальной логики
 - Проверяйте UI-изменения на устройстве Android TV
 - Убедитесь, что все существующие тесты проходят
 
 ## CI/CD
 
-GitHub Actions автоматически:
-- Собирает debug APK на каждый push
-- Запускает тесты и линтер
-- Собирает release APK для tagged commits
-- Публикует release на GitHub Releases
+- `pull-request-checks` запускает JVM unit-тесты debug и Android Lint на pull request в `main` и push в `main`.
+- `release` запускается вручную через **Run workflow**, собирает подписанный APK и публикует его в GitHub Releases.
 
 ## Дополнительная документация
 

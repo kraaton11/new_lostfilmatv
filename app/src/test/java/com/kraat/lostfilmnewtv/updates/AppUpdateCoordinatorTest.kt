@@ -14,6 +14,28 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class AppUpdateCoordinatorTest {
     @Test
+    fun disabledReminders_clearOldUpdateAndDoNotPublishNewUpdate() = runTest {
+        val update = SavedAppUpdate("1.2.0", "https://example.test/app-1.2.0.apk")
+        val store = testStore("app-update-coordinator-reminders-disabled").apply {
+            writeSavedUpdate(update)
+        }
+        val coordinator = AppUpdateCoordinator(
+            installedVersion = "1.0.0",
+            store = store,
+            checkForUpdates = {
+                AppUpdateInfo.UpdateAvailable("1.0.0", update.latestVersion, update.apkUrl)
+            },
+            remindersEnabled = false,
+        )
+
+        assertNull(coordinator.savedUpdateState.value)
+        assertNull(store.readSavedUpdate())
+        assertEquals(AppUpdateRefreshResult.UpdateSaved(update), coordinator.refreshSavedUpdateState())
+        assertNull(coordinator.savedUpdateState.value)
+        assertNull(store.readSavedUpdate())
+    }
+
+    @Test
     fun init_clearsSavedUpdate_whenInstalledVersionIsAlreadyCurrent() = runTest {
         val store = testStore("app-update-coordinator-init").apply {
             writeSavedUpdate(

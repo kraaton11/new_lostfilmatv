@@ -8,6 +8,7 @@ class AppUpdateCoordinator(
     private val installedVersion: String,
     private val store: AppUpdateAvailabilityStore,
     private val checkForUpdates: suspend () -> AppUpdateInfo,
+    private val remindersEnabled: Boolean = true,
 ) {
     private val _savedUpdateState = MutableStateFlow(seedSavedUpdate())
     val savedUpdateState: StateFlow<SavedAppUpdate?> = _savedUpdateState.asStateFlow()
@@ -25,8 +26,10 @@ class AppUpdateCoordinator(
                     latestVersion = updateInfo.latestVersion,
                     apkUrl = updateInfo.apkUrl,
                 )
-                store.writeSavedUpdate(savedUpdate)
-                _savedUpdateState.value = savedUpdate
+                if (remindersEnabled) {
+                    store.writeSavedUpdate(savedUpdate)
+                    _savedUpdateState.value = savedUpdate
+                }
                 AppUpdateRefreshResult.UpdateSaved(savedUpdate = savedUpdate)
             }
 
@@ -49,7 +52,7 @@ class AppUpdateCoordinator(
 
     private fun seedSavedUpdate(): SavedAppUpdate? {
         val savedUpdate = store.readSavedUpdate() ?: return null
-        if (!VersionComparator.isNewerThan(savedUpdate.latestVersion, installedVersion)) {
+        if (!remindersEnabled || !VersionComparator.isNewerThan(savedUpdate.latestVersion, installedVersion)) {
             store.clearSavedUpdate()
             return null
         }

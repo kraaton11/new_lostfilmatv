@@ -23,6 +23,7 @@ import com.kraat.lostfilmnewtv.updates.AppUpdateRepository
 import com.kraat.lostfilmnewtv.updates.AppUpdateBackgroundScheduler
 import com.kraat.lostfilmnewtv.updates.GitHubReleaseClient
 import com.kraat.lostfilmnewtv.updates.ReleaseApkLauncher
+import com.kraat.lostfilmnewtv.updates.UpdateCheckMode
 import com.kraat.lostfilmnewtv.updates.UpdateHttpClientFactory
 import com.kraat.lostfilmnewtv.data.repository.LostFilmRepository
 import com.kraat.lostfilmnewtv.data.repository.FavoritesRepository
@@ -203,6 +204,7 @@ object AppModule {
         installedVersion = BuildConfig.VERSION_NAME,
         store = store,
         checkForUpdates = appUpdateRepository::checkForUpdate,
+        remindersEnabled = !BuildConfig.DEBUG,
     )
 
     @Provides
@@ -211,7 +213,9 @@ object AppModule {
         playbackPreferencesStore: PlaybackPreferencesStore,
         workManager: WorkManager,
     ): AppUpdateBackgroundScheduler = AppUpdateBackgroundScheduler(
-        readMode = playbackPreferencesStore::readUpdateCheckMode,
+        readMode = {
+            if (BuildConfig.DEBUG) UpdateCheckMode.MANUAL else playbackPreferencesStore.readUpdateCheckMode()
+        },
         workManager = workManager,
     )
 

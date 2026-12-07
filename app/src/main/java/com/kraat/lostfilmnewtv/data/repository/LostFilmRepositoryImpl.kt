@@ -649,18 +649,15 @@ class LostFilmRepositoryImpl(
                 val detailsHtml = httpClient.fetchDetails(normalizedDetailsUrl)
                 val ws = detailsParser.parseWatchedState(detailsHtml)
                 val token = detailsParser.parseAjaxSessionToken(detailsHtml)
-                Log.d(TAG, "setEpisodeWatched: page fetch ws=$ws hasToken=${token != null} target=$targetWatched")
                 val fresh = ws to token
                 watchedPageCache[normalizedDetailsUrl] = fresh
                 fresh
             }
-            Log.d(TAG, "setEpisodeWatched: currentWatched=$currentWatched target=$targetWatched")
             if (ajaxSessionToken == null) {
                 Log.w(TAG, "setEpisodeWatched: no ajax token — session likely expired, cannot call API")
                 return null
             }
             if (currentWatched == targetWatched) {
-                Log.d(TAG, "setEpisodeWatched: already at target=$targetWatched, no-op")
                 return currentWatched
             }
             val requestSucceeded = httpClient.setEpisodeWatched(
@@ -669,14 +666,12 @@ class LostFilmRepositoryImpl(
                 ajaxSessionToken = ajaxSessionToken,
                 targetWatched = targetWatched,
             )
-            Log.d(TAG, "setEpisodeWatched: AJAX requestSucceeded=$requestSucceeded target=$targetWatched")
             val effectiveWatched = if (requestSucceeded) {
                 targetWatched
             } else {
                 val refreshedDetailsHtml = httpClient.fetchDetails(normalizedDetailsUrl)
                 val refreshedWatched = detailsParser.parseWatchedState(refreshedDetailsHtml)
                 val refreshedToken = detailsParser.parseAjaxSessionToken(refreshedDetailsHtml)
-                Log.d(TAG, "setEpisodeWatched: fallback page refreshedWatched=$refreshedWatched")
                 watchedPageCache[normalizedDetailsUrl] = refreshedWatched to refreshedToken
                 if (refreshedWatched == targetWatched) {
                     refreshedWatched
@@ -684,7 +679,6 @@ class LostFilmRepositoryImpl(
                     refreshedWatched ?: currentWatched
                 }
             }
-            Log.d(TAG, "setEpisodeWatched: effectiveWatched=$effectiveWatched")
             if (effectiveWatched != null) {
                 watchedPageCache[normalizedDetailsUrl] = effectiveWatched to ajaxSessionToken
                 releaseDao.updateSummaryWatched(
@@ -936,26 +930,20 @@ class LostFilmRepositoryImpl(
     }
 
     private suspend fun refreshCachedTorrentLinksIfNeeded(details: ReleaseDetails): ReleaseDetails {
-        Log.d("REFRESH_TORRENT", "playEpisodeId=${details.playEpisodeId}, links=${details.torrentLinks.size}, hasAuth=${hasAuthenticatedSession()}, detailsUrl=${details.detailsUrl}")
         if (details.playEpisodeId == null) {
             if (!hasAuthenticatedSession()) {
-                Log.d("REFRESH_TORRENT", "early return: no playEpisodeId, no auth")
                 return details
             }
-            Log.d("REFRESH_TORRENT", "playEpisodeId is null, re-fetching HTML")
             val refreshed = try {
                 val html = httpClient.fetchDetails(resolveUrl(details.detailsUrl))
                 val pid = detailsParser.parsePlayEpisodeId(html)
                 if (pid != null) details.copy(playEpisodeId = pid) else null
             } catch (e: Exception) { Log.w(TAG, "Failed to re-fetch playEpisodeId", e); null }
             if (refreshed == null) {
-                Log.d("REFRESH_TORRENT", "still no playEpisodeId after re-fetch")
                 return details
             }
-            Log.d("REFRESH_TORRENT", "re-fetched playEpisodeId=${refreshed.playEpisodeId}")
             releaseDao.upsertDetails(refreshed.toEntity())
             val enriched = enrichWithTorrentLinks(refreshed)
-            Log.d("REFRESH_TORRENT", "enriched links=${enriched.torrentLinks.size}")
             if (enriched.torrentLinks.isNotEmpty()) {
                 releaseDao.upsertDetails(enriched.toEntity())
             }
@@ -963,17 +951,14 @@ class LostFilmRepositoryImpl(
         }
 
         if (details.torrentLinks.isNotEmpty() && details.torrentLinks.none { it.label == "Вариант 1" }) {
-            Log.d("REFRESH_TORRENT", "early return: already has resolved links")
             return details
         }
 
         if (details.torrentLinks.isEmpty() && !hasAuthenticatedSession()) {
-            Log.d("REFRESH_TORRENT", "early return: no auth session")
             return details
         }
 
         val enriched = enrichWithTorrentLinks(details)
-        Log.d("REFRESH_TORRENT", "enriched links=${enriched.torrentLinks.size}")
         if (enriched.torrentLinks.isNotEmpty()) {
             releaseDao.upsertDetails(enriched.toEntity())
         }

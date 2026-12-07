@@ -1,10 +1,7 @@
 # Project-specific ProGuard rules.
 
-# Keep framework-generated and reflection-driven app classes reachable after release shrinking.
--keep class * extends dagger.hilt.android.internal.managers.* { *; }
--keep @androidx.room.Entity class * { *; }
+# Keep Room DAO interfaces.
 -keep @androidx.room.Dao class * { *; }
--keep class org.jsoup.** { *; }
 
 # OkHttp/Okio publish consumer rules, but keep warnings quiet for transitive optional classes.
 -dontwarn okhttp3.**

@@ -6,7 +6,7 @@
 
 Android TV приложение для просмотра новых релизов, фильмов, расписания и избранного LostFilm в интерфейсе, оптимизированном для управления пультом.
 
-![Android TV](https://img.shields.io/badge/Android%20TV-API%2026%2B-brightgreen?logo=android)
+![Android TV](https://img.shields.io/badge/Android%20TV-API%2028%2B-brightgreen?logo=android)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.x-7F52FF?logo=kotlin)
 ![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-TV-4285F4?logo=jetpackcompose)
 ![Status](https://img.shields.io/badge/status-private-lightgrey)

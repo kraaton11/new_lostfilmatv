@@ -1,5 +1,6 @@
 package com.kraat.lostfilmnewtv.tvchannel
 
+import android.util.Log
 import androidx.work.Constraints
 import androidx.work.ExistingWorkPolicy
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -14,50 +15,58 @@ class HomeChannelBackgroundScheduler(
     private val workManager: WorkManager,
 ) {
     fun syncForCurrentMode() {
-        when (readMode()) {
-            AndroidTvChannelMode.DISABLED -> {
-                workManager.cancelUniqueWork(UNIQUE_WORK_NAME)
-            }
+        try {
+            when (readMode()) {
+                AndroidTvChannelMode.DISABLED -> {
+                    workManager.cancelUniqueWork(UNIQUE_WORK_NAME)
+                }
 
-            AndroidTvChannelMode.ALL_NEW,
-            AndroidTvChannelMode.UNWATCHED,
-            -> {
-                workManager.enqueueUniquePeriodicWork(
-                    UNIQUE_WORK_NAME,
-                    ExistingPeriodicWorkPolicy.UPDATE,
-                    PeriodicWorkRequestBuilder<HomeChannelRefreshWorker>(REFRESH_INTERVAL_HOURS, TimeUnit.HOURS)
-                        .setConstraints(
-                            Constraints.Builder()
-                                .setRequiredNetworkType(NetworkType.CONNECTED)
-                                .build(),
-                        )
-                        .build(),
-                )
+                AndroidTvChannelMode.ALL_NEW,
+                AndroidTvChannelMode.UNWATCHED,
+                -> {
+                    workManager.enqueueUniquePeriodicWork(
+                        UNIQUE_WORK_NAME,
+                        ExistingPeriodicWorkPolicy.UPDATE,
+                        PeriodicWorkRequestBuilder<HomeChannelRefreshWorker>(REFRESH_INTERVAL_HOURS, TimeUnit.HOURS)
+                            .setConstraints(
+                                Constraints.Builder()
+                                    .setRequiredNetworkType(NetworkType.CONNECTED)
+                                    .build(),
+                            )
+                            .build(),
+                    )
+                }
             }
+        } catch (error: Exception) {
+            Log.e(TAG, "Failed to sync home channel schedule", error)
         }
     }
 
     fun requestImmediateRefresh() {
-        when (readMode()) {
-            AndroidTvChannelMode.DISABLED -> {
-                workManager.cancelUniqueWork(IMMEDIATE_WORK_NAME)
-            }
+        try {
+            when (readMode()) {
+                AndroidTvChannelMode.DISABLED -> {
+                    workManager.cancelUniqueWork(IMMEDIATE_WORK_NAME)
+                }
 
-            AndroidTvChannelMode.ALL_NEW,
-            AndroidTvChannelMode.UNWATCHED,
-            -> {
-                workManager.enqueueUniqueWork(
-                    IMMEDIATE_WORK_NAME,
-                    ExistingWorkPolicy.KEEP,
-                    OneTimeWorkRequestBuilder<HomeChannelRefreshWorker>()
-                        .setConstraints(
-                            Constraints.Builder()
-                                .setRequiredNetworkType(NetworkType.CONNECTED)
-                                .build(),
-                        )
-                        .build(),
-                )
+                AndroidTvChannelMode.ALL_NEW,
+                AndroidTvChannelMode.UNWATCHED,
+                -> {
+                    workManager.enqueueUniqueWork(
+                        IMMEDIATE_WORK_NAME,
+                        ExistingWorkPolicy.KEEP,
+                        OneTimeWorkRequestBuilder<HomeChannelRefreshWorker>()
+                            .setConstraints(
+                                Constraints.Builder()
+                                    .setRequiredNetworkType(NetworkType.CONNECTED)
+                                    .build(),
+                            )
+                            .build(),
+                    )
+                }
             }
+        } catch (error: Exception) {
+            Log.e(TAG, "Failed to request immediate home channel refresh", error)
         }
     }
 
@@ -65,5 +74,6 @@ class HomeChannelBackgroundScheduler(
         internal const val UNIQUE_WORK_NAME = "android-tv-home-channel-refresh"
         internal const val IMMEDIATE_WORK_NAME = "android-tv-home-channel-refresh-immediate"
         private const val REFRESH_INTERVAL_HOURS = 6L
+        private const val TAG = "HomeChannelScheduler"
     }
 }

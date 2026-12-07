@@ -9,10 +9,27 @@ import androidx.work.WorkManager
 import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.junit.runner.RunWith
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.mockingDetails
+import org.mockito.Mockito.`when`
+import org.robolectric.RobolectricTestRunner
 
+@RunWith(RobolectricTestRunner::class)
 class HomeChannelBackgroundSchedulerTest {
+    @Test
+    fun disabledMode_handlesSynchronousWorkManagerFailures() {
+        val workManager = mock(WorkManager::class.java)
+        `when`(workManager.cancelUniqueWork(HomeChannelBackgroundScheduler.UNIQUE_WORK_NAME))
+            .thenThrow(IllegalStateException("WorkManager unavailable"))
+        `when`(workManager.cancelUniqueWork(HomeChannelBackgroundScheduler.IMMEDIATE_WORK_NAME))
+            .thenThrow(IllegalStateException("WorkManager unavailable"))
+        val scheduler = HomeChannelBackgroundScheduler({ AndroidTvChannelMode.DISABLED }, workManager)
+
+        scheduler.syncForCurrentMode()
+        scheduler.requestImmediateRefresh()
+    }
+
     @Test
     fun activeMode_enqueuesUniqueOneTimeRefreshWork() {
         val workManager = mock(WorkManager::class.java)
