@@ -38,7 +38,7 @@ import kotlinx.coroutines.Dispatchers
 import java.io.IOException
 import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneOffset
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
 import java.util.concurrent.ConcurrentHashMap
@@ -568,7 +568,7 @@ class FavoritesRepositoryImpl @Inject constructor(
 
     private fun currentFavoriteReleaseDate(): LocalDate {
         return Instant.ofEpochMilli(clock())
-            .atZone(ZoneOffset.UTC)
+            .atZone(ZoneId.of("Europe/Moscow"))
             .toLocalDate()
     }
 

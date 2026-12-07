@@ -31,6 +31,7 @@ import com.kraat.lostfilmnewtv.data.parser.LostFilmListParser
 import com.kraat.lostfilmnewtv.data.parser.LostFilmSeasonEpisodesParser
 import com.kraat.lostfilmnewtv.data.parser.fixture
 import java.io.IOException
+import java.time.Instant
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.CompletableDeferred
@@ -1168,7 +1169,7 @@ class LostFilmRepositoryTest {
     }
 
     @Test
-    fun loadFavoriteReleases_ignoresEpisodesWithFutureReleaseDate() = runTest {
+    fun loadFavoriteReleases_includesPublishedEpisodeAndExcludesFutureEpisodeAtMoscowMidnight() = runTest {
         val repository = createRepository(
             pageHandler = { fixture("new-page-1.html") },
             accountPageHandler = { path ->
@@ -1213,7 +1214,7 @@ class LostFilmRepositoryTest {
                                 seasonNumber = 3,
                                 episodeNumber = 1,
                                 episodeTitle = "Beta Episode",
-                                releaseDateRu = "14.03.2026",
+                                releaseDateRu = "13.03.2026",
                                 episodeId = "2003003001",
                             ),
                         ),
@@ -1223,6 +1224,7 @@ class LostFilmRepositoryTest {
                 }
             },
             isAuthenticated = true,
+            now = Instant.parse("2026-03-14T21:00:00Z").toEpochMilli(),
         )
 
         val result = favoritesRepository.observeFavoriteReleases().last()
@@ -2263,6 +2265,7 @@ class LostFilmRepositoryTest {
         accountPageHandler: suspend (String) -> String = { error("Unexpected account page request: $it") },
         isAuthenticated: Boolean = false,
         cachePreferences: android.content.SharedPreferences? = null,
+        now: Long = NOW,
     ): LostFilmRepository {
         val fakeHttpClient = FakeLostFilmHttpClient(
             pageHandler = pageHandler,
@@ -2279,7 +2282,7 @@ class LostFilmRepositoryTest {
             releaseDao = releaseDao,
             cachePreferences = cachePreferences,
             hasAuthenticatedSession = { isAuthenticated },
-            clock = { NOW },
+            clock = { now },
         )
         return LostFilmRepositoryImpl(
             httpClient = fakeHttpClient,
@@ -2289,7 +2292,7 @@ class LostFilmRepositoryTest {
             seasonEpisodesParser = LostFilmSeasonEpisodesParser(),
             hasAuthenticatedSession = { isAuthenticated },
             favoritesRepository = dagger.internal.DoubleCheck.lazy { favoritesRepository },
-            clock = { NOW },
+            clock = { now },
         )
     }
 }
