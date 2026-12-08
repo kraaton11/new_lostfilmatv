@@ -1,6 +1,7 @@
 name: pull-request-checks
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - main
@@ -13,6 +14,7 @@ env:
 
 jobs:
   verify:
+    if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
 
     steps:
@@ -50,6 +52,8 @@ jobs:
         run: ./gradlew --no-parallel assembleRelease
 
   android-tv-smoke:
+    env:
+      ANDROID_TV_API: ${{ github.event_name == 'workflow_dispatch' && '34' || '28' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -71,11 +75,11 @@ jobs:
       - name: Enable KVM access
         run: sudo chmod a+rw /dev/kvm
 
-      - name: Run navigation smoke tests on Android TV (API 34)
+      - name: Run navigation smoke tests on Android TV
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 35
-          system-image-api-level: 34
+          system-image-api-level: ${{ env.ANDROID_TV_API }}
           target: android-tv
           arch: x86
           profile: tv_1080p
@@ -87,28 +91,7 @@ jobs:
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
-          name: android-tv-smoke-results-api-34
-          path: |
-            app/build/reports/androidTests/connected/debug/
-            app/build/outputs/androidTest-results/connected/debug/
-
-      - name: Run navigation smoke tests on Android TV (API 28)
-        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
-        with:
-          api-level: 35
-          system-image-api-level: 28
-          target: android-tv
-          arch: x86
-          profile: tv_1080p
-          script: >-
-            ./gradlew --no-parallel :app:connectedDebugAndroidTest
-            -Pandroid.testInstrumentationRunnerArguments.class=com.kraat.lostfilmnewtv.ui.AnonymousBrowsingSmokeTest
-
-      - name: Upload Android TV test results
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: android-tv-smoke-results-api-28
+          name: android-tv-smoke-results-api-${{ env.ANDROID_TV_API }}
           path: |
             app/build/reports/androidTests/connected/debug/
             app/build/outputs/androidTest-results/connected/debug/
