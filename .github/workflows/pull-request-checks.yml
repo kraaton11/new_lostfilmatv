@@ -25,6 +25,9 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      - name: Install Android SDK 37
+        run: sdkmanager "platforms;android-37.0" "build-tools;36.0.0"
+
       - uses: gradle/actions/setup-gradle@v6
 
       - name: Ensure Gradle wrapper is executable
@@ -66,6 +69,9 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+
+      - name: Install Android SDK 37
+        run: sdkmanager "platforms;android-37.0" "build-tools;36.0.0"
 
       - uses: gradle/actions/setup-gradle@v6
 
