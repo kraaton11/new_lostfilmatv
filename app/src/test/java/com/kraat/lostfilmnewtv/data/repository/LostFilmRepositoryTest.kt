@@ -34,6 +34,7 @@ import java.io.IOException
 import java.time.Instant
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import java.util.concurrent.ConcurrentLinkedQueue
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.last
@@ -1367,7 +1368,7 @@ class LostFilmRepositoryTest {
     @Test
     fun loadFavoriteReleases_marksWatchedEpisodesFromSeasonMarksResponse() = runTest {
         var pilotWatched = false
-        val watchedMarksRequests = mutableListOf<String>()
+        val watchedMarksRequests = ConcurrentLinkedQueue<String>()
         val repository = createRepository(
             pageHandler = { fixture("new-page-1.html") },
             accountPageHandler = { path ->
