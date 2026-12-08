@@ -18,6 +18,17 @@ updates:
         versions: ["2026.12.00"]
       - dependency-name: androidx.hilt:hilt-navigation-compose
         versions: ["1.4.0"]
+      # Navigation Compose 2.10.2 requires AGP 9.1 and compileSdk 37.
+      - dependency-name: androidx.navigation:navigation-compose
+        versions: ["2.10.2"]
+      # OkHttp 5.5.1 requires compileSdk 37.
+      - dependency-name: com.squareup.okhttp3:okhttp
+        versions: ["5.5.1"]
+      # The Hilt plugin requires AGP 9 starting with Hilt 2.59.
+      - dependency-name: "com.google.dagger:hilt-*"
+        versions: [">= 2.59"]
+      - dependency-name: com.google.dagger.hilt.android
+        versions: [">= 2.59"]
     groups:
       androidx-libraries:
         patterns:
