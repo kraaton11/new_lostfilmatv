@@ -7,6 +7,46 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.hilt.android)
+    alias(libs.plugins.ktlint)
+    alias(libs.plugins.detekt)
+    alias(libs.plugins.kover)
+}
+
+ktlint {
+    baseline.set(file("config/ktlint-baseline.xml"))
+    val buildOutput = layout.buildDirectory.get().asFile
+    filter {
+        exclude { it.file.startsWith(buildOutput) }
+    }
+}
+
+detekt {
+    baseline = file("config/detekt-baseline.xml")
+    source.setFrom("src")
+}
+
+kover {
+    reports {
+        filters {
+            includes {
+                packages("com.kraat.lostfilmnewtv")
+            }
+            excludes {
+                androidGeneratedClasses()
+                classes(
+                    "*_Factory*",
+                    "*Module_Provide*Factory*",
+                    "*_AssistedFactory_Impl",
+                    "*_MembersInjector",
+                    "*.Hilt_*",
+                    "*.*_HiltModules*",
+                    "*_GeneratedInjector",
+                    "*_HiltComponents*",
+                    "*.data.db.*_Impl*",
+                )
+            }
+        }
+    }
 }
 
 val releaseVersionCodeProvider = providers.gradleProperty("releaseVersionCode").orElse("1")

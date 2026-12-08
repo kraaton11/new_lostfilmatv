@@ -28,8 +28,20 @@ jobs:
       - name: Ensure Gradle wrapper is executable
         run: chmod +x gradlew
 
-      - name: Run unit tests
-        run: ./gradlew --no-parallel testDebugUnitTest
+      - name: Run unit tests and generate coverage
+        run: ./gradlew --no-parallel testDebugUnitTest :app:koverHtmlReportDebug :app:koverXmlReportDebug
+
+      - name: Upload unit test coverage
+        uses: actions/upload-artifact@v4
+        with:
+          name: debug-unit-test-coverage
+          path: |
+            app/build/reports/kover/htmlDebug/
+            app/build/reports/kover/reportDebug.xml
+          if-no-files-found: error
+
+      - name: Run ktlint and detekt
+        run: ./gradlew --no-parallel :app:ktlintCheck :app:detekt
 
       - name: Run Android Lint
         run: ./gradlew --no-parallel lint

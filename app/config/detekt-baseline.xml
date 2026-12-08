@@ -1,0 +1,1143 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ComplexCondition:DetailsRoute.kt$prompt != null &amp;&amp; resumeCount &gt; prompt.resumeCountAtLaunch &amp;&amp; isAuthenticated &amp;&amp; state.isWatched != true</ID>
+    <ID>ComplexCondition:HomeRail.kt$(!shouldRequestFocus &amp;&amp; !hasReturnFocusRequest) || targetRequester == null || targetIndex &lt; 0</ID>
+    <ID>ComplexCondition:HomeViewModel.kt$HomeViewModel$isFavorites &amp;&amp; (!state.showFavoriteSeries || !current.isVisible || favoriteRequestToken != requestToken)</ID>
+    <ID>ComplexCondition:HomeViewModel.kt$HomeViewModel$md.isPaging || !md.hasNextPage || md.pagingErrorMessage != null || md.contentState !is HomeModeContentState.Content</ID>
+    <ID>ComplexCondition:HomeViewModel.kt$HomeViewModel$md.pagingErrorMessage == null || md.isPaging || !md.hasNextPage || md.contentState !is HomeModeContentState.Content</ID>
+    <ID>ComplexCondition:HomeViewModel.kt$HomeViewModel$md.pagingErrorMessage == null || md.isPaging || state.isInitialLoading || !md.hasNextPage</ID>
+    <ID>ComplexCondition:HomeViewModel.kt$HomeViewModel$started &amp;&amp; state.isFavoritesRailVisible &amp;&amp; !state.showFavoriteSeries &amp;&amp; state.favoriteReleaseFilter != ReleaseWatchFilter.All</ID>
+    <ID>ComplexCondition:HomeViewModel.kt$HomeViewModel$state.isInitialLoading || md.isPaging || !state.canPageNewFeed || state.fullScreenErrorMessage != null</ID>
+    <ID>ComplexCondition:HomeViewModel.kt$HomeViewModel$state.selectedMode != HomeFeedMode.AllNew || state.newReleaseFilter == ReleaseWatchFilter.All || !state.canPageNewFeed || data.isPaging || data.contentState !is HomeModeContentState.Content || data.pagingErrorMessage != null</ID>
+    <ID>ComplexCondition:LostFilmAccountRequests.kt$url == null || !url.isHttps || url.port != 443 || url.host !in accountHosts || url.username.isNotEmpty() || url.password.isNotEmpty()</ID>
+    <ID>ComplexCondition:PosterImage.kt$fillLandscapeBackground &amp;&amp; size != null &amp;&amp; size.width &gt; size.height &amp;&amp; bitmap != null</ID>
+    <ID>ComplexCondition:ReleaseDetailsLoader.kt$ReleaseDetailsLoader$currentCachedDetails != null &amp;&amp; now - currentCachedDetails.fetchedAt &lt; RETENTION_WINDOW_MS &amp;&amp; currentCachedDetails.needsEpisodeOverviewRefresh() &amp;&amp; !hasLegacyArtwork(currentCachedDetails.posterUrl, currentCachedDetails.backdropUrl, mirror.get())</ID>
+    <ID>ComplexCondition:ReleaseDetailsLoader.kt$ReleaseDetailsLoader$currentCachedDetails != null &amp;&amp; now - currentCachedDetails.fetchedAt &lt;= FRESH_WINDOW_MS &amp;&amp; !currentCachedDetails.needsEpisodeOverviewRefresh() &amp;&amp; !hasLegacyArtwork(currentCachedDetails.posterUrl, currentCachedDetails.backdropUrl, mirror.get())</ID>
+    <ID>ComplexCondition:ReleaseDetailsLoader.kt$ReleaseDetailsLoader$details.kind != ReleaseKind.SERIES || (details.posterUrl.isNotBlank() &amp;&amp; !details.episodeTitleRu.isNullOrBlank() &amp;&amp; !details.episodeOverviewRu.isNullOrBlank())</ID>
+    <ID>CyclomaticComplexMethod:AppNavGraph.kt$@Composable fun AppNavGraph(initialDetailsUrl: String? = null)</ID>
+    <ID>CyclomaticComplexMethod:DetailsRoute.kt$@Composable fun DetailsRoute( detailsUrl: String, preferredPlaybackQuality: PlaybackQualityPreference = PlaybackQualityPreference.Q1080, watchedMarkingMode: WatchedMarkingMode = WatchedMarkingMode.AUTO, actionHandler: TorrServeActionHandler, linkBuilder: TorrServeLinkBuilder, viewModel: DetailsViewModel? = null, onMarkedWatched: (String) -&gt; Unit = {}, onWatchedStateChanged: (String, Boolean) -&gt; Unit = { _, _ -&gt; }, onOpenMovieOverview: (String) -&gt; Unit = {}, onOpenSeriesOverview: (String) -&gt; Unit = {}, onOpenSeriesGuide: (String) -&gt; Unit = {}, onAuthClick: () -&gt; Unit = {}, onFavoriteContentChanged: (String, Boolean) -&gt; Unit = { _, _ -&gt; }, onChannelContentChanged: suspend () -&gt; Unit = {}, openTorrServe: suspend (Context, String, String, String) -&gt; TorrServeOpenResult = actionHandler::open, )</ID>
+    <ID>CyclomaticComplexMethod:DetailsStageButton.kt$@Composable internal fun StageButton( label: String, subtitle: String, onClick: () -&gt; Unit, modifier: Modifier = Modifier, enabled: Boolean = true, isPrimary: Boolean = false, isSecondary: Boolean = false, isHighlighted: Boolean = false, actionType: DetailsStageActionType = DetailsStageActionType.NONE, qualityLabel: String? = null, onFocusedChange: (Boolean) -&gt; Unit = {}, )</ID>
+    <ID>CyclomaticComplexMethod:DetailsStageModels.kt$fun buildDetailsStageUi( state: DetailsUiState, isAuthenticated: Boolean, availableTorrentRowsCount: Int, playbackRow: DetailsTorrentRowUiModel?, activeTorrServeRowId: String?, isTorrServeBusy: Boolean, torrServeMessageText: String? = null, torrentRows: List&lt;DetailsTorrentRowUiModel&gt; = emptyList(), ): DetailsStageUiModel</ID>
+    <ID>CyclomaticComplexMethod:FavoritesRepository.kt$FavoritesRepositoryImpl$override fun observeFavoriteReleases(pageNumber: Int, filter: ReleaseWatchFilter): Flow&lt;FavoriteReleasesResult&gt;</ID>
+    <ID>CyclomaticComplexMethod:HistoryRoute.kt$@Composable internal fun HistoryRoute( isAuthenticated: Boolean, onSignIn: () -&gt; Unit, onOpenSeries: (String) -&gt; Unit, )</ID>
+    <ID>CyclomaticComplexMethod:HomeHeader.kt$@Composable fun HomeHeader( selectedMode: HomeFeedMode, availableModes: List&lt;HomeFeedMode&gt;, onModeActivated: (HomeFeedMode) -&gt; Unit, onHeaderInteraction: () -&gt; Unit, onBackToContent: () -&gt; Boolean, onSearchClick: () -&gt; Unit, onScheduleClick: () -&gt; Unit, onHistoryClick: () -&gt; Unit, onSettingsClick: () -&gt; Unit, onUpdateClick: () -&gt; Unit, selectedNavItem: NavItem, onNavItemSelected: (NavItem) -&gt; Unit, onNavItemLongClick: (NavItem) -&gt; Unit = {}, updateVersionText: String?, isUpdateDownloading: Boolean, updateDownloadProgress: Int?, modeFocusRequesters: Map&lt;HomeFeedMode, FocusRequester&gt;, searchFocusRequester: FocusRequester, scheduleFocusRequester: FocusRequester, historyFocusRequester: FocusRequester, updateFocusRequester: FocusRequester, settingsFocusRequester: FocusRequester, menuLabelsFocusRequester: FocusRequester, downTarget: FocusRequester?, showLabels: Boolean, menuLabelsEnabled: Boolean = showLabels, onHomeMenuLabelsVisibilitySelected: (Boolean) -&gt; Unit, isVisualFocusEnabled: Boolean = true, modifier: Modifier = Modifier, )</ID>
+    <ID>CyclomaticComplexMethod:HomeHeader.kt$@Composable private fun HomeHeaderActionButton( label: String, subtitle: String, statusLabel: String? = null, onClick: () -&gt; Unit, onLongClick: () -&gt; Unit = {}, onInteraction: () -&gt; Unit = {}, onBackClick: () -&gt; Boolean = { false }, modifier: Modifier = Modifier, isPrimary: Boolean = false, observeKeyInteractions: Boolean = true, minWidth: androidx.compose.ui.unit.Dp = 156.dp, compact: Boolean = false, hideSubtitle: Boolean = false, leadingIcon: HeaderActionIcon? = null, showLabel: Boolean = true, isVisualFocusEnabled: Boolean = true, )</ID>
+    <ID>CyclomaticComplexMethod:HomeHeader.kt$@Composable private fun HomeModeSegmentButton( mode: HomeFeedMode, label: String, selected: Boolean, focusRequester: FocusRequester, leftRequester: FocusRequester?, rightRequester: FocusRequester?, downTarget: FocusRequester?, upTarget: FocusRequester?, onClick: () -&gt; Unit, onLongClick: () -&gt; Unit, onInteraction: () -&gt; Unit, onBackClick: () -&gt; Boolean, showLabel: Boolean, isVisualFocusEnabled: Boolean = true, modifier: Modifier = Modifier, )</ID>
+    <ID>CyclomaticComplexMethod:HomeHero.kt$@Composable private fun ReleaseHeroDetails( item: ReleaseSummary, preview: HomeReleasePreview?, compactMovieMetadata: Boolean, modifier: Modifier = Modifier, )</ID>
+    <ID>CyclomaticComplexMethod:HomeRail.kt$@OptIn(ExperimentalFoundationApi::class) @Composable fun HomeRail( railId: String, items: List&lt;ReleaseSummary&gt;, focusedItemKey: String?, entryFocusRequester: FocusRequester, cardFocusRequesters: Map&lt;String, FocusRequester&gt;, shouldRequestFocus: Boolean, returnFocusRequestVersion: Int, leftTargetRequester: FocusRequester?, isPaging: Boolean, onItemFocused: (String) -&gt; Unit, onRailFocusChanged: (Boolean) -&gt; Unit, onOpenDetails: (String) -&gt; Unit, onMoveToPreviousMode: (() -&gt; Unit)? = null, onMoveToNextMode: (() -&gt; Unit)? = null, onEndReached: () -&gt; Unit, modifier: Modifier = Modifier, favoritePageToLoad: Int? = null, preferSeriesPortrait: Boolean = false, )</ID>
+    <ID>CyclomaticComplexMethod:HomeScreen.kt$@Composable fun HomeScreen( state: HomeUiState = demoHomeUiState(), externalSelectedItemKey: String? = null, focusStateFlow: StateFlow&lt;HomeFocusState&gt;? = null, onItemFocused: (String) -&gt; Unit = {}, onModeSelected: (HomeFeedMode) -&gt; Unit = {}, onOpenDetails: (String) -&gt; Unit = {}, onOpenSeriesOverview: (String) -&gt; Unit = onOpenDetails, onOpenSeriesGuide: (String) -&gt; Unit = onOpenSeriesOverview, onEndReached: () -&gt; Unit = {}, onSearchClick: () -&gt; Unit = {}, onScheduleClick: () -&gt; Unit = {}, onHistoryClick: () -&gt; Unit = {}, onSettingsClick: () -&gt; Unit = {}, onUpdateClick: () -&gt; Unit = {}, onHomeMenuLabelsVisibilitySelected: (Boolean) -&gt; Unit = {}, onAuthClick: () -&gt; Unit = {}, onRetry: () -&gt; Unit = {}, onPagingRetry: () -&gt; Unit = {}, onResume: () -&gt; Unit = {}, selectedNavItem: NavItem = NavItem.HOME, onNavItemSelected: (NavItem) -&gt; Unit = {}, onNavItemLongClick: (NavItem) -&gt; Unit = {}, savedAppUpdate: SavedAppUpdate? = null, isUpdateDownloading: Boolean = false, updateDownloadProgress: Int? = null, loadReleasePreview: suspend (String) -&gt; HomeReleasePreview = { HomeReleasePreview() }, onCatalogSortSelected: (CatalogSort) -&gt; Unit = {}, onReleaseFilterSelected: (ReleaseWatchFilter) -&gt; Unit = {}, onFavoriteSeriesSelected: (Boolean) -&gt; Unit = {}, onSeriesStatusSelected: (SeriesStatus) -&gt; Unit = {}, )</ID>
+    <ID>CyclomaticComplexMethod:HomeScreenTest.kt$HomeScreenTest$@Test @OptIn(ExperimentalTestApi::class) fun homeScreen_sharedReleaseAcrossModes_returnsFocusToRememberedAllNewPoster()</ID>
+    <ID>CyclomaticComplexMethod:HomeScreenTest.kt$HomeScreenTest$@Test fun modeToggle_switchesBetweenAllNewAndFavorites_withoutRenderingSecondRail()</ID>
+    <ID>CyclomaticComplexMethod:HomeViewModel.kt$HomeViewModel$fun onEndReached()</ID>
+    <ID>CyclomaticComplexMethod:HomeViewModel.kt$HomeViewModel$fun onHomeModeVisibilityChanged(mode: HomeFeedMode, isVisible: Boolean)</ID>
+    <ID>CyclomaticComplexMethod:HomeViewModel.kt$HomeViewModel$fun onPagingRetry()</ID>
+    <ID>CyclomaticComplexMethod:HomeViewModel.kt$HomeViewModel$private fun loadCatalogPage(mode: HomeFeedMode, pageNumber: Int, isPagingRequest: Boolean)</ID>
+    <ID>CyclomaticComplexMethod:HomeViewModel.kt$HomeViewModel$private fun loadFavorites( pageNumber: Int = 1, isPagingRequest: Boolean = false, retainVisibleItemsOnFailure: Boolean = false, )</ID>
+    <ID>CyclomaticComplexMethod:LanHttpServer.kt$LanHttpServer$private fun parseRequest(readByte: () -&gt; Int): Request</ID>
+    <ID>CyclomaticComplexMethod:LostFilmDetailsParser.kt$LostFilmDetailsParser$fun parseFavoriteMetadata(document: Document): FavoriteMetadata?</ID>
+    <ID>CyclomaticComplexMethod:LostFilmDetailsParser.kt$LostFilmDetailsParser$fun parseWatchedState(html: String): Boolean?</ID>
+    <ID>CyclomaticComplexMethod:LostFilmScheduleParser.kt$LostFilmScheduleParser$private fun parseListSchedule(table: Element?, title: String): ScheduleMonth?</ID>
+    <ID>CyclomaticComplexMethod:LostFilmServerSettingsSection.kt$@Composable internal fun LostFilmServerSettingsSection( appliedLostFilmHost: String, onStartPhoneAddressInput: () -&gt; Unit, focusSaveAfterPhoneInput: Boolean, onPhoneAddressHandled: () -&gt; Unit, railRequester: FocusRequester, lostFilmHost: String, lostFilmHostStatusText: String?, activeLostFilmHost: String, isCheckingLostFilmHost: Boolean, isLostFilmAutomaticMirror: Boolean, onCheckLostFilmHostClick: () -&gt; Unit, onSelectLostFilmMirror: (String) -&gt; Unit, onToggleLostFilmAutomaticMirror: () -&gt; Unit, onLostFilmHostChanged: (String) -&gt; Unit, onSaveLostFilmHostClick: () -&gt; Unit, onResetLostFilmHostClick: () -&gt; Unit, contentRequesters: Map&lt;String, FocusRequester&gt;, onActionFocused: (SettingsFocusTarget) -&gt; Unit, )</ID>
+    <ID>CyclomaticComplexMethod:PosterCard.kt$@Composable fun PosterCard( item: ReleaseSummary, onClick: () -&gt; Unit, isFocused: Boolean = false, modifier: Modifier = Modifier, preferSeriesPortrait: Boolean = false, showReleaseLabel: Boolean = false, )</ID>
+    <ID>CyclomaticComplexMethod:ReleaseApkLauncher.kt$ReleaseApkLauncher$private fun downloadApkToCache( apkUrl: String, onProgress: (Int) -&gt; Unit, ): File</ID>
+    <ID>CyclomaticComplexMethod:ReleaseDetailsLoader.kt$ReleaseDetailsLoader$private suspend fun loadDetailsPreview(detailsUrl: String, includeMovieMetadata: Boolean): DetailsResult</ID>
+    <ID>CyclomaticComplexMethod:ScheduleScreen.kt$@Composable fun ScheduleScreen( state: ScheduleUiState, onRetry: () -&gt; Unit, onOpenItem: (ScheduleItem) -&gt; Unit, onModeSelected: (Boolean) -&gt; Unit = {}, )</ID>
+    <ID>CyclomaticComplexMethod:SearchScreen.kt$@Composable fun SearchScreen( state: SearchUiState, onQueryChanged: (String) -&gt; Unit, onSearchTriggered: () -&gt; Unit, onRetry: () -&gt; Unit, onOpenItem: (LostFilmSearchItem) -&gt; Unit, )</ID>
+    <ID>CyclomaticComplexMethod:SeriesGuideScreen.kt$@Composable private fun EpisodeRow( episode: SeriesGuideEpisode, isSelected: Boolean, focusRequester: FocusRequester?, prevEpisodeUrl: String?, nextEpisodeUrl: String?, focusRequesterForUrl: (String) -&gt; FocusRequester?, onClick: () -&gt; Unit, )</ID>
+    <ID>CyclomaticComplexMethod:SettingsFocusTarget.kt$fun SettingsFocusTarget.toTag(): String</ID>
+    <ID>CyclomaticComplexMethod:SettingsScreen.kt$@Composable fun SettingsScreen( currentSection: SettingsSection = SettingsSection.PLAYBACK, selectedQuality: PlaybackQualityPreference, selectedUpdateMode: UpdateCheckMode, selectedChannelMode: AndroidTvChannelMode, isHomeFavoritesRailEnabled: Boolean = false, showFavoriteSeries: Boolean = false, isHomeMoviesEnabled: Boolean = true, isHomeSeriesEnabled: Boolean = true, isHomeMenuLabelsEnabled: Boolean = true, selectedWatchedMarkingMode: WatchedMarkingMode = WatchedMarkingMode.AUTO, torrServeBaseUrl: String = "", torrServeLogin: String = "", torrServePassword: String = "", isTorrServeConnected: Boolean = false, isTorrServeClientAvailable: Boolean? = null, torrServeStatusText: String? = null, isCheckingTorrServe: Boolean = false, lostFilmHost: String = "", lostFilmHostStatusText: String? = null, activeLostFilmHost: String = LostFilmBaseUrl.DEFAULT, isCheckingLostFilmHost: Boolean = false, isLostFilmAutomaticMirror: Boolean = false, isAuthenticated: Boolean = false, installedVersionText: String, latestVersionText: String?, statusText: String?, isCheckingForUpdates: Boolean, isDownloadingUpdate: Boolean = false, installDownloadProgress: Int? = null, installUrl: String?, actions: SettingsActions, selectedTheme: AppTheme = AppTheme.CLASSIC, appliedLostFilmHost: String = activeLostFilmHost, phoneAddressSection: SettingsSection = SettingsSection.PLAYBACK, phoneAddressInput: PhoneAddressInput = PhoneAddressInput.Idle, hasUnsavedTorrServeChanges: Boolean = false, cacheClearState: CacheClearState = CacheClearState.IDLE, )</ID>
+    <ID>CyclomaticComplexMethod:SettingsScreen.kt$@Composable private fun SettingsSectionRail( selectedSection: SettingsSection, playbackSummary: String, updateSummary: String, channelSummary: String, interfaceSummary: String, sourceSummary: String, aboutSummary: String, sections: List&lt;SettingsSection&gt;, onSectionSelected: (SettingsSection) -&gt; Unit, focusRequesterForSection: (SettingsSection) -&gt; FocusRequester, contentRequesterForSection: (SettingsSection) -&gt; FocusRequester, modifier: Modifier = Modifier, )</ID>
+    <ID>CyclomaticComplexMethod:SettingsScreen.kt$private fun targetContentTag( section: SettingsSection, selectedQuality: PlaybackQualityPreference, selectedUpdateMode: UpdateCheckMode, selectedChannelMode: AndroidTvChannelMode, installUrl: String?, isCheckingForUpdates: Boolean, isDownloadingUpdate: Boolean, torrServeExpanded: Boolean, activeLostFilmHost: String, rememberedActionBySection: Map&lt;String, SettingsFocusTarget&gt;, ): SettingsFocusTarget</ID>
+    <ID>CyclomaticComplexMethod:SettingsTvComponents.kt$@Composable fun SettingsRowButton( title: String, value: String, onClick: () -&gt; Unit, modifier: Modifier = Modifier, description: String? = null, radio: Boolean = false, toggle: Boolean = false, tag: String? = null, isSelected: Boolean = false, enabled: Boolean = true, onFocused: (() -&gt; Unit)? = null, )</ID>
+    <ID>CyclomaticComplexMethod:SettingsTvComponents.kt$@Composable fun SettingsTvButton( text: String, iconPath: String, onClick: () -&gt; Unit, modifier: Modifier = Modifier, isSelected: Boolean = false, enabled: Boolean = true, summary: String? = null, tag: String? = null, summaryTag: String? = null, onFocused: (() -&gt; Unit)? = null, )</ID>
+    <ID>CyclomaticComplexMethod:TorrServeSettingsSection.kt$@Composable internal fun TorrServeSettingsSection( expanded: Boolean, onExpandedChange: (Boolean) -&gt; Unit, onStartPhoneAddressInput: () -&gt; Unit, focusSaveAfterPhoneInput: Boolean, onPhoneAddressHandled: () -&gt; Unit, railRequester: FocusRequester, isTorrServeConnected: Boolean, torrServeBaseUrl: String, torrServeLogin: String, torrServePassword: String, hasUnsavedTorrServeChanges: Boolean, isTorrServeClientAvailable: Boolean?, onTorrServeLoginChanged: (String) -&gt; Unit, onTorrServePasswordChanged: (String) -&gt; Unit, torrServeStatusText: String?, isCheckingTorrServe: Boolean, onTorrServeBaseUrlChanged: (String) -&gt; Unit, onSaveTorrServeClick: () -&gt; Unit, onResetTorrServeClick: () -&gt; Unit, onCheckTorrServeClick: () -&gt; Unit, contentRequesters: Map&lt;String, FocusRequester&gt;, onActionFocused: (SettingsFocusTarget) -&gt; Unit, )</ID>
+    <ID>CyclomaticComplexMethod:UpdatesSettingsSection.kt$@Composable internal fun UpdatesSectionContent( selectedUpdateMode: UpdateCheckMode, installedVersionText: String, latestVersionText: String?, statusText: String?, isCheckingForUpdates: Boolean, isDownloadingUpdate: Boolean, installDownloadProgress: Int?, installUrl: String?, updateModes: List&lt;UpdateCheckMode&gt;, onUpdateModeSelected: (UpdateCheckMode) -&gt; Unit, onCheckForUpdatesClick: () -&gt; Unit, onInstallUpdateClick: () -&gt; Unit, railRequester: FocusRequester, contentRequesters: Map&lt;String, FocusRequester&gt;, onActionFocused: (SettingsFocusTarget) -&gt; Unit, )</ID>
+    <ID>EmptyFunctionBlock:DetailsRouteTest.kt$RouteFakeDetailsRepository${}</ID>
+    <ID>EmptyFunctionBlock:DetailsViewModelTest.kt$FakeDetailsRepository${}</ID>
+    <ID>EmptyFunctionBlock:DetailsViewModelTest.kt$PreviewThenExtrasRepository${}</ID>
+    <ID>EmptyFunctionBlock:DetailsViewModelTest.kt$ReloadingDetailsRepository${}</ID>
+    <ID>EmptyFunctionBlock:DetailsViewModelTest.kt$SequencedDetailsRepository${}</ID>
+    <ID>EmptyFunctionBlock:HomeViewModelTest.kt$FakeLostFilmRepository${}</ID>
+    <ID>EmptyFunctionBlock:NoOpChannelLogger.kt$NoOpChannelLogger${}</ID>
+    <ID>EmptyFunctionBlock:SeriesGuideRouteTest.kt$FakeSeriesGuideRepository${}</ID>
+    <ID>EmptyFunctionBlock:UnitTestModules.kt$UnitTestFakeRepository${}</ID>
+    <ID>FunctionNaming:AboutSettingsSection.kt$@Composable internal fun AboutSettingsSection( cacheClearState: CacheClearState, onClearCache: () -&gt; Unit, railRequester: FocusRequester, contentRequesters: Map&lt;String, FocusRequester&gt;, onActionFocused: (SettingsFocusTarget) -&gt; Unit, )</ID>
+    <ID>FunctionNaming:AccountSettingsSection.kt$@Composable internal fun AccountSettingsSection( isAuthenticated: Boolean, onAuthClick: () -&gt; Unit, accountSummary: String, railRequester: FocusRequester, contentRequesters: Map&lt;String, FocusRequester&gt;, onActionFocused: (SettingsFocusTarget) -&gt; Unit, )</ID>
+    <ID>FunctionNaming:AppNavGraph.kt$@Composable fun AppNavGraph(initialDetailsUrl: String? = null)</ID>
+    <ID>FunctionNaming:AppearanceSettingsSection.kt$@Composable internal fun AppearanceSettingsSection( selectedTheme: AppTheme, onThemeSelected: (AppTheme) -&gt; Unit, railRequester: FocusRequester, contentRequesters: Map&lt;String, FocusRequester&gt;, onActionFocused: (SettingsFocusTarget) -&gt; Unit, )</ID>
+    <ID>FunctionNaming:AppearanceSettingsSection.kt$@Composable private fun ThemePickerDialog( selectedTheme: AppTheme, onDismiss: () -&gt; Unit, onThemeSelected: (AppTheme) -&gt; Unit, )</ID>
+    <ID>FunctionNaming:AuthScreen.kt$@Composable fun AuthScreen( viewModel: AuthViewModel, autoStart: Boolean = false, onAuthComplete: () -&gt; Unit, onNavigateBack: () -&gt; Unit )</ID>
+    <ID>FunctionNaming:AuthScreen.kt$@Composable private fun AuthPanel(uiState: AuthUiState, viewModel: AuthViewModel, onNavigateBack: () -&gt; Unit)</ID>
+    <ID>FunctionNaming:ChannelSettingsSection.kt$@Composable internal fun ChannelSettingsSection( selectedChannelMode: AndroidTvChannelMode, onChannelModeSelected: (AndroidTvChannelMode) -&gt; Unit, channelModes: List&lt;AndroidTvChannelMode&gt;, railRequester: FocusRequester, contentRequesters: Map&lt;String, FocusRequester&gt;, onActionFocused: (SettingsFocusTarget) -&gt; Unit, )</ID>
+    <ID>FunctionNaming:DetailsHeroStage.kt$@Composable internal fun DetailsHeroStage( details: ReleaseDetails?, stageUi: DetailsStageUiModel, onWatchedClick: () -&gt; Unit, onFavoriteClick: () -&gt; Unit, onMovieOverviewClick: () -&gt; Unit, onSeriesOverviewClick: () -&gt; Unit, onSeriesGuideClick: () -&gt; Unit, onAuthClick: () -&gt; Unit, onOpenTorrServe: (String) -&gt; Unit, )</ID>
+    <ID>FunctionNaming:DetailsHeroStage.kt$@Composable private fun DetailsClockIcon(tint: Color)</ID>
+    <ID>FunctionNaming:DetailsHeroStage.kt$@Composable private fun DetailsDescription(details: ReleaseDetails?)</ID>
+    <ID>FunctionNaming:DetailsHeroStage.kt$@Composable private fun DetailsDivider()</ID>
+    <ID>FunctionNaming:DetailsHeroStage.kt$@Composable private fun DetailsInfoRow( text: String, modifier: Modifier = Modifier, )</ID>
+    <ID>FunctionNaming:DetailsHeroStage.kt$@Composable private fun DetailsMetaChip(text: String)</ID>
+    <ID>FunctionNaming:DetailsHeroStage.kt$@Composable private fun PosterCard(details: ReleaseDetails?)</ID>
+    <ID>FunctionNaming:DetailsHeroStage.kt$@OptIn(ExperimentalLayoutApi::class) @Composable private fun MovieDetailsInfo(details: ReleaseDetails)</ID>
+    <ID>FunctionNaming:DetailsRoute.kt$@Composable fun DetailsRoute( detailsUrl: String, preferredPlaybackQuality: PlaybackQualityPreference = PlaybackQualityPreference.Q1080, watchedMarkingMode: WatchedMarkingMode = WatchedMarkingMode.AUTO, actionHandler: TorrServeActionHandler, linkBuilder: TorrServeLinkBuilder, viewModel: DetailsViewModel? = null, onMarkedWatched: (String) -&gt; Unit = {}, onWatchedStateChanged: (String, Boolean) -&gt; Unit = { _, _ -&gt; }, onOpenMovieOverview: (String) -&gt; Unit = {}, onOpenSeriesOverview: (String) -&gt; Unit = {}, onOpenSeriesGuide: (String) -&gt; Unit = {}, onAuthClick: () -&gt; Unit = {}, onFavoriteContentChanged: (String, Boolean) -&gt; Unit = { _, _ -&gt; }, onChannelContentChanged: suspend () -&gt; Unit = {}, openTorrServe: suspend (Context, String, String, String) -&gt; TorrServeOpenResult = actionHandler::open, )</ID>
+    <ID>FunctionNaming:DetailsScreen.kt$@Composable fun DetailsScreen( state: DetailsUiState, isAuthenticated: Boolean, availableTorrentRowsCount: Int, playbackRow: DetailsTorrentRowUiModel?, torrServeMessage: TorrServeMessage?, activeTorrServeRowId: String?, isTorrServeBusy: Boolean, onRetry: () -&gt; Unit, onWatchedClick: () -&gt; Unit = {}, onFavoriteClick: () -&gt; Unit = {}, onMovieOverviewClick: () -&gt; Unit = {}, onSeriesOverviewClick: () -&gt; Unit = {}, onSeriesGuideClick: () -&gt; Unit = {}, onAuthClick: () -&gt; Unit = {}, onOpenTorrServe: (String, String) -&gt; Unit, torrentRows: List&lt;DetailsTorrentRowUiModel&gt; = emptyList(), )</ID>
+    <ID>FunctionNaming:DetailsScreen.kt$@Composable fun DetailsScreen( state: DetailsUiState, isAuthenticated: Boolean, onRetry: () -&gt; Unit, onWatchedClick: () -&gt; Unit = {}, onFavoriteClick: () -&gt; Unit = {}, onMovieOverviewClick: () -&gt; Unit = {}, onSeriesOverviewClick: () -&gt; Unit = {}, onSeriesGuideClick: () -&gt; Unit = {}, onAuthClick: () -&gt; Unit = {}, )</ID>
+    <ID>FunctionNaming:DetailsScreen.kt$@Composable private fun BackgroundPoster(details: ReleaseDetails?)</ID>
+    <ID>FunctionNaming:DetailsScreen.kt$@Composable private fun ContentState( state: DetailsUiState, isAuthenticated: Boolean, availableTorrentRowsCount: Int, playbackRow: DetailsTorrentRowUiModel?, torrServeMessage: TorrServeMessage?, activeTorrServeRowId: String?, isTorrServeBusy: Boolean, onWatchedClick: () -&gt; Unit, onFavoriteClick: () -&gt; Unit, onMovieOverviewClick: () -&gt; Unit, onSeriesOverviewClick: () -&gt; Unit, onSeriesGuideClick: () -&gt; Unit, onAuthClick: () -&gt; Unit, onOpenTorrServe: (String, String) -&gt; Unit, torrentRows: List&lt;DetailsTorrentRowUiModel&gt;, )</ID>
+    <ID>FunctionNaming:DetailsStageButton.kt$@Composable internal fun StageButton( label: String, subtitle: String, onClick: () -&gt; Unit, modifier: Modifier = Modifier, enabled: Boolean = true, isPrimary: Boolean = false, isSecondary: Boolean = false, isHighlighted: Boolean = false, actionType: DetailsStageActionType = DetailsStageActionType.NONE, qualityLabel: String? = null, onFocusedChange: (Boolean) -&gt; Unit = {}, )</ID>
+    <ID>FunctionNaming:DetailsStageButton.kt$@Composable private fun EpisodeListIcon(tint: Color, modifier: Modifier)</ID>
+    <ID>FunctionNaming:DetailsStageButton.kt$@Composable private fun HeartIcon(tint: Color, modifier: Modifier)</ID>
+    <ID>FunctionNaming:DetailsStageButton.kt$@Composable private fun InfoIcon(tint: Color, modifier: Modifier)</ID>
+    <ID>FunctionNaming:DetailsStageButton.kt$@Composable private fun MoreIcon(tint: Color, modifier: Modifier)</ID>
+    <ID>FunctionNaming:DetailsStageButton.kt$@Composable private fun PrimaryPlayIcon(tint: Color, modifier: Modifier)</ID>
+    <ID>FunctionNaming:DetailsStageButton.kt$@Composable private fun StageButtonIcon( actionType: DetailsStageActionType, isPrimary: Boolean, label: String, tint: Color, )</ID>
+    <ID>FunctionNaming:DetailsStageButton.kt$@Composable private fun WatchedIcon(tint: Color, modifier: Modifier)</ID>
+    <ID>FunctionNaming:DetailsStatePanels.kt$@Composable internal fun DetailsErrorState(message: String, onRetry: () -&gt; Unit)</ID>
+    <ID>FunctionNaming:DetailsStatePanels.kt$@Composable internal fun DetailsLoadingState()</ID>
+    <ID>FunctionNaming:DetailsTvPanels.kt$@Composable internal fun DetailsCenteredStatePanel(content: @Composable ColumnScope.() -&gt; Unit)</ID>
+    <ID>FunctionNaming:DetailsTvPanels.kt$@Composable internal fun DetailsOverflowActionsPanel( actions: List&lt;DetailsStageActionUiModel&gt;, onDismiss: () -&gt; Unit, onActionClick: (DetailsStageActionUiModel) -&gt; Unit, )</ID>
+    <ID>FunctionNaming:DetailsTvPanels.kt$@Composable internal fun DetailsStatusPanel( text: String, modifier: Modifier = Modifier, isError: Boolean = false, )</ID>
+    <ID>FunctionNaming:HistoryRoute.kt$@Composable internal fun HistoryRoute( isAuthenticated: Boolean, onSignIn: () -&gt; Unit, onOpenSeries: (String) -&gt; Unit, )</ID>
+    <ID>FunctionNaming:HistoryRoute.kt$@Composable private fun ColumnScope.HistoryStatePanel(message: String, action: (@Composable () -&gt; Unit)? = null)</ID>
+    <ID>FunctionNaming:HistoryRoute.kt$@Composable private fun HistoryAction(label: String, onClick: () -&gt; Unit, modifier: Modifier = Modifier)</ID>
+    <ID>FunctionNaming:HistoryRoute.kt$@Composable private fun HistoryRow(entry: WatchHistoryEntry, onClick: () -&gt; Unit, modifier: Modifier = Modifier)</ID>
+    <ID>FunctionNaming:HomeCarouselCard.kt$@Composable internal fun HomeCarouselCard( item: ReleaseSummary, selected: Boolean, isFocused: Boolean, isSeries: Boolean, onClick: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>FunctionNaming:HomeCatalogControls.kt$@Composable internal fun CatalogInfoPanel(item: ReleaseSummary?, preview: HomeReleasePreview, isSeries: Boolean)</ID>
+    <ID>FunctionNaming:HomeCatalogControls.kt$@Composable internal fun CatalogSortLegend( options: List&lt;CatalogSortOption&gt;, selectedSort: CatalogSort, onSortSelected: (CatalogSort) -&gt; Unit, modifier: Modifier = Modifier, onStatusClick: (() -&gt; Unit)? = null, )</ID>
+    <ID>FunctionNaming:HomeCatalogControls.kt$@Composable internal fun ReleaseWatchFilterLegend( selectedFilter: ReleaseWatchFilter, options: List&lt;FavoriteFilterOption&gt;, onFilterSelected: (ReleaseWatchFilter) -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>FunctionNaming:HomeCatalogControls.kt$@Composable internal fun SeriesStatusPicker(selectedStatus: SeriesStatus, onSelected: (SeriesStatus) -&gt; Unit)</ID>
+    <ID>FunctionNaming:HomeHeader.kt$@Composable fun HomeHeader( selectedMode: HomeFeedMode, availableModes: List&lt;HomeFeedMode&gt;, onModeActivated: (HomeFeedMode) -&gt; Unit, onHeaderInteraction: () -&gt; Unit, onBackToContent: () -&gt; Boolean, onSearchClick: () -&gt; Unit, onScheduleClick: () -&gt; Unit, onHistoryClick: () -&gt; Unit, onSettingsClick: () -&gt; Unit, onUpdateClick: () -&gt; Unit, selectedNavItem: NavItem, onNavItemSelected: (NavItem) -&gt; Unit, onNavItemLongClick: (NavItem) -&gt; Unit = {}, updateVersionText: String?, isUpdateDownloading: Boolean, updateDownloadProgress: Int?, modeFocusRequesters: Map&lt;HomeFeedMode, FocusRequester&gt;, searchFocusRequester: FocusRequester, scheduleFocusRequester: FocusRequester, historyFocusRequester: FocusRequester, updateFocusRequester: FocusRequester, settingsFocusRequester: FocusRequester, menuLabelsFocusRequester: FocusRequester, downTarget: FocusRequester?, showLabels: Boolean, menuLabelsEnabled: Boolean = showLabels, onHomeMenuLabelsVisibilitySelected: (Boolean) -&gt; Unit, isVisualFocusEnabled: Boolean = true, modifier: Modifier = Modifier, )</ID>
+    <ID>FunctionNaming:HomeHeader.kt$@Composable private fun HomeHeaderActionButton( label: String, subtitle: String, statusLabel: String? = null, onClick: () -&gt; Unit, onLongClick: () -&gt; Unit = {}, onInteraction: () -&gt; Unit = {}, onBackClick: () -&gt; Boolean = { false }, modifier: Modifier = Modifier, isPrimary: Boolean = false, observeKeyInteractions: Boolean = true, minWidth: androidx.compose.ui.unit.Dp = 156.dp, compact: Boolean = false, hideSubtitle: Boolean = false, leadingIcon: HeaderActionIcon? = null, showLabel: Boolean = true, isVisualFocusEnabled: Boolean = true, )</ID>
+    <ID>FunctionNaming:HomeHeader.kt$@Composable private fun HomeHeaderModeSegmentedControl( currentMode: HomeFeedMode, availableModes: List&lt;HomeFeedMode&gt;, modeFocusRequesters: Map&lt;HomeFeedMode, FocusRequester&gt;, leftEdgeRequester: FocusRequester?, rightEdgeRequester: FocusRequester?, nextDownRequester: FocusRequester, upEdgeRequester: FocusRequester?, onModeClick: (HomeFeedMode) -&gt; Unit, onModeLongClick: (HomeFeedMode) -&gt; Unit, onInteraction: () -&gt; Unit, onBackClick: () -&gt; Boolean, showLabels: Boolean, isVisualFocusEnabled: Boolean = true, modifier: Modifier = Modifier, )</ID>
+    <ID>FunctionNaming:HomeHeader.kt$@Composable private fun HomeMenuLogo(showLabels: Boolean)</ID>
+    <ID>FunctionNaming:HomeHeader.kt$@Composable private fun HomeModeSegmentButton( mode: HomeFeedMode, label: String, selected: Boolean, focusRequester: FocusRequester, leftRequester: FocusRequester?, rightRequester: FocusRequester?, downTarget: FocusRequester?, upTarget: FocusRequester?, onClick: () -&gt; Unit, onLongClick: () -&gt; Unit, onInteraction: () -&gt; Unit, onBackClick: () -&gt; Boolean, showLabel: Boolean, isVisualFocusEnabled: Boolean = true, modifier: Modifier = Modifier, )</ID>
+    <ID>FunctionNaming:HomeHeader.kt$@Composable private fun MenuDivider()</ID>
+    <ID>FunctionNaming:HomeHeaderIcons.kt$@Composable internal fun HeaderModeIcon(mode: HomeFeedMode, color: Color)</ID>
+    <ID>FunctionNaming:HomeHeaderIcons.kt$@Composable internal fun HeaderVectorIcon(icon: HeaderActionIcon, color: Color)</ID>
+    <ID>FunctionNaming:HomeHeaderIcons.kt$@Composable private fun CalendarIcon(color: Color)</ID>
+    <ID>FunctionNaming:HomeHeaderIcons.kt$@Composable private fun ClapperIcon(color: Color)</ID>
+    <ID>FunctionNaming:HomeHeaderIcons.kt$@Composable private fun HeartIcon(color: Color)</ID>
+    <ID>FunctionNaming:HomeHeaderIcons.kt$@Composable private fun HistoryIcon(color: Color)</ID>
+    <ID>FunctionNaming:HomeHeaderIcons.kt$@Composable private fun MenuVisibilityIcon(color: Color, collapsed: Boolean)</ID>
+    <ID>FunctionNaming:HomeHeaderIcons.kt$@Composable private fun RefreshIcon(color: Color)</ID>
+    <ID>FunctionNaming:HomeHeaderIcons.kt$@Composable private fun SearchIcon(color: Color)</ID>
+    <ID>FunctionNaming:HomeHeaderIcons.kt$@Composable private fun SettingsLineIcon(color: Color)</ID>
+    <ID>FunctionNaming:HomeHeaderIcons.kt$@Composable private fun SparklesIcon(color: Color)</ID>
+    <ID>FunctionNaming:HomeHeaderIcons.kt$@Composable private fun TvIcon(color: Color)</ID>
+    <ID>FunctionNaming:HomeHero.kt$@Composable internal fun HeroMetaPill( label: String, highlighted: Boolean = false, )</ID>
+    <ID>FunctionNaming:HomeHero.kt$@Composable internal fun HomeBackdrop(backdropPath: String?)</ID>
+    <ID>FunctionNaming:HomeHero.kt$@Composable internal fun HomeHeroStage( item: ReleaseSummary?, releasePreview: HomeReleasePreview, compactMovieMetadata: Boolean, modifier: Modifier = Modifier, )</ID>
+    <ID>FunctionNaming:HomeHero.kt$@Composable internal fun HomeRailSectionHeader( selectedMode: HomeFeedMode, favoriteSeriesCount: Int?, seriesStatus: SeriesStatus = SeriesStatus.All, newReleaseFilter: ReleaseWatchFilter = ReleaseWatchFilter.All, showFavoriteSeries: Boolean = false, )</ID>
+    <ID>FunctionNaming:HomeHero.kt$@Composable private fun ReleaseHeroDetails( item: ReleaseSummary, preview: HomeReleasePreview?, compactMovieMetadata: Boolean, modifier: Modifier = Modifier, )</ID>
+    <ID>FunctionNaming:HomeRail.kt$@Composable private fun HomePagingPosterSkeleton(size: DpSize, modifier: Modifier = Modifier)</ID>
+    <ID>FunctionNaming:HomeRail.kt$@OptIn(ExperimentalFoundationApi::class) @Composable fun HomeRail( railId: String, items: List&lt;ReleaseSummary&gt;, focusedItemKey: String?, entryFocusRequester: FocusRequester, cardFocusRequesters: Map&lt;String, FocusRequester&gt;, shouldRequestFocus: Boolean, returnFocusRequestVersion: Int, leftTargetRequester: FocusRequester?, isPaging: Boolean, onItemFocused: (String) -&gt; Unit, onRailFocusChanged: (Boolean) -&gt; Unit, onOpenDetails: (String) -&gt; Unit, onMoveToPreviousMode: (() -&gt; Unit)? = null, onMoveToNextMode: (() -&gt; Unit)? = null, onEndReached: () -&gt; Unit, modifier: Modifier = Modifier, favoritePageToLoad: Int? = null, preferSeriesPortrait: Boolean = false, )</ID>
+    <ID>FunctionNaming:HomeScreen.kt$@Composable fun HomeScreen( state: HomeUiState = demoHomeUiState(), externalSelectedItemKey: String? = null, focusStateFlow: StateFlow&lt;HomeFocusState&gt;? = null, onItemFocused: (String) -&gt; Unit = {}, onModeSelected: (HomeFeedMode) -&gt; Unit = {}, onOpenDetails: (String) -&gt; Unit = {}, onOpenSeriesOverview: (String) -&gt; Unit = onOpenDetails, onOpenSeriesGuide: (String) -&gt; Unit = onOpenSeriesOverview, onEndReached: () -&gt; Unit = {}, onSearchClick: () -&gt; Unit = {}, onScheduleClick: () -&gt; Unit = {}, onHistoryClick: () -&gt; Unit = {}, onSettingsClick: () -&gt; Unit = {}, onUpdateClick: () -&gt; Unit = {}, onHomeMenuLabelsVisibilitySelected: (Boolean) -&gt; Unit = {}, onAuthClick: () -&gt; Unit = {}, onRetry: () -&gt; Unit = {}, onPagingRetry: () -&gt; Unit = {}, onResume: () -&gt; Unit = {}, selectedNavItem: NavItem = NavItem.HOME, onNavItemSelected: (NavItem) -&gt; Unit = {}, onNavItemLongClick: (NavItem) -&gt; Unit = {}, savedAppUpdate: SavedAppUpdate? = null, isUpdateDownloading: Boolean = false, updateDownloadProgress: Int? = null, loadReleasePreview: suspend (String) -&gt; HomeReleasePreview = { HomeReleasePreview() }, onCatalogSortSelected: (CatalogSort) -&gt; Unit = {}, onReleaseFilterSelected: (ReleaseWatchFilter) -&gt; Unit = {}, onFavoriteSeriesSelected: (Boolean) -&gt; Unit = {}, onSeriesStatusSelected: (SeriesStatus) -&gt; Unit = {}, )</ID>
+    <ID>FunctionNaming:HomeScreenSettingsSection.kt$@Composable internal fun HomeScreenSettingsSection( isHomeFavoritesRailEnabled: Boolean, showFavoriteSeries: Boolean, isHomeMoviesEnabled: Boolean, isHomeSeriesEnabled: Boolean, isHomeMenuLabelsEnabled: Boolean, onFavoriteSeriesSelected: (Boolean) -&gt; Unit, onHomeFavoritesRailVisibilitySelected: (Boolean) -&gt; Unit, onHomeMoviesVisibilitySelected: (Boolean) -&gt; Unit, onHomeSeriesVisibilitySelected: (Boolean) -&gt; Unit, onHomeMenuLabelsVisibilitySelected: (Boolean) -&gt; Unit, railRequester: FocusRequester, contentRequesters: Map&lt;String, FocusRequester&gt;, onActionFocused: (SettingsFocusTarget) -&gt; Unit, )</ID>
+    <ID>FunctionNaming:HomeStatePanels.kt$@Composable internal fun HomeActionPanel( message: String, modifier: Modifier = Modifier, actionLabel: String? = null, actionFocusRequester: FocusRequester? = null, actionTestTag: String? = null, onAction: (() -&gt; Unit)? = null, )</ID>
+    <ID>FunctionNaming:HomeStatePanels.kt$@Composable internal fun HomeLoadingSkeleton( modifier: Modifier = Modifier, selectedMode: HomeFeedMode = HomeFeedMode.AllNew, seriesStatus: SeriesStatus = SeriesStatus.All, favoriteSeriesCount: Int? = null, newReleaseFilter: ReleaseWatchFilter = ReleaseWatchFilter.All, showFavoriteSeries: Boolean = false, )</ID>
+    <ID>FunctionNaming:HomeStatePanels.kt$@Composable internal fun HomeStatusPanel( text: String, isError: Boolean, modifier: Modifier = Modifier, tag: String? = null, actionLabel: String? = null, onAction: (() -&gt; Unit)? = null, )</ID>
+    <ID>FunctionNaming:HomeStatePanels.kt$@Composable private fun CatalogLoadingSkeleton( mode: HomeFeedMode, seriesStatus: SeriesStatus, brush: Brush, modifier: Modifier, )</ID>
+    <ID>FunctionNaming:HomeStatePanels.kt$@Composable private fun ReleaseHeroSkeleton(brush: Brush)</ID>
+    <ID>FunctionNaming:LostFilmServerSettingsSection.kt$@Composable internal fun LostFilmServerSettingsSection( appliedLostFilmHost: String, onStartPhoneAddressInput: () -&gt; Unit, focusSaveAfterPhoneInput: Boolean, onPhoneAddressHandled: () -&gt; Unit, railRequester: FocusRequester, lostFilmHost: String, lostFilmHostStatusText: String?, activeLostFilmHost: String, isCheckingLostFilmHost: Boolean, isLostFilmAutomaticMirror: Boolean, onCheckLostFilmHostClick: () -&gt; Unit, onSelectLostFilmMirror: (String) -&gt; Unit, onToggleLostFilmAutomaticMirror: () -&gt; Unit, onLostFilmHostChanged: (String) -&gt; Unit, onSaveLostFilmHostClick: () -&gt; Unit, onResetLostFilmHostClick: () -&gt; Unit, contentRequesters: Map&lt;String, FocusRequester&gt;, onActionFocused: (SettingsFocusTarget) -&gt; Unit, )</ID>
+    <ID>FunctionNaming:LostFilmWordmark.kt$@Composable internal fun LostFilmWordmark()</ID>
+    <ID>FunctionNaming:MainActivity.kt$@Composable fun LostFilmApp(initialDetailsUrl: String? = null)</ID>
+    <ID>FunctionNaming:MovieOverviewRoute.kt$@Composable fun MovieOverviewRoute()</ID>
+    <ID>FunctionNaming:MovieOverviewScreen.kt$@Composable fun MovieOverviewScreen( state: MovieOverviewUiState, onRetry: () -&gt; Unit, )</ID>
+    <ID>FunctionNaming:MovieOverviewScreen.kt$@Composable private fun MovieOverviewBackgroundPoster(details: ReleaseDetails?)</ID>
+    <ID>FunctionNaming:MovieOverviewScreen.kt$@Composable private fun MovieOverviewCenteredStatePanel( content: @Composable ColumnScope.() -&gt; Unit, )</ID>
+    <ID>FunctionNaming:MovieOverviewScreen.kt$@Composable private fun MovieOverviewContent(details: ReleaseDetails?)</ID>
+    <ID>FunctionNaming:MovieOverviewScreen.kt$@Composable private fun MovieOverviewEmptyState()</ID>
+    <ID>FunctionNaming:MovieOverviewScreen.kt$@Composable private fun MovieOverviewErrorState( message: String, onRetry: () -&gt; Unit, )</ID>
+    <ID>FunctionNaming:MovieOverviewScreen.kt$@Composable private fun MovieOverviewLoadingState()</ID>
+    <ID>FunctionNaming:OverviewReadingLayout.kt$@Composable internal fun OverviewLoadingLayout(tag: String, showSubtitle: Boolean)</ID>
+    <ID>FunctionNaming:OverviewReadingLayout.kt$@Composable internal fun OverviewReadingBlock(title: String, body: String, tag: String)</ID>
+    <ID>FunctionNaming:OverviewReadingLayout.kt$@OptIn(ExperimentalLayoutApi::class) @Composable internal fun OverviewHeader( title: String, subtitle: String?, artwork: String?, facts: List&lt;String&gt;, modifier: Modifier = Modifier, )</ID>
+    <ID>FunctionNaming:PhoneAddressDialog.kt$@Composable internal fun PhoneAddressDialog(state: PhoneAddressInput, section: SettingsSection, onClose: () -&gt; Unit)</ID>
+    <ID>FunctionNaming:PlaybackSettingsSection.kt$@Composable internal fun PlaybackSettingsSection( selectedQuality: PlaybackQualityPreference, onQualitySelected: (PlaybackQualityPreference) -&gt; Unit, selectedWatchedMarkingMode: WatchedMarkingMode, onWatchedMarkingModeSelected: (WatchedMarkingMode) -&gt; Unit, qualityOptions: List&lt;PlaybackQualityPreference&gt;, railRequester: FocusRequester, contentRequesters: Map&lt;String, FocusRequester&gt;, onActionFocused: (SettingsFocusTarget) -&gt; Unit, )</ID>
+    <ID>FunctionNaming:PosterCard.kt$@Composable fun PosterCard( item: ReleaseSummary, onClick: () -&gt; Unit, isFocused: Boolean = false, modifier: Modifier = Modifier, preferSeriesPortrait: Boolean = false, showReleaseLabel: Boolean = false, )</ID>
+    <ID>FunctionNaming:PosterImage.kt$@Composable fun PosterImage( model: Any?, contentDescription: String?, modifier: Modifier = Modifier, contentScale: ContentScale = ContentScale.Crop, alpha: Float = 1f, fillLandscapeBackground: Boolean = true, )</ID>
+    <ID>FunctionNaming:PosterImage.kt$@Composable private fun PosterPlaceholder(modifier: Modifier = Modifier)</ID>
+    <ID>FunctionNaming:ScheduleRoute.kt$@Composable fun ScheduleRoute( onOpenItem: (ScheduleItem) -&gt; Unit, )</ID>
+    <ID>FunctionNaming:ScheduleScreen.kt$@Composable fun ScheduleScreen( state: ScheduleUiState, onRetry: () -&gt; Unit, onOpenItem: (ScheduleItem) -&gt; Unit, onModeSelected: (Boolean) -&gt; Unit = {}, )</ID>
+    <ID>FunctionNaming:ScheduleScreen.kt$@Composable private fun ColumnScope.ScheduleCenteredStatePanel( content: @Composable ColumnScope.() -&gt; Unit, )</ID>
+    <ID>FunctionNaming:ScheduleScreen.kt$@Composable private fun ColumnScope.ScheduleLoadingSkeleton()</ID>
+    <ID>FunctionNaming:ScheduleScreen.kt$@Composable private fun ScheduleDaySection( day: ScheduleDay, todayDate: LocalDate, firstItemRequester: FocusRequester?, onItemFocused: (ScheduleItem) -&gt; Unit, onOpenItem: (ScheduleItem) -&gt; Unit, )</ID>
+    <ID>FunctionNaming:ScheduleScreen.kt$@Composable private fun ScheduleItemImage( item: ScheduleItem, modifier: Modifier = Modifier, )</ID>
+    <ID>FunctionNaming:ScheduleScreen.kt$@Composable private fun ScheduleItemRow( item: ScheduleItem, groupDate: String, onClick: () -&gt; Unit, onFocused: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>FunctionNaming:ScheduleScreen.kt$@Composable private fun ScheduleReleasePreview(selection: ScheduleSelection, modifier: Modifier = Modifier)</ID>
+    <ID>FunctionNaming:SearchRoute.kt$@Composable fun SearchRoute( onOpenItem: (LostFilmSearchItem) -&gt; Unit, )</ID>
+    <ID>FunctionNaming:SearchScreen.kt$@Composable fun SearchScreen( state: SearchUiState, onQueryChanged: (String) -&gt; Unit, onSearchTriggered: () -&gt; Unit, onRetry: () -&gt; Unit, onOpenItem: (LostFilmSearchItem) -&gt; Unit, )</ID>
+    <ID>FunctionNaming:SearchScreen.kt$@Composable private fun ColumnScope.SearchCenteredStatePanel( content: @Composable ColumnScope.() -&gt; Unit, )</ID>
+    <ID>FunctionNaming:SearchScreen.kt$@Composable private fun SearchResultCard( item: LostFilmSearchItem, onClick: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>FunctionNaming:SeriesGuideRoute.kt$@Composable fun SeriesGuideRoute( onOpenDetails: (String) -&gt; Unit, viewModel: SeriesGuideViewModel? = null, )</ID>
+    <ID>FunctionNaming:SeriesGuideScreen.kt$@Composable fun SeriesGuideScreen( state: SeriesGuideUiState, onRetry: () -&gt; Unit, onSeasonSelected: (Int) -&gt; Unit, onEpisodeClick: (String) -&gt; Unit, )</ID>
+    <ID>FunctionNaming:SeriesGuideScreen.kt$@Composable private fun EpisodeRow( episode: SeriesGuideEpisode, isSelected: Boolean, focusRequester: FocusRequester?, prevEpisodeUrl: String?, nextEpisodeUrl: String?, focusRequesterForUrl: (String) -&gt; FocusRequester?, onClick: () -&gt; Unit, )</ID>
+    <ID>FunctionNaming:SeriesGuideScreen.kt$@Composable private fun GuideActionButton( label: String, subtitle: String, onClick: () -&gt; Unit, modifier: Modifier = Modifier, isPrimary: Boolean = false, )</ID>
+    <ID>FunctionNaming:SeriesGuideScreen.kt$@Composable private fun GuideCenteredStatePanel( content: @Composable () -&gt; Unit, )</ID>
+    <ID>FunctionNaming:SeriesGuideScreen.kt$@Composable private fun GuideContent( title: String, seasons: List&lt;SeriesGuideSeason&gt;, selectedSeasonIndex: Int, selectedEpisodeDetailsUrl: String?, onSeasonSelected: (Int) -&gt; Unit, onEpisodeClick: (String) -&gt; Unit, )</ID>
+    <ID>FunctionNaming:SeriesGuideScreen.kt$@Composable private fun GuideEmptyState(onRetry: () -&gt; Unit)</ID>
+    <ID>FunctionNaming:SeriesGuideScreen.kt$@Composable private fun GuideErrorState( message: String, onRetry: () -&gt; Unit, )</ID>
+    <ID>FunctionNaming:SeriesGuideScreen.kt$@Composable private fun GuideLoadingState()</ID>
+    <ID>FunctionNaming:SeriesGuideScreen.kt$@Composable private fun GuideProgressBar( progress: Float, modifier: Modifier = Modifier, )</ID>
+    <ID>FunctionNaming:SeriesGuideScreen.kt$@Composable private fun SeasonProgressHeader( season: SeriesGuideSeason, )</ID>
+    <ID>FunctionNaming:SeriesGuideScreen.kt$@Composable private fun SeasonSidebarItem( season: SeriesGuideSeason, isSelected: Boolean, onClick: () -&gt; Unit, )</ID>
+    <ID>FunctionNaming:SeriesOverviewRoute.kt$@Composable fun SeriesOverviewRoute()</ID>
+    <ID>FunctionNaming:SeriesOverviewScreen.kt$@Composable fun SeriesOverviewScreen( state: SeriesOverviewUiState, onRetry: () -&gt; Unit, )</ID>
+    <ID>FunctionNaming:SeriesOverviewScreen.kt$@Composable private fun OverviewActionButton( label: String, subtitle: String, onClick: () -&gt; Unit, )</ID>
+    <ID>FunctionNaming:SeriesOverviewScreen.kt$@Composable private fun OverviewBackgroundPoster(overview: SeriesOverview?)</ID>
+    <ID>FunctionNaming:SeriesOverviewScreen.kt$@Composable private fun OverviewCenteredStatePanel( content: @Composable ColumnScope.() -&gt; Unit, )</ID>
+    <ID>FunctionNaming:SeriesOverviewScreen.kt$@Composable private fun OverviewContent(overview: SeriesOverview?)</ID>
+    <ID>FunctionNaming:SeriesOverviewScreen.kt$@Composable private fun OverviewEmptyState()</ID>
+    <ID>FunctionNaming:SeriesOverviewScreen.kt$@Composable private fun OverviewErrorState( message: String, onRetry: () -&gt; Unit, )</ID>
+    <ID>FunctionNaming:SeriesOverviewScreen.kt$@Composable private fun OverviewLoadingState()</ID>
+    <ID>FunctionNaming:SettingsRoute.kt$@Composable fun SettingsRoute( viewModel: SettingsViewModel = hiltViewModel(), initialSection: String? = null, isAuthenticated: Boolean = false, onAuthClick: () -&gt; Unit = {}, onNavigateBack: () -&gt; Unit = {}, )</ID>
+    <ID>FunctionNaming:SettingsScreen.kt$@Composable fun SettingsScreen( currentSection: SettingsSection = SettingsSection.PLAYBACK, selectedQuality: PlaybackQualityPreference, selectedUpdateMode: UpdateCheckMode, selectedChannelMode: AndroidTvChannelMode, isHomeFavoritesRailEnabled: Boolean = false, showFavoriteSeries: Boolean = false, isHomeMoviesEnabled: Boolean = true, isHomeSeriesEnabled: Boolean = true, isHomeMenuLabelsEnabled: Boolean = true, selectedWatchedMarkingMode: WatchedMarkingMode = WatchedMarkingMode.AUTO, torrServeBaseUrl: String = "", torrServeLogin: String = "", torrServePassword: String = "", isTorrServeConnected: Boolean = false, isTorrServeClientAvailable: Boolean? = null, torrServeStatusText: String? = null, isCheckingTorrServe: Boolean = false, lostFilmHost: String = "", lostFilmHostStatusText: String? = null, activeLostFilmHost: String = LostFilmBaseUrl.DEFAULT, isCheckingLostFilmHost: Boolean = false, isLostFilmAutomaticMirror: Boolean = false, isAuthenticated: Boolean = false, installedVersionText: String, latestVersionText: String?, statusText: String?, isCheckingForUpdates: Boolean, isDownloadingUpdate: Boolean = false, installDownloadProgress: Int? = null, installUrl: String?, actions: SettingsActions, selectedTheme: AppTheme = AppTheme.CLASSIC, appliedLostFilmHost: String = activeLostFilmHost, phoneAddressSection: SettingsSection = SettingsSection.PLAYBACK, phoneAddressInput: PhoneAddressInput = PhoneAddressInput.Idle, hasUnsavedTorrServeChanges: Boolean = false, cacheClearState: CacheClearState = CacheClearState.IDLE, )</ID>
+    <ID>FunctionNaming:SettingsScreen.kt$@Composable internal fun SettingsGroupLabel(text: String, color: Color = HomeTextMuted)</ID>
+    <ID>FunctionNaming:SettingsScreen.kt$@Composable internal fun SettingsOptionsSection( content: @Composable ColumnScope.() -&gt; Unit, )</ID>
+    <ID>FunctionNaming:SettingsScreen.kt$@Composable private fun SettingsRemoteHints( contentHasFocus: Boolean, focusedAction: SettingsFocusTarget?, )</ID>
+    <ID>FunctionNaming:SettingsScreen.kt$@Composable private fun SettingsSectionRail( selectedSection: SettingsSection, playbackSummary: String, updateSummary: String, channelSummary: String, interfaceSummary: String, sourceSummary: String, aboutSummary: String, sections: List&lt;SettingsSection&gt;, onSectionSelected: (SettingsSection) -&gt; Unit, focusRequesterForSection: (SettingsSection) -&gt; FocusRequester, contentRequesterForSection: (SettingsSection) -&gt; FocusRequester, modifier: Modifier = Modifier, )</ID>
+    <ID>FunctionNaming:SettingsTvComponents.kt$@Composable fun SettingsOverviewCard( title: String, subtitle: String? = null, tag: String = "settings-overview-card", modifier: Modifier = Modifier, content: @Composable ColumnScope.() -&gt; Unit = {}, )</ID>
+    <ID>FunctionNaming:SettingsTvComponents.kt$@Composable fun SettingsOverviewValue(text: String)</ID>
+    <ID>FunctionNaming:SettingsTvComponents.kt$@Composable fun SettingsRowButton( title: String, value: String, onClick: () -&gt; Unit, modifier: Modifier = Modifier, description: String? = null, radio: Boolean = false, toggle: Boolean = false, tag: String? = null, isSelected: Boolean = false, enabled: Boolean = true, onFocused: (() -&gt; Unit)? = null, )</ID>
+    <ID>FunctionNaming:SettingsTvComponents.kt$@Composable fun SettingsTextField( value: String, onValueChange: (String) -&gt; Unit, label: String, modifier: Modifier = Modifier, tag: String? = null, isPassword: Boolean = false, showPassword: Boolean = false, onFocused: (() -&gt; Unit)? = null, )</ID>
+    <ID>FunctionNaming:SettingsTvComponents.kt$@Composable fun SettingsTvButton( text: String, iconPath: String, onClick: () -&gt; Unit, modifier: Modifier = Modifier, isSelected: Boolean = false, enabled: Boolean = true, summary: String? = null, tag: String? = null, summaryTag: String? = null, onFocused: (() -&gt; Unit)? = null, )</ID>
+    <ID>FunctionNaming:ShimmerSkeleton.kt$@Composable fun ShimmerSkeletonBox( brush: Brush, modifier: Modifier = Modifier, shape: RoundedCornerShape = LostFilmShapes.Medium, baseColor: Color = BackgroundSurface.copy(alpha = 0.46f), borderColor: Color = Color.Transparent, )</ID>
+    <ID>FunctionNaming:Theme.kt$@Composable fun LostFilmTheme(theme: AppTheme = AppTheme.CLASSIC, content: @Composable () -&gt; Unit)</ID>
+    <ID>FunctionNaming:TorrServeSettingsSection.kt$@Composable internal fun TorrServeSettingsSection( expanded: Boolean, onExpandedChange: (Boolean) -&gt; Unit, onStartPhoneAddressInput: () -&gt; Unit, focusSaveAfterPhoneInput: Boolean, onPhoneAddressHandled: () -&gt; Unit, railRequester: FocusRequester, isTorrServeConnected: Boolean, torrServeBaseUrl: String, torrServeLogin: String, torrServePassword: String, hasUnsavedTorrServeChanges: Boolean, isTorrServeClientAvailable: Boolean?, onTorrServeLoginChanged: (String) -&gt; Unit, onTorrServePasswordChanged: (String) -&gt; Unit, torrServeStatusText: String?, isCheckingTorrServe: Boolean, onTorrServeBaseUrlChanged: (String) -&gt; Unit, onSaveTorrServeClick: () -&gt; Unit, onResetTorrServeClick: () -&gt; Unit, onCheckTorrServeClick: () -&gt; Unit, contentRequesters: Map&lt;String, FocusRequester&gt;, onActionFocused: (SettingsFocusTarget) -&gt; Unit, )</ID>
+    <ID>FunctionNaming:TvColorKeyLabel.kt$@Composable internal fun TvColorKeyLabel(label: String, key: RemoteColorKey, selected: Boolean, onClick: () -&gt; Unit)</ID>
+    <ID>FunctionNaming:TvDialog.kt$@Composable internal fun TvDialog( onDismissRequest: () -&gt; Unit, properties: DialogProperties = DialogProperties(), content: @Composable () -&gt; Unit, )</ID>
+    <ID>FunctionNaming:TvPanels.kt$@Composable internal fun TvStatePanel( modifier: Modifier = Modifier, horizontalAlignment: Alignment.Horizontal = Alignment.Start, content: @Composable ColumnScope.() -&gt; Unit, )</ID>
+    <ID>FunctionNaming:UpdatesSettingsSection.kt$@Composable internal fun UpdatesSectionContent( selectedUpdateMode: UpdateCheckMode, installedVersionText: String, latestVersionText: String?, statusText: String?, isCheckingForUpdates: Boolean, isDownloadingUpdate: Boolean, installDownloadProgress: Int?, installUrl: String?, updateModes: List&lt;UpdateCheckMode&gt;, onUpdateModeSelected: (UpdateCheckMode) -&gt; Unit, onCheckForUpdatesClick: () -&gt; Unit, onInstallUpdateClick: () -&gt; Unit, railRequester: FocusRequester, contentRequesters: Map&lt;String, FocusRequester&gt;, onActionFocused: (SettingsFocusTarget) -&gt; Unit, )</ID>
+    <ID>FunctionNaming:WatchedPromptDialog.kt$@Composable internal fun WatchedPromptDialog( onDismiss: () -&gt; Unit, onConfirm: () -&gt; Unit, )</ID>
+    <ID>InstanceOfCheckForException:LostFilmSearch.kt$LostFilmSearch$exception is IOException</ID>
+    <ID>InstanceOfCheckForException:LostFilmSearch.kt$LostFilmSearch$exception is IllegalStateException</ID>
+    <ID>InstanceOfCheckForException:ReleaseDetailsLoader.kt$ReleaseDetailsLoader$exception is IOException</ID>
+    <ID>InstanceOfCheckForException:ReleaseDetailsLoader.kt$ReleaseDetailsLoader$exception is IllegalStateException</ID>
+    <ID>InstanceOfCheckForException:ReleaseFeedLoader.kt$ReleaseFeedLoader$exception is IOException</ID>
+    <ID>InstanceOfCheckForException:ReleaseFeedLoader.kt$ReleaseFeedLoader$exception is IllegalStateException</ID>
+    <ID>InstanceOfCheckForException:ScheduleLoader.kt$ScheduleLoader$exception is IOException</ID>
+    <ID>InstanceOfCheckForException:ScheduleLoader.kt$ScheduleLoader$exception is IllegalStateException</ID>
+    <ID>LargeClass:HomeScreenTest.kt$HomeScreenTest</ID>
+    <ID>LargeClass:HomeViewModel.kt$HomeViewModel : ViewModel</ID>
+    <ID>LargeClass:HomeViewModelTest.kt$HomeViewModelTest</ID>
+    <ID>LargeClass:LostFilmRepositoryTest.kt$LostFilmRepositoryTest</ID>
+    <ID>LargeClass:SettingsViewModelTest.kt$SettingsViewModelTest</ID>
+    <ID>LongMethod:AboutSettingsSection.kt$@Composable internal fun AboutSettingsSection( cacheClearState: CacheClearState, onClearCache: () -&gt; Unit, railRequester: FocusRequester, contentRequesters: Map&lt;String, FocusRequester&gt;, onActionFocused: (SettingsFocusTarget) -&gt; Unit, )</ID>
+    <ID>LongMethod:AppNavGraph.kt$@Composable fun AppNavGraph(initialDetailsUrl: String? = null)</ID>
+    <ID>LongMethod:AuthScreen.kt$@Composable private fun AuthPanel(uiState: AuthUiState, viewModel: AuthViewModel, onNavigateBack: () -&gt; Unit)</ID>
+    <ID>LongMethod:DetailsHeroStage.kt$@Composable internal fun DetailsHeroStage( details: ReleaseDetails?, stageUi: DetailsStageUiModel, onWatchedClick: () -&gt; Unit, onFavoriteClick: () -&gt; Unit, onMovieOverviewClick: () -&gt; Unit, onSeriesOverviewClick: () -&gt; Unit, onSeriesGuideClick: () -&gt; Unit, onAuthClick: () -&gt; Unit, onOpenTorrServe: (String) -&gt; Unit, )</ID>
+    <ID>LongMethod:DetailsRoute.kt$@Composable fun DetailsRoute( detailsUrl: String, preferredPlaybackQuality: PlaybackQualityPreference = PlaybackQualityPreference.Q1080, watchedMarkingMode: WatchedMarkingMode = WatchedMarkingMode.AUTO, actionHandler: TorrServeActionHandler, linkBuilder: TorrServeLinkBuilder, viewModel: DetailsViewModel? = null, onMarkedWatched: (String) -&gt; Unit = {}, onWatchedStateChanged: (String, Boolean) -&gt; Unit = { _, _ -&gt; }, onOpenMovieOverview: (String) -&gt; Unit = {}, onOpenSeriesOverview: (String) -&gt; Unit = {}, onOpenSeriesGuide: (String) -&gt; Unit = {}, onAuthClick: () -&gt; Unit = {}, onFavoriteContentChanged: (String, Boolean) -&gt; Unit = { _, _ -&gt; }, onChannelContentChanged: suspend () -&gt; Unit = {}, openTorrServe: suspend (Context, String, String, String) -&gt; TorrServeOpenResult = actionHandler::open, )</ID>
+    <ID>LongMethod:DetailsScreen.kt$@Composable private fun BackgroundPoster(details: ReleaseDetails?)</ID>
+    <ID>LongMethod:DetailsScreen.kt$@Composable private fun ContentState( state: DetailsUiState, isAuthenticated: Boolean, availableTorrentRowsCount: Int, playbackRow: DetailsTorrentRowUiModel?, torrServeMessage: TorrServeMessage?, activeTorrServeRowId: String?, isTorrServeBusy: Boolean, onWatchedClick: () -&gt; Unit, onFavoriteClick: () -&gt; Unit, onMovieOverviewClick: () -&gt; Unit, onSeriesOverviewClick: () -&gt; Unit, onSeriesGuideClick: () -&gt; Unit, onAuthClick: () -&gt; Unit, onOpenTorrServe: (String, String) -&gt; Unit, torrentRows: List&lt;DetailsTorrentRowUiModel&gt;, )</ID>
+    <ID>LongMethod:DetailsScreenTest.kt$DetailsScreenTest$@Test fun backFromDetails_restoresFocusedPosterAfterSystemBack()</ID>
+    <ID>LongMethod:DetailsStageButton.kt$@Composable internal fun StageButton( label: String, subtitle: String, onClick: () -&gt; Unit, modifier: Modifier = Modifier, enabled: Boolean = true, isPrimary: Boolean = false, isSecondary: Boolean = false, isHighlighted: Boolean = false, actionType: DetailsStageActionType = DetailsStageActionType.NONE, qualityLabel: String? = null, onFocusedChange: (Boolean) -&gt; Unit = {}, )</ID>
+    <ID>LongMethod:DetailsStageModels.kt$fun buildDetailsStageUi( state: DetailsUiState, isAuthenticated: Boolean, availableTorrentRowsCount: Int, playbackRow: DetailsTorrentRowUiModel?, activeTorrServeRowId: String?, isTorrServeBusy: Boolean, torrServeMessageText: String? = null, torrentRows: List&lt;DetailsTorrentRowUiModel&gt; = emptyList(), ): DetailsStageUiModel</ID>
+    <ID>LongMethod:DetailsStatePanels.kt$@Composable internal fun DetailsLoadingState()</ID>
+    <ID>LongMethod:DetailsViewModel.kt$DetailsViewModel$private fun loadDetails()</ID>
+    <ID>LongMethod:FavoritesRepository.kt$FavoritesRepositoryImpl$override fun observeFavoriteReleases(pageNumber: Int, filter: ReleaseWatchFilter): Flow&lt;FavoriteReleasesResult&gt;</ID>
+    <ID>LongMethod:FavoritesRepository.kt$FavoritesRepositoryImpl$private suspend fun fetchAllFavoriteReleasesStreaming( generation: Long, onPartial: suspend (items: List&lt;ReleaseSummary&gt;, favoriteSeriesCount: Int) -&gt; Unit, ): AllFavoriteReleasesFetch?</ID>
+    <ID>LongMethod:HistoryRoute.kt$@Composable internal fun HistoryRoute( isAuthenticated: Boolean, onSignIn: () -&gt; Unit, onOpenSeries: (String) -&gt; Unit, )</ID>
+    <ID>LongMethod:HomeHeader.kt$@Composable fun HomeHeader( selectedMode: HomeFeedMode, availableModes: List&lt;HomeFeedMode&gt;, onModeActivated: (HomeFeedMode) -&gt; Unit, onHeaderInteraction: () -&gt; Unit, onBackToContent: () -&gt; Boolean, onSearchClick: () -&gt; Unit, onScheduleClick: () -&gt; Unit, onHistoryClick: () -&gt; Unit, onSettingsClick: () -&gt; Unit, onUpdateClick: () -&gt; Unit, selectedNavItem: NavItem, onNavItemSelected: (NavItem) -&gt; Unit, onNavItemLongClick: (NavItem) -&gt; Unit = {}, updateVersionText: String?, isUpdateDownloading: Boolean, updateDownloadProgress: Int?, modeFocusRequesters: Map&lt;HomeFeedMode, FocusRequester&gt;, searchFocusRequester: FocusRequester, scheduleFocusRequester: FocusRequester, historyFocusRequester: FocusRequester, updateFocusRequester: FocusRequester, settingsFocusRequester: FocusRequester, menuLabelsFocusRequester: FocusRequester, downTarget: FocusRequester?, showLabels: Boolean, menuLabelsEnabled: Boolean = showLabels, onHomeMenuLabelsVisibilitySelected: (Boolean) -&gt; Unit, isVisualFocusEnabled: Boolean = true, modifier: Modifier = Modifier, )</ID>
+    <ID>LongMethod:HomeHeader.kt$@Composable private fun HomeHeaderActionButton( label: String, subtitle: String, statusLabel: String? = null, onClick: () -&gt; Unit, onLongClick: () -&gt; Unit = {}, onInteraction: () -&gt; Unit = {}, onBackClick: () -&gt; Boolean = { false }, modifier: Modifier = Modifier, isPrimary: Boolean = false, observeKeyInteractions: Boolean = true, minWidth: androidx.compose.ui.unit.Dp = 156.dp, compact: Boolean = false, hideSubtitle: Boolean = false, leadingIcon: HeaderActionIcon? = null, showLabel: Boolean = true, isVisualFocusEnabled: Boolean = true, )</ID>
+    <ID>LongMethod:HomeHeader.kt$@Composable private fun HomeModeSegmentButton( mode: HomeFeedMode, label: String, selected: Boolean, focusRequester: FocusRequester, leftRequester: FocusRequester?, rightRequester: FocusRequester?, downTarget: FocusRequester?, upTarget: FocusRequester?, onClick: () -&gt; Unit, onLongClick: () -&gt; Unit, onInteraction: () -&gt; Unit, onBackClick: () -&gt; Boolean, showLabel: Boolean, isVisualFocusEnabled: Boolean = true, modifier: Modifier = Modifier, )</ID>
+    <ID>LongMethod:HomeHero.kt$@Composable internal fun HomeHeroStage( item: ReleaseSummary?, releasePreview: HomeReleasePreview, compactMovieMetadata: Boolean, modifier: Modifier = Modifier, )</ID>
+    <ID>LongMethod:HomeRail.kt$@OptIn(ExperimentalFoundationApi::class) @Composable fun HomeRail( railId: String, items: List&lt;ReleaseSummary&gt;, focusedItemKey: String?, entryFocusRequester: FocusRequester, cardFocusRequesters: Map&lt;String, FocusRequester&gt;, shouldRequestFocus: Boolean, returnFocusRequestVersion: Int, leftTargetRequester: FocusRequester?, isPaging: Boolean, onItemFocused: (String) -&gt; Unit, onRailFocusChanged: (Boolean) -&gt; Unit, onOpenDetails: (String) -&gt; Unit, onMoveToPreviousMode: (() -&gt; Unit)? = null, onMoveToNextMode: (() -&gt; Unit)? = null, onEndReached: () -&gt; Unit, modifier: Modifier = Modifier, favoritePageToLoad: Int? = null, preferSeriesPortrait: Boolean = false, )</ID>
+    <ID>LongMethod:HomeScreen.kt$@Composable fun HomeScreen( state: HomeUiState = demoHomeUiState(), externalSelectedItemKey: String? = null, focusStateFlow: StateFlow&lt;HomeFocusState&gt;? = null, onItemFocused: (String) -&gt; Unit = {}, onModeSelected: (HomeFeedMode) -&gt; Unit = {}, onOpenDetails: (String) -&gt; Unit = {}, onOpenSeriesOverview: (String) -&gt; Unit = onOpenDetails, onOpenSeriesGuide: (String) -&gt; Unit = onOpenSeriesOverview, onEndReached: () -&gt; Unit = {}, onSearchClick: () -&gt; Unit = {}, onScheduleClick: () -&gt; Unit = {}, onHistoryClick: () -&gt; Unit = {}, onSettingsClick: () -&gt; Unit = {}, onUpdateClick: () -&gt; Unit = {}, onHomeMenuLabelsVisibilitySelected: (Boolean) -&gt; Unit = {}, onAuthClick: () -&gt; Unit = {}, onRetry: () -&gt; Unit = {}, onPagingRetry: () -&gt; Unit = {}, onResume: () -&gt; Unit = {}, selectedNavItem: NavItem = NavItem.HOME, onNavItemSelected: (NavItem) -&gt; Unit = {}, onNavItemLongClick: (NavItem) -&gt; Unit = {}, savedAppUpdate: SavedAppUpdate? = null, isUpdateDownloading: Boolean = false, updateDownloadProgress: Int? = null, loadReleasePreview: suspend (String) -&gt; HomeReleasePreview = { HomeReleasePreview() }, onCatalogSortSelected: (CatalogSort) -&gt; Unit = {}, onReleaseFilterSelected: (ReleaseWatchFilter) -&gt; Unit = {}, onFavoriteSeriesSelected: (Boolean) -&gt; Unit = {}, onSeriesStatusSelected: (SeriesStatus) -&gt; Unit = {}, )</ID>
+    <ID>LongMethod:HomeScreenSettingsSection.kt$@Composable internal fun HomeScreenSettingsSection( isHomeFavoritesRailEnabled: Boolean, showFavoriteSeries: Boolean, isHomeMoviesEnabled: Boolean, isHomeSeriesEnabled: Boolean, isHomeMenuLabelsEnabled: Boolean, onFavoriteSeriesSelected: (Boolean) -&gt; Unit, onHomeFavoritesRailVisibilitySelected: (Boolean) -&gt; Unit, onHomeMoviesVisibilitySelected: (Boolean) -&gt; Unit, onHomeSeriesVisibilitySelected: (Boolean) -&gt; Unit, onHomeMenuLabelsVisibilitySelected: (Boolean) -&gt; Unit, railRequester: FocusRequester, contentRequesters: Map&lt;String, FocusRequester&gt;, onActionFocused: (SettingsFocusTarget) -&gt; Unit, )</ID>
+    <ID>LongMethod:HomeScreenTest.kt$HomeScreenTest$@Test @OptIn(ExperimentalTestApi::class) @Config(qualifiers = "w1280dp-h720dp-land") fun homeScreen_moviesCarouselSitsBelowSelectedFilmInformation()</ID>
+    <ID>LongMethod:HomeScreenTest.kt$HomeScreenTest$@Test @OptIn(ExperimentalTestApi::class) fun homeScreen_cardToHeaderThenModeSelection_keepsFocusInModeControl()</ID>
+    <ID>LongMethod:HomeScreenTest.kt$HomeScreenTest$@Test @OptIn(ExperimentalTestApi::class) fun homeScreen_headerSearchBack_returnsFocusToFavoritePosterWithoutSwitchingMode()</ID>
+    <ID>LongMethod:HomeScreenTest.kt$HomeScreenTest$@Test @OptIn(ExperimentalTestApi::class) fun homeScreen_headerSettingsRight_returnsFocusToFavoritePoster()</ID>
+    <ID>LongMethod:HomeScreenTest.kt$HomeScreenTest$@Test @OptIn(ExperimentalTestApi::class) fun homeScreen_moviesModeRightFromHeader_returnsFocusToNewestMoviePoster()</ID>
+    <ID>LongMethod:HomeScreenTest.kt$HomeScreenTest$@Test @OptIn(ExperimentalTestApi::class) fun homeScreen_railUpDownSwitchesModesAndKeepsFocusInRail()</ID>
+    <ID>LongMethod:HomeScreenTest.kt$HomeScreenTest$@Test @OptIn(ExperimentalTestApi::class) fun homeScreen_selectingModeFromFocusedHeader_keepsFocusInModeControl()</ID>
+    <ID>LongMethod:HomeScreenTest.kt$HomeScreenTest$@Test @OptIn(ExperimentalTestApi::class) fun homeScreen_sharedReleaseAcrossModes_returnsFocusToRememberedAllNewPoster()</ID>
+    <ID>LongMethod:HomeScreenTest.kt$HomeScreenTest$@Test fun homeScreen_selectingMode_keepsFocusInModeControl()</ID>
+    <ID>LongMethod:HomeScreenTest.kt$HomeScreenTest$@Test fun modeToggle_switchesBetweenAllNewAndFavorites_withoutRenderingSecondRail()</ID>
+    <ID>LongMethod:HomeViewModel.kt$HomeViewModel$private fun collectNextPage(pageNumber: Int, isPagingRequest: Boolean)</ID>
+    <ID>LongMethod:HomeViewModel.kt$HomeViewModel$private fun loadFavorites( pageNumber: Int = 1, isPagingRequest: Boolean = false, retainVisibleItemsOnFailure: Boolean = false, )</ID>
+    <ID>LongMethod:HomeViewModel.kt$HomeViewModel$private fun observeAllNewPage()</ID>
+    <ID>LongMethod:HomeViewModelTest.kt$HomeViewModelTest$@Test fun paging_cancelsFirstPageStream_soLatePosterEmissionCannotRevertItems()</ID>
+    <ID>LongMethod:LostFilmRepositoryTest.kt$LostFilmRepositoryTest$@Test fun loadFavoriteReleases_buildsFeedFromFavoriteSeriesSeasons_insteadOfGenericMyNewMoviesBlock()</ID>
+    <ID>LongMethod:LostFilmRepositoryTest.kt$LostFilmRepositoryTest$@Test fun loadFavoriteReleases_includesPublishedEpisodeAndExcludesFutureEpisodeAtMoscowMidnight()</ID>
+    <ID>LongMethod:LostFilmRepositoryTest.kt$LostFilmRepositoryTest$@Test fun loadFavoriteReleases_keepsOnlyLatestSeasonPerSeries()</ID>
+    <ID>LongMethod:LostFilmRepositoryTest.kt$LostFilmRepositoryTest$@Test fun loadFavoriteReleases_limitsMostRecentItems()</ID>
+    <ID>LongMethod:LostFilmRepositoryTest.kt$LostFilmRepositoryTest$@Test fun loadFavoriteReleases_loadsWatchedMarksForOlderReleasesWithoutSeriesRootRequest()</ID>
+    <ID>LongMethod:LostFilmRepositoryTest.kt$LostFilmRepositoryTest$@Test fun loadFavoriteReleases_marksWatchedEpisodesFromSeasonMarksResponse()</ID>
+    <ID>LongMethod:LostFilmRepositoryTest.kt$LostFilmRepositoryTest$@Test fun loadFavoriteReleases_marksWatchedEpisodesFromSeriesRootGuide_whenSeasonMarksAreEmpty()</ID>
+    <ID>LongMethod:LostFilmScheduleParser.kt$LostFilmScheduleParser$private fun parseListSchedule(table: Element?, title: String): ScheduleMonth?</ID>
+    <ID>LongMethod:LostFilmSeriesOverviewParserTest.kt$LostFilmSeriesOverviewParserTest$@Test fun parsesOverviewSections_fromSeriesRootPage()</ID>
+    <ID>LongMethod:LostFilmServerSettingsSection.kt$@Composable internal fun LostFilmServerSettingsSection( appliedLostFilmHost: String, onStartPhoneAddressInput: () -&gt; Unit, focusSaveAfterPhoneInput: Boolean, onPhoneAddressHandled: () -&gt; Unit, railRequester: FocusRequester, lostFilmHost: String, lostFilmHostStatusText: String?, activeLostFilmHost: String, isCheckingLostFilmHost: Boolean, isLostFilmAutomaticMirror: Boolean, onCheckLostFilmHostClick: () -&gt; Unit, onSelectLostFilmMirror: (String) -&gt; Unit, onToggleLostFilmAutomaticMirror: () -&gt; Unit, onLostFilmHostChanged: (String) -&gt; Unit, onSaveLostFilmHostClick: () -&gt; Unit, onResetLostFilmHostClick: () -&gt; Unit, contentRequesters: Map&lt;String, FocusRequester&gt;, onActionFocused: (SettingsFocusTarget) -&gt; Unit, )</ID>
+    <ID>LongMethod:Migrations.kt$&lt;no name provided&gt;$override fun migrate(db: SupportSQLiteDatabase)</ID>
+    <ID>LongMethod:PlaybackSettingsSection.kt$@Composable internal fun PlaybackSettingsSection( selectedQuality: PlaybackQualityPreference, onQualitySelected: (PlaybackQualityPreference) -&gt; Unit, selectedWatchedMarkingMode: WatchedMarkingMode, onWatchedMarkingModeSelected: (WatchedMarkingMode) -&gt; Unit, qualityOptions: List&lt;PlaybackQualityPreference&gt;, railRequester: FocusRequester, contentRequesters: Map&lt;String, FocusRequester&gt;, onActionFocused: (SettingsFocusTarget) -&gt; Unit, )</ID>
+    <ID>LongMethod:PosterCard.kt$@Composable fun PosterCard( item: ReleaseSummary, onClick: () -&gt; Unit, isFocused: Boolean = false, modifier: Modifier = Modifier, preferSeriesPortrait: Boolean = false, showReleaseLabel: Boolean = false, )</ID>
+    <ID>LongMethod:ReleaseDetailsLoader.kt$ReleaseDetailsLoader$private suspend fun loadDetailsPreview(detailsUrl: String, includeMovieMetadata: Boolean): DetailsResult</ID>
+    <ID>LongMethod:ScheduleScreen.kt$@Composable fun ScheduleScreen( state: ScheduleUiState, onRetry: () -&gt; Unit, onOpenItem: (ScheduleItem) -&gt; Unit, onModeSelected: (Boolean) -&gt; Unit = {}, )</ID>
+    <ID>LongMethod:ScheduleScreen.kt$@Composable private fun ColumnScope.ScheduleLoadingSkeleton()</ID>
+    <ID>LongMethod:ScheduleScreen.kt$@Composable private fun ScheduleItemRow( item: ScheduleItem, groupDate: String, onClick: () -&gt; Unit, onFocused: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>LongMethod:SearchScreen.kt$@Composable fun SearchScreen( state: SearchUiState, onQueryChanged: (String) -&gt; Unit, onSearchTriggered: () -&gt; Unit, onRetry: () -&gt; Unit, onOpenItem: (LostFilmSearchItem) -&gt; Unit, )</ID>
+    <ID>LongMethod:SearchScreen.kt$@Composable private fun SearchResultCard( item: LostFilmSearchItem, onClick: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>LongMethod:SeriesGuideScreen.kt$@Composable private fun EpisodeRow( episode: SeriesGuideEpisode, isSelected: Boolean, focusRequester: FocusRequester?, prevEpisodeUrl: String?, nextEpisodeUrl: String?, focusRequesterForUrl: (String) -&gt; FocusRequester?, onClick: () -&gt; Unit, )</ID>
+    <ID>LongMethod:SeriesGuideScreen.kt$@Composable private fun GuideContent( title: String, seasons: List&lt;SeriesGuideSeason&gt;, selectedSeasonIndex: Int, selectedEpisodeDetailsUrl: String?, onSeasonSelected: (Int) -&gt; Unit, onEpisodeClick: (String) -&gt; Unit, )</ID>
+    <ID>LongMethod:SeriesGuideScreen.kt$@Composable private fun GuideLoadingState()</ID>
+    <ID>LongMethod:SeriesGuideScreen.kt$@Composable private fun SeasonSidebarItem( season: SeriesGuideSeason, isSelected: Boolean, onClick: () -&gt; Unit, )</ID>
+    <ID>LongMethod:SeriesOverviewScreen.kt$@Composable private fun OverviewContent(overview: SeriesOverview?)</ID>
+    <ID>LongMethod:SettingsRoute.kt$@Composable fun SettingsRoute( viewModel: SettingsViewModel = hiltViewModel(), initialSection: String? = null, isAuthenticated: Boolean = false, onAuthClick: () -&gt; Unit = {}, onNavigateBack: () -&gt; Unit = {}, )</ID>
+    <ID>LongMethod:SettingsScreen.kt$@Composable fun SettingsScreen( currentSection: SettingsSection = SettingsSection.PLAYBACK, selectedQuality: PlaybackQualityPreference, selectedUpdateMode: UpdateCheckMode, selectedChannelMode: AndroidTvChannelMode, isHomeFavoritesRailEnabled: Boolean = false, showFavoriteSeries: Boolean = false, isHomeMoviesEnabled: Boolean = true, isHomeSeriesEnabled: Boolean = true, isHomeMenuLabelsEnabled: Boolean = true, selectedWatchedMarkingMode: WatchedMarkingMode = WatchedMarkingMode.AUTO, torrServeBaseUrl: String = "", torrServeLogin: String = "", torrServePassword: String = "", isTorrServeConnected: Boolean = false, isTorrServeClientAvailable: Boolean? = null, torrServeStatusText: String? = null, isCheckingTorrServe: Boolean = false, lostFilmHost: String = "", lostFilmHostStatusText: String? = null, activeLostFilmHost: String = LostFilmBaseUrl.DEFAULT, isCheckingLostFilmHost: Boolean = false, isLostFilmAutomaticMirror: Boolean = false, isAuthenticated: Boolean = false, installedVersionText: String, latestVersionText: String?, statusText: String?, isCheckingForUpdates: Boolean, isDownloadingUpdate: Boolean = false, installDownloadProgress: Int? = null, installUrl: String?, actions: SettingsActions, selectedTheme: AppTheme = AppTheme.CLASSIC, appliedLostFilmHost: String = activeLostFilmHost, phoneAddressSection: SettingsSection = SettingsSection.PLAYBACK, phoneAddressInput: PhoneAddressInput = PhoneAddressInput.Idle, hasUnsavedTorrServeChanges: Boolean = false, cacheClearState: CacheClearState = CacheClearState.IDLE, )</ID>
+    <ID>LongMethod:SettingsScreen.kt$@Composable private fun SettingsSectionRail( selectedSection: SettingsSection, playbackSummary: String, updateSummary: String, channelSummary: String, interfaceSummary: String, sourceSummary: String, aboutSummary: String, sections: List&lt;SettingsSection&gt;, onSectionSelected: (SettingsSection) -&gt; Unit, focusRequesterForSection: (SettingsSection) -&gt; FocusRequester, contentRequesterForSection: (SettingsSection) -&gt; FocusRequester, modifier: Modifier = Modifier, )</ID>
+    <ID>LongMethod:SettingsScreenFocusTest.kt$SettingsScreenFocusTest$@Test fun playbackFields_restoreFocusAfterReturningToRail()</ID>
+    <ID>LongMethod:SettingsTvComponents.kt$@Composable fun SettingsRowButton( title: String, value: String, onClick: () -&gt; Unit, modifier: Modifier = Modifier, description: String? = null, radio: Boolean = false, toggle: Boolean = false, tag: String? = null, isSelected: Boolean = false, enabled: Boolean = true, onFocused: (() -&gt; Unit)? = null, )</ID>
+    <ID>LongMethod:SettingsTvComponents.kt$@Composable fun SettingsTvButton( text: String, iconPath: String, onClick: () -&gt; Unit, modifier: Modifier = Modifier, isSelected: Boolean = false, enabled: Boolean = true, summary: String? = null, tag: String? = null, summaryTag: String? = null, onFocused: (() -&gt; Unit)? = null, )</ID>
+    <ID>LongMethod:SettingsViewModelTest.kt$SettingsViewModelTest$private fun createViewModel( installedVersion: String, initialPlaybackQuality: PlaybackQualityPreference, initialUpdateMode: UpdateCheckMode, initialChannelMode: AndroidTvChannelMode = AndroidTvChannelMode.ALL_NEW, initialHomeFavoritesRailEnabled: Boolean = false, persistUpdateMode: (UpdateCheckMode) -&gt; Unit = {}, persistChannelMode: (AndroidTvChannelMode) -&gt; Unit = {}, persistPlaybackQuality: (PlaybackQualityPreference) -&gt; Unit = {}, savedUpdateState: MutableStateFlow&lt;SavedAppUpdate?&gt; = MutableStateFlow(null), refreshSavedUpdateState: suspend () -&gt; AppUpdateRefreshResult, syncAppUpdateBackgroundSchedule: () -&gt; Unit = {}, syncAndroidTvChannelBackgroundSchedule: () -&gt; Unit = {}, syncAndroidTvChannel: () -&gt; Unit = {}, ioDispatcher: CoroutineDispatcher, torrServeEndpointChecker: TorrServeEndpointChecker = FakeTorrServeEndpointChecker(), phoneAddressServer: PhoneAddressServer = PhoneAddressServer(lanAddress = { null }), cacheCleaner: AppCacheCleaner = mock(AppCacheCleaner::class.java), ): SettingsViewModel</ID>
+    <ID>LongMethod:TorrServeSettingsSection.kt$@Composable internal fun TorrServeSettingsSection( expanded: Boolean, onExpandedChange: (Boolean) -&gt; Unit, onStartPhoneAddressInput: () -&gt; Unit, focusSaveAfterPhoneInput: Boolean, onPhoneAddressHandled: () -&gt; Unit, railRequester: FocusRequester, isTorrServeConnected: Boolean, torrServeBaseUrl: String, torrServeLogin: String, torrServePassword: String, hasUnsavedTorrServeChanges: Boolean, isTorrServeClientAvailable: Boolean?, onTorrServeLoginChanged: (String) -&gt; Unit, onTorrServePasswordChanged: (String) -&gt; Unit, torrServeStatusText: String?, isCheckingTorrServe: Boolean, onTorrServeBaseUrlChanged: (String) -&gt; Unit, onSaveTorrServeClick: () -&gt; Unit, onResetTorrServeClick: () -&gt; Unit, onCheckTorrServeClick: () -&gt; Unit, contentRequesters: Map&lt;String, FocusRequester&gt;, onActionFocused: (SettingsFocusTarget) -&gt; Unit, )</ID>
+    <ID>LongMethod:UpdatesSettingsSection.kt$@Composable internal fun UpdatesSectionContent( selectedUpdateMode: UpdateCheckMode, installedVersionText: String, latestVersionText: String?, statusText: String?, isCheckingForUpdates: Boolean, isDownloadingUpdate: Boolean, installDownloadProgress: Int?, installUrl: String?, updateModes: List&lt;UpdateCheckMode&gt;, onUpdateModeSelected: (UpdateCheckMode) -&gt; Unit, onCheckForUpdatesClick: () -&gt; Unit, onInstallUpdateClick: () -&gt; Unit, railRequester: FocusRequester, contentRequesters: Map&lt;String, FocusRequester&gt;, onActionFocused: (SettingsFocusTarget) -&gt; Unit, )</ID>
+    <ID>LongParameterList:AccountSettingsSection.kt$( isAuthenticated: Boolean, onAuthClick: () -&gt; Unit, accountSummary: String, railRequester: FocusRequester, contentRequesters: Map&lt;String, FocusRequester&gt;, onActionFocused: (SettingsFocusTarget) -&gt; Unit, )</ID>
+    <ID>LongParameterList:AppModule.kt$AppModule$( playbackPreferencesStore: PlaybackPreferencesStore, sessionStore: EncryptedSessionStore, repository: LostFilmRepository, homeChannelSyncManager: HomeChannelSyncManager, releaseDao: ReleaseDao, mirror: LostFilmBaseUrl, )</ID>
+    <ID>LongParameterList:ChannelSettingsSection.kt$( selectedChannelMode: AndroidTvChannelMode, onChannelModeSelected: (AndroidTvChannelMode) -&gt; Unit, channelModes: List&lt;AndroidTvChannelMode&gt;, railRequester: FocusRequester, contentRequesters: Map&lt;String, FocusRequester&gt;, onActionFocused: (SettingsFocusTarget) -&gt; Unit, )</ID>
+    <ID>LongParameterList:DataModule.kt$DataModule$( @AuthenticatedHttpClient httpClient: LostFilmHttpClient, @AnonymousHttpClient anonymousHttpClient: LostFilmHttpClient, releaseDao: ReleaseDao, favoritesRepository: Lazy&lt;FavoritesRepository&gt;, sessionStore: EncryptedSessionStore, mirror: LostFilmBaseUrl, )</ID>
+    <ID>LongParameterList:DetailsHeroStage.kt$( action: DetailsStageActionUiModel, onWatchedClick: () -&gt; Unit, onFavoriteClick: () -&gt; Unit, onMovieOverviewClick: () -&gt; Unit, onSeriesOverviewClick: () -&gt; Unit, onSeriesGuideClick: () -&gt; Unit, onMoreClick: () -&gt; Unit, )</ID>
+    <ID>LongParameterList:DetailsHeroStage.kt$( details: ReleaseDetails?, stageUi: DetailsStageUiModel, onWatchedClick: () -&gt; Unit, onFavoriteClick: () -&gt; Unit, onMovieOverviewClick: () -&gt; Unit, onSeriesOverviewClick: () -&gt; Unit, onSeriesGuideClick: () -&gt; Unit, onAuthClick: () -&gt; Unit, onOpenTorrServe: (String) -&gt; Unit, )</ID>
+    <ID>LongParameterList:DetailsRoute.kt$( detailsUrl: String, preferredPlaybackQuality: PlaybackQualityPreference = PlaybackQualityPreference.Q1080, watchedMarkingMode: WatchedMarkingMode = WatchedMarkingMode.AUTO, actionHandler: TorrServeActionHandler, linkBuilder: TorrServeLinkBuilder, viewModel: DetailsViewModel? = null, onMarkedWatched: (String) -&gt; Unit = {}, onWatchedStateChanged: (String, Boolean) -&gt; Unit = { _, _ -&gt; }, onOpenMovieOverview: (String) -&gt; Unit = {}, onOpenSeriesOverview: (String) -&gt; Unit = {}, onOpenSeriesGuide: (String) -&gt; Unit = {}, onAuthClick: () -&gt; Unit = {}, onFavoriteContentChanged: (String, Boolean) -&gt; Unit = { _, _ -&gt; }, onChannelContentChanged: suspend () -&gt; Unit = {}, openTorrServe: suspend (Context, String, String, String) -&gt; TorrServeOpenResult = actionHandler::open, )</ID>
+    <ID>LongParameterList:DetailsScreen.kt$( state: DetailsUiState, isAuthenticated: Boolean, availableTorrentRowsCount: Int, playbackRow: DetailsTorrentRowUiModel?, torrServeMessage: TorrServeMessage?, activeTorrServeRowId: String?, isTorrServeBusy: Boolean, onRetry: () -&gt; Unit, onWatchedClick: () -&gt; Unit = {}, onFavoriteClick: () -&gt; Unit = {}, onMovieOverviewClick: () -&gt; Unit = {}, onSeriesOverviewClick: () -&gt; Unit = {}, onSeriesGuideClick: () -&gt; Unit = {}, onAuthClick: () -&gt; Unit = {}, onOpenTorrServe: (String, String) -&gt; Unit, torrentRows: List&lt;DetailsTorrentRowUiModel&gt; = emptyList(), )</ID>
+    <ID>LongParameterList:DetailsScreen.kt$( state: DetailsUiState, isAuthenticated: Boolean, availableTorrentRowsCount: Int, playbackRow: DetailsTorrentRowUiModel?, torrServeMessage: TorrServeMessage?, activeTorrServeRowId: String?, isTorrServeBusy: Boolean, onWatchedClick: () -&gt; Unit, onFavoriteClick: () -&gt; Unit, onMovieOverviewClick: () -&gt; Unit, onSeriesOverviewClick: () -&gt; Unit, onSeriesGuideClick: () -&gt; Unit, onAuthClick: () -&gt; Unit, onOpenTorrServe: (String, String) -&gt; Unit, torrentRows: List&lt;DetailsTorrentRowUiModel&gt;, )</ID>
+    <ID>LongParameterList:DetailsScreen.kt$( state: DetailsUiState, isAuthenticated: Boolean, onRetry: () -&gt; Unit, onWatchedClick: () -&gt; Unit = {}, onFavoriteClick: () -&gt; Unit = {}, onMovieOverviewClick: () -&gt; Unit = {}, onSeriesOverviewClick: () -&gt; Unit = {}, onSeriesGuideClick: () -&gt; Unit = {}, onAuthClick: () -&gt; Unit = {}, )</ID>
+    <ID>LongParameterList:DetailsScreenTest.kt$( state: DetailsUiState, isAuthenticated: Boolean = true, availableTorrentRowsCount: Int = state.details?.torrentLinks?.size ?: 0, playbackRow: DetailsTorrentRowUiModel? = state.details?.torrentLinks?.firstOrNull()?.let { link -&gt; row( rowId = "row-0", label = link.label, url = link.url, isSupported = true, ) }, torrentRows: List&lt;DetailsTorrentRowUiModel&gt; = emptyList(), torrServeMessage: TorrServeMessage? = null, activeTorrServeRowId: String? = null, isTorrServeBusy: Boolean = false, onRetry: () -&gt; Unit = {}, onOpenTorrServe: (String, String) -&gt; Unit = { _, _ -&gt; }, )</ID>
+    <ID>LongParameterList:DetailsStageButton.kt$( label: String, subtitle: String, onClick: () -&gt; Unit, modifier: Modifier = Modifier, enabled: Boolean = true, isPrimary: Boolean = false, isSecondary: Boolean = false, isHighlighted: Boolean = false, actionType: DetailsStageActionType = DetailsStageActionType.NONE, qualityLabel: String? = null, onFocusedChange: (Boolean) -&gt; Unit = {}, )</ID>
+    <ID>LongParameterList:DetailsStageModels.kt$( state: DetailsUiState, isAuthenticated: Boolean, availableTorrentRowsCount: Int, playbackRow: DetailsTorrentRowUiModel?, activeTorrServeRowId: String?, isTorrServeBusy: Boolean, torrServeMessageText: String? = null, torrentRows: List&lt;DetailsTorrentRowUiModel&gt; = emptyList(), )</ID>
+    <ID>LongParameterList:FavoritesRepository.kt$FavoritesRepositoryImpl$( private val httpClient: LostFilmHttpClient, private val releaseDao: ReleaseDao, private val hasAuthenticatedSession: suspend () -&gt; Boolean, private val clock: () -&gt; Long = { System.currentTimeMillis() }, private val cachePreferences: SharedPreferences? = null, private val mirror: LostFilmBaseUrl = LostFilmBaseUrl(), private val refreshTimeoutMillis: Long = FAVORITE_REFRESH_TIMEOUT_MS, )</ID>
+    <ID>LongParameterList:HomeCarouselCard.kt$( item: ReleaseSummary, selected: Boolean, isFocused: Boolean, isSeries: Boolean, onClick: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>LongParameterList:HomeChannelBackgroundRefreshRunner.kt$HomeChannelBackgroundRefreshRunner$( private val readMode: () -&gt; AndroidTvChannelMode, private val readSession: suspend () -&gt; LostFilmSession?, private val isSessionExpired: suspend () -&gt; Boolean, private val refreshFirstPage: suspend () -&gt; PageState, private val syncChannel: suspend () -&gt; Unit, private val readFirstPageFetchedAt: suspend () -&gt; Long? = { null }, private val clock: () -&gt; Long = { System.currentTimeMillis() }, private val minRefreshIntervalMs: Long = DEFAULT_MIN_REFRESH_INTERVAL_MS, )</ID>
+    <ID>LongParameterList:HomeContentRail.kt$( items: List&lt;ReleaseSummary&gt;, favoriteItems: List&lt;ReleaseSummary&gt;, movieItems: List&lt;ReleaseSummary&gt; = emptyList(), seriesItems: List&lt;ReleaseSummary&gt; = emptyList(), isFavoritesRailVisible: Boolean, isMoviesVisible: Boolean = true, isSeriesVisible: Boolean = true, )</ID>
+    <ID>LongParameterList:HomeHeader.kt$( currentMode: HomeFeedMode, availableModes: List&lt;HomeFeedMode&gt;, modeFocusRequesters: Map&lt;HomeFeedMode, FocusRequester&gt;, leftEdgeRequester: FocusRequester?, rightEdgeRequester: FocusRequester?, nextDownRequester: FocusRequester, upEdgeRequester: FocusRequester?, onModeClick: (HomeFeedMode) -&gt; Unit, onModeLongClick: (HomeFeedMode) -&gt; Unit, onInteraction: () -&gt; Unit, onBackClick: () -&gt; Boolean, showLabels: Boolean, isVisualFocusEnabled: Boolean = true, modifier: Modifier = Modifier, )</ID>
+    <ID>LongParameterList:HomeHeader.kt$( label: String, subtitle: String, statusLabel: String? = null, onClick: () -&gt; Unit, onLongClick: () -&gt; Unit = {}, onInteraction: () -&gt; Unit = {}, onBackClick: () -&gt; Boolean = { false }, modifier: Modifier = Modifier, isPrimary: Boolean = false, observeKeyInteractions: Boolean = true, minWidth: androidx.compose.ui.unit.Dp = 156.dp, compact: Boolean = false, hideSubtitle: Boolean = false, leadingIcon: HeaderActionIcon? = null, showLabel: Boolean = true, isVisualFocusEnabled: Boolean = true, )</ID>
+    <ID>LongParameterList:HomeHeader.kt$( mode: HomeFeedMode, label: String, selected: Boolean, focusRequester: FocusRequester, leftRequester: FocusRequester?, rightRequester: FocusRequester?, downTarget: FocusRequester?, upTarget: FocusRequester?, onClick: () -&gt; Unit, onLongClick: () -&gt; Unit, onInteraction: () -&gt; Unit, onBackClick: () -&gt; Boolean, showLabel: Boolean, isVisualFocusEnabled: Boolean = true, modifier: Modifier = Modifier, )</ID>
+    <ID>LongParameterList:HomeHeader.kt$( selectedMode: HomeFeedMode, availableModes: List&lt;HomeFeedMode&gt;, onModeActivated: (HomeFeedMode) -&gt; Unit, onHeaderInteraction: () -&gt; Unit, onBackToContent: () -&gt; Boolean, onSearchClick: () -&gt; Unit, onScheduleClick: () -&gt; Unit, onHistoryClick: () -&gt; Unit, onSettingsClick: () -&gt; Unit, onUpdateClick: () -&gt; Unit, selectedNavItem: NavItem, onNavItemSelected: (NavItem) -&gt; Unit, onNavItemLongClick: (NavItem) -&gt; Unit = {}, updateVersionText: String?, isUpdateDownloading: Boolean, updateDownloadProgress: Int?, modeFocusRequesters: Map&lt;HomeFeedMode, FocusRequester&gt;, searchFocusRequester: FocusRequester, scheduleFocusRequester: FocusRequester, historyFocusRequester: FocusRequester, updateFocusRequester: FocusRequester, settingsFocusRequester: FocusRequester, menuLabelsFocusRequester: FocusRequester, downTarget: FocusRequester?, showLabels: Boolean, menuLabelsEnabled: Boolean = showLabels, onHomeMenuLabelsVisibilitySelected: (Boolean) -&gt; Unit, isVisualFocusEnabled: Boolean = true, modifier: Modifier = Modifier, )</ID>
+    <ID>LongParameterList:HomeRail.kt$( railId: String, items: List&lt;ReleaseSummary&gt;, focusedItemKey: String?, entryFocusRequester: FocusRequester, cardFocusRequesters: Map&lt;String, FocusRequester&gt;, shouldRequestFocus: Boolean, returnFocusRequestVersion: Int, leftTargetRequester: FocusRequester?, isPaging: Boolean, onItemFocused: (String) -&gt; Unit, onRailFocusChanged: (Boolean) -&gt; Unit, onOpenDetails: (String) -&gt; Unit, onMoveToPreviousMode: (() -&gt; Unit)? = null, onMoveToNextMode: (() -&gt; Unit)? = null, onEndReached: () -&gt; Unit, modifier: Modifier = Modifier, favoritePageToLoad: Int? = null, preferSeriesPortrait: Boolean = false, )</ID>
+    <ID>LongParameterList:HomeScreen.kt$( state: HomeUiState = demoHomeUiState(), externalSelectedItemKey: String? = null, focusStateFlow: StateFlow&lt;HomeFocusState&gt;? = null, onItemFocused: (String) -&gt; Unit = {}, onModeSelected: (HomeFeedMode) -&gt; Unit = {}, onOpenDetails: (String) -&gt; Unit = {}, onOpenSeriesOverview: (String) -&gt; Unit = onOpenDetails, onOpenSeriesGuide: (String) -&gt; Unit = onOpenSeriesOverview, onEndReached: () -&gt; Unit = {}, onSearchClick: () -&gt; Unit = {}, onScheduleClick: () -&gt; Unit = {}, onHistoryClick: () -&gt; Unit = {}, onSettingsClick: () -&gt; Unit = {}, onUpdateClick: () -&gt; Unit = {}, onHomeMenuLabelsVisibilitySelected: (Boolean) -&gt; Unit = {}, onAuthClick: () -&gt; Unit = {}, onRetry: () -&gt; Unit = {}, onPagingRetry: () -&gt; Unit = {}, onResume: () -&gt; Unit = {}, selectedNavItem: NavItem = NavItem.HOME, onNavItemSelected: (NavItem) -&gt; Unit = {}, onNavItemLongClick: (NavItem) -&gt; Unit = {}, savedAppUpdate: SavedAppUpdate? = null, isUpdateDownloading: Boolean = false, updateDownloadProgress: Int? = null, loadReleasePreview: suspend (String) -&gt; HomeReleasePreview = { HomeReleasePreview() }, onCatalogSortSelected: (CatalogSort) -&gt; Unit = {}, onReleaseFilterSelected: (ReleaseWatchFilter) -&gt; Unit = {}, onFavoriteSeriesSelected: (Boolean) -&gt; Unit = {}, onSeriesStatusSelected: (SeriesStatus) -&gt; Unit = {}, )</ID>
+    <ID>LongParameterList:HomeScreenSettingsSection.kt$( isHomeFavoritesRailEnabled: Boolean, showFavoriteSeries: Boolean, isHomeMoviesEnabled: Boolean, isHomeSeriesEnabled: Boolean, isHomeMenuLabelsEnabled: Boolean, onFavoriteSeriesSelected: (Boolean) -&gt; Unit, onHomeFavoritesRailVisibilitySelected: (Boolean) -&gt; Unit, onHomeMoviesVisibilitySelected: (Boolean) -&gt; Unit, onHomeSeriesVisibilitySelected: (Boolean) -&gt; Unit, onHomeMenuLabelsVisibilitySelected: (Boolean) -&gt; Unit, railRequester: FocusRequester, contentRequesters: Map&lt;String, FocusRequester&gt;, onActionFocused: (SettingsFocusTarget) -&gt; Unit, )</ID>
+    <ID>LongParameterList:HomeScreenTest.kt$( detailsUrl: String, titleRu: String, episodeTitleRu: String?, releaseDateRu: String, seasonNumber: Int?, episodeNumber: Int?, kind: ReleaseKind, pageNumber: Int = 1, positionInPage: Int = 0, episodeOverviewRu: String? = null, )</ID>
+    <ID>LongParameterList:HomeStatePanels.kt$( message: String, modifier: Modifier = Modifier, actionLabel: String? = null, actionFocusRequester: FocusRequester? = null, actionTestTag: String? = null, onAction: (() -&gt; Unit)? = null, )</ID>
+    <ID>LongParameterList:HomeStatePanels.kt$( modifier: Modifier = Modifier, selectedMode: HomeFeedMode = HomeFeedMode.AllNew, seriesStatus: SeriesStatus = SeriesStatus.All, favoriteSeriesCount: Int? = null, newReleaseFilter: ReleaseWatchFilter = ReleaseWatchFilter.All, showFavoriteSeries: Boolean = false, )</ID>
+    <ID>LongParameterList:HomeStatePanels.kt$( text: String, isError: Boolean, modifier: Modifier = Modifier, tag: String? = null, actionLabel: String? = null, onAction: (() -&gt; Unit)? = null, )</ID>
+    <ID>LongParameterList:HomeViewModel.kt$HomeViewModel$( private val repository: LostFilmRepository, private val favoritesRepository: FavoritesRepository, private val savedStateHandle: SavedStateHandle, private val preferencesStore: PlaybackPreferencesStore, private val homeChannelSyncManager: HomeChannelSyncManager, private val appUpdateCoordinator: AppUpdateCoordinator, @IoDispatcher private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO, )</ID>
+    <ID>LongParameterList:HomeViewModelTest.kt$( repository: LostFilmRepository, savedStateHandle: SavedStateHandle, initialSelectedMode: HomeFeedMode = HomeFeedMode.AllNew, initialFavoritesRailVisible: Boolean = false, onChannelContentChanged: () -&gt; Unit = {}, onChannelSyncStarted: () -&gt; Unit = {}, channelSyncGate: CompletableDeferred&lt;Unit&gt;? = null, ioDispatcher: CoroutineDispatcher, clock: () -&gt; Long = { System.currentTimeMillis() }, prefsName: String = "home-view-model-test-${homePrefsCounter++}", reusePreferences: Boolean = false, )</ID>
+    <ID>LongParameterList:HomeViewModelTest.kt$FakeLostFilmRepository$( private val pageResults: Map&lt;Int, PageState&gt; = emptyMap(), val movieResults: MutableMap&lt;Int, PageState&gt; = mutableMapOf( 1 to PageState.Content(pageNumber = 1, items = emptyList(), hasNextPage = false, isStale = false), ), private val favoriteReleaseResults: MutableList&lt;FavoriteReleasesResult&gt; = mutableListOf( FavoriteReleasesResult.Unavailable(), ), /** * Кастомные flow для [observePage] (для тестов stale-while-revalidate). * Если для pageNumber нет записи, [observePage] возвращает однократный * вызов [loadPage] (как default-метод интерфейса). */ val observePageFlows: Map&lt;Int, Flow&lt;PageState&gt;&gt; = emptyMap(), /** * Список эмиссий для [observePage] (для простых тестов с фиксированной * последовательностью cache → fresh). Удобнее [observePageFlows] когда не нужен * контроль тайминга между эмиссиями. */ val observePageEmissions: Map&lt;Int, List&lt;PageState&gt;&gt; = emptyMap(), val seriesResults: MutableMap&lt;Int, PageState&gt; = mutableMapOf(), private val favoriteSeriesPaths: Set&lt;String&gt;? = null, private val favoritePathsGate: CompletableDeferred&lt;Unit&gt;? = null, )</ID>
+    <ID>LongParameterList:LostFilmRepositoryImpl.kt$LostFilmRepositoryImpl$( private val httpClient: LostFilmHttpClient, private val anonymousHttpClient: LostFilmHttpClient = httpClient, private val releaseDao: ReleaseDao, listParser: LostFilmListParser, detailsParser: LostFilmDetailsParser, private val mirror: LostFilmBaseUrl = LostFilmBaseUrl(), seasonEpisodesParser: LostFilmSeasonEpisodesParser = LostFilmSeasonEpisodesParser(mirror::get), searchParser: LostFilmSearchParser = LostFilmSearchParser(mirror::get), scheduleParser: LostFilmScheduleParser = LostFilmScheduleParser(mirror::get), seriesCatalogParser: LostFilmSeriesCatalogParser = LostFilmSeriesCatalogParser(mirror::get), seriesOverviewParser: LostFilmSeriesOverviewParser = LostFilmSeriesOverviewParser(mirror::get), private val favoritesRepository: Lazy&lt;FavoritesRepository&gt;, private val hasAuthenticatedSession: suspend () -&gt; Boolean, private val clock: () -&gt; Long = { System.currentTimeMillis() }, )</ID>
+    <ID>LongParameterList:LostFilmRepositoryTest.kt$FakeLostFilmHttpClient$( private val pageHandler: suspend (Int) -&gt; String, private val detailsHandler: suspend (String) -&gt; String, private val torrentHandler: suspend (String) -&gt; String, private val torrentPageHandler: suspend (String) -&gt; String, private val markEpisodeHandler: suspend (String, String, String, Boolean) -&gt; Boolean, private val watchedEpisodeMarksHandler: suspend (String) -&gt; String, private val favoriteToggleHandler: suspend (String, Int, String) -&gt; FavoriteToggleNetworkResult, private val accountPageHandler: suspend (String) -&gt; String, )</ID>
+    <ID>LongParameterList:LostFilmRepositoryTest.kt$LostFilmRepositoryTest$( pageHandler: suspend (Int) -&gt; String, detailsHandler: suspend (String) -&gt; String = { error("Unexpected details request: $it") }, torrentHandler: suspend (String) -&gt; String = { error("Unexpected torrent request: $it") }, torrentPageHandler: suspend (String) -&gt; String = { error("Unexpected torrent page request: $it") }, markEpisodeHandler: suspend (String, String, String, Boolean) -&gt; Boolean = { _, _, _, _ -&gt; error("Unexpected mark episode request") }, watchedEpisodeMarksHandler: suspend (String) -&gt; String = { "[]" }, favoriteToggleHandler: suspend (String, Int, String) -&gt; FavoriteToggleNetworkResult = { _, _, _ -&gt; error("Unexpected favorite toggle request") }, accountPageHandler: suspend (String) -&gt; String = { error("Unexpected account page request: $it") }, isAuthenticated: Boolean = false, cachePreferences: android.content.SharedPreferences? = null, now: Long = NOW, refreshTimeoutMillis: Long = 60_000L, )</ID>
+    <ID>LongParameterList:LostFilmSeasonEpisodesParser.kt$LostFilmSeasonEpisodesParser$( html: String, series: FavoriteSeriesRef, fetchedAt: Long, watchedEpisodeIds: Set&lt;String&gt; = emptySet(), maxEpisodesPerSeason: Int = Int.MAX_VALUE, maxSeasons: Int = Int.MAX_VALUE, )</ID>
+    <ID>LongParameterList:LostFilmServerSettingsSection.kt$( appliedLostFilmHost: String, onStartPhoneAddressInput: () -&gt; Unit, focusSaveAfterPhoneInput: Boolean, onPhoneAddressHandled: () -&gt; Unit, railRequester: FocusRequester, lostFilmHost: String, lostFilmHostStatusText: String?, activeLostFilmHost: String, isCheckingLostFilmHost: Boolean, isLostFilmAutomaticMirror: Boolean, onCheckLostFilmHostClick: () -&gt; Unit, onSelectLostFilmMirror: (String) -&gt; Unit, onToggleLostFilmAutomaticMirror: () -&gt; Unit, onLostFilmHostChanged: (String) -&gt; Unit, onSaveLostFilmHostClick: () -&gt; Unit, onResetLostFilmHostClick: () -&gt; Unit, contentRequesters: Map&lt;String, FocusRequester&gt;, onActionFocused: (SettingsFocusTarget) -&gt; Unit, )</ID>
+    <ID>LongParameterList:PlaybackSettingsSection.kt$( selectedQuality: PlaybackQualityPreference, onQualitySelected: (PlaybackQualityPreference) -&gt; Unit, selectedWatchedMarkingMode: WatchedMarkingMode, onWatchedMarkingModeSelected: (WatchedMarkingMode) -&gt; Unit, qualityOptions: List&lt;PlaybackQualityPreference&gt;, railRequester: FocusRequester, contentRequesters: Map&lt;String, FocusRequester&gt;, onActionFocused: (SettingsFocusTarget) -&gt; Unit, )</ID>
+    <ID>LongParameterList:PosterCard.kt$( item: ReleaseSummary, onClick: () -&gt; Unit, isFocused: Boolean = false, modifier: Modifier = Modifier, preferSeriesPortrait: Boolean = false, showReleaseLabel: Boolean = false, )</ID>
+    <ID>LongParameterList:PosterImage.kt$( model: Any?, contentDescription: String?, modifier: Modifier = Modifier, contentScale: ContentScale = ContentScale.Crop, alpha: Float = 1f, fillLandscapeBackground: Boolean = true, )</ID>
+    <ID>LongParameterList:ReleaseDetailsLoader.kt$ReleaseDetailsLoader$( private val httpClient: LostFilmHttpClient, private val anonymousHttpClient: LostFilmHttpClient, private val releaseDao: ReleaseDao, private val detailsParser: LostFilmDetailsParser, private val mirror: LostFilmBaseUrl, private val hasAuthenticatedSession: suspend () -&gt; Boolean, private val clock: () -&gt; Long, private val cleanupExpiredDataIfNeeded: suspend () -&gt; Unit, )</ID>
+    <ID>LongParameterList:ReleaseFeedLoader.kt$ReleaseFeedLoader$( private val httpClient: LostFilmHttpClient, private val anonymousHttpClient: LostFilmHttpClient, private val releaseDao: ReleaseDao, private val listParser: LostFilmListParser, private val mirror: LostFilmBaseUrl, private val seasonEpisodesParser: LostFilmSeasonEpisodesParser, private val seriesCatalogParser: LostFilmSeriesCatalogParser, private val hasAuthenticatedSession: suspend () -&gt; Boolean, private val clock: () -&gt; Long, private val cleanupExpiredDataIfNeeded: suspend () -&gt; Unit, )</ID>
+    <ID>LongParameterList:SeriesGuideScreen.kt$( episode: SeriesGuideEpisode, isSelected: Boolean, focusRequester: FocusRequester?, prevEpisodeUrl: String?, nextEpisodeUrl: String?, focusRequesterForUrl: (String) -&gt; FocusRequester?, onClick: () -&gt; Unit, )</ID>
+    <ID>LongParameterList:SeriesGuideScreen.kt$( title: String, seasons: List&lt;SeriesGuideSeason&gt;, selectedSeasonIndex: Int, selectedEpisodeDetailsUrl: String?, onSeasonSelected: (Int) -&gt; Unit, onEpisodeClick: (String) -&gt; Unit, )</ID>
+    <ID>LongParameterList:SettingsActions.kt$SettingsActions$( val onClearCache: () -&gt; Unit = {}, val onSectionSelected: (SettingsSection) -&gt; Unit = {}, val onStartPhoneAddressInput: () -&gt; Unit = {}, val onStartPhoneMirrorAddressInput: () -&gt; Unit = {}, val onClosePhoneAddressInput: () -&gt; Unit = {}, val onNavigateBack: () -&gt; Unit = {}, val onQualitySelected: (PlaybackQualityPreference) -&gt; Unit, val onWatchedMarkingModeSelected: (WatchedMarkingMode) -&gt; Unit = {}, val onTorrServeLoginChanged: (String) -&gt; Unit = {}, val onTorrServePasswordChanged: (String) -&gt; Unit = {}, val onTorrServeBaseUrlChanged: (String) -&gt; Unit = {}, val onSaveTorrServeClick: () -&gt; Unit = {}, val onResetTorrServeClick: () -&gt; Unit = {}, val onCheckTorrServeClick: () -&gt; Unit = {}, val onCheckLostFilmHostClick: () -&gt; Unit = {}, val onSelectLostFilmMirror: (String) -&gt; Unit = {}, val onToggleLostFilmAutomaticMirror: () -&gt; Unit = {}, val onLostFilmHostChanged: (String) -&gt; Unit = {}, val onSaveLostFilmHostClick: () -&gt; Unit = {}, val onResetLostFilmHostClick: () -&gt; Unit = {}, val onAuthClick: () -&gt; Unit = {}, val onUpdateModeSelected: (UpdateCheckMode) -&gt; Unit, val onThemeSelected: (AppTheme) -&gt; Unit = {}, val onChannelModeSelected: (AndroidTvChannelMode) -&gt; Unit, val onFavoriteSeriesSelected: (Boolean) -&gt; Unit = {}, val onHomeFavoritesRailVisibilitySelected: (Boolean) -&gt; Unit = {}, val onHomeMoviesVisibilitySelected: (Boolean) -&gt; Unit = {}, val onHomeSeriesVisibilitySelected: (Boolean) -&gt; Unit = {}, val onHomeMenuLabelsVisibilitySelected: (Boolean) -&gt; Unit = {}, val onCheckForUpdatesClick: () -&gt; Unit, val onInstallUpdateClick: () -&gt; Unit, )</ID>
+    <ID>LongParameterList:SettingsScreen.kt$( currentSection: SettingsSection = SettingsSection.PLAYBACK, selectedQuality: PlaybackQualityPreference, selectedUpdateMode: UpdateCheckMode, selectedChannelMode: AndroidTvChannelMode, isHomeFavoritesRailEnabled: Boolean = false, showFavoriteSeries: Boolean = false, isHomeMoviesEnabled: Boolean = true, isHomeSeriesEnabled: Boolean = true, isHomeMenuLabelsEnabled: Boolean = true, selectedWatchedMarkingMode: WatchedMarkingMode = WatchedMarkingMode.AUTO, torrServeBaseUrl: String = "", torrServeLogin: String = "", torrServePassword: String = "", isTorrServeConnected: Boolean = false, isTorrServeClientAvailable: Boolean? = null, torrServeStatusText: String? = null, isCheckingTorrServe: Boolean = false, lostFilmHost: String = "", lostFilmHostStatusText: String? = null, activeLostFilmHost: String = LostFilmBaseUrl.DEFAULT, isCheckingLostFilmHost: Boolean = false, isLostFilmAutomaticMirror: Boolean = false, isAuthenticated: Boolean = false, installedVersionText: String, latestVersionText: String?, statusText: String?, isCheckingForUpdates: Boolean, isDownloadingUpdate: Boolean = false, installDownloadProgress: Int? = null, installUrl: String?, actions: SettingsActions, selectedTheme: AppTheme = AppTheme.CLASSIC, appliedLostFilmHost: String = activeLostFilmHost, phoneAddressSection: SettingsSection = SettingsSection.PLAYBACK, phoneAddressInput: PhoneAddressInput = PhoneAddressInput.Idle, hasUnsavedTorrServeChanges: Boolean = false, cacheClearState: CacheClearState = CacheClearState.IDLE, )</ID>
+    <ID>LongParameterList:SettingsScreen.kt$( section: SettingsSection, selectedQuality: PlaybackQualityPreference, selectedUpdateMode: UpdateCheckMode, selectedChannelMode: AndroidTvChannelMode, installUrl: String?, isCheckingForUpdates: Boolean, isDownloadingUpdate: Boolean, torrServeExpanded: Boolean, activeLostFilmHost: String, rememberedActionBySection: Map&lt;String, SettingsFocusTarget&gt;, )</ID>
+    <ID>LongParameterList:SettingsScreen.kt$( selectedSection: SettingsSection, playbackSummary: String, updateSummary: String, channelSummary: String, interfaceSummary: String, sourceSummary: String, aboutSummary: String, sections: List&lt;SettingsSection&gt;, onSectionSelected: (SettingsSection) -&gt; Unit, focusRequesterForSection: (SettingsSection) -&gt; FocusRequester, contentRequesterForSection: (SettingsSection) -&gt; FocusRequester, modifier: Modifier = Modifier, )</ID>
+    <ID>LongParameterList:SettingsScreen.kt$( selectedUpdateMode: UpdateCheckMode, statusText: String?, isCheckingForUpdates: Boolean, isDownloadingUpdate: Boolean, installDownloadProgress: Int?, installUrl: String?, )</ID>
+    <ID>LongParameterList:SettingsScreenFocusTest.kt$SettingsScreenFocusTest$( section: SettingsSection = SettingsSection.PLAYBACK, torrServePassword: String = "", phoneInput: () -&gt; PhoneAddressInput = { PhoneAddressInput.Idle }, onPhoneStart: () -&gt; Unit = {}, onPhoneClose: () -&gt; Unit = {}, cacheClearState: () -&gt; CacheClearState = { CacheClearState.IDLE }, onClearCache: () -&gt; Unit = {}, )</ID>
+    <ID>LongParameterList:SettingsServerSectionTest.kt$SettingsServerSectionTest$( host: String = "https://www.lostfilm.today", status: String? = null, activeHost: String = "https://www.lostfilm.today", onChanged: (String) -&gt; Unit = {}, onSave: () -&gt; Unit = {}, onReset: () -&gt; Unit = {}, onCheck: () -&gt; Unit = {}, onSelect: (String) -&gt; Unit = {}, onToggleAutomatic: () -&gt; Unit = {}, )</ID>
+    <ID>LongParameterList:SettingsTvComponents.kt$( text: String, iconPath: String, onClick: () -&gt; Unit, modifier: Modifier = Modifier, isSelected: Boolean = false, enabled: Boolean = true, summary: String? = null, tag: String? = null, summaryTag: String? = null, onFocused: (() -&gt; Unit)? = null, )</ID>
+    <ID>LongParameterList:SettingsTvComponents.kt$( title: String, value: String, onClick: () -&gt; Unit, modifier: Modifier = Modifier, description: String? = null, radio: Boolean = false, toggle: Boolean = false, tag: String? = null, isSelected: Boolean = false, enabled: Boolean = true, onFocused: (() -&gt; Unit)? = null, )</ID>
+    <ID>LongParameterList:SettingsTvComponents.kt$( value: String, onValueChange: (String) -&gt; Unit, label: String, modifier: Modifier = Modifier, tag: String? = null, isPassword: Boolean = false, showPassword: Boolean = false, onFocused: (() -&gt; Unit)? = null, )</ID>
+    <ID>LongParameterList:SettingsViewModel.kt$SettingsViewModel$( private val preferencesStore: PlaybackPreferencesStore, private val appUpdateCoordinator: AppUpdateCoordinator, private val homeChannelSyncManager: HomeChannelSyncManager, private val homeChannelBackgroundScheduler: HomeChannelBackgroundScheduler, private val appUpdateBackgroundScheduler: AppUpdateBackgroundScheduler, private val releaseApkLauncher: ReleaseApkLauncher, private val torrServeEndpointChecker: TorrServeEndpointChecker, private val lostFilmMirrorChecker: LostFilmMirrorChecker, private val themeController: ThemeController, private val phoneAddressServer: PhoneAddressServer, private val cacheCleaner: AppCacheCleaner, @IoDispatcher private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO, private val lostFilmMirror: LostFilmBaseUrl = LostFilmBaseUrl(), )</ID>
+    <ID>LongParameterList:SettingsViewModelTest.kt$SettingsViewModelTest$( installedVersion: String, initialPlaybackQuality: PlaybackQualityPreference, initialUpdateMode: UpdateCheckMode, initialChannelMode: AndroidTvChannelMode = AndroidTvChannelMode.ALL_NEW, initialHomeFavoritesRailEnabled: Boolean = false, persistUpdateMode: (UpdateCheckMode) -&gt; Unit = {}, persistChannelMode: (AndroidTvChannelMode) -&gt; Unit = {}, persistPlaybackQuality: (PlaybackQualityPreference) -&gt; Unit = {}, savedUpdateState: MutableStateFlow&lt;SavedAppUpdate?&gt; = MutableStateFlow(null), refreshSavedUpdateState: suspend () -&gt; AppUpdateRefreshResult, syncAppUpdateBackgroundSchedule: () -&gt; Unit = {}, syncAndroidTvChannelBackgroundSchedule: () -&gt; Unit = {}, syncAndroidTvChannel: () -&gt; Unit = {}, ioDispatcher: CoroutineDispatcher, torrServeEndpointChecker: TorrServeEndpointChecker = FakeTorrServeEndpointChecker(), phoneAddressServer: PhoneAddressServer = PhoneAddressServer(lanAddress = { null }), cacheCleaner: AppCacheCleaner = mock(AppCacheCleaner::class.java), )</ID>
+    <ID>LongParameterList:ShimmerSkeleton.kt$( label: String, baseColor: Color = DetailsSurfaceSoft, highlightColor: Color = LocalLostFilmColors.current.highlight, baseAlpha: Float = 0.72f, highlightAlpha: Float = 0.10f, startOffset: Float = -560f, endOffset: Float = 1_320f, shimmerWidth: Float = 520f, verticalOffset: Float = 260f, durationMillis: Int = 1_350, )</ID>
+    <ID>LongParameterList:TorrServeSettingsSection.kt$( expanded: Boolean, onExpandedChange: (Boolean) -&gt; Unit, onStartPhoneAddressInput: () -&gt; Unit, focusSaveAfterPhoneInput: Boolean, onPhoneAddressHandled: () -&gt; Unit, railRequester: FocusRequester, isTorrServeConnected: Boolean, torrServeBaseUrl: String, torrServeLogin: String, torrServePassword: String, hasUnsavedTorrServeChanges: Boolean, isTorrServeClientAvailable: Boolean?, onTorrServeLoginChanged: (String) -&gt; Unit, onTorrServePasswordChanged: (String) -&gt; Unit, torrServeStatusText: String?, isCheckingTorrServe: Boolean, onTorrServeBaseUrlChanged: (String) -&gt; Unit, onSaveTorrServeClick: () -&gt; Unit, onResetTorrServeClick: () -&gt; Unit, onCheckTorrServeClick: () -&gt; Unit, contentRequesters: Map&lt;String, FocusRequester&gt;, onActionFocused: (SettingsFocusTarget) -&gt; Unit, )</ID>
+    <ID>LongParameterList:UpdatesSettingsSection.kt$( selectedUpdateMode: UpdateCheckMode, installedVersionText: String, latestVersionText: String?, statusText: String?, isCheckingForUpdates: Boolean, isDownloadingUpdate: Boolean, installDownloadProgress: Int?, installUrl: String?, updateModes: List&lt;UpdateCheckMode&gt;, onUpdateModeSelected: (UpdateCheckMode) -&gt; Unit, onCheckForUpdatesClick: () -&gt; Unit, onInstallUpdateClick: () -&gt; Unit, railRequester: FocusRequester, contentRequesters: Map&lt;String, FocusRequester&gt;, onActionFocused: (SettingsFocusTarget) -&gt; Unit, )</ID>
+    <ID>LoopWithTooManyJumpStatements:LanHttpServer.kt$LanHttpServer$while</ID>
+    <ID>LoopWithTooManyJumpStatements:ReleaseDetailsLoader.kt$ReleaseDetailsLoader$for</ID>
+    <ID>MagicNumber:AndroidHomeChannelPublisher.kt$AndroidHomeChannelPublisher$256</ID>
+    <ID>MagicNumber:AppTheme.kt$0x30FFFFFF</ID>
+    <ID>MagicNumber:AppTheme.kt$0x34BDA6F5</ID>
+    <ID>MagicNumber:AppTheme.kt$0x36AEF0CD</ID>
+    <ID>MagicNumber:AppTheme.kt$0x36FFBAB6</ID>
+    <ID>MagicNumber:AppTheme.kt$0x40584938</ID>
+    <ID>MagicNumber:AppTheme.kt$0x80774420</ID>
+    <ID>MagicNumber:AppTheme.kt$0x807BE4B3</ID>
+    <ID>MagicNumber:AppTheme.kt$0x8086BFFF</ID>
+    <ID>MagicNumber:AppTheme.kt$0x80FF9C92</ID>
+    <ID>MagicNumber:AppTheme.kt$0x80FFFFFF</ID>
+    <ID>MagicNumber:AppTheme.kt$0xA046FFDC</ID>
+    <ID>MagicNumber:AppTheme.kt$0xB3101010</ID>
+    <ID>MagicNumber:AppTheme.kt$0xB310223A</ID>
+    <ID>MagicNumber:AppTheme.kt$0xB3181624</ID>
+    <ID>MagicNumber:AppTheme.kt$0xE619304D</ID>
+    <ID>MagicNumber:AppTheme.kt$0xE61A1A1A</ID>
+    <ID>MagicNumber:AppTheme.kt$0xE6211D31</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF000000</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF030303</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF050505</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF071121</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF080808</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF081712</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF08201D</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF09182C</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF092125</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF0A1A2D</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF0A1C15</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF0A2016</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF0B0B0B</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF0B192C</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF0C2018</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF0D0E15</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF101010</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF102139</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF10223A</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF10243C</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF10251D</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF10291F</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF12233A</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF12291F</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF13291F</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF132941</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF14121E</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF141221</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF14131F</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF153328</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF16191D</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF16314D</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF171819</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF181525</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF181624</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF18191A</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF181A1B</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF183128</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF191526</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF191B1C</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF19362B</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF19453D</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF1A1A1A</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF1A1B1D</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF1C172A</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF1C280E</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF1D0D14</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF201832</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF203C5C</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF203D62</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF203E60</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF205BA3</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF210F35</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF214B37</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF216241</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF222426</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF232527</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF234234</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF234737</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF240F18</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF241019</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF242424</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF242628</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF244266</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF251C38</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF252221</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF252525</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF254536</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF260F1A</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF282828</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF282A2C</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF292B2D</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF2B151F</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF2B1B0E</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF2C2E31</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF2D2442</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF301720</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF302747</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF321620</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF322843</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF335E64</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF341923</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF35131A</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF35373A</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF35383B</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF36393C</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF381923</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF393C40</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF3B1D2B</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF3C608A</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF411E2C</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF423C36</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF426F5B</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF454545</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF46FFDC</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF4D2A35</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF512B39</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF532A38</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF54585C</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF594272</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF622E32</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF62594F</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF663915</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF774420</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF784956</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF785900</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF7BE4B3</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF83B9FF</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF83DBE3</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF94ADCA</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF96B7A7</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFF9F232B</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFFA12834</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFFA3FFEF</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFFA4A7AA</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFFA6A4BF</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFFA6F3CE</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFFB6D9FF</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFFB8C1CB</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFFBEA0A4</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFFC0DFFF</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFFC1DB91</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFFC7D8EB</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFFC9E4D6</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFFCE9BFF</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFFD3D5D7</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFFD7C7B4</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFFDAD4EE</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFFDADBDD</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFFE5C48F</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFFE5FFF0</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFFE8D8FF</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFFEBE0D1</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFFEBF5FF</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFFECE1D1</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFFEEE4D7</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFFEEF6FF</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFFEFCEC9</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFFF0E9DD</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFFF0F9F4</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFFF1E9DD</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFFF3EEE6</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFFF3F0FF</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFFF4EDE3</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFFF5F5F4</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFFF6F4EF</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFFF7F3EC</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFFF8F3EA</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFFF8F4EC</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFFF8F4ED</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFFF9E4D0</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFFFBE1DD</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFFFF9C92</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFFFFBAB0</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFFFFE4DF</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFFFFF3E9</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFFFFFDF8</ID>
+    <ID>MagicNumber:AppTheme.kt$0xFFFFFFFF</ID>
+    <ID>MagicNumber:AuthScreen.kt$360</ID>
+    <ID>MagicNumber:CatalogSort.kt$CatalogSort.Added$6</ID>
+    <ID>MagicNumber:CatalogSort.kt$CatalogSort.CompletionDate$4</ID>
+    <ID>MagicNumber:CatalogSort.kt$CatalogSort.Newest$3</ID>
+    <ID>MagicNumber:Color.kt$0x1FFFFFFF</ID>
+    <ID>MagicNumber:Color.kt$0x80D9B46D</ID>
+    <ID>MagicNumber:Color.kt$0xB308111A</ID>
+    <ID>MagicNumber:Color.kt$0xCC2A0E10</ID>
+    <ID>MagicNumber:Color.kt$0xE60D1825</ID>
+    <ID>MagicNumber:Color.kt$0xFF040A11</ID>
+    <ID>MagicNumber:Color.kt$0xFF050B12</ID>
+    <ID>MagicNumber:Color.kt$0xFF050C14</ID>
+    <ID>MagicNumber:Color.kt$0xFF061018</ID>
+    <ID>MagicNumber:Color.kt$0xFF07111B</ID>
+    <ID>MagicNumber:Color.kt$0xFF0A131B</ID>
+    <ID>MagicNumber:Color.kt$0xFF0A1420</ID>
+    <ID>MagicNumber:Color.kt$0xFF0B1320</ID>
+    <ID>MagicNumber:Color.kt$0xFF0B1521</ID>
+    <ID>MagicNumber:Color.kt$0xFF0B1825</ID>
+    <ID>MagicNumber:Color.kt$0xFF17120D</ID>
+    <ID>MagicNumber:Color.kt$0xFF172433</ID>
+    <ID>MagicNumber:Color.kt$0xFF172636</ID>
+    <ID>MagicNumber:Color.kt$0xFF172734</ID>
+    <ID>MagicNumber:Color.kt$0xFF3F586E</ID>
+    <ID>MagicNumber:Color.kt$0xFF473317</ID>
+    <ID>MagicNumber:Color.kt$0xFF59D58B</ID>
+    <ID>MagicNumber:Color.kt$0xFF69DD93</ID>
+    <ID>MagicNumber:Color.kt$0xFF71B2FF</ID>
+    <ID>MagicNumber:Color.kt$0xFF8793A3</ID>
+    <ID>MagicNumber:Color.kt$0xFF8DB7D8</ID>
+    <ID>MagicNumber:Color.kt$0xFFD2D9E2</ID>
+    <ID>MagicNumber:Color.kt$0xFFD7AA5D</ID>
+    <ID>MagicNumber:Color.kt$0xFFE07060</ID>
+    <ID>MagicNumber:Color.kt$0xFFE8C982</ID>
+    <ID>MagicNumber:Color.kt$0xFFF7F1E8</ID>
+    <ID>MagicNumber:Color.kt$0xFFFF636B</ID>
+    <ID>MagicNumber:Color.kt$0xFFFFD46E</ID>
+    <ID>MagicNumber:Color.kt$0xFFFFDFA0</ID>
+    <ID>MagicNumber:Color.kt$0xFFFFFFFF</ID>
+    <ID>MagicNumber:DatabaseModule.kt$DatabaseModule$20</ID>
+    <ID>MagicNumber:DetailsHeroStage.kt$0.31f</ID>
+    <ID>MagicNumber:DetailsHeroStage.kt$0.50f</ID>
+    <ID>MagicNumber:DetailsHeroStage.kt$0.54f</ID>
+    <ID>MagicNumber:DetailsHeroStage.kt$0.58f</ID>
+    <ID>MagicNumber:DetailsHeroStage.kt$0.64f</ID>
+    <ID>MagicNumber:DetailsHeroStage.kt$1_000L</ID>
+    <ID>MagicNumber:DetailsScreen.kt$0.35f</ID>
+    <ID>MagicNumber:DetailsScreen.kt$0.36f</ID>
+    <ID>MagicNumber:DetailsScreen.kt$0.43f</ID>
+    <ID>MagicNumber:DetailsScreen.kt$0.48f</ID>
+    <ID>MagicNumber:DetailsScreen.kt$0.57f</ID>
+    <ID>MagicNumber:DetailsScreen.kt$1280</ID>
+    <ID>MagicNumber:DetailsScreen.kt$720</ID>
+    <ID>MagicNumber:DetailsStageButton.kt$0.09f</ID>
+    <ID>MagicNumber:DetailsStageButton.kt$0.15f</ID>
+    <ID>MagicNumber:DetailsStageButton.kt$0.18f</ID>
+    <ID>MagicNumber:DetailsStageButton.kt$0.19f</ID>
+    <ID>MagicNumber:DetailsStageButton.kt$0.24f</ID>
+    <ID>MagicNumber:DetailsStageButton.kt$0.26f</ID>
+    <ID>MagicNumber:DetailsStageButton.kt$0.27f</ID>
+    <ID>MagicNumber:DetailsStageButton.kt$0.28f</ID>
+    <ID>MagicNumber:DetailsStageButton.kt$0.32f</ID>
+    <ID>MagicNumber:DetailsStageButton.kt$0.33f</ID>
+    <ID>MagicNumber:DetailsStageButton.kt$0.34f</ID>
+    <ID>MagicNumber:DetailsStageButton.kt$0.36f</ID>
+    <ID>MagicNumber:DetailsStageButton.kt$0.37f</ID>
+    <ID>MagicNumber:DetailsStageButton.kt$0.38f</ID>
+    <ID>MagicNumber:DetailsStageButton.kt$0.43f</ID>
+    <ID>MagicNumber:DetailsStageButton.kt$0.45f</ID>
+    <ID>MagicNumber:DetailsStageButton.kt$0.47f</ID>
+    <ID>MagicNumber:DetailsStageButton.kt$0.50f</ID>
+    <ID>MagicNumber:DetailsStageButton.kt$0.51f</ID>
+    <ID>MagicNumber:DetailsStageButton.kt$0.53f</ID>
+    <ID>MagicNumber:DetailsStageButton.kt$0.54f</ID>
+    <ID>MagicNumber:DetailsStageButton.kt$0.5f</ID>
+    <ID>MagicNumber:DetailsStageButton.kt$0.62f</ID>
+    <ID>MagicNumber:DetailsStageButton.kt$0.64f</ID>
+    <ID>MagicNumber:DetailsStageButton.kt$0.66f</ID>
+    <ID>MagicNumber:DetailsStageButton.kt$0.67f</ID>
+    <ID>MagicNumber:DetailsStageButton.kt$0.68f</ID>
+    <ID>MagicNumber:DetailsStageButton.kt$0.70f</ID>
+    <ID>MagicNumber:DetailsStageButton.kt$0.72f</ID>
+    <ID>MagicNumber:DetailsStageButton.kt$0.74f</ID>
+    <ID>MagicNumber:DetailsStageButton.kt$0.76f</ID>
+    <ID>MagicNumber:DetailsStageButton.kt$0.81f</ID>
+    <ID>MagicNumber:DetailsStageButton.kt$0.85f</ID>
+    <ID>MagicNumber:DetailsStatePanels.kt$4</ID>
+    <ID>MagicNumber:EpisodeWatchStore.kt$EpisodeWatchStore$256</ID>
+    <ID>MagicNumber:FavoritesRepository.kt$FavoritesRepositoryImpl$1000L</ID>
+    <ID>MagicNumber:FavoritesRepository.kt$FavoritesRepositoryImpl$30</ID>
+    <ID>MagicNumber:FavoritesRepository.kt$FavoritesRepositoryImpl$60</ID>
+    <ID>MagicNumber:GitHubReleaseClient.kt$GitHubReleaseClient$200</ID>
+    <ID>MagicNumber:GitHubReleaseClient.kt$GitHubReleaseClient$299</ID>
+    <ID>MagicNumber:GitHubReleaseClient.kt$GitHubReleaseClient$403</ID>
+    <ID>MagicNumber:GitHubReleaseClient.kt$GitHubReleaseClient$429</ID>
+    <ID>MagicNumber:HistoryRoute.kt$0.08f</ID>
+    <ID>MagicNumber:HistoryRoute.kt$0.32f</ID>
+    <ID>MagicNumber:HomeCarouselCard.kt$0.18f</ID>
+    <ID>MagicNumber:HomeCarouselCard.kt$0.82f</ID>
+    <ID>MagicNumber:HomeFocusTracker.kt$HomeFocusTracker$500</ID>
+    <ID>MagicNumber:HomeHeader.kt$0.52f</ID>
+    <ID>MagicNumber:HomeHeader.kt$0.58f</ID>
+    <ID>MagicNumber:HomeHeaderIcons.kt$0.03f</ID>
+    <ID>MagicNumber:HomeHeaderIcons.kt$0.04f</ID>
+    <ID>MagicNumber:HomeHeaderIcons.kt$0.08f</ID>
+    <ID>MagicNumber:HomeHeaderIcons.kt$0.13f</ID>
+    <ID>MagicNumber:HomeHeaderIcons.kt$0.14f</ID>
+    <ID>MagicNumber:HomeHeaderIcons.kt$0.16f</ID>
+    <ID>MagicNumber:HomeHeaderIcons.kt$0.17f</ID>
+    <ID>MagicNumber:HomeHeaderIcons.kt$0.18f</ID>
+    <ID>MagicNumber:HomeHeaderIcons.kt$0.19f</ID>
+    <ID>MagicNumber:HomeHeaderIcons.kt$0.20f</ID>
+    <ID>MagicNumber:HomeHeaderIcons.kt$0.22f</ID>
+    <ID>MagicNumber:HomeHeaderIcons.kt$0.23f</ID>
+    <ID>MagicNumber:HomeHeaderIcons.kt$0.24f</ID>
+    <ID>MagicNumber:HomeHeaderIcons.kt$0.25f</ID>
+    <ID>MagicNumber:HomeHeaderIcons.kt$0.27f</ID>
+    <ID>MagicNumber:HomeHeaderIcons.kt$0.28f</ID>
+    <ID>MagicNumber:HomeHeaderIcons.kt$0.30f</ID>
+    <ID>MagicNumber:HomeHeaderIcons.kt$0.31f</ID>
+    <ID>MagicNumber:HomeHeaderIcons.kt$0.32f</ID>
+    <ID>MagicNumber:HomeHeaderIcons.kt$0.33f</ID>
+    <ID>MagicNumber:HomeHeaderIcons.kt$0.34f</ID>
+    <ID>MagicNumber:HomeHeaderIcons.kt$0.35f</ID>
+    <ID>MagicNumber:HomeHeaderIcons.kt$0.36f</ID>
+    <ID>MagicNumber:HomeHeaderIcons.kt$0.38f</ID>
+    <ID>MagicNumber:HomeHeaderIcons.kt$0.40f</ID>
+    <ID>MagicNumber:HomeHeaderIcons.kt$0.41f</ID>
+    <ID>MagicNumber:HomeHeaderIcons.kt$0.42f</ID>
+    <ID>MagicNumber:HomeHeaderIcons.kt$0.45f</ID>
+    <ID>MagicNumber:HomeHeaderIcons.kt$0.46f</ID>
+    <ID>MagicNumber:HomeHeaderIcons.kt$0.50f</ID>
+    <ID>MagicNumber:HomeHeaderIcons.kt$0.51f</ID>
+    <ID>MagicNumber:HomeHeaderIcons.kt$0.54f</ID>
+    <ID>MagicNumber:HomeHeaderIcons.kt$0.58f</ID>
+    <ID>MagicNumber:HomeHeaderIcons.kt$0.59f</ID>
+    <ID>MagicNumber:HomeHeaderIcons.kt$0.60f</ID>
+    <ID>MagicNumber:HomeHeaderIcons.kt$0.61f</ID>
+    <ID>MagicNumber:HomeHeaderIcons.kt$0.62f</ID>
+    <ID>MagicNumber:HomeHeaderIcons.kt$0.63f</ID>
+    <ID>MagicNumber:HomeHeaderIcons.kt$0.64f</ID>
+    <ID>MagicNumber:HomeHeaderIcons.kt$0.65f</ID>
+    <ID>MagicNumber:HomeHeaderIcons.kt$0.66f</ID>
+    <ID>MagicNumber:HomeHeaderIcons.kt$0.68f</ID>
+    <ID>MagicNumber:HomeHeaderIcons.kt$0.70f</ID>
+    <ID>MagicNumber:HomeHeaderIcons.kt$0.72f</ID>
+    <ID>MagicNumber:HomeHeaderIcons.kt$0.76f</ID>
+    <ID>MagicNumber:HomeHeaderIcons.kt$0.77f</ID>
+    <ID>MagicNumber:HomeHeaderIcons.kt$0.78f</ID>
+    <ID>MagicNumber:HomeHeaderIcons.kt$0.80f</ID>
+    <ID>MagicNumber:HomeHeaderIcons.kt$0.81f</ID>
+    <ID>MagicNumber:HomeHeaderIcons.kt$0.82f</ID>
+    <ID>MagicNumber:HomeHeaderIcons.kt$0.83f</ID>
+    <ID>MagicNumber:HomeHeaderIcons.kt$0.84f</ID>
+    <ID>MagicNumber:HomeHeaderIcons.kt$0.87f</ID>
+    <ID>MagicNumber:HomeHeaderIcons.kt$18.0</ID>
+    <ID>MagicNumber:HomeHeaderIcons.kt$2.1f</ID>
+    <ID>MagicNumber:HomeHeaderIcons.kt$3f</ID>
+    <ID>MagicNumber:HomeHeaderIcons.kt$8</ID>
+    <ID>MagicNumber:HomeHero.kt$0.18f</ID>
+    <ID>MagicNumber:HomeHero.kt$0.34f</ID>
+    <ID>MagicNumber:HomeHero.kt$0.38f</ID>
+    <ID>MagicNumber:HomeHero.kt$0.54f</ID>
+    <ID>MagicNumber:HomeHero.kt$0.62f</ID>
+    <ID>MagicNumber:HomeHero.kt$10</ID>
+    <ID>MagicNumber:HomeHero.kt$100</ID>
+    <ID>MagicNumber:HomeHero.kt$11</ID>
+    <ID>MagicNumber:HomeHero.kt$1280</ID>
+    <ID>MagicNumber:HomeHero.kt$14</ID>
+    <ID>MagicNumber:HomeHero.kt$4</ID>
+    <ID>MagicNumber:HomeHero.kt$720</ID>
+    <ID>MagicNumber:HomeRail.kt$0.15f</ID>
+    <ID>MagicNumber:HomeRail.kt$0.32f</ID>
+    <ID>MagicNumber:HomeRail.kt$16f</ID>
+    <ID>MagicNumber:HomeRail.kt$9f</ID>
+    <ID>MagicNumber:HomeScreen.kt$0.34f</ID>
+    <ID>MagicNumber:HomeScreen.kt$1_000L</ID>
+    <ID>MagicNumber:HomeScreen.kt$300</ID>
+    <ID>MagicNumber:HomeStatePanels.kt$0.15f</ID>
+    <ID>MagicNumber:HomeStatePanels.kt$0.82f</ID>
+    <ID>MagicNumber:HomeStatePanels.kt$16f</ID>
+    <ID>MagicNumber:HomeStatePanels.kt$3</ID>
+    <ID>MagicNumber:HomeStatePanels.kt$4</ID>
+    <ID>MagicNumber:HomeStatePanels.kt$8</ID>
+    <ID>MagicNumber:HomeStatePanels.kt$9f</ID>
+    <ID>MagicNumber:KeystoreCipher.kt$KeystoreCipher$8</ID>
+    <ID>MagicNumber:KeystoreCipher.kt$KeystoreCipher.Companion$256</ID>
+    <ID>MagicNumber:LanHttpServer.kt$LanHttpServer$10</ID>
+    <ID>MagicNumber:LanHttpServer.kt$LanHttpServer$126</ID>
+    <ID>MagicNumber:LanHttpServer.kt$LanHttpServer$13</ID>
+    <ID>MagicNumber:LanHttpServer.kt$LanHttpServer$3</ID>
+    <ID>MagicNumber:LanHttpServer.kt$LanHttpServer$30</ID>
+    <ID>MagicNumber:LanHttpServer.kt$LanHttpServer$32</ID>
+    <ID>MagicNumber:LanHttpServer.kt$LanHttpServer$4</ID>
+    <ID>MagicNumber:LanHttpServer.kt$LanHttpServer$5</ID>
+    <ID>MagicNumber:LanHttpServer.kt$LanHttpServer$9</ID>
+    <ID>MagicNumber:LostFilmAccountRequests.kt$443</ID>
+    <ID>MagicNumber:LostFilmApplication.kt$LostFilmApplication$0.05</ID>
+    <ID>MagicNumber:LostFilmApplication.kt$LostFilmApplication$0.25</ID>
+    <ID>MagicNumber:LostFilmHttpClient.kt$20</ID>
+    <ID>MagicNumber:LostFilmHttpClient.kt$403</ID>
+    <ID>MagicNumber:LostFilmHttpClient.kt$451</ID>
+    <ID>MagicNumber:LostFilmHttpClient.kt$500</ID>
+    <ID>MagicNumber:LostFilmHttpClient.kt$599</ID>
+    <ID>MagicNumber:LostFilmMirrorChecker.kt$LostFilmMirrorChecker$4</ID>
+    <ID>MagicNumber:LostFilmScheduleParser.kt$10</ID>
+    <ID>MagicNumber:LostFilmScheduleParser.kt$11</ID>
+    <ID>MagicNumber:LostFilmScheduleParser.kt$12</ID>
+    <ID>MagicNumber:LostFilmScheduleParser.kt$3</ID>
+    <ID>MagicNumber:LostFilmScheduleParser.kt$4</ID>
+    <ID>MagicNumber:LostFilmScheduleParser.kt$5</ID>
+    <ID>MagicNumber:LostFilmScheduleParser.kt$6</ID>
+    <ID>MagicNumber:LostFilmScheduleParser.kt$7</ID>
+    <ID>MagicNumber:LostFilmScheduleParser.kt$8</ID>
+    <ID>MagicNumber:LostFilmScheduleParser.kt$9</ID>
+    <ID>MagicNumber:LostFilmScheduleParser.kt$ActiveMonth$12</ID>
+    <ID>MagicNumber:LostFilmScheduleParser.kt$LostFilmScheduleParser$3</ID>
+    <ID>MagicNumber:LostFilmScheduleParser.kt$LostFilmScheduleParser$4</ID>
+    <ID>MagicNumber:LostFilmWordmark.kt$128f</ID>
+    <ID>MagicNumber:LostFilmWordmark.kt$24f</ID>
+    <ID>MagicNumber:LostFilmWordmark.kt$26f</ID>
+    <ID>MagicNumber:LostFilmWordmark.kt$59f</ID>
+    <ID>MagicNumber:LostFilmWordmark.kt$69f</ID>
+    <ID>MagicNumber:Migrations.kt$&lt;no name provided&gt;$21</ID>
+    <ID>MagicNumber:Migrations.kt$&lt;no name provided&gt;$22</ID>
+    <ID>MagicNumber:Migrations.kt$&lt;no name provided&gt;$23</ID>
+    <ID>MagicNumber:Migrations.kt$&lt;no name provided&gt;$24</ID>
+    <ID>MagicNumber:MovieOverviewScreen.kt$0.35f</ID>
+    <ID>MagicNumber:MovieOverviewScreen.kt$0.3f</ID>
+    <ID>MagicNumber:MovieOverviewScreen.kt$1280</ID>
+    <ID>MagicNumber:MovieOverviewScreen.kt$720</ID>
+    <ID>MagicNumber:NetworkModule.kt$NetworkModule$1024</ID>
+    <ID>MagicNumber:NetworkModule.kt$NetworkModule$10L</ID>
+    <ID>MagicNumber:NetworkModule.kt$NetworkModule$15</ID>
+    <ID>MagicNumber:NetworkModule.kt$NetworkModule$20</ID>
+    <ID>MagicNumber:NetworkModule.kt$NetworkModule$60</ID>
+    <ID>MagicNumber:OverviewReadingLayout.kt$0.68f</ID>
+    <ID>MagicNumber:OverviewReadingLayout.kt$0.94f</ID>
+    <ID>MagicNumber:PhoneAddressDialog.kt$320</ID>
+    <ID>MagicNumber:PhoneAddressServer.kt$PhoneAddressServer$16</ID>
+    <ID>MagicNumber:PhoneAddressServer.kt$PhoneAddressServer.Session$512</ID>
+    <ID>MagicNumber:PhoneLoginServer.kt$PhoneLoginServer$16</ID>
+    <ID>MagicNumber:PhoneLoginServer.kt$PhoneLoginServer.Server$3</ID>
+    <ID>MagicNumber:PhoneLoginServer.kt$PhoneLoginServer.Server$3_000L</ID>
+    <ID>MagicNumber:PlaybackPreferencesDataStore.kt$PlaybackPreferencesDataStore$100</ID>
+    <ID>MagicNumber:PlaybackPreferencesDataStore.kt$PlaybackPreferencesDataStore$1_000</ID>
+    <ID>MagicNumber:PosterCard.kt$0.42f</ID>
+    <ID>MagicNumber:PosterImage.kt$0.3f</ID>
+    <ID>MagicNumber:PosterImage.kt$12</ID>
+    <ID>MagicNumber:ReleaseApkLauncher.kt$ReleaseApkLauncher$100</ID>
+    <ID>MagicNumber:ReleaseApkLauncher.kt$ReleaseApkLauncher$100L</ID>
+    <ID>MagicNumber:ReleaseApkLauncher.kt$ReleaseApkLauncher$1024</ID>
+    <ID>MagicNumber:ReleaseApkLauncher.kt$ReleaseApkLauncher$1025</ID>
+    <ID>MagicNumber:ReleaseApkLauncher.kt$ReleaseApkLauncher$200</ID>
+    <ID>MagicNumber:ReleaseApkLauncher.kt$ReleaseApkLauncher$404</ID>
+    <ID>MagicNumber:ReleaseApkLauncher.kt$ReleaseApkLauncher$8192</ID>
+    <ID>MagicNumber:ReleaseApkLauncher.kt$ReleaseApkLauncher$99</ID>
+    <ID>MagicNumber:ReleaseDetailsLoader.kt$ReleaseDetailsLoader$64</ID>
+    <ID>MagicNumber:RemoteColorKey.kt$RemoteColorKey.Blue$3</ID>
+    <ID>MagicNumber:ScheduleScreen.kt$0.08f</ID>
+    <ID>MagicNumber:ScheduleScreen.kt$0.32f</ID>
+    <ID>MagicNumber:ScheduleScreen.kt$0.42f</ID>
+    <ID>MagicNumber:ScheduleScreen.kt$0.58f</ID>
+    <ID>MagicNumber:ScheduleScreen.kt$0.65f</ID>
+    <ID>MagicNumber:ScheduleScreen.kt$0.85f</ID>
+    <ID>MagicNumber:ScheduleScreen.kt$4</ID>
+    <ID>MagicNumber:SearchScreen.kt$0.32f</ID>
+    <ID>MagicNumber:SearchViewModel.kt$SearchViewModel$120</ID>
+    <ID>MagicNumber:SeriesGuideScreen.kt$0.35f</ID>
+    <ID>MagicNumber:SeriesGuideScreen.kt$0.45f</ID>
+    <ID>MagicNumber:SeriesGuideScreen.kt$100</ID>
+    <ID>MagicNumber:SeriesGuideScreen.kt$3</ID>
+    <ID>MagicNumber:SeriesGuideScreen.kt$8</ID>
+    <ID>MagicNumber:SeriesOverviewScreen.kt$0.35f</ID>
+    <ID>MagicNumber:SeriesOverviewScreen.kt$0.3f</ID>
+    <ID>MagicNumber:SeriesOverviewScreen.kt$1280</ID>
+    <ID>MagicNumber:SeriesOverviewScreen.kt$720</ID>
+    <ID>MagicNumber:SeriesStatus.kt$SeriesStatus.Completed$5</ID>
+    <ID>MagicNumber:SeriesStatus.kt$SeriesStatus.Favorites$99</ID>
+    <ID>MagicNumber:SettingsBackendServices.kt$0xfc</ID>
+    <ID>MagicNumber:SettingsBackendServices.kt$0xfe</ID>
+    <ID>MagicNumber:SettingsBackendServices.kt$OkHttpTorrServeEndpointChecker$3</ID>
+    <ID>MagicNumber:SettingsScreen.kt$0.37f</ID>
+    <ID>MagicNumber:SettingsTvComponents.kt$1.8f</ID>
+    <ID>MagicNumber:SettingsTvComponents.kt$24f</ID>
+    <ID>MagicNumber:SettingsViewModel.kt$SettingsViewModel$100</ID>
+    <ID>MagicNumber:SettingsViewModel.kt$SettingsViewModel$1000L</ID>
+    <ID>MagicNumber:SettingsViewModel.kt$SettingsViewModel$5</ID>
+    <ID>MagicNumber:SettingsViewModel.kt$SettingsViewModel$60</ID>
+    <ID>MagicNumber:ShimmerSkeleton.kt$0.38f</ID>
+    <ID>MagicNumber:ShimmerSkeleton.kt$0.5f</ID>
+    <ID>MagicNumber:ShimmerSkeleton.kt$0.62f</ID>
+    <ID>MagicNumber:ShimmerSkeleton.kt$560f</ID>
+    <ID>MagicNumber:TorrServeTorrentDownloader.kt$TorrServeTorrentDownloader$12</ID>
+    <ID>MagicNumber:TorrServeTorrentDownloader.kt$TorrServeTorrentDownloader$24</ID>
+    <ID>MagicNumber:TorrServeTorrentDownloader.kt$TorrServeTorrentDownloader$8</ID>
+    <ID>MagicNumber:WatchHistoryFilter.kt$WatchHistoryFilter.Completed$3</ID>
+    <ID>MatchingDeclarationName:Color.kt$LostFilmColors</ID>
+    <ID>MatchingDeclarationName:ParserSupport.kt$LostFilmMarkupException : IOException</ID>
+    <ID>MaxLineLength:AppModule.kt$AppModule$fun</ID>
+    <ID>MaxLineLength:AppNavGraph.kt$navController.previousBackStackEntry?.savedStateHandle?.set(HOME_FAVORITE_CHANGED_DETAILS_URL_KEY, url)</ID>
+    <ID>MaxLineLength:AppNavGraph.kt$navController.previousBackStackEntry?.savedStateHandle?.set(HOME_WATCHED_CHANGED_STATE_KEY, isWatched)</ID>
+    <ID>MaxLineLength:AppNavGraph.kt$onOpenSeriesOverview = { url -&gt; navController.navigate(AppDestination.SeriesOverview.createRoute(url)) }</ID>
+    <ID>MaxLineLength:AppNavGraphTorrServeTest.kt$&lt;no name provided&gt;$override suspend</ID>
+    <ID>MaxLineLength:AppNavGraphTorrServeTest.kt$AppNavGraphTorrServeTest$(fakeAuthRepository as UnitTestFakeAuthRepository).authState = AuthState(isAuthenticated = false, session = null)</ID>
+    <ID>MaxLineLength:AppNavGraphTorrServeTest.kt$AppNavGraphTorrServeTest$composeRule.waitUntil(timeoutMillis = 5_000) { store.readAndroidTvChannelMode() == AndroidTvChannelMode.UNWATCHED }</ID>
+    <ID>MaxLineLength:AppNavGraphTorrServeTest.kt$AppNavGraphTorrServeTest$pageState = PageState.Content(pageNumber = 1, items = listOf(TEST_SUMMARY), hasNextPage = false, isStale = false)</ID>
+    <ID>MaxLineLength:DetailsHeroStage.kt$listOf(LocalLostFilmColors.current.posterPlaceholderTop, LocalLostFilmColors.current.posterPlaceholderMid, LocalLostFilmColors.current.posterPlaceholderEnd)</ID>
+    <ID>MaxLineLength:DetailsRoute.kt$currentDetails?.posterUrl?.let { lostFilmPortraitUrl(it, baseUrl) ?: lostFilmArtworkUrl(it, baseUrl) }.orEmpty()</ID>
+    <ID>MaxLineLength:DetailsRoute.kt$val</ID>
+    <ID>MaxLineLength:DetailsRouteTest.kt$DetailsRouteTest$composeRule.onNodeWithTag(torrServeButtonTag(routeRowId(detailsUrl, 0))).performSemanticsAction(SemanticsActions.OnClick)</ID>
+    <ID>MaxLineLength:DetailsRouteTest.kt$RouteFakeDetailsRepository$override</ID>
+    <ID>MaxLineLength:DetailsRouteTest.kt$RouteFakeDetailsRepository$override suspend</ID>
+    <ID>MaxLineLength:DetailsScreenStateTest.kt$DetailsScreenStateTest$assertEquals(1, composeRule.onAllNodesWithText("Данные показаны из кэша и могут быть устаревшими").fetchSemanticsNodes().size)</ID>
+    <ID>MaxLineLength:DetailsStageButton.kt$cubicTo(size.width * 0.19f, size.height * 0.54f, size.width * 0.15f, size.height * 0.37f, size.width * 0.26f, size.height * 0.27f)</ID>
+    <ID>MaxLineLength:DetailsStageButton.kt$cubicTo(size.width * 0.36f, size.height * 0.18f, size.width * 0.47f, size.height * 0.24f, size.width * 0.50f, size.height * 0.34f)</ID>
+    <ID>MaxLineLength:DetailsStageButton.kt$cubicTo(size.width * 0.53f, size.height * 0.24f, size.width * 0.64f, size.height * 0.18f, size.width * 0.74f, size.height * 0.27f)</ID>
+    <ID>MaxLineLength:DetailsStageButton.kt$cubicTo(size.width * 0.85f, size.height * 0.37f, size.width * 0.81f, size.height * 0.54f, size.width * 0.50f, size.height * 0.76f)</ID>
+    <ID>MaxLineLength:DetailsStageModels.kt$secondaryActions = listOfNotNull(movieDescriptionAction, overviewAction, guideAction, favoriteAction, watchedAction)</ID>
+    <ID>MaxLineLength:DetailsStageModelsTest.kt$DetailsStageModelsTest$playbackRow = DetailsTorrentRowUiModel("row-0", "1080p", "https://example.com/1080", isTorrServeSupported = true)</ID>
+    <ID>MaxLineLength:DetailsStageModelsTest.kt$DetailsStageModelsTest$state = DetailsUiState(details = seriesDetails(), isWatched = false, isWatchedActionEnabled = true, watchedActionLabel = "Не просмотрено")</ID>
+    <ID>MaxLineLength:DetailsStageModelsTest.kt$DetailsStageModelsTest$state = DetailsUiState(details = seriesDetails(), isWatched = true, isWatchedActionEnabled = true, watchedActionLabel = "Просмотрено")</ID>
+    <ID>MaxLineLength:DetailsStatePanels.kt$modifier = Modifier.size(width = listOf(660.dp, 640.dp, 610.dp, 470.dp)[index], height = 16.dp)</ID>
+    <ID>MaxLineLength:DetailsStatePanels.kt$modifier = Modifier.size(width = listOf(78.dp, 72.dp, 92.dp, 64.dp)[index], height = 27.dp)</ID>
+    <ID>MaxLineLength:DetailsViewModel.kt$DetailsViewModel$_uiState.update { it.copy(isFavoriteMutationInFlight = true, favoriteStatusMessage = null).withFavoritePresentation() }</ID>
+    <ID>MaxLineLength:DetailsViewModel.kt$DetailsViewModel$favoriteStatusMessage = if (targetFavorite) "Добавлено в избранное" else "Удалено из избранного"</ID>
+    <ID>MaxLineLength:DetailsViewModel.kt$DetailsViewModel$if (currentDetails.favoriteTargetId == null) return copy(favoriteActionLabel = "Избранное недоступно", isFavoriteActionEnabled = false)</ID>
+    <ID>MaxLineLength:DetailsViewModel.kt$DetailsViewModel$if (currentDetails.playEpisodeId == null) return copy(watchedActionLabel = "Статус недоступен", isWatchedActionEnabled = false)</ID>
+    <ID>MaxLineLength:DetailsViewModel.kt$DetailsViewModel$if (isFavoriteMutationInFlight) return copy(favoriteActionLabel = "Сохраняем...", isFavoriteActionEnabled = false)</ID>
+    <ID>MaxLineLength:DetailsViewModel.kt$DetailsViewModel$if (isWatchedStateLoading) return copy(watchedActionLabel = "Проверяем статус...", isWatchedActionEnabled = false)</ID>
+    <ID>MaxLineLength:DetailsViewModel.kt$DetailsViewModel$state.copy(isFavoriteMutationInFlight = false, favoriteStatusMessage = "Не удалось обновить избранное").withFavoritePresentation()</ID>
+    <ID>MaxLineLength:DetailsViewModelTest.kt$DetailsViewModelTest$AppDestination.Details.detailsUrlArg to "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/"</ID>
+    <ID>MaxLineLength:DetailsViewModelTest.kt$DetailsViewModelTest$mapOf(AppDestination.Details.detailsUrlArg to "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/")</ID>
+    <ID>MaxLineLength:DetailsViewModelTest.kt$FakeDetailsRepository$override fun observeFavoriteReleases(pageNumber: Int, filter: ReleaseWatchFilter): Flow&lt;FavoriteReleasesResult&gt;</ID>
+    <ID>MaxLineLength:DetailsViewModelTest.kt$FakeDetailsRepository$override suspend</ID>
+    <ID>MaxLineLength:DetailsViewModelTest.kt$FakeDetailsRepository$override suspend fun setFavorite(detailsUrl: String, targetFavorite: Boolean): FavoriteMutationResult</ID>
+    <ID>MaxLineLength:DetailsViewModelTest.kt$FakeDetailsRepository$private val favoriteResult: CompletableDeferred&lt;FavoriteMutationResult&gt; = CompletableDeferred(FavoriteMutationResult.RequiresLogin())</ID>
+    <ID>MaxLineLength:DetailsViewModelTest.kt$PreviewThenExtrasRepository$override fun observeFavoriteReleases(pageNumber: Int, filter: ReleaseWatchFilter): Flow&lt;FavoriteReleasesResult&gt;</ID>
+    <ID>MaxLineLength:DetailsViewModelTest.kt$PreviewThenExtrasRepository$override suspend</ID>
+    <ID>MaxLineLength:DetailsViewModelTest.kt$PreviewThenExtrasRepository$override suspend fun setEpisodeWatched(detailsUrl: String, playEpisodeId: String, targetWatched: Boolean): Boolean?</ID>
+    <ID>MaxLineLength:DetailsViewModelTest.kt$ReloadingDetailsRepository$override fun observeFavoriteReleases(pageNumber: Int, filter: ReleaseWatchFilter): Flow&lt;FavoriteReleasesResult&gt;</ID>
+    <ID>MaxLineLength:DetailsViewModelTest.kt$ReloadingDetailsRepository$override suspend</ID>
+    <ID>MaxLineLength:DetailsViewModelTest.kt$ReloadingDetailsRepository$override suspend fun setEpisodeWatched(detailsUrl: String, playEpisodeId: String, targetWatched: Boolean): Boolean?</ID>
+    <ID>MaxLineLength:DetailsViewModelTest.kt$SequencedDetailsRepository$override fun observeFavoriteReleases(pageNumber: Int, filter: ReleaseWatchFilter): Flow&lt;FavoriteReleasesResult&gt;</ID>
+    <ID>MaxLineLength:DetailsViewModelTest.kt$SequencedDetailsRepository$override suspend</ID>
+    <ID>MaxLineLength:DetailsViewModelTest.kt$SequencedDetailsRepository$override suspend fun setEpisodeWatched(detailsUrl: String, playEpisodeId: String, targetWatched: Boolean): Boolean?</ID>
+    <ID>MaxLineLength:FavoriteMutation.kt$FavoriteMutation$private fun seriesFavoritePageRegex()</ID>
+    <ID>MaxLineLength:FavoritesRepository.kt$FavoritesRepository$fun observeFavoriteReleases(pageNumber: Int = 1, filter: ReleaseWatchFilter = ReleaseWatchFilter.All): Flow&lt;FavoriteReleasesResult&gt;</ID>
+    <ID>MaxLineLength:FavoritesRepository.kt$FavoritesRepositoryImpl$item.releaseDateRu.isBlank() || parseFavoriteReleaseDate(item.releaseDateRu)?.isBefore(today) == true</ID>
+    <ID>MaxLineLength:FavoritesRepository.kt$FavoritesRepositoryImpl$metadata to if (metadata == null) emptyList() else releaseDao.getFavoriteReleasesCache().map { it.toModel() }</ID>
+    <ID>MaxLineLength:FavoritesRepository.kt$FavoritesRepositoryImpl$override</ID>
+    <ID>MaxLineLength:FavoritesRepository.kt$FavoritesRepositoryImpl$private val favoriteMutation = FavoriteMutation(httpClient, releaseDao, detailsParser, hasAuthenticatedSession, mirror)</ID>
+    <ID>MaxLineLength:FavoritesRepository.kt$FavoritesRepositoryImpl$trySend(FavoriteReleasesResult.Partial(items = eligibleItems, favoriteSeriesCount = total))</ID>
+    <ID>MaxLineLength:HomeFeedState.kt$val favoriteItemsWithoutSeries = currentFavoriteItems.filterNot { favoriteSeriesSlug(it.detailsUrl) == favoriteSeriesSlug }</ID>
+    <ID>MaxLineLength:HomeHeaderIcons.kt$cubicTo(size.width * 0.23f, size.height * 0.64f, size.width * 0.13f, size.height * 0.46f, size.width * 0.18f, size.height * 0.31f)</ID>
+    <ID>MaxLineLength:HomeHeaderIcons.kt$cubicTo(size.width * 0.24f, size.height * 0.13f, size.width * 0.46f, size.height * 0.13f, size.width * 0.50f, size.height * 0.34f)</ID>
+    <ID>MaxLineLength:HomeHeaderIcons.kt$cubicTo(size.width * 0.25f, size.height * 0.46f, size.width * 0.31f, size.height * 0.38f, size.width * 0.33f, size.height * 0.16f)</ID>
+    <ID>MaxLineLength:HomeHeaderIcons.kt$cubicTo(size.width * 0.31f, size.height * 0.62f, size.width * 0.25f, size.height * 0.54f, size.width * 0.03f, size.height * 0.50f)</ID>
+    <ID>MaxLineLength:HomeHeaderIcons.kt$cubicTo(size.width * 0.35f, size.height * 0.38f, size.width * 0.41f, size.height * 0.46f, size.width * 0.63f, size.height * 0.50f)</ID>
+    <ID>MaxLineLength:HomeHeaderIcons.kt$cubicTo(size.width * 0.41f, size.height * 0.54f, size.width * 0.35f, size.height * 0.62f, size.width * 0.33f, size.height * 0.84f)</ID>
+    <ID>MaxLineLength:HomeHeaderIcons.kt$cubicTo(size.width * 0.54f, size.height * 0.13f, size.width * 0.76f, size.height * 0.13f, size.width * 0.82f, size.height * 0.31f)</ID>
+    <ID>MaxLineLength:HomeHeaderIcons.kt$cubicTo(size.width * 0.87f, size.height * 0.46f, size.width * 0.77f, size.height * 0.64f, size.width * 0.50f, size.height * 0.80f)</ID>
+    <ID>MaxLineLength:HomeHeaderIcons.kt$drawLine(color, Offset(left, size.height * 0.51f), Offset(right, size.height * 0.51f), strokeWidth = 2.0f, cap = androidx.compose.ui.graphics.StrokeCap.Round)</ID>
+    <ID>MaxLineLength:HomeHeaderIcons.kt$drawLine(color, Offset(left, top), Offset(right, size.height * 0.25f), strokeWidth = 2.0f, cap = androidx.compose.ui.graphics.StrokeCap.Round)</ID>
+    <ID>MaxLineLength:HomeHeaderIcons.kt$drawLine(color, Offset(size.width * 0.34f, size.height * 0.35f), Offset(size.width * 0.45f, size.height * 0.30f), strokeWidth = 2.0f, cap = androidx.compose.ui.graphics.StrokeCap.Round)</ID>
+    <ID>MaxLineLength:HomeHeaderIcons.kt$drawLine(color, Offset(size.width * 0.35f, size.height * 0.84f), Offset(size.width * 0.65f, size.height * 0.84f), strokeWidth = 2.0f, cap = androidx.compose.ui.graphics.StrokeCap.Round)</ID>
+    <ID>MaxLineLength:HomeHeaderIcons.kt$drawLine(color, Offset(size.width * 0.38f, size.height * 0.22f), Offset(size.width * 0.50f, size.height * 0.30f), strokeWidth = 2.0f, cap = androidx.compose.ui.graphics.StrokeCap.Round)</ID>
+    <ID>MaxLineLength:HomeHeaderIcons.kt$drawLine(color, Offset(size.width * 0.50f, size.height * 0.72f), Offset(size.width * 0.50f, size.height * 0.84f), strokeWidth = 2.0f, cap = androidx.compose.ui.graphics.StrokeCap.Round)</ID>
+    <ID>MaxLineLength:HomeHeaderIcons.kt$drawLine(color, Offset(size.width * 0.58f, size.height * 0.30f), Offset(size.width * 0.70f, size.height * 0.27f), strokeWidth = 2.0f, cap = androidx.compose.ui.graphics.StrokeCap.Round)</ID>
+    <ID>MaxLineLength:HomeHeaderIcons.kt$drawLine(color, Offset(size.width * 0.62f, size.height * 0.22f), Offset(size.width * 0.50f, size.height * 0.30f), strokeWidth = 2.0f, cap = androidx.compose.ui.graphics.StrokeCap.Round)</ID>
+    <ID>MaxLineLength:HomeScreen.kt$ReleaseWatchFilter.All, ReleaseWatchFilter.Favorites -&gt; stringResource(R.string.home_empty_favorite_releases)</ID>
+    <ID>MaxLineLength:HomeScreen.kt$ReleaseWatchFilter.Unwatched -&gt; stringResource(R.string.home_empty_unwatched_releases)</ID>
+    <ID>MaxLineLength:HomeScreen.kt$ReleaseWatchFilter.Watched -&gt; stringResource(R.string.home_empty_watched_releases)</ID>
+    <ID>MaxLineLength:HomeScreen.kt$isAllNewMode &amp;&amp; state.isInitialLoading &amp;&amp; state.items.isEmpty() &amp;&amp; state.fullScreenErrorMessage == null</ID>
+    <ID>MaxLineLength:HomeScreen.kt$stringResource(R.string.home_empty_new_favorites_window, NEW_FAVORITES_WINDOW_DAYS)</ID>
+    <ID>MaxLineLength:HomeScreen.kt$val shouldFocusContent = if (isSwitchingModeFromRail) pendingRailMode == state.selectedMode else startupContentFocusPending</ID>
+    <ID>MaxLineLength:HomeScreenTest.kt$HomeFeedMode.Series -&gt; listOf(HomeFeedMode.AllNew, HomeFeedMode.Favorites, HomeFeedMode.Movies, HomeFeedMode.Series)</ID>
+    <ID>MaxLineLength:HomeScreenTest.kt$HomeScreenTest$assertTrue("Watched badge $watchedBounds must share the label row $filmBounds", watchedBounds.center.y in filmBounds.top..filmBounds.bottom)</ID>
+    <ID>MaxLineLength:HomeScreenTest.kt$HomeScreenTest$assertTrue("Watched badge $watchedBounds must sit to the right of $filmBounds", filmBounds.right &lt;= watchedBounds.left)</ID>
+    <ID>MaxLineLength:HomeScreenTest.kt$HomeScreenTest$assertTrue("favoritesBounds=$favoritesBounds searchBounds=$searchBounds", favoritesBounds.top &lt; searchBounds.top)</ID>
+    <ID>MaxLineLength:HomeScreenTest.kt$HomeScreenTest$composeRule.onNodeWithText(longEpisodeTitle)</ID>
+    <ID>MaxLineLength:HomeScreenTest.kt$HomeScreenTest$val longEpisodeTitle = "Когда слишком много правды, она перестает помещаться в одну строку и начинает бороться за место на экране"</ID>
+    <ID>MaxLineLength:HomeStatePanels.kt$.</ID>
+    <ID>MaxLineLength:HomeViewModel.kt$HomeViewModel$if (state.isInitialLoading || md.isPaging || !state.canPageNewFeed || state.fullScreenErrorMessage != null) return</ID>
+    <ID>MaxLineLength:HomeViewModel.kt$HomeViewModel$if (state.selectedMode != HomeFeedMode.Favorites || state.showFavoriteSeries || state.favoriteReleaseFilter == filter) return</ID>
+    <ID>MaxLineLength:HomeViewModel.kt$HomeViewModel$result.message.contains("Войдите", ignoreCase = true) -&gt; HomeModeContentState.LoginRequired(result.message)</ID>
+    <ID>MaxLineLength:HomeViewModel.kt$HomeViewModel$result.message.isNullOrBlank() -&gt; HomeModeContentState.Error("Не удалось загрузить избранное")</ID>
+    <ID>MaxLineLength:HomeViewModel.kt$HomeViewModel$selectedItemKey = focus.selectedItemKey.takeUnless { _uiState.value.selectedMode == HomeFeedMode.Favorites }</ID>
+    <ID>MaxLineLength:HomeViewModel.kt$HomeViewModel$val visibleCount = if (_uiState.value.newReleaseFilter == startingFilter) startingVisibleCount else 0</ID>
+    <ID>MaxLineLength:HomeViewModelTest.kt$FakeLostFilmRepository$override suspend</ID>
+    <ID>MaxLineLength:HomeViewModelTest.kt$FakeLostFilmRepository$override suspend fun setEpisodeWatched(detailsUrl: String, playEpisodeId: String, targetWatched: Boolean): Boolean?</ID>
+    <ID>MaxLineLength:HomeViewModelTest.kt$HomeViewModelTest$assertEquals(CatalogSort.Alphabetical, checkNotNull(lastHomePreferencesStore).readCatalogSort(HomeFeedMode.Favorites))</ID>
+    <ID>MaxLineLength:HomeViewModelTest.kt$HomeViewModelTest$assertEquals(listOf(1 to CatalogSort.Added, 1 to CatalogSort.Rating, 2 to CatalogSort.Rating), repository.seriesRequests)</ID>
+    <ID>MaxLineLength:HomeViewModelTest.kt$HomeViewModelTest$assertEquals(listOf(SeriesStatus.Favorites, SeriesStatus.Favorites), repository.seriesStatuses.filter { it == SeriesStatus.Favorites })</ID>
+    <ID>MaxLineLength:HomeViewModelTest.kt$HomeViewModelTest$fun</ID>
+    <ID>MaxLineLength:HomeViewModelTest.kt$HomeViewModelTest$items = listOf(summary(detailsUrl = "https://www.lostfilm.today/series/channel-sync/season_1/episode_1/"))</ID>
+    <ID>MaxLineLength:HomeViewModelTest.kt$HomeViewModelTest$items = listOf(summary(detailsUrl = "https://www.lostfilm.today/series/resume/season_1/episode_1/"))</ID>
+    <ID>MaxLineLength:HomeViewModelTest.kt$HomeViewModelTest$items = listOf(summary(detailsUrl = "https://www.lostfilm.today/series/return/season_1/episode_1/"))</ID>
+    <ID>MaxLineLength:HomeViewModelTest.kt$HomeViewModelTest$listOf(1 to CatalogSort.Added, 1 to CatalogSort.CompletionDate, 2 to CatalogSort.CompletionDate, 1 to CatalogSort.Newest)</ID>
+    <ID>MaxLineLength:HomeViewModelTest.kt$HomeViewModelTest$val firstPagePlaceholder = summary("https://www.lostfilm.today/series/c1/season_1/episode_1/").copy(posterUrl = "")</ID>
+    <ID>MaxLineLength:LanHttpServer.kt$LanHttpServer$if</ID>
+    <ID>MaxLineLength:LostFilmHttpClient.kt$OkHttpLostFilmHttpClient$private suspend</ID>
+    <ID>MaxLineLength:LostFilmParserHardeningTest.kt$LostFilmParserHardeningTest$parser.parseAjaxSessionToken("""&lt;script&gt;let UserData = {"profile":{"id":1},"session":"tok-123"};&lt;/script&gt;""")</ID>
+    <ID>MaxLineLength:LostFilmParserRegressionTest.kt$LostFilmParserRegressionTest$assertEquals(false, parser.parseWatchedState("""&lt;div class="isawthat-btn" title="Серия не просмотрена"&gt;&lt;/div&gt;"""))</ID>
+    <ID>MaxLineLength:LostFilmParserRegressionTest.kt$LostFilmParserRegressionTest$assertNull(parser.parseWatchedState("""&lt;div class="haveseen-btn checked" data-episode="10"&gt;&lt;/div&gt;&lt;div class="external-btn" onclick="PlayEpisode('20')"&gt;&lt;/div&gt;"""))</ID>
+    <ID>MaxLineLength:LostFilmParserRegressionTest.kt$LostFilmParserRegressionTest$assertNull(parser.parseWatchedState("""&lt;div class="haveseen-btn checked"&gt;&lt;/div&gt;&lt;div class="haveseen-btn"&gt;&lt;/div&gt;"""))</ID>
+    <ID>MaxLineLength:LostFilmParserRegressionTest.kt$LostFilmParserRegressionTest$val html = """&lt;div class="serials-list"&gt;&lt;div class="row"&gt;&lt;a class="no-decoration" href="$url"&gt;&lt;div class="name-ru"&gt;Тест&lt;/div&gt;&lt;/a&gt;&lt;/div&gt;&lt;/div&gt;"""</ID>
+    <ID>MaxLineLength:LostFilmPortraitInterceptor.kt$LostFilmPortraitInterceptor$?.</ID>
+    <ID>MaxLineLength:LostFilmRepositoryImpl.kt$LostFilmRepositoryImpl$httpClient</ID>
+    <ID>MaxLineLength:LostFilmRepositoryImpl.kt$LostFilmRepositoryImpl$override suspend fun loadSchedule(favoritesOnly: Boolean): ScheduleResult</ID>
+    <ID>MaxLineLength:LostFilmRepositoryImpl.kt$LostFilmRepositoryImpl$override suspend fun loadSeriesGuide(detailsUrl: String): SeriesGuideResult</ID>
+    <ID>MaxLineLength:LostFilmRepositoryImpl.kt$LostFilmRepositoryImpl$private val scheduleLoader = ScheduleLoader(httpClient, anonymousHttpClient, scheduleParser, hasAuthenticatedSession)</ID>
+    <ID>MaxLineLength:LostFilmRepositoryTest.kt$LostFilmRepositoryTest$"https://www.lostfilm.today/series/alpha/season_1/episode_2/" -&gt; seriesEpisodeDetailsHtml(playEpisodeId = "1001001002")</ID>
+    <ID>MaxLineLength:LostFilmRepositoryTest.kt$LostFilmRepositoryTest$"https://www.lostfilm.today/series/alpha/season_1/episode_2/" -&gt; seriesEpisodeDetailsHtml(playEpisodeId = "1072001002")</ID>
+    <ID>MaxLineLength:LostFilmRepositoryTest.kt$LostFilmRepositoryTest$"https://www.lostfilm.today/series/alpha/season_1/episode_2/" -&gt; seriesEpisodeDetailsHtml(playEpisodeId = null)</ID>
+    <ID>MaxLineLength:LostFilmRepositoryTest.kt$LostFilmRepositoryTest$"https://www.lostfilm.today/series/marshals" -&gt; error("Series root request should be skipped when marks exist")</ID>
+    <ID>MaxLineLength:LostFilmRepositoryTest.kt$LostFilmRepositoryTest$"https://www.lostfilm.today/series/marshals/season_1/episode_4/" -&gt; seriesEpisodeDetailsHtml(playEpisodeId = "1072001004")</ID>
+    <ID>MaxLineLength:LostFilmRepositoryTest.kt$LostFilmRepositoryTest$appendLine(" &lt;div class=\"subscribe-box active\" title=\"Сериал добавлен в избранное\" id=\"fav_$index\"&gt;&lt;/div&gt;")</ID>
+    <ID>MaxLineLength:LostFilmRepositoryTest.kt$LostFilmRepositoryTest$assertEquals(listOf("SD", "1080p", "720p"), releaseDao.getReleaseDetails(detailsUrl)?.toModel()?.torrentLinks?.map { it.label })</ID>
+    <ID>MaxLineLength:LostFilmRepositoryTest.kt$LostFilmRepositoryTest$assertEquals(listOf("https://www.lostfilm.today/series/beta/season_3/episode_1/"), streamed.map { it.detailsUrl })</ID>
+    <ID>MaxLineLength:LostFilmRepositoryTest.kt$LostFilmRepositoryTest$url = "https://www.lostfilm.today/V/?c=1103&amp;s=1&amp;e=1&amp;u=999999&amp;h=fixturehash&amp;n=1&amp;newbie=&amp;br=&amp;ts=1773683822"</ID>
+    <ID>MaxLineLength:LostFilmRepositoryTest.kt$LostFilmRepositoryTest$val first = favoritesRepository.observeFavoriteReleases(filter = ReleaseWatchFilter.Unwatched).last() as FavoriteReleasesResult.Success</ID>
+    <ID>MaxLineLength:LostFilmRepositoryTest.kt$LostFilmRepositoryTest$val second = favoritesRepository.observeFavoriteReleases(2, filter = ReleaseWatchFilter.Unwatched).last() as FavoriteReleasesResult.Success</ID>
+    <ID>MaxLineLength:LostFilmSeriesCatalogParser.kt$LostFilmSeriesCatalogParser$val titleRu = item.stringValue("title").normalizeText().takeIf { it.isNotBlank() } ?: return@forEachIndexed</ID>
+    <ID>MaxLineLength:LostFilmSeriesOverviewParser.kt$"""&lt;(strong|b|h[1-6])\b[^&gt;]*&gt;\s*Сюжет\s*:?\s*&lt;/\1&gt;(?=[ \t]*(?:\r?\n|&lt;br\s*/?&gt;|&lt;/p&gt;|&lt;p\b|$))|(?:^|\r?\n|&lt;br\s*/?&gt;)[ \t]*Сюжет[ \t]*:?[ \t]*(?=\r?\n|&lt;br\s*/?&gt;|$)"""</ID>
+    <ID>MaxLineLength:LostFilmSessionCompatibilityTest.kt$LostFilmSessionCompatibilityTest$"""{"cookies":[{"name":"session","value":"old-cookie","domain":"www.lostfilm.today"}],"accountId":"old-id"}"""</ID>
+    <ID>MaxLineLength:LostFilmSessionVerifier.kt$LostFilmSessionVerifier.Companion$const val USER_AGENT = "Mozilla/5.0 (Android TV; LostFilmNewTV) AppleWebKit/537.36 Chrome/132.0.0.0 Safari/537.36"</ID>
+    <ID>MaxLineLength:MainActivityTest.kt$MainActivityTestAppModule.&lt;no name provided&gt;$override suspend fun loadPrograms(mode: AndroidTvChannelMode, limit: Int): List&lt;HomeChannelProgram&gt;</ID>
+    <ID>MaxLineLength:MigrationFromBuild180Test.kt$MigrationFromBuild180Test$db.execSQL("INSERT INTO page_cache_metadata (pageNumber, fetchedAt, itemCount, hasNextPage) VALUES (1, 123, 5, 1)")</ID>
+    <ID>MaxLineLength:PhoneAddressServer.kt$PhoneAddressServer.Session$headers["Content-Security-Policy"] = "default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"</ID>
+    <ID>MaxLineLength:PlaybackPreferencesStoreTest.kt$PlaybackPreferencesStoreTest$assertEquals("ask_after_return", PlaybackPreferencesStore(context, prefsName).readWatchedMarkingMode().storageValue)</ID>
+    <ID>MaxLineLength:PlaybackPreferencesStoreTest.kt$PlaybackPreferencesStoreTest$assertEquals("password", testKeystoreCipher().decrypt(checkNotNull(saved[ENCRYPTED_TORRSERVE_PASSWORD])).decodeToString())</ID>
+    <ID>MaxLineLength:PlaybackSettingsSection.kt$WatchedMarkingMode.ASK_AFTER_RETURN -&gt; "Спросить после возврата" to "Показывать вопрос после возврата из плеера"</ID>
+    <ID>MaxLineLength:PlaybackSettingsSection.kt$val firstWatchedMode = contentRequesters.getValue(SettingsFocusTarget.WatchedMarking(WatchedMarkingMode.AUTO).toTag())</ID>
+    <ID>MaxLineLength:PosterCard.kt$.</ID>
+    <ID>MaxLineLength:PosterCard.kt$modifier = if (showReleaseLabel) Modifier else Modifier.padding(horizontal = 6.dp, vertical = 3.dp)</ID>
+    <ID>MaxLineLength:PosterCard.kt$val targetHeightPx = with(density) { (POSTER_CARD_HEIGHT.toPx() * POSTER_FOCUSED_SCALE).roundToInt().coerceAtLeast(1) }</ID>
+    <ID>MaxLineLength:PosterCard.kt$val targetWidthPx = with(density) { (POSTER_CARD_WIDTH.toPx() * POSTER_FOCUSED_SCALE).roundToInt().coerceAtLeast(1) }</ID>
+    <ID>MaxLineLength:PreviewChannelHelperFacade.kt$internalProviderId = getStringOrNull(TvContractCompat.PreviewProgramColumns.COLUMN_INTERNAL_PROVIDER_ID).orEmpty()</ID>
+    <ID>MaxLineLength:PreviewProgramRecordSerializationTest.kt$PreviewProgramRecordSerializationTest$assertEquals("provider-id", values.getAsString(TvContractCompat.PreviewProgramColumns.COLUMN_INTERNAL_PROVIDER_ID))</ID>
+    <ID>MaxLineLength:PreviewProgramRecordSerializationTest.kt$PreviewProgramRecordSerializationTest$assertEquals(launchIntent.toUri(Intent.URI_INTENT_SCHEME), values.getAsString(TvContractCompat.PreviewProgramColumns.COLUMN_INTENT_URI))</ID>
+    <ID>MaxLineLength:QrCodeGenerator.kt$QrCodeGenerator$bitmap.setPixel(x, y, if (matrix.get(x, y)) android.graphics.Color.BLACK else android.graphics.Color.WHITE)</ID>
+    <ID>MaxLineLength:ReleaseDetailsLoader.kt$ReleaseDetailsLoader$(details.posterUrl.isNotBlank() &amp;&amp; !details.episodeTitleRu.isNullOrBlank() &amp;&amp; !details.episodeOverviewRu.isNullOrBlank())</ID>
+    <ID>MaxLineLength:ReleaseDetailsLoader.kt$ReleaseDetailsLoader$ReleaseKind.SERIES -&gt; seriesRootUrl(normalizedDetailsUrl, mirror) ?: favoriteMetadataPageUrl(normalizedDetailsUrl)</ID>
+    <ID>MaxLineLength:ReleaseDetailsLoader.kt$ReleaseDetailsLoader$releaseDao.updateDetailsOverview(normalizedDetailsUrl, parsed.episodeOverviewRu, LOSTFILM_OVERVIEW_SOURCE)</ID>
+    <ID>MaxLineLength:ReleaseDetailsLoader.kt$ReleaseDetailsLoader$val needsMovieMetadata = includeMovieMetadata &amp;&amp; currentCachedDetails?.kind == ReleaseKind.MOVIE.name &amp;&amp; metadata == null</ID>
+    <ID>MaxLineLength:ReleaseDetailsLoader.kt$private fun seriesFavoritePageRegex(baseUrl: String)</ID>
+    <ID>MaxLineLength:ScheduleScreen.kt$TvColorKeyLabel("Избранные сериалы", RemoteColorKey.Green, selected = state.favoritesOnly) { selectMode(true) }</ID>
+    <ID>MaxLineLength:ScheduleScreen.kt$containerColor = if (isFocused) lerp(DetailsSurfaceReadable, LocalLostFilmColors.current.highlight, 0.08f) else DetailsSurfaceReadable</ID>
+    <ID>MaxLineLength:SeriesGuideRouteTest.kt$FakeSeriesGuideRepository$override fun observeFavoriteReleases(pageNumber: Int, filter: ReleaseWatchFilter): Flow&lt;FavoriteReleasesResult&gt;</ID>
+    <ID>MaxLineLength:SeriesGuideRouteTest.kt$FakeSeriesGuideRepository$override suspend fun setEpisodeWatched(detailsUrl: String, playEpisodeId: String, targetWatched: Boolean): Boolean?</ID>
+    <ID>MaxLineLength:SeriesGuideScreen.kt$"S${episode.seasonNumber.toString().padStart(2, '0')}E${episode.episodeNumber.toString().padStart(2, '0')}"</ID>
+    <ID>MaxLineLength:SeriesGuideScreen.kt$if (isSelected) DetailsAccentGold.copy(alpha = 0.16f) else DetailsSurfaceSoft.copy(alpha = 0.64f)</ID>
+    <ID>MaxLineLength:SeriesGuideScreen.kt$if (isSelected) DetailsAccentGold.copy(alpha = 0.72f) else DetailsBorderDefault.copy(alpha = 0.52f)</ID>
+    <ID>MaxLineLength:SeriesGuideScreen.kt$val nextEpisode = if (index &lt; activeSeason.episodes.lastIndex) activeSeason.episodes[index + 1] else null</ID>
+    <ID>MaxLineLength:SettingsBackendServices.kt$OkHttpTorrServeEndpointChecker$override suspend</ID>
+    <ID>MaxLineLength:SettingsScreen.kt$down = if (index &lt; sections.lastIndex) focusRequesterForSection(sections[index + 1]) else FocusRequester.Cancel</ID>
+    <ID>MaxLineLength:SettingsScreen.kt$val channelModes = remember { listOf(AndroidTvChannelMode.ALL_NEW, AndroidTvChannelMode.UNWATCHED, AndroidTvChannelMode.DISABLED) }</ID>
+    <ID>MaxLineLength:SettingsScreen.kt$val qualityOptions = remember { listOf(PlaybackQualityPreference.Q1080, PlaybackQualityPreference.Q720, PlaybackQualityPreference.Q480) }</ID>
+    <ID>MaxLineLength:SettingsScreenTest.kt$SettingsScreenTest$composeRule.onNodeWithTag("settings-section-channel-summary", useUnmergedTree = true).assertTextEquals("Только непросмотренные")</ID>
+    <ID>MaxLineLength:SettingsScreenTest.kt$SettingsScreenTest$composeRule.onNodeWithTag("settings-section-playback-summary", useUnmergedTree = true).assertTextEquals("720p · авто-отметка")</ID>
+    <ID>MaxLineLength:SettingsScreenTest.kt$SettingsScreenTest$composeRule.onNodeWithTag("settings-section-updates-summary", useUnmergedTree = true).assertTextEquals("Доступно обновление")</ID>
+    <ID>MaxLineLength:SettingsServerSectionTest.kt$SettingsServerSectionTest$setServerSection(host = "https://www.lostfilm.download", status = "Адрес сохранен", activeHost = "https://www.lostfilm.download")</ID>
+    <ID>MaxLineLength:SettingsTvComponents.kt$keyboardOptions = if (isPassword) KeyboardOptions(keyboardType = KeyboardType.Password) else KeyboardOptions.Default</ID>
+    <ID>MaxLineLength:SettingsTvComponents.kt$visualTransformation = if (isPassword &amp;&amp; !showPassword) PasswordVisualTransformation() else VisualTransformation.None</ID>
+    <ID>MaxLineLength:SettingsViewModel.kt$SettingsViewModel$_uiState.update { it.copy(isCheckingTorrServe = true, isTorrServeConnected = false, torrServeStatusText = "Проверяем TorrServe…") }</ID>
+    <ID>MaxLineLength:SettingsViewModel.kt$SettingsViewModel$if</ID>
+    <ID>MaxLineLength:SettingsViewModel.kt$SettingsViewModel$it.copy(torrServeBaseUrl = preferencesStore.readTorrServeBaseUrl(), torrServeLogin = "", torrServePassword = "")</ID>
+    <ID>MaxLineLength:SettingsViewModel.kt$SettingsViewModel$torrServeEndpointChecker.check(settings.torrServeBaseUrl, settings.torrServeLogin, settings.torrServePassword)</ID>
+    <ID>MaxLineLength:SettingsViewModel.kt$isCheckingForUpdates = false</ID>
+    <ID>MaxLineLength:SettingsViewModelTest.kt$SettingsViewModelTest$assertEquals(AndroidTvChannelMode.DISABLED, checkNotNull(lastSettingsPreferencesStore).readAndroidTvChannelMode())</ID>
+    <ID>MaxLineLength:SettingsViewModelTest.kt$SettingsViewModelTest$assertEquals(AndroidTvChannelMode.UNWATCHED, checkNotNull(lastSettingsPreferencesStore).readAndroidTvChannelMode())</ID>
+    <ID>MaxLineLength:TestDataModule.kt$TestFakeRepository$override suspend fun setFavorite(detailsUrl: String, targetFavorite: Boolean): FavoriteMutationResult</ID>
+    <ID>MaxLineLength:TestDataModule.kt$TestFakeRepository$var pageState: PageState = PageState.Content(pageNumber = 1, items = emptyList(), hasNextPage = false, isStale = false)</ID>
+    <ID>MaxLineLength:TorrServeActionHandlerTest.kt$FakeLauncher$override suspend fun launch(context: Context, torrServeUrl: String, title: String, poster: String): Boolean</ID>
+    <ID>MaxLineLength:UnitTestModules.kt$UnitTestFakeRepository$override suspend fun setEpisodeWatched(detailsUrl: String, playEpisodeId: String, targetWatched: Boolean)</ID>
+    <ID>MaxLineLength:UpdatesSettingsSection.kt$isDownloadingUpdate -&gt; installDownloadProgress?.let { "Скачивание обновления… $it%" } ?: "Скачивание обновления…"</ID>
+    <ID>NestedBlockDepth:MovieOverviewScreen.kt$private fun String.chunkForMovieReading(maxChars: Int): List&lt;String&gt;</ID>
+    <ID>NestedBlockDepth:ReleaseApkLauncher.kt$ReleaseApkLauncher$private fun downloadApkToCache( apkUrl: String, onProgress: (Int) -&gt; Unit, ): File</ID>
+    <ID>NestedBlockDepth:SeriesGuideLoader.kt$SeriesGuideLoader$suspend fun loadSeriesGuide(detailsUrl: String): SeriesGuideResult</ID>
+    <ID>NestedBlockDepth:SeriesOverviewScreen.kt$private fun String.chunkForTvReading(maxChars: Int): List&lt;String&gt;</ID>
+    <ID>NewLineAtEndOfFile:ChannelLoggerModule.kt$com.kraat.lostfilmnewtv.di.ChannelLoggerModule.kt</ID>
+    <ID>NewLineAtEndOfFile:LostFilmApplication.kt$com.kraat.lostfilmnewtv.LostFilmApplication.kt</ID>
+    <ID>RethrowCaughtException:HomeViewModel.kt$HomeViewModel$throw exception</ID>
+    <ID>ReturnCount:AppUpdateCoordinator.kt$AppUpdateCoordinator$private fun seedSavedUpdate(): SavedAppUpdate?</ID>
+    <ID>ReturnCount:AppUpdateUrlPolicy.kt$AppUpdateUrlPolicy$fun isAllowedReleaseApkUrl(url: HttpUrl): Boolean</ID>
+    <ID>ReturnCount:AuthRepository.kt$AuthRepository$override suspend fun getAuthState(): AuthState</ID>
+    <ID>ReturnCount:AuthRepository.kt$AuthRepository$private suspend fun verifySessionWithRetries( session: LostFilmSession, ): VerificationResult</ID>
+    <ID>ReturnCount:AuthViewModel.kt$AuthViewModel$fun submitCredentials(email: String, password: String, captcha: String?)</ID>
+    <ID>ReturnCount:DetailsPlaybackPreferenceResolver.kt$fun resolvePreferredTorrentRow( preference: PlaybackQualityPreference, rows: List&lt;DetailsTorrentRowUiModel&gt;, ): DetailsTorrentRowUiModel?</ID>
+    <ID>ReturnCount:DetailsViewModel.kt$DetailsViewModel$fun onFavoriteClick()</ID>
+    <ID>ReturnCount:DetailsViewModel.kt$DetailsViewModel$fun onWatchedClick()</ID>
+    <ID>ReturnCount:DetailsViewModel.kt$DetailsViewModel$private fun DetailsUiState.withFavoritePresentation(): DetailsUiState</ID>
+    <ID>ReturnCount:DetailsViewModel.kt$DetailsViewModel$private fun DetailsUiState.withWatchedPresentation(): DetailsUiState</ID>
+    <ID>ReturnCount:EpisodeWatchStore.kt$EpisodeWatchStore$suspend fun setEpisodeWatched( detailsUrl: String, playEpisodeId: String, targetWatched: Boolean, ): Boolean?</ID>
+    <ID>ReturnCount:FavoriteMutation.kt$FavoriteMutation$suspend fun setFavorite( detailsUrl: String, targetFavorite: Boolean, ): FavoriteMutationResult</ID>
+    <ID>ReturnCount:FavoritesRepository.kt$FavoritesRepositoryImpl$private suspend fun fetchAllFavoriteReleasesStreaming( generation: Long, onPartial: suspend (items: List&lt;ReleaseSummary&gt;, favoriteSeriesCount: Int) -&gt; Unit, ): AllFavoriteReleasesFetch?</ID>
+    <ID>ReturnCount:FavoritesRepository.kt$FavoritesRepositoryImpl$private suspend fun getOrFetchWatchedMarks( serialId: String, refererUrl: String, seriesUrl: String, generation: Long, ): Set&lt;String&gt;</ID>
+    <ID>ReturnCount:HomeChannelBackgroundRefreshRunner.kt$HomeChannelBackgroundRefreshRunner$suspend fun run(): HomeChannelBackgroundRefreshOutcome</ID>
+    <ID>ReturnCount:HomeFeedState.kt$internal fun List&lt;HomeContentRail&gt;.matchesHomeRailInputs(state: HomeUiState): Boolean</ID>
+    <ID>ReturnCount:HomeFeedState.kt$internal fun applyOptimisticFavoriteChange( currentFavoriteItems: List&lt;ReleaseSummary&gt;, allNewItems: List&lt;ReleaseSummary&gt;, detailsUrl: String, isFavorite: Boolean, ): List&lt;ReleaseSummary&gt;</ID>
+    <ID>ReturnCount:HomeFeedState.kt$private fun List&lt;HomeContentRail&gt;.matchesRail(index: Int, railId: String, items: List&lt;ReleaseSummary&gt;): Boolean</ID>
+    <ID>ReturnCount:HomeViewModel.kt$HomeViewModel$fun onEndReached()</ID>
+    <ID>ReturnCount:HomeViewModel.kt$HomeViewModel$fun onPagingRetry()</ID>
+    <ID>ReturnCount:HomeViewModel.kt$HomeViewModel$fun onResume()</ID>
+    <ID>ReturnCount:HomeViewModel.kt$HomeViewModel$fun onRetry()</ID>
+    <ID>ReturnCount:HomeViewModelTest.kt$FakeLostFilmRepository$override fun observePage(pageNumber: Int): Flow&lt;PageState&gt;</ID>
+    <ID>ReturnCount:LanHttpServer.kt$LanHttpServer.Request$fun readForm(): Map&lt;String, List&lt;String&gt;&gt;?</ID>
+    <ID>ReturnCount:LostFilmArtwork.kt$fun lostFilmArtworkPath(raw: String?, baseUrl: String = BASE_URL): String?</ID>
+    <ID>ReturnCount:LostFilmArtwork.kt$internal fun lostFilmPortraitUrl( raw: String, baseUrl: String = BASE_URL, preferSeriesPortrait: Boolean = false, episodeSeason: Int? = null, ): String?</ID>
+    <ID>ReturnCount:LostFilmDetailsParser.kt$LostFilmDetailsParser$fun parseAjaxSessionToken(html: String): String?</ID>
+    <ID>ReturnCount:LostFilmDetailsParser.kt$LostFilmDetailsParser$fun parseFavoriteMetadata(document: Document): FavoriteMetadata?</ID>
+    <ID>ReturnCount:LostFilmDetailsParser.kt$LostFilmDetailsParser$fun parseTorrentLinks(html: String): List&lt;TorrentLink&gt;</ID>
+    <ID>ReturnCount:LostFilmDetailsParser.kt$LostFilmDetailsParser$fun parseWatchedState(html: String): Boolean?</ID>
+    <ID>ReturnCount:LostFilmListParser.kt$LostFilmListParser$private fun parseSeriesNumbers( overlayLabel: String, detailsUrl: String, ): Pair&lt;Int?, Int?&gt;</ID>
+    <ID>ReturnCount:LostFilmListParser.kt$internal fun episodeNumbersFromUrl(detailsUrl: String): Pair&lt;Int?, Int&gt;?</ID>
+    <ID>ReturnCount:LostFilmListParser.kt$private fun String.onSelectedLostFilmMirror(baseUrl: String): String</ID>
+    <ID>ReturnCount:LostFilmPortraitInterceptor.kt$LostFilmPortraitInterceptor$override suspend fun intercept(chain: Interceptor.Chain): ImageResult</ID>
+    <ID>ReturnCount:LostFilmScheduleParser.kt$LostFilmScheduleParser$private fun parseActiveMonth(title: String): ActiveMonth?</ID>
+    <ID>ReturnCount:LostFilmScheduleParser.kt$private fun String.toCompactEpisodeLabel(): String</ID>
+    <ID>ReturnCount:LostFilmSearchParser.kt$LostFilmSearchParser$private fun parseRow(row: Element): LostFilmSearchItem?</ID>
+    <ID>ReturnCount:LostFilmSeasonEpisodesParser.kt$LostFilmSeasonEpisodesParser$fun parse( html: String, series: FavoriteSeriesRef, fetchedAt: Long, watchedEpisodeIds: Set&lt;String&gt; = emptySet(), maxEpisodesPerSeason: Int = Int.MAX_VALUE, maxSeasons: Int = Int.MAX_VALUE, ): List&lt;ReleaseSummary&gt;</ID>
+    <ID>ReturnCount:LostFilmSeasonEpisodesParser.kt$LostFilmSeasonEpisodesParser$private fun parseEpisodeRow( row: Element, watchedEpisodeIds: Set&lt;String&gt;, ): ParsedEpisodeRow?</ID>
+    <ID>ReturnCount:LostFilmSeasonEpisodesParser.kt$LostFilmSeasonEpisodesParser$private fun parseFavoriteEpisodeRow( row: Element, series: FavoriteSeriesRef, posterUrl: String?, fetchedAt: Long, watchedEpisodeIds: Set&lt;String&gt;, ): ReleaseSummary?</ID>
+    <ID>ReturnCount:LostFilmSeasonEpisodesParser.kt$private fun Element?.releaseDateRu(): String?</ID>
+    <ID>ReturnCount:LostFilmSeriesCatalogParser.kt$LostFilmSeriesCatalogParser$private fun parseRow( row: Element, positionInPage: Int, fetchedAt: Long, ): ReleaseSummary?</ID>
+    <ID>ReturnCount:MainActivity.kt$MainActivity$internal fun handleBackHold(event: KeyEvent): Boolean</ID>
+    <ID>ReturnCount:MovieOverviewScreen.kt$private fun String.chunkForMovieReading(maxChars: Int): List&lt;String&gt;</ID>
+    <ID>ReturnCount:PhoneAddressServer.kt$PhoneAddressServer.Session$private fun acceptAddress(request: Request): Response</ID>
+    <ID>ReturnCount:PhoneLoginServer.kt$PhoneLoginServer.Server$override fun serve(request: Request): Response</ID>
+    <ID>ReturnCount:PhoneLoginServer.kt$PhoneLoginServer.Server$private fun handleLogin(params: Map&lt;String, List&lt;String&gt;&gt;): Response</ID>
+    <ID>ReturnCount:PosterCard.kt$private fun seasonEpisodeLabel(item: ReleaseSummary): String?</ID>
+    <ID>ReturnCount:ReleaseApkLauncher.kt$ReleaseApkLauncher$open suspend fun launch( apkUrl: String, onDownloadingChange: (Boolean) -&gt; Unit = {}, onDownloadProgress: (Int) -&gt; Unit = {}, ): Boolean</ID>
+    <ID>ReturnCount:ReleaseDetailsLoader.kt$ReleaseDetailsLoader$private suspend fun enrichWithSummaryEpisodeTitle(details: ReleaseDetails): ReleaseDetails</ID>
+    <ID>ReturnCount:ReleaseDetailsLoader.kt$ReleaseDetailsLoader$private suspend fun enrichWithTorrentLinks(details: ReleaseDetails): ReleaseDetails</ID>
+    <ID>ReturnCount:ReleaseDetailsLoader.kt$ReleaseDetailsLoader$private suspend fun loadDetailsPreview(detailsUrl: String, includeMovieMetadata: Boolean): DetailsResult</ID>
+    <ID>ReturnCount:ReleaseDetailsLoader.kt$ReleaseDetailsLoader$private suspend fun refreshCachedTorrentLinksIfNeeded(details: ReleaseDetails): ReleaseDetails</ID>
+    <ID>ReturnCount:ReleaseFeedLoader.kt$ReleaseFeedLoader$private suspend fun fallbackPageState( pageNumber: Int, exception: Exception, ): PageState</ID>
+    <ID>ReturnCount:SettingsBackendServices.kt$fun normalizeLostFilmHost(raw: String): String?</ID>
+    <ID>ReturnCount:SettingsBackendServices.kt$fun normalizeTorrServeBaseUrl(raw: String): String?</ID>
+    <ID>ReturnCount:SettingsScreen.kt$private fun targetContentTag( section: SettingsSection, selectedQuality: PlaybackQualityPreference, selectedUpdateMode: UpdateCheckMode, selectedChannelMode: AndroidTvChannelMode, installUrl: String?, isCheckingForUpdates: Boolean, isDownloadingUpdate: Boolean, torrServeExpanded: Boolean, activeLostFilmHost: String, rememberedActionBySection: Map&lt;String, SettingsFocusTarget&gt;, ): SettingsFocusTarget</ID>
+    <ID>ReturnCount:TorrServeActionHandler.kt$TorrServeActionHandler$suspend fun open(context: Context, rawUrl: String, title: String, poster: String): TorrServeOpenResult</ID>
+    <ID>ReturnCount:TorrServeTorrentDownloader.kt$TorrServeTorrentDownloader$private fun looksLikeTorrent(bytes: ByteArray, contentType: String): Boolean</ID>
+    <ID>SpreadOperator:DatabaseModule.kt$DatabaseModule$(*ALL_MIGRATIONS)</ID>
+    <ID>SpreadOperator:DatabaseModule.kt$DatabaseModule$(true, *(1..20).toList().toIntArray())</ID>
+    <ID>SpreadOperator:HomeViewModel.kt$HomeViewModel$( *HomeFeedMode.entries.map { mode -&gt; mode to { md: HomeModeData -&gt; val items = md.items.updateWatched(detailsUrl, isWatched) val updatedItems = if (mode == HomeFeedMode.Favorites &amp;&amp; !state.showFavoriteSeries) { state.favoriteReleaseFilter.apply(items) } else { items } md.copy( items = updatedItems, contentState = md.contentState.updateItems(updatedItems), ) } }.toTypedArray(), )</ID>
+    <ID>SwallowedException:AuthRepository.kt$AuthRepository$e: IOException</ID>
+    <ID>SwallowedException:SettingsBackendServices.kt$OkHttpTorrServeEndpointChecker$error: IOException</ID>
+    <ID>SwallowedException:SettingsBackendServices.kt$OkHttpTorrServeEndpointChecker$error: IllegalArgumentException</ID>
+    <ID>SwallowedException:TorrServeLauncher.kt$TorrServeLauncher$e: Exception</ID>
+    <ID>SwallowedException:TorrServeLinkBuilder.kt$TorrServeLinkBuilder$e: Exception</ID>
+    <ID>ThrowsCount:LanHttpServer.kt$LanHttpServer$private fun parseRequest(readByte: () -&gt; Int): Request</ID>
+    <ID>ThrowsCount:ReleaseApkLauncher.kt$ReleaseApkLauncher$private fun downloadApkToCache( apkUrl: String, onProgress: (Int) -&gt; Unit, ): File</ID>
+    <ID>ThrowsCount:ReleaseApkLauncher.kt$ReleaseApkLauncher$private fun downloadChecksum(apkUrl: HttpUrl): String?</ID>
+    <ID>ThrowsCount:ReleaseDetailsLoader.kt$ReleaseDetailsLoader$suspend fun refreshDetailsExtras(details: ReleaseDetails): DetailsResult</ID>
+    <ID>ThrowsCount:TorrServeTorrentDownloader.kt$TorrServeTorrentDownloader$fun prepare(context: Context, rawUrl: String): String?</ID>
+    <ID>TooGenericExceptionCaught:AppUpdateBackgroundScheduler.kt$AppUpdateBackgroundScheduler$error: Exception</ID>
+    <ID>TooGenericExceptionCaught:AppUpdateRepository.kt$AppUpdateRepository$error: Exception</ID>
+    <ID>TooGenericExceptionCaught:AuthViewModel.kt$AuthViewModel$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:EncryptedSessionStore.kt$EncryptedSessionStore$failure: Exception</ID>
+    <ID>TooGenericExceptionCaught:HomeChannelBackgroundScheduler.kt$HomeChannelBackgroundScheduler$error: Exception</ID>
+    <ID>TooGenericExceptionCaught:HomeChannelSyncManager.kt$HomeChannelSyncManager$error: Throwable</ID>
+    <ID>TooGenericExceptionCaught:LostFilmListParser.kt$LostFilmListParser$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:LostFilmSearch.kt$LostFilmSearch$exception: Exception</ID>
+    <ID>TooGenericExceptionCaught:ReleaseDetailsLoader.kt$ReleaseDetailsLoader$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:ReleaseDetailsLoader.kt$ReleaseDetailsLoader$exception: Exception</ID>
+    <ID>TooGenericExceptionCaught:ReleaseFeedLoader.kt$ReleaseFeedLoader$exception: Exception</ID>
+    <ID>TooGenericExceptionCaught:ScheduleLoader.kt$ScheduleLoader$exception: Exception</ID>
+    <ID>TooGenericExceptionCaught:SeriesGuideLoader.kt$SeriesGuideLoader$exception: Exception</ID>
+    <ID>TooGenericExceptionCaught:TorrServeActionHandler.kt$TorrServeActionHandler$error: Exception</ID>
+    <ID>TooGenericExceptionCaught:TorrServeLauncher.kt$TorrServeLauncher$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:TorrServeLinkBuilder.kt$TorrServeLinkBuilder$e: Exception</ID>
+    <ID>TooManyFunctions:AndroidHomeChannelPublisher.kt$AndroidHomeChannelPublisher : HomeChannelPublisher</ID>
+    <ID>TooManyFunctions:AppModule.kt$AppModule</ID>
+    <ID>TooManyFunctions:DetailsHeroStage.kt$com.kraat.lostfilmnewtv.ui.details.DetailsHeroStage.kt</ID>
+    <ID>TooManyFunctions:EncryptedSessionStore.kt$EncryptedSessionStore : SessionStore</ID>
+    <ID>TooManyFunctions:FavoritesRepository.kt$FavoritesRepositoryImpl : FavoritesRepository</ID>
+    <ID>TooManyFunctions:HomeFeedState.kt$com.kraat.lostfilmnewtv.ui.home.HomeFeedState.kt</ID>
+    <ID>TooManyFunctions:HomeHeaderIcons.kt$com.kraat.lostfilmnewtv.ui.home.HomeHeaderIcons.kt</ID>
+    <ID>TooManyFunctions:HomeViewModel.kt$HomeViewModel : ViewModel</ID>
+    <ID>TooManyFunctions:LostFilmDetailsParser.kt$LostFilmDetailsParser</ID>
+    <ID>TooManyFunctions:LostFilmHttpClient.kt$LostFilmHttpClient</ID>
+    <ID>TooManyFunctions:LostFilmHttpClient.kt$OkHttpLostFilmHttpClient : LostFilmHttpClient</ID>
+    <ID>TooManyFunctions:LostFilmHttpClient.kt$com.kraat.lostfilmnewtv.data.network.LostFilmHttpClient.kt</ID>
+    <ID>TooManyFunctions:LostFilmRepository.kt$LostFilmRepository</ID>
+    <ID>TooManyFunctions:LostFilmRepositoryImpl.kt$LostFilmRepositoryImpl : LostFilmRepository</ID>
+    <ID>TooManyFunctions:MovieOverviewScreen.kt$com.kraat.lostfilmnewtv.ui.overview.MovieOverviewScreen.kt</ID>
+    <ID>TooManyFunctions:PlaybackPreferencesStore.kt$PlaybackPreferencesStore</ID>
+    <ID>TooManyFunctions:ReleaseDao.kt$ReleaseDao</ID>
+    <ID>TooManyFunctions:ReleaseDetailsLoader.kt$ReleaseDetailsLoader</ID>
+    <ID>TooManyFunctions:ScheduleScreen.kt$com.kraat.lostfilmnewtv.ui.schedule.ScheduleScreen.kt</ID>
+    <ID>TooManyFunctions:SeriesGuideScreen.kt$com.kraat.lostfilmnewtv.ui.guide.SeriesGuideScreen.kt</ID>
+    <ID>TooManyFunctions:SeriesOverviewScreen.kt$com.kraat.lostfilmnewtv.ui.overview.SeriesOverviewScreen.kt</ID>
+    <ID>TooManyFunctions:SettingsViewModel.kt$SettingsViewModel : ViewModel</ID>
+    <ID>TopLevelPropertyNaming:DetailsScreenTest.kt$private const val movieDetailsUrl = "https://www.lostfilm.today/movies/Irreversible"</ID>
+    <ID>TopLevelPropertyNaming:DetailsScreenTest.kt$private const val seriesDetailsUrl = "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/"</ID>
+    <ID>TopLevelPropertyNaming:HomeScreenTest.kt$private const val favoriteDetailsUrl = "https://www.lostfilm.today/series/favorites/season_4/episode_7/"</ID>
+    <ID>TopLevelPropertyNaming:HomeScreenTest.kt$private const val firstDetailsUrl = "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/"</ID>
+    <ID>TopLevelPropertyNaming:HomeScreenTest.kt$private const val secondDetailsUrl = "https://www.lostfilm.today/movies/Irreversible"</ID>
+    <ID>UnusedParameter:SettingsViewModelTest.kt$SettingsViewModelTest$persistChannelMode: (AndroidTvChannelMode) -&gt; Unit = {}</ID>
+    <ID>UnusedParameter:SettingsViewModelTest.kt$SettingsViewModelTest$persistPlaybackQuality: (PlaybackQualityPreference) -&gt; Unit = {}</ID>
+    <ID>UnusedParameter:SettingsViewModelTest.kt$SettingsViewModelTest$persistUpdateMode: (UpdateCheckMode) -&gt; Unit = {}</ID>
+    <ID>UnusedPrivateClass:AppNavGraphTorrServeTest.kt$FakeAuthRepository : AuthRepositoryContract</ID>
+    <ID>UnusedPrivateMember:AppNavGraphTorrServeTest.kt$private fun defaultTestAppUpdateCoordinator(): AppUpdateCoordinator</ID>
+    <ID>UnusedPrivateMember:LostFilmRepositoryTest.kt$private fun partialFavoriteFeedHtml(): String</ID>
+    <ID>UnusedPrivateMember:LostFilmRepositoryTest.kt$private fun redirectWrapperHtml(): String</ID>
+    <ID>UnusedPrivateProperty:PosterCard.kt$val borderColor = if (isFocused) FocusBorder else HomePanelBorder.copy(alpha = 0.14f)</ID>
+    <ID>UnusedPrivateProperty:ReleaseDetailsLoader.kt$ReleaseDetailsLoader$private val anonymousHttpClient: LostFilmHttpClient</ID>
+    <ID>WildcardImport:AuthScreen.kt$import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:AuthScreen.kt$import androidx.compose.material3.*</ID>
+    <ID>WildcardImport:AuthScreen.kt$import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:TorrServeLinkBuilderTest.kt$import org.junit.Assert.*</ID>
+  </CurrentIssues>
+</SmellBaseline>
