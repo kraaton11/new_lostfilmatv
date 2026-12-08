@@ -1,14 +1,12 @@
 package com.kraat.lostfilmnewtv.data.db
 
 import android.content.Context
-import android.database.sqlite.SQLiteDatabase
 import androidx.test.core.app.ApplicationProvider
 import com.kraat.lostfilmnewtv.di.DatabaseModule
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -24,6 +22,11 @@ class MigrationFromBuild180Test {
     @After
     fun deleteTestDatabase() {
         context.deleteDatabase(databaseName)
+    }
+
+    @Test
+    fun upgradesOldestRetainedVersionAndPreservesCachedData() {
+        assertUpgradePreservesCachedData(21)
     }
 
     @Test
@@ -74,26 +77,25 @@ class MigrationFromBuild180Test {
     }
 
     @Test
-    fun missingMigrationLeavesExistingDatabaseOnDisk() {
-        context.openOrCreateDatabase(databaseName, Context.MODE_PRIVATE, null).use { db ->
-            db.execSQL("CREATE TABLE legacy_cache (value TEXT NOT NULL)")
-            db.execSQL("INSERT INTO legacy_cache VALUES ('cached')")
-            db.version = 4
-        }
-
-        withAppDatabase { database ->
-            val error = assertThrows(IllegalStateException::class.java) {
-                database.openHelper.writableDatabase
+    fun recreatesCacheFromVersionsOutsideRetainedMigrationChain() {
+        for (version in listOf(4, 20)) {
+            context.deleteDatabase(databaseName)
+            context.openOrCreateDatabase(databaseName, Context.MODE_PRIVATE, null).use { db ->
+                db.execSQL("CREATE TABLE legacy_cache (value TEXT NOT NULL)")
+                db.execSQL("INSERT INTO legacy_cache VALUES ('cached')")
+                db.version = version
             }
-            assertTrue(error.message.orEmpty().contains("migration", ignoreCase = true))
-        }
 
-        val path = context.getDatabasePath(databaseName).path
-        SQLiteDatabase.openDatabase(path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
-            assertEquals(4, db.version)
-            db.rawQuery("SELECT value FROM legacy_cache", null).use {
-                assertTrue(it.moveToFirst())
-                assertEquals("cached", it.getString(0))
+            withAppDatabase { database ->
+                val db = database.openHelper.writableDatabase
+                assertEquals(24, db.version)
+                db.query("SELECT name FROM sqlite_master WHERE name = 'legacy_cache'").use {
+                    assertFalse(it.moveToFirst())
+                }
+                db.query("SELECT COUNT(*) FROM release_summaries").use {
+                    assertTrue(it.moveToFirst())
+                    assertEquals(0, it.getInt(0))
+                }
             }
         }
     }
@@ -108,8 +110,10 @@ class MigrationFromBuild180Test {
     }
 
     private fun createLegacyDatabase(version: Int) {
+        // The version 21 schema predates the source column added by MIGRATION_21_22.
+        val exportedVersion = if (version == 21) 22 else version
         val schema = checkNotNull(
-            javaClass.getResourceAsStream("/${LostFilmDatabase::class.java.name}/$version.json"),
+            javaClass.getResourceAsStream("/${LostFilmDatabase::class.java.name}/$exportedVersion.json"),
         ).bufferedReader().use { JSONObject(it.readText()).getJSONObject("database") }
 
         context.openOrCreateDatabase(databaseName, Context.MODE_PRIVATE, null).use { db ->
@@ -117,7 +121,13 @@ class MigrationFromBuild180Test {
             for (i in 0 until entities.length()) {
                 val entity = entities.getJSONObject(i)
                 val tableName = entity.getString("tableName")
-                db.execSQL(entity.getString("createSql").replace("\${TABLE_NAME}", tableName))
+                val createSql = entity.getString("createSql").replace("\${TABLE_NAME}", tableName)
+                val legacySql = if (version == 21 && tableName == "tmdb_poster_mappings") {
+                    createSql.replace(", `source` TEXT NOT NULL", "")
+                } else {
+                    createSql
+                }
+                db.execSQL(legacySql)
                 val indices = entity.optJSONArray("indices") ?: continue
                 for (j in 0 until indices.length()) {
                     db.execSQL(indices.getJSONObject(j).getString("createSql").replace("\${TABLE_NAME}", tableName))
@@ -150,7 +160,7 @@ class MigrationFromBuild180Test {
                 """.trimIndent(),
             )
             db.execSQL("INSERT INTO page_cache_metadata (pageNumber, fetchedAt, itemCount, hasNextPage) VALUES (1, 123, 5, 1)")
-            db.version = schema.getInt("version")
+            db.version = version
         }
     }
 }
