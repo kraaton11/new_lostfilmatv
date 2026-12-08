@@ -13,6 +13,11 @@ updates:
         versions: [">= 2.3.0"]
       - dependency-name: "com.google.devtools.ksp*"
         versions: [">= 2.3.0"]
+      # These releases require AGP 9.1 or newer.
+      - dependency-name: androidx.compose:compose-bom
+        versions: ["2026.12.00"]
+      - dependency-name: androidx.hilt:hilt-navigation-compose
+        versions: ["1.4.0"]
     groups:
       kotlin-toolchain:
         patterns:
