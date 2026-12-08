@@ -71,7 +71,7 @@ jobs:
       - name: Enable KVM access
         run: sudo chmod a+rw /dev/kvm
 
-      - name: Run navigation smoke tests on Android TV
+      - name: Run navigation smoke tests on Android TV (API 34)
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 35
@@ -87,7 +87,28 @@ jobs:
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
-          name: android-tv-smoke-results
+          name: android-tv-smoke-results-api-34
+          path: |
+            app/build/reports/androidTests/connected/debug/
+            app/build/outputs/androidTest-results/connected/debug/
+
+      - name: Run navigation smoke tests on Android TV (API 28)
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 35
+          system-image-api-level: 28
+          target: android-tv
+          arch: x86
+          profile: tv_1080p
+          script: >-
+            ./gradlew --no-parallel :app:connectedDebugAndroidTest
+            -Pandroid.testInstrumentationRunnerArguments.class=com.kraat.lostfilmnewtv.ui.AnonymousBrowsingSmokeTest
+
+      - name: Upload Android TV test results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-tv-smoke-results-api-28
           path: |
             app/build/reports/androidTests/connected/debug/
             app/build/outputs/androidTest-results/connected/debug/
