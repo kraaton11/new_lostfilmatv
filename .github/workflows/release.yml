@@ -11,6 +11,7 @@ env:
 
 jobs:
   release-apk:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
 
     steps:
@@ -27,6 +28,9 @@ jobs:
           java-version: "17"
 
       - uses: gradle/actions/setup-gradle@v5
+
+      - name: Run unit tests and Android Lint
+        run: ./gradlew --no-parallel testDebugUnitTest lint
 
       - name: Generate version metadata
         id: version
@@ -56,6 +60,13 @@ jobs:
           ./gradlew assembleRelease
           -PreleaseVersionCode=${{ steps.version.outputs.version_code }}
           -PreleaseVersionName=${{ steps.version.outputs.version_name }}
+
+      - name: Archive R8 mapping
+        uses: actions/upload-artifact@v4
+        with:
+          name: r8-mapping-${{ steps.version.outputs.version_name }}-attempt-${{ github.run_attempt }}
+          path: app/build/outputs/mapping/release/mapping.txt
+          if-no-files-found: error
 
       - name: Create GitHub Release
         env:
