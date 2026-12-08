@@ -8730,5 +8730,18 @@
             <sha256 value="23ae0e1ef38a57ea0102abe075dc6466f8d5a5142f7f4e43291e3e58fc44bd9b" origin="SHA-256 matched upstream repository artifact"/>
          </artifact>
       </component>
+      <component group="org.jsoup" name="jsoup" version="1.24.1">
+         <artifact name="jsoup-1.24.1.pom">
+            <sha256 value="387f01e1aae255a30fecae1b8377ec58a9e3bdc60008bfe934137101a4c95225" origin="SHA-256 matched upstream repository artifact"/>
+         </artifact>
+         <artifact name="jsoup-1.24.1.jar">
+            <sha256 value="fabbb4aaf7fb5340aed0613826ecd110427999d765d8e0367cedde2950d7097c" origin="SHA-256 matched upstream repository artifact"/>
+         </artifact>
+      </component>
+      <component group="io.netty" name="netty-bom" version="4.2.19.Final">
+         <artifact name="netty-bom-4.2.19.Final.pom">
+            <sha256 value="78cd415dcfdcd550d781c64c9a03b73ec73dc34ca65fb9e567b6b84e4dfe41a3" origin="SHA-256 matched upstream repository artifact"/>
+         </artifact>
+      </component>
    </components>
 </verification-metadata>
