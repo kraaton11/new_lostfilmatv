@@ -5,6 +5,14 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # These toolchain versions require a Gradle wrapper upgrade first.
+      - dependency-name: com.android.application
+        versions: [">= 9.0.0"]
+      - dependency-name: "org.jetbrains.kotlin*"
+        versions: [">= 2.3.0"]
+      - dependency-name: "com.google.devtools.ksp*"
+        versions: [">= 2.3.0"]
     groups:
       kotlin-toolchain:
         patterns:
