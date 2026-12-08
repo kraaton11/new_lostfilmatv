@@ -38,18 +38,26 @@ class LostFilmApplication : Application(), Configuration.Provider, ImageLoaderFa
     @Inject
     lateinit var lostFilmMirror: LostFilmBaseUrl
 
+    private val startupScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private lateinit var settingsReady: Deferred<Unit>
 
-    internal suspend fun awaitSettings() = settingsReady.await()
+    internal suspend fun awaitSettings(retry: Boolean = false) {
+        val initialization = synchronized(this) {
+            if (retry && settingsReady.isCancelled) settingsReady = loadSettings()
+            settingsReady
+        }
+        initialization.await()
+    }
+
+    private fun loadSettings() = startupScope.async {
+        playbackPreferencesStore.awaitInitialRead()
+        lostFilmMirror.set(playbackPreferencesStore.readLostFilmBaseUrl())
+        lostFilmMirror.setAutomatic(playbackPreferencesStore.readLostFilmAutomaticMirror())
+    }
 
     override fun onCreate() {
         super.onCreate()
-        val startupScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-        settingsReady = startupScope.async {
-            playbackPreferencesStore.awaitInitialRead()
-            lostFilmMirror.set(playbackPreferencesStore.readLostFilmBaseUrl())
-            lostFilmMirror.setAutomatic(playbackPreferencesStore.readLostFilmAutomaticMirror())
-        }
+        settingsReady = loadSettings()
         startupScope.launch {
             okHttpClient.get()
             database.get()

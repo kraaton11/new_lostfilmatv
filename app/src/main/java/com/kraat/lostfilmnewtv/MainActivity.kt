@@ -4,11 +4,32 @@ import com.kraat.lostfilmnewtv.data.parser.LostFilmBaseUrl
 import androidx.compose.runtime.CompositionLocalProvider
 import com.kraat.lostfilmnewtv.ui.components.LocalLostFilmBaseUrl
 import android.os.Bundle
+import android.util.Log
 import android.view.KeyEvent
 import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.tv.material3.Button
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.getValue
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -23,6 +44,7 @@ import com.kraat.lostfilmnewtv.ui.theme.LostFilmTheme
 import com.kraat.lostfilmnewtv.ui.theme.ThemeController
 import dagger.Lazy
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -30,38 +52,100 @@ import javax.inject.Inject
 class MainActivity : ComponentActivity() {
 
     @Inject lateinit var homeChannelBackgroundScheduler: HomeChannelBackgroundScheduler
+
     @Inject lateinit var appUpdateBackgroundScheduler: AppUpdateBackgroundScheduler
+
     @Inject lateinit var themeController: Lazy<ThemeController>
 
     @Inject lateinit var lostFilmMirror: LostFilmBaseUrl
 
     private var hasResumedOnce = false
 
+    @Suppress("TooGenericExceptionCaught") // Report initialization failures at the UI boundary.
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.interceptKeyEvents(::handleBackHold)
         hideLauncherBars()
         val initialDetailsUrl = AppLaunchTarget.parseDetailsUrl(intent)
-        lifecycleScope.launch {
-            (application as? LostFilmApplication)?.awaitSettings()
-            val controller = themeController.get()
-            setContent {
-                val theme by controller.theme.collectAsStateWithLifecycle()
-                val baseUrl by lostFilmMirror.url.collectAsStateWithLifecycle()
-                CompositionLocalProvider(LocalLostFilmBaseUrl provides baseUrl) {
-                    LostFilmTheme(theme) {
-                        LostFilmApp(initialDetailsUrl = initialDetailsUrl)
+        setContent {
+            var attempt by remember { mutableIntStateOf(0) }
+            val startup by produceState<StartupState>(StartupState.Loading, attempt) {
+                value = StartupState.Loading
+                value = try {
+                    (application as? LostFilmApplication)?.awaitSettings(retry = attempt > 0)
+                    StartupState.Ready(themeController.get())
+                } catch (failure: CancellationException) {
+                    throw failure
+                } catch (failure: Exception) {
+                    Log.e("MainActivity", "Could not initialize settings", failure)
+                    StartupState.Failed
+                }
+            }
+            when (val state = startup) {
+                StartupState.Loading -> startupScreen()
+                StartupState.Failed -> startupScreen(onRetry = { attempt++ })
+                is StartupState.Ready -> {
+                    val theme by state.controller.theme.collectAsStateWithLifecycle()
+                    val baseUrl by lostFilmMirror.url.collectAsStateWithLifecycle()
+                    CompositionLocalProvider(LocalLostFilmBaseUrl provides baseUrl) {
+                        LostFilmTheme(theme) {
+                            LostFilmApp(initialDetailsUrl = initialDetailsUrl)
+                        }
                     }
                 }
             }
         }
     }
 
+    private sealed interface StartupState {
+        data object Loading : StartupState
+        data object Failed : StartupState
+        data class Ready(val controller: ThemeController) : StartupState
+    }
+
+    @Composable
+    private fun startupScreen(onRetry: (() -> Unit)? = null) {
+        LostFilmTheme {
+            Surface(Modifier.fillMaxSize()) {
+                Box(Modifier.padding(32.dp), contentAlignment = Alignment.Center) {
+                    if (onRetry != null) {
+                        val retryFocus = remember { FocusRequester() }
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(16.dp),
+                        ) {
+                            Text(stringResource(R.string.startup_settings_error))
+                            Button(
+                                onClick = onRetry,
+                                modifier = Modifier.focusRequester(retryFocus),
+                            ) {
+                                androidx.tv.material3.Text(
+                                    stringResource(R.string.startup_settings_retry),
+                                )
+                            }
+                        }
+                        LaunchedEffect(retryFocus) { retryFocus.requestFocus() }
+                    } else {
+                        CircularProgressIndicator()
+                    }
+                }
+            }
+        }
+    }
+
+    @Suppress("TooGenericExceptionCaught") // Background refresh depends on initialized settings.
     override fun onResume() {
         super.onResume()
         if (hasResumedOnce) {
             lifecycleScope.launch {
-                (application as? LostFilmApplication)?.awaitSettings()
+                try {
+                    (application as? LostFilmApplication)?.awaitSettings()
+                } catch (failure: CancellationException) {
+                    throw failure
+                } catch (failure: Exception) {
+                    Log.e("MainActivity", "Could not load settings for background refresh", failure)
+                    return@launch
+                }
                 homeChannelBackgroundScheduler.requestImmediateRefresh()
                 appUpdateBackgroundScheduler.requestImmediateRefresh()
             }

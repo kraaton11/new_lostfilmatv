@@ -28,4 +28,6 @@
     <string name="details_stale_data">Данные показаны из кэша и могут быть устаревшими</string>
     <string name="details_retry_description">Повторить загрузку</string>
     <string name="details_series_status_description">Статус сериала. %1$s</string>
+    <string name="startup_settings_error">Не удалось загрузить настройки.</string>
+    <string name="startup_settings_retry">Повторить</string>
 </resources>
