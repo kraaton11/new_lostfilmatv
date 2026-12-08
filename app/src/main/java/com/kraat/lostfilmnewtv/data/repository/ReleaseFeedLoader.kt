@@ -1,0 +1,402 @@
+package com.kraat.lostfilmnewtv.data.repository
+
+import android.util.Log
+import com.kraat.lostfilmnewtv.data.db.PageCacheMetadataEntity
+import com.kraat.lostfilmnewtv.data.db.ReleaseDao
+import com.kraat.lostfilmnewtv.data.model.CatalogSort
+import com.kraat.lostfilmnewtv.data.model.PageState
+import com.kraat.lostfilmnewtv.data.model.ReleaseSummary
+import com.kraat.lostfilmnewtv.data.model.SeriesStatus
+import com.kraat.lostfilmnewtv.data.network.LostFilmConcurrencyLimits.WATCHED_MARKS_LOAD_CONCURRENCY
+import com.kraat.lostfilmnewtv.data.network.LostFilmHttpClient
+import com.kraat.lostfilmnewtv.data.parser.LostFilmBaseUrl
+import com.kraat.lostfilmnewtv.data.parser.LostFilmListParser
+import com.kraat.lostfilmnewtv.data.parser.LostFilmSeasonEpisodesParser
+import com.kraat.lostfilmnewtv.data.parser.LostFilmSeriesCatalogParser
+import com.kraat.lostfilmnewtv.data.parser.hasLegacyArtwork
+import com.kraat.lostfilmnewtv.data.parser.toSummaryEntities
+import com.kraat.lostfilmnewtv.data.parser.toSummaryModels
+import java.io.IOException
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withContext
+import org.jsoup.Jsoup
+
+private const val TAG = "LostFilmRepository"
+
+// How long a Room-persisted new releases page stays fresh. While the cache is fresh,
+// observePage skips the network request and serves data directly from Room.
+private const val NEW_RELEASES_ROOM_FRESH_MS = 30 * 60 * 1000L
+private const val MOVIES_PAGE_SIZE = 20
+private const val SERIES_CATALOG_PAGE_SIZE = 20
+private val paginatorRegex = Regex("""/new/page_(\d+)""")
+
+private data class FetchedPage(
+    val items: List<ReleaseSummary>,
+    val hasNextPage: Boolean,
+)
+
+internal class ReleaseFeedLoader(
+    private val httpClient: LostFilmHttpClient,
+    private val anonymousHttpClient: LostFilmHttpClient,
+    private val releaseDao: ReleaseDao,
+    private val listParser: LostFilmListParser,
+    private val mirror: LostFilmBaseUrl,
+    private val seasonEpisodesParser: LostFilmSeasonEpisodesParser,
+    private val seriesCatalogParser: LostFilmSeriesCatalogParser,
+    private val hasAuthenticatedSession: suspend () -> Boolean,
+    private val clock: () -> Long,
+    private val cleanupExpiredDataIfNeeded: suspend () -> Unit,
+) {
+    suspend fun loadPage(pageNumber: Int): PageState {
+        cleanupExpiredDataIfNeeded()
+
+        return try {
+            val fetchedPage = fetchAndPersistPage(pageNumber)
+
+            val pageItems = if (pageNumber > 1) {
+                releaseDao.getSummariesUpToPage(pageNumber).toSummaryModels()
+            } else {
+                fetchedPage.items
+            }
+
+            PageState.Content(
+                pageNumber = pageNumber,
+                items = pageItems,
+                hasNextPage = fetchedPage.hasNextPage,
+                isStale = false,
+            )
+        } catch (exception: CancellationException) {
+            throw exception
+        } catch (exception: Exception) {
+            if (exception is IOException || exception is IllegalStateException) {
+                fallbackPageState(pageNumber, exception)
+            } else {
+                throw exception
+            }
+        }
+    }
+
+    fun observePage(pageNumber: Int): Flow<PageState> = flow {
+        cleanupExpiredDataIfNeeded()
+
+        // 1. Сначала отдаём кэш из Room (если он есть), без обращения к сети.
+        //    Скелетон в HomeScreen не показывается, если items непустые и isInitialLoading=false —
+        //    поэтому в HomeViewModel на cache-эмиссии нужно одновременно сбросить этот флаг
+        //    и fullScreenErrorMessage, иначе UI решит, что данных нет.
+        val cachedItems = releaseDao.getSummariesUpToPage(pageNumber).toSummaryModels()
+        if (cachedItems.isNotEmpty()) {
+            val metadata = releaseDao.getPageMetadata(pageNumber)
+            val cacheFresh = metadata != null &&
+                (clock() - metadata.fetchedAt) < NEW_RELEASES_ROOM_FRESH_MS &&
+                cachedItems.none {
+                    it.pageNumber == pageNumber && hasLegacyArtwork(it.posterUrl, it.backdropUrl, mirror.get())
+                }
+            emit(
+                PageState.Content(
+                    pageNumber = pageNumber,
+                    items = cachedItems,
+                    hasNextPage = metadata?.hasNextPage ?: true,
+                    isStale = !cacheFresh,
+                ),
+            )
+            // Если кэш свежий — пропускаем сетевой запрос.
+            if (cacheFresh) return@flow
+        }
+
+        val fetchedPage = try {
+            fetchAndPersistPage(pageNumber)
+        } catch (exception: CancellationException) {
+            throw exception
+        } catch (exception: Exception) {
+            // Порядок важен: CancellationException — потомок IllegalStateException,
+            // поэтому без первого catch отмена ушла бы в ветку кэша.
+            if (exception is IOException || exception is IllegalStateException) {
+                emit(fallbackPageState(pageNumber, exception))
+            } else {
+                throw exception
+            }
+            return@flow
+        }
+
+        val currentItems = releaseDao.getSummariesUpToPage(pageNumber).toSummaryModels()
+        emit(
+            PageState.Content(
+                pageNumber = pageNumber,
+                items = currentItems,
+                hasNextPage = fetchedPage.hasNextPage,
+                isStale = false,
+            ),
+        )
+
+    }
+
+    suspend fun loadMovies(pageNumber: Int, sort: CatalogSort): PageState {
+        cleanupExpiredDataIfNeeded()
+
+        return try {
+            val fetchedAt = clock()
+            val html = anonymousHttpClient.fetchMoviesPage(pageNumber, sort)
+            val parsedItems = withContext(Dispatchers.Default) {
+                listParser.parse(
+                    html = html,
+                    pageNumber = pageNumber,
+                    fetchedAt = fetchedAt,
+                )
+            }
+            PageState.Content(
+                pageNumber = pageNumber,
+                items = parsedItems,
+                hasNextPage = parsedItems.size >= MOVIES_PAGE_SIZE,
+                isStale = false,
+            )
+        } catch (exception: CancellationException) {
+            throw exception
+        } catch (exception: Exception) {
+            if (exception is IOException || exception is IllegalStateException) {
+                PageState.Error(
+                    pageNumber = pageNumber,
+                    message = exception.message ?: "Unable to load movies",
+                )
+            } else {
+                throw exception
+            }
+        }
+    }
+
+    suspend fun loadSeriesCatalog(
+        pageNumber: Int,
+        sort: CatalogSort,
+        status: SeriesStatus,
+    ): PageState {
+        return try {
+            val fetchedAt = clock()
+            if (status == SeriesStatus.Favorites && !hasAuthenticatedSession()) {
+                return PageState.Error(
+                    pageNumber = pageNumber,
+                    message = "Войдите в LostFilm, чтобы увидеть избранные сериалы",
+                    retryable = false,
+                    loginRequired = true,
+                )
+            }
+            val client = if (status == SeriesStatus.Favorites) httpClient else anonymousHttpClient
+            val json = client.fetchSeriesCatalogPage(pageNumber, sort, status)
+            val parsedItems = withContext(Dispatchers.Default) {
+                seriesCatalogParser.parseSearchJson(
+                    json = json,
+                    pageNumber = pageNumber,
+                    fetchedAt = fetchedAt,
+                    favoritesOnly = status == SeriesStatus.Favorites,
+                )
+            }
+            PageState.Content(
+                pageNumber = pageNumber,
+                items = parsedItems,
+                hasNextPage = parsedItems.size >= SERIES_CATALOG_PAGE_SIZE,
+                isStale = false,
+            )
+        } catch (exception: CancellationException) {
+            throw exception
+        } catch (exception: Exception) {
+            if (exception is IOException || exception is IllegalStateException) {
+                PageState.Error(
+                    pageNumber = pageNumber,
+                    message = exception.message ?: "Unable to load series catalog",
+                )
+            } else {
+                PageState.Error(
+                    pageNumber = pageNumber,
+                    message = exception.message ?: "Unable to parse series catalog",
+                    retryable = false,
+                )
+            }
+        }
+    }
+
+    private suspend fun fetchAndPersistPage(pageNumber: Int): FetchedPage {
+        val fetchedAt = clock()
+        val hasAuthenticatedSession = hasAuthenticatedSession()
+        val html = anonymousHttpClient.fetchNewPage(pageNumber)
+        val parsedItems = withContext(Dispatchers.Default) {
+            listParser.parse(
+                html = html,
+                pageNumber = pageNumber,
+                fetchedAt = fetchedAt,
+            )
+        }
+        val itemsToPersist = mergeWatchedState(
+            pageNumber = pageNumber,
+            html = html,
+            parsedItems = parsedItems,
+            hasAuthenticatedSession = hasAuthenticatedSession,
+        )
+        val pageHasNext = hasNextPage(html, pageNumber, parsedItems.isNotEmpty())
+        releaseDao.replacePage(
+            pageNumber = pageNumber,
+            summaries = itemsToPersist.toSummaryEntities(),
+            metadata = PageCacheMetadataEntity(
+                pageNumber = pageNumber,
+                fetchedAt = fetchedAt,
+                itemCount = parsedItems.size,
+                hasNextPage = pageHasNext,
+            ),
+        )
+        return FetchedPage(items = itemsToPersist, hasNextPage = pageHasNext)
+    }
+
+    private suspend fun fallbackPageState(
+        pageNumber: Int,
+        exception: Exception,
+    ): PageState {
+        val now = clock()
+        val cachedMetadata = releaseDao.getPageMetadata(pageNumber)
+
+        if (cachedMetadata != null && now - cachedMetadata.fetchedAt < RETENTION_WINDOW_MS) {
+            val cachedItems = releaseDao.getSummariesUpToPage(pageNumber).toSummaryModels()
+            return PageState.Content(
+                pageNumber = pageNumber,
+                items = cachedItems,
+                hasNextPage = cachedMetadata.itemCount > 0,
+                isStale = now - cachedMetadata.fetchedAt >= NEW_RELEASES_ROOM_FRESH_MS,
+                pagingErrorMessage = if (pageNumber > 1) {
+                    exception.message ?: "Unable to load page $pageNumber"
+                } else {
+                    null
+                },
+            )
+        }
+
+        if (pageNumber > 1) {
+            val previousItems = releaseDao.getSummariesUpToPage(pageNumber - 1).toSummaryModels()
+            if (previousItems.isNotEmpty()) {
+                return PageState.Content(
+                    pageNumber = pageNumber - 1,
+                    items = previousItems,
+                    hasNextPage = true,
+                    isStale = false,
+                    pagingErrorMessage = exception.message ?: "Unable to load page $pageNumber",
+                )
+            }
+        }
+
+        return PageState.Error(
+            pageNumber = pageNumber,
+            message = exception.message ?: "Unable to load page $pageNumber",
+        )
+    }
+
+    private suspend fun mergeWatchedState(
+        pageNumber: Int,
+        html: String,
+        parsedItems: List<com.kraat.lostfilmnewtv.data.model.ReleaseSummary>,
+        hasAuthenticatedSession: Boolean,
+    ): List<com.kraat.lostfilmnewtv.data.model.ReleaseSummary> {
+        val watchedStateByUrl = if (hasAuthenticatedSession) {
+            fetchWatchedStateByUrl(
+                pageNumber = pageNumber,
+                html = html,
+            )
+        } else {
+            emptyMap()
+        }
+        val itemsWithRemoteState = parsedItems.map { item ->
+            watchedStateByUrl[item.detailsUrl]
+                ?.let { isWatched -> item.copy(isWatched = isWatched) }
+                ?: item
+        }
+
+        return preserveWatchedState(
+            pageNumber = pageNumber,
+            parsedItems = itemsWithRemoteState,
+            skipDetailsUrls = watchedStateByUrl.keys,
+        )
+    }
+
+    private suspend fun fetchWatchedStateByUrl(
+        pageNumber: Int,
+        html: String,
+    ): Map<String, Boolean> {
+        val watchMarkers = listParser.parseWatchMarkers(html)
+        if (watchMarkers.isEmpty()) {
+            return emptyMap()
+        }
+
+        val refererUrl = if (pageNumber <= 1) {
+            "${mirror.get()}/new/"
+        } else {
+            "${mirror.get()}/new/page_$pageNumber"
+        }
+        // Watched-marker AJAX calls are per serial id, so cap them independently.
+        val watchedMarksSemaphore = Semaphore(WATCHED_MARKS_LOAD_CONCURRENCY)
+        val watchedIdsBySerialId = coroutineScope {
+            watchMarkers
+                .map { it.serialId }
+                .distinct()
+                .map { serialId ->
+                    async {
+                        watchedMarksSemaphore.withPermit {
+                            serialId to try {
+                                seasonEpisodesParser.parseWatchedEpisodeIds(
+                                    httpClient.fetchSeasonWatchedEpisodeMarks(
+                                        refererUrl = refererUrl,
+                                        serialId = serialId,
+                                    ),
+                                )
+                            } catch (e: IOException) {
+                                Log.w(TAG, "Failed to fetch watched marks for new releases page", e)
+                                null
+                            }
+                        }
+                    }
+                }
+                .awaitAll()
+                .toMap()
+        }
+
+        return watchMarkers.mapNotNull { marker ->
+            watchedIdsBySerialId[marker.serialId]?.let { watchedIds ->
+                marker.detailsUrl to watchedIds.contains(marker.episodeId)
+            }
+        }.toMap()
+    }
+
+    private suspend fun preserveWatchedState(
+        pageNumber: Int,
+        parsedItems: List<com.kraat.lostfilmnewtv.data.model.ReleaseSummary>,
+        skipDetailsUrls: Set<String> = emptySet(),
+    ): List<com.kraat.lostfilmnewtv.data.model.ReleaseSummary> {
+        val existingWatchedByUrl = releaseDao.getPageSummaries(pageNumber)
+            .associate { entity -> entity.detailsUrl to entity.isWatched }
+        return parsedItems.map { item ->
+            if (item.detailsUrl !in skipDetailsUrls && existingWatchedByUrl[item.detailsUrl] == true) {
+                item.copy(isWatched = true)
+            } else {
+                item
+            }
+        }
+    }
+
+    private fun hasNextPage(
+        html: String,
+        pageNumber: Int,
+        hasParsedItems: Boolean,
+    ): Boolean {
+        if (!hasParsedItems) {
+            return false
+        }
+
+        val highestPageNumber = Jsoup.parse(html)
+            .select("a[href*=/new/page_]")
+            .mapNotNull { paginatorRegex.find(it.attr("href"))?.groupValues?.get(1)?.toIntOrNull() }
+            .maxOrNull()
+
+        return highestPageNumber?.let { pageNumber < it } ?: true
+    }
+}

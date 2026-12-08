@@ -1,599 +1,108 @@
 package com.kraat.lostfilmnewtv.data.repository
 
-import com.kraat.lostfilmnewtv.data.parser.LostFilmBaseUrl
-import com.kraat.lostfilmnewtv.data.model.CatalogSort
-import com.kraat.lostfilmnewtv.data.model.SeriesStatus
-import com.kraat.lostfilmnewtv.data.db.PageCacheMetadataEntity
 import com.kraat.lostfilmnewtv.data.db.ReleaseDao
-import com.kraat.lostfilmnewtv.data.db.ReleaseDetailsEntity
-import com.kraat.lostfilmnewtv.data.parser.LOSTFILM_OVERVIEW_SOURCE
-import com.kraat.lostfilmnewtv.data.model.FavoriteMetadata
-import com.kraat.lostfilmnewtv.data.model.MovieMetadata
+import com.kraat.lostfilmnewtv.data.model.CatalogSort
 import com.kraat.lostfilmnewtv.data.model.PageState
 import com.kraat.lostfilmnewtv.data.model.ReleaseDetails
-import com.kraat.lostfilmnewtv.data.model.ReleaseKind
-import com.kraat.lostfilmnewtv.data.model.ReleaseSummary
-import com.kraat.lostfilmnewtv.data.model.SeriesGuide
+import com.kraat.lostfilmnewtv.data.model.SeriesStatus
 import com.kraat.lostfilmnewtv.data.model.WatchHistoryEntry
 import com.kraat.lostfilmnewtv.data.model.WatchHistoryFilter
-import com.kraat.lostfilmnewtv.data.network.LostFilmConcurrencyLimits.WATCHED_MARKS_LOAD_CONCURRENCY
 import com.kraat.lostfilmnewtv.data.network.LostFilmHttpClient
-import com.kraat.lostfilmnewtv.data.parser.lostFilmArtworkPath
-import com.kraat.lostfilmnewtv.data.parser.lostFilmImagePath
-import com.kraat.lostfilmnewtv.data.parser.hasLegacyArtwork
+import com.kraat.lostfilmnewtv.data.parser.LostFilmBaseUrl
 import com.kraat.lostfilmnewtv.data.parser.LostFilmDetailsParser
 import com.kraat.lostfilmnewtv.data.parser.LostFilmHistoryParser
 import com.kraat.lostfilmnewtv.data.parser.LostFilmListParser
-import com.kraat.lostfilmnewtv.data.parser.LostFilmSearchParser
 import com.kraat.lostfilmnewtv.data.parser.LostFilmScheduleParser
+import com.kraat.lostfilmnewtv.data.parser.LostFilmSearchParser
+import com.kraat.lostfilmnewtv.data.parser.LostFilmSeasonEpisodesParser
 import com.kraat.lostfilmnewtv.data.parser.LostFilmSeriesCatalogParser
 import com.kraat.lostfilmnewtv.data.parser.LostFilmSeriesOverviewParser
-import com.kraat.lostfilmnewtv.data.parser.LostFilmSeasonEpisodesParser
-import com.kraat.lostfilmnewtv.data.parser.normalizeText
-import com.kraat.lostfilmnewtv.data.parser.resolveUrl
-import com.kraat.lostfilmnewtv.data.parser.textOrEmpty
-import com.kraat.lostfilmnewtv.data.parser.toEntity
-import com.kraat.lostfilmnewtv.data.parser.toSummaryEntities
-import com.kraat.lostfilmnewtv.data.parser.toSummaryModels
 import dagger.Lazy
-import android.util.Log
-import android.util.LruCache
 import java.io.IOException
-import java.net.URLEncoder
-import java.nio.charset.StandardCharsets
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
-import org.jsoup.Jsoup
 
-private const val TAG = "LostFilmRepository"
-private const val FRESH_WINDOW_MS = 6 * 60 * 60 * 1000L
-private const val RETENTION_WINDOW_MS = 7 * 24 * 60 * 60 * 1000L
+internal const val RETENTION_WINDOW_MS = 7 * 24 * 60 * 60 * 1000L
 
-// How long a Room-persisted new releases page stays fresh. While the cache is fresh,
-// observePage skips the network request and serves data directly from Room.
-private const val NEW_RELEASES_ROOM_FRESH_MS = 30 * 60 * 1000L
-private const val MOVIES_PAGE_SIZE = 20
-private const val SERIES_CATALOG_PAGE_SIZE = 20
 private const val CLEANUP_INTERVAL_MS = 6 * 60 * 60 * 1000L
-private val paginatorRegex = Regex("""/new/page_(\d+)""")
-private fun seriesFavoritePageRegex(baseUrl: String) = Regex("""${Regex.escape(baseUrl)}/series/([^/]+)/season_\d+/episode_\d+/?""")
-private fun seriesRootUrlRegex(baseUrl: String) = Regex("""${Regex.escape(baseUrl)}/series/([^/]+)(?:/.*)?/?""")
-private val searchWhitespaceRegex = Regex("""\s+""")
-
-private data class FetchedPage(
-    val items: List<ReleaseSummary>,
-    val hasNextPage: Boolean,
-)
 
 class LostFilmRepositoryImpl(
     private val httpClient: LostFilmHttpClient,
     private val anonymousHttpClient: LostFilmHttpClient = httpClient,
     private val releaseDao: ReleaseDao,
-    private val listParser: LostFilmListParser,
-    private val detailsParser: LostFilmDetailsParser,
+    listParser: LostFilmListParser,
+    detailsParser: LostFilmDetailsParser,
     private val mirror: LostFilmBaseUrl = LostFilmBaseUrl(),
-    private val seasonEpisodesParser: LostFilmSeasonEpisodesParser = LostFilmSeasonEpisodesParser(mirror::get),
-    private val searchParser: LostFilmSearchParser = LostFilmSearchParser(mirror::get),
-    private val scheduleParser: LostFilmScheduleParser = LostFilmScheduleParser(mirror::get),
-    private val seriesCatalogParser: LostFilmSeriesCatalogParser = LostFilmSeriesCatalogParser(mirror::get),
-    private val seriesOverviewParser: LostFilmSeriesOverviewParser = LostFilmSeriesOverviewParser(mirror::get),
+    seasonEpisodesParser: LostFilmSeasonEpisodesParser = LostFilmSeasonEpisodesParser(mirror::get),
+    searchParser: LostFilmSearchParser = LostFilmSearchParser(mirror::get),
+    scheduleParser: LostFilmScheduleParser = LostFilmScheduleParser(mirror::get),
+    seriesCatalogParser: LostFilmSeriesCatalogParser = LostFilmSeriesCatalogParser(mirror::get),
+    seriesOverviewParser: LostFilmSeriesOverviewParser = LostFilmSeriesOverviewParser(mirror::get),
     private val favoritesRepository: Lazy<FavoritesRepository>,
     private val hasAuthenticatedSession: suspend () -> Boolean,
     private val clock: () -> Long = { System.currentTimeMillis() },
 ) : LostFilmRepository {
-    private val moviePreviewMetadata = LruCache<String, MovieMetadata>(64)
     private val cleanupMutex = Mutex()
     private var lastCleanupAt = 0L
     private val episodeWatchStore = EpisodeWatchStore(
         httpClient, releaseDao, detailsParser, favoritesRepository, hasAuthenticatedSession, mirror,
     )
 
+    private val feedLoader = ReleaseFeedLoader(
+        httpClient, anonymousHttpClient, releaseDao, listParser, mirror, seasonEpisodesParser,
+        seriesCatalogParser, hasAuthenticatedSession, clock, ::cleanupExpiredDataIfNeeded,
+    )
+    private val detailsLoader = ReleaseDetailsLoader(
+        httpClient, anonymousHttpClient, releaseDao, detailsParser, mirror, hasAuthenticatedSession, clock, ::cleanupExpiredDataIfNeeded,
+    )
+    private val guideLoader = SeriesGuideLoader(
+        httpClient, anonymousHttpClient, mirror, seasonEpisodesParser, seriesOverviewParser, hasAuthenticatedSession,
+    )
+    private val searchLoader = LostFilmSearch(anonymousHttpClient, searchParser)
+    private val scheduleLoader = ScheduleLoader(httpClient, anonymousHttpClient, scheduleParser, hasAuthenticatedSession)
+
     override suspend fun clearCache() {
         anonymousHttpClient.clearCache()
         cleanupMutex.withLock {
             releaseDao.clearReleaseCache()
-            moviePreviewMetadata.evictAll()
+            detailsLoader.clearCache()
             episodeWatchStore.clear()
         }
         favoritesRepository.get().invalidateCache()
     }
 
-    override suspend fun loadPage(pageNumber: Int): PageState {
-        cleanupExpiredDataIfNeeded()
+    override suspend fun loadPage(pageNumber: Int): PageState = feedLoader.loadPage(pageNumber)
 
-        return try {
-            val fetchedPage = fetchAndPersistPage(pageNumber)
+    override fun observePage(pageNumber: Int): Flow<PageState> = feedLoader.observePage(pageNumber)
 
-            val pageItems = if (pageNumber > 1) {
-                releaseDao.getSummariesUpToPage(pageNumber).toSummaryModels()
-            } else {
-                fetchedPage.items
-            }
+    override suspend fun loadMovies(pageNumber: Int, sort: CatalogSort): PageState =
+        feedLoader.loadMovies(pageNumber, sort)
 
-            PageState.Content(
-                pageNumber = pageNumber,
-                items = pageItems,
-                hasNextPage = fetchedPage.hasNextPage,
-                isStale = false,
-            )
-        } catch (exception: CancellationException) {
-            throw exception
-        } catch (exception: Exception) {
-            if (exception is IOException || exception is IllegalStateException) {
-                fallbackPageState(pageNumber, exception)
-            } else {
-                throw exception
-            }
-        }
-    }
+    override suspend fun loadSeriesCatalog(pageNumber: Int, sort: CatalogSort, status: SeriesStatus): PageState =
+        feedLoader.loadSeriesCatalog(pageNumber, sort, status)
 
-    override fun observePage(pageNumber: Int): Flow<PageState> = flow {
-        cleanupExpiredDataIfNeeded()
-
-        // 1. Сначала отдаём кэш из Room (если он есть), без обращения к сети.
-        //    Скелетон в HomeScreen не показывается, если items непустые и isInitialLoading=false —
-        //    поэтому в HomeViewModel на cache-эмиссии нужно одновременно сбросить этот флаг
-        //    и fullScreenErrorMessage, иначе UI решит, что данных нет.
-        val cachedItems = releaseDao.getSummariesUpToPage(pageNumber).toSummaryModels()
-        if (cachedItems.isNotEmpty()) {
-            val metadata = releaseDao.getPageMetadata(pageNumber)
-            val cacheFresh = metadata != null &&
-                (clock() - metadata.fetchedAt) < NEW_RELEASES_ROOM_FRESH_MS &&
-                cachedItems.none {
-                    it.pageNumber == pageNumber && hasLegacyArtwork(it.posterUrl, it.backdropUrl, mirror.get())
-                }
-            emit(
-                PageState.Content(
-                    pageNumber = pageNumber,
-                    items = cachedItems,
-                    hasNextPage = metadata?.hasNextPage ?: true,
-                    isStale = !cacheFresh,
-                ),
-            )
-            // Если кэш свежий — пропускаем сетевой запрос.
-            if (cacheFresh) return@flow
-        }
-
-        val fetchedPage = try {
-            fetchAndPersistPage(pageNumber)
-        } catch (exception: CancellationException) {
-            throw exception
-        } catch (exception: Exception) {
-            // Порядок важен: CancellationException — потомок IllegalStateException,
-            // поэтому без первого catch отмена ушла бы в ветку кэша.
-            if (exception is IOException || exception is IllegalStateException) {
-                emit(fallbackPageState(pageNumber, exception))
-            } else {
-                throw exception
-            }
-            return@flow
-        }
-
-        val currentItems = releaseDao.getSummariesUpToPage(pageNumber).toSummaryModels()
-        emit(
-            PageState.Content(
-                pageNumber = pageNumber,
-                items = currentItems,
-                hasNextPage = fetchedPage.hasNextPage,
-                isStale = false,
-            ),
-        )
-
-    }
-
-    override suspend fun loadMovies(pageNumber: Int, sort: CatalogSort): PageState {
-        cleanupExpiredDataIfNeeded()
-
-        return try {
-            val fetchedAt = clock()
-            val html = anonymousHttpClient.fetchMoviesPage(pageNumber, sort)
-            val parsedItems = withContext(Dispatchers.Default) {
-                listParser.parse(
-                    html = html,
-                    pageNumber = pageNumber,
-                    fetchedAt = fetchedAt,
-                )
-            }
-            PageState.Content(
-                pageNumber = pageNumber,
-                items = parsedItems,
-                hasNextPage = parsedItems.size >= MOVIES_PAGE_SIZE,
-                isStale = false,
-            )
-        } catch (exception: CancellationException) {
-            throw exception
-        } catch (exception: Exception) {
-            if (exception is IOException || exception is IllegalStateException) {
-                PageState.Error(
-                    pageNumber = pageNumber,
-                    message = exception.message ?: "Unable to load movies",
-                )
-            } else {
-                throw exception
-            }
-        }
-    }
-
-    override suspend fun loadSeriesCatalog(
-        pageNumber: Int,
-        sort: CatalogSort,
-        status: SeriesStatus,
-    ): PageState {
-        return try {
-            val fetchedAt = clock()
-            if (status == SeriesStatus.Favorites && !hasAuthenticatedSession()) {
-                return PageState.Error(
-                    pageNumber = pageNumber,
-                    message = "Войдите в LostFilm, чтобы увидеть избранные сериалы",
-                    retryable = false,
-                    loginRequired = true,
-                )
-            }
-            val client = if (status == SeriesStatus.Favorites) httpClient else anonymousHttpClient
-            val json = client.fetchSeriesCatalogPage(pageNumber, sort, status)
-            val parsedItems = withContext(Dispatchers.Default) {
-                seriesCatalogParser.parseSearchJson(
-                    json = json,
-                    pageNumber = pageNumber,
-                    fetchedAt = fetchedAt,
-                    favoritesOnly = status == SeriesStatus.Favorites,
-                )
-            }
-            PageState.Content(
-                pageNumber = pageNumber,
-                items = parsedItems,
-                hasNextPage = parsedItems.size >= SERIES_CATALOG_PAGE_SIZE,
-                isStale = false,
-            )
-        } catch (exception: CancellationException) {
-            throw exception
-        } catch (exception: Exception) {
-            if (exception is IOException || exception is IllegalStateException) {
-                PageState.Error(
-                    pageNumber = pageNumber,
-                    message = exception.message ?: "Unable to load series catalog",
-                )
-            } else {
-                PageState.Error(
-                    pageNumber = pageNumber,
-                    message = exception.message ?: "Unable to parse series catalog",
-                    retryable = false,
-                )
-            }
-        }
-    }
-
-    override suspend fun loadDetails(detailsUrl: String): DetailsResult {
-        val normalizedDetailsUrl = resolveUrl(detailsUrl, mirror.get())
-        cleanupExpiredDataIfNeeded()
-        val currentCachedDetails = releaseDao.getReleaseDetails(normalizedDetailsUrl)
-        val cachedDetails = currentCachedDetails ?: detailsUrl
-            .takeIf { it != normalizedDetailsUrl }
-            ?.let { releaseDao.getReleaseDetails(it) }
-        val now = clock()
-
-        if (
-            currentCachedDetails != null &&
-            now - currentCachedDetails.fetchedAt <= FRESH_WINDOW_MS &&
-            !currentCachedDetails.needsEpisodeOverviewRefresh() &&
-            !hasLegacyArtwork(currentCachedDetails.posterUrl, currentCachedDetails.backdropUrl, mirror.get())
-        ) {
-            val cachedModel = enrichWithSummaryEpisodeTitle(
-                refreshFavoriteMetadataIfNeeded(
-                    refreshCachedTorrentLinksIfNeeded(currentCachedDetails.toModel()),
-                ),
-            )
-            return DetailsResult.Success(details = cachedModel, isStale = false)
-        }
-
-        return try {
-            val html = httpClient.fetchDetails(normalizedDetailsUrl)
-            val parsed = enrichWithSummaryEpisodeTitle(
-                refreshFavoriteMetadataIfNeeded(
-                    enrichWithTorrentLinks(parseDetails(html, normalizedDetailsUrl, now)),
-                ),
-            )
-            releaseDao.upsertDetails(parsed.toEntity())
-
-            DetailsResult.Success(
-                details = parsed,
-                isStale = false,
-            )
-        } catch (exception: CancellationException) {
-            throw exception
-        } catch (exception: Exception) {
-            if (exception is IOException || exception is IllegalStateException) {
-                if (cachedDetails != null && now - cachedDetails.fetchedAt < RETENTION_WINDOW_MS) {
-                    DetailsResult.Success(
-                        details = enrichWithSummaryEpisodeTitle(cachedDetails.toModel()),
-                        isStale = true,
-                    )
-                } else {
-                    DetailsResult.Error(
-                        detailsUrl = normalizedDetailsUrl,
-                        message = exception.message ?: "Unable to load details",
-                    )
-                }
-            } else {
-                throw exception
-            }
-        }
-    }
+    override suspend fun loadDetails(detailsUrl: String): DetailsResult = detailsLoader.loadDetails(detailsUrl)
 
     override suspend fun loadDetailsPreview(detailsUrl: String): DetailsResult =
-        loadDetailsPreview(detailsUrl, includeMovieMetadata = false)
+        detailsLoader.loadDetailsPreview(detailsUrl)
 
     override suspend fun loadMovieDetailsPreview(detailsUrl: String): DetailsResult =
-        loadDetailsPreview(detailsUrl, includeMovieMetadata = true)
+        detailsLoader.loadMovieDetailsPreview(detailsUrl)
 
-    private suspend fun loadDetailsPreview(detailsUrl: String, includeMovieMetadata: Boolean): DetailsResult {
-        val normalizedDetailsUrl = resolveUrl(detailsUrl, mirror.get())
-        cleanupExpiredDataIfNeeded()
-        val currentCachedDetails = releaseDao.getReleaseDetails(normalizedDetailsUrl)
-        val cachedDetails = currentCachedDetails ?: detailsUrl
-            .takeIf { it != normalizedDetailsUrl }
-            ?.let { releaseDao.getReleaseDetails(it) }
-        val now = clock()
-        val metadata = moviePreviewMetadata.get(normalizedDetailsUrl)
-        val needsMovieMetadata = includeMovieMetadata && currentCachedDetails?.kind == ReleaseKind.MOVIE.name && metadata == null
+    override suspend fun refreshDetailsExtras(details: ReleaseDetails): DetailsResult =
+        detailsLoader.refreshDetailsExtras(details)
 
-        val reusableDetails = currentCachedDetails?.takeIf {
-            now - it.fetchedAt < RETENTION_WINDOW_MS &&
-                !it.needsEpisodeOverviewRefresh() &&
-                !hasLegacyArtwork(it.posterUrl, it.backdropUrl, mirror.get())
-        }
-        if (reusableDetails != null && !needsMovieMetadata) {
-            return DetailsResult.Success(
-                details = enrichWithSummaryEpisodeTitle(reusableDetails.toModel()).copy(movieMetadata = metadata),
-                isStale = now - reusableDetails.fetchedAt > FRESH_WINDOW_MS,
-            )
-        }
+    override suspend fun loadSeriesGuide(detailsUrl: String): SeriesGuideResult = guideLoader.loadSeriesGuide(detailsUrl)
 
-        return try {
-            val html = httpClient.fetchDetails(normalizedDetailsUrl)
-            val parsed = enrichWithSummaryEpisodeTitle(parseDetails(html, normalizedDetailsUrl, now))
-            parsed.movieMetadata?.let { moviePreviewMetadata.put(normalizedDetailsUrl, it) }
-            if (reusableDetails != null) {
-                return DetailsResult.Success(
-                    details = enrichWithSummaryEpisodeTitle(reusableDetails.toModel())
-                        .copy(movieMetadata = parsed.movieMetadata),
-                    isStale = now - reusableDetails.fetchedAt > FRESH_WINDOW_MS,
-                )
-            }
-            val details = if (
-                currentCachedDetails != null &&
-                now - currentCachedDetails.fetchedAt < RETENTION_WINDOW_MS &&
-                currentCachedDetails.needsEpisodeOverviewRefresh() &&
-                !hasLegacyArtwork(currentCachedDetails.posterUrl, currentCachedDetails.backdropUrl, mirror.get())
-            ) {
-                releaseDao.updateDetailsOverview(normalizedDetailsUrl, parsed.episodeOverviewRu, LOSTFILM_OVERVIEW_SOURCE)
-                currentCachedDetails.toModel().copy(
-                    episodeOverviewRu = parsed.episodeOverviewRu,
-                    episodeOverviewSource = LOSTFILM_OVERVIEW_SOURCE,
-                    movieMetadata = parsed.movieMetadata,
-                )
-            } else {
-                releaseDao.upsertDetails(parsed.toEntity())
-                parsed
-            }
-            DetailsResult.Success(
-                details = details,
-                isStale = now - details.fetchedAt > FRESH_WINDOW_MS,
-            )
-        } catch (exception: CancellationException) {
-            throw exception
-        } catch (exception: Exception) {
-            if (exception is IOException || exception is IllegalStateException) {
-                if (cachedDetails != null && now - cachedDetails.fetchedAt < RETENTION_WINDOW_MS) {
-                    DetailsResult.Success(
-                        details = enrichWithSummaryEpisodeTitle(cachedDetails.toModel()),
-                        isStale = true,
-                    )
-                } else {
-                    DetailsResult.Error(
-                        detailsUrl = normalizedDetailsUrl,
-                        message = exception.message ?: "Unable to load details",
-                    )
-                }
-            } else {
-                throw exception
-            }
-        }
-    }
+    override suspend fun loadSeriesOverview(detailsUrl: String): SeriesOverviewResult =
+        guideLoader.loadSeriesOverview(detailsUrl)
 
-    override suspend fun refreshDetailsExtras(details: ReleaseDetails): DetailsResult {
-        val normalizedDetailsUrl = resolveUrl(details.detailsUrl, mirror.get())
-        return try {
-            val enriched = coroutineScope {
-                val torrentDetails = async {
-                    try {
-                        refreshCachedTorrentLinksIfNeeded(details)
-                    } catch (exception: CancellationException) {
-                        throw exception
-                    } catch (e: Exception) {
-                        Log.w(TAG, "Failed to refresh cached torrent links", e)
-                        details
-                    }
-                }
-                val metadataDetails = async {
-                    try {
-                        refreshFavoriteMetadataIfNeeded(details)
-                    } catch (exception: CancellationException) {
-                        throw exception
-                    } catch (e: Exception) {
-                        Log.w(TAG, "Failed to refresh favorite metadata", e)
-                        details
-                    }
-                }
-                details
-                    .mergeTorrentLinksFrom(torrentDetails.await())
-                    .mergeFavoriteMetadataFrom(metadataDetails.await())
-            }
-            val withSummary = enrichWithSummaryEpisodeTitle(enriched)
-            releaseDao.upsertDetails(withSummary.toEntity())
-            DetailsResult.Success(
-                details = withSummary,
-                isStale = false,
-            )
-        } catch (exception: CancellationException) {
-            throw exception
-        } catch (exception: Exception) {
-            if (exception is IOException || exception is IllegalStateException) {
-                DetailsResult.Error(
-                    detailsUrl = normalizedDetailsUrl,
-                    message = exception.message ?: "Unable to refresh details",
-                )
-            } else {
-                throw exception
-            }
-        }
-    }
+    override suspend fun search(query: String): SearchResultsResult = searchLoader.search(query)
 
-    override suspend fun loadSeriesGuide(detailsUrl: String): SeriesGuideResult {
-        val normalizedDetailsUrl = resolveUrl(detailsUrl, mirror.get())
-        val seriesRootUrl = seriesRootUrl(normalizedDetailsUrl)
-            ?: return SeriesGuideResult.Error("Гид по сериям недоступен")
-        val seasonsUrl = "${seriesRootUrl.trimEnd('/')}/seasons"
-
-        return try {
-            val seriesRootHtml = httpClient.fetchDetails(seriesRootUrl)
-            val seasonsHtml = httpClient.fetchDetails(seasonsUrl)
-            val watchedEpisodeIdsFromSeriesRoot = seasonEpisodesParser.parseWatchedEpisodeIdsFromPage(seriesRootHtml)
-            val watchedEpisodeIdsFromMarks = if (hasAuthenticatedSession()) {
-                seasonEpisodesParser.parseSerialId(seasonsHtml)
-                    ?.let { serialId ->
-                        try {
-                            seasonEpisodesParser.parseWatchedEpisodeIds(
-                                httpClient.fetchSeasonWatchedEpisodeMarks(
-                                    refererUrl = seasonsUrl,
-                                    serialId = serialId,
-                                ),
-                            )
-                        } catch (e: IOException) {
-                            Log.w(TAG, "Failed to fetch watched marks for series guide", e)
-                            emptySet()
-                        }
-                    }
-                    .orEmpty()
-            } else {
-                emptySet()
-            }
-            val guideDocument = Jsoup.parse(seasonsHtml, mirror.get())
-            val seriesTitleRu = guideDocument.selectFirst(".title-block .title-ru, h1.title-ru, h1")
-                .textOrEmpty()
-                .ifBlank { fallbackSeriesTitle(seriesRootUrl) }
-
-            val posterUrl = guideDocument.lostFilmImagePath(".main_poster img", mirror.get())
-                ?: Jsoup.parse(seriesRootHtml, mirror.get()).lostFilmImagePath(".main_poster img", mirror.get())
-
-            SeriesGuideResult.Success(
-                guide = SeriesGuide(
-                    seriesTitleRu = seriesTitleRu,
-                    posterUrl = posterUrl,
-                    selectedEpisodeDetailsUrl = normalizedDetailsUrl,
-                    seasons = seasonEpisodesParser.parseGuide(
-                        html = seasonsHtml,
-                        watchedEpisodeIds = watchedEpisodeIdsFromSeriesRoot + watchedEpisodeIdsFromMarks,
-                    ),
-                ),
-            )
-        } catch (exception: CancellationException) {
-            throw exception
-        } catch (exception: Exception) {
-            SeriesGuideResult.Error(exception.message ?: "Не удалось загрузить гид по сериям")
-        }
-    }
-
-    override suspend fun loadSeriesOverview(detailsUrl: String): SeriesOverviewResult {
-        val normalizedDetailsUrl = resolveUrl(detailsUrl, mirror.get())
-        val seriesRootUrl = seriesRootUrl(normalizedDetailsUrl)
-            ?: return SeriesOverviewResult.Error("Обзор недоступен")
-
-        return try {
-            val overviewHtml = anonymousHttpClient.fetchDetails(seriesRootUrl)
-            val parsedOverview = withContext(Dispatchers.Default) {
-                seriesOverviewParser.parse(
-                    html = overviewHtml,
-                    seriesUrl = seriesRootUrl,
-                )
-            }
-            SeriesOverviewResult.Success(overview = parsedOverview)
-        } catch (exception: CancellationException) {
-            throw exception
-        } catch (exception: Exception) {
-            SeriesOverviewResult.Error(exception.message ?: "Не удалось загрузить обзор")
-        }
-    }
-
-    override suspend fun search(query: String): SearchResultsResult {
-        val normalizedQuery = query.normalizeSearchQuery()
-        if (normalizedQuery.length < 2) {
-            return SearchResultsResult.Success(
-                query = normalizedQuery,
-                items = emptyList(),
-            )
-        }
-
-        return try {
-            val encodedQuery = URLEncoder.encode(normalizedQuery, StandardCharsets.UTF_8.toString())
-                .replace("+", "%20")
-            val html = anonymousHttpClient.fetchDetails("/search/?q=$encodedQuery")
-            val parsedItems = withContext(Dispatchers.Default) {
-                searchParser.parse(html)
-            }
-
-            SearchResultsResult.Success(
-                query = normalizedQuery,
-                items = parsedItems,
-            )
-        } catch (exception: CancellationException) {
-            throw exception
-        } catch (exception: Exception) {
-            if (exception is IOException || exception is IllegalStateException) {
-                SearchResultsResult.Error(
-                    query = normalizedQuery,
-                    message = exception.message ?: "Не удалось выполнить поиск",
-                )
-            } else {
-                throw exception
-            }
-        }
-    }
-
-    override suspend fun loadSchedule(favoritesOnly: Boolean): ScheduleResult {
-        return try {
-            val html = if (favoritesOnly) {
-                if (!hasAuthenticatedSession()) {
-                    return ScheduleResult.Error("Войдите в LostFilm, чтобы увидеть расписание избранных сериалов")
-                }
-                httpClient.fetchAccountPage("/schedule/my_1/type_0")
-            } else {
-                anonymousHttpClient.fetchSchedulePage()
-            }
-            val schedule = withContext(Dispatchers.Default) {
-                scheduleParser.parse(html)
-            }
-            ScheduleResult.Success(schedule)
-        } catch (exception: CancellationException) {
-            throw exception
-        } catch (exception: Exception) {
-            if (exception is IOException || exception is IllegalStateException) {
-                ScheduleResult.Error(exception.message ?: "Не удалось загрузить расписание")
-            } else {
-                throw exception
-            }
-        }
-    }
+    override suspend fun loadSchedule(favoritesOnly: Boolean): ScheduleResult = scheduleLoader.loadSchedule(favoritesOnly)
 
     override suspend fun loadWatchHistory(filter: WatchHistoryFilter): List<WatchHistoryEntry> {
         if (!hasAuthenticatedSession()) throw IOException("История просмотра требует входа в LostFilm")
@@ -613,78 +122,6 @@ class LostFilmRepositoryImpl(
         targetWatched: Boolean,
     ): Boolean? = episodeWatchStore.setEpisodeWatched(detailsUrl, playEpisodeId, targetWatched)
 
-    private suspend fun fetchAndPersistPage(pageNumber: Int): FetchedPage {
-        val fetchedAt = clock()
-        val hasAuthenticatedSession = hasAuthenticatedSession()
-        val html = anonymousHttpClient.fetchNewPage(pageNumber)
-        val parsedItems = withContext(Dispatchers.Default) {
-            listParser.parse(
-                html = html,
-                pageNumber = pageNumber,
-                fetchedAt = fetchedAt,
-            )
-        }
-        val itemsToPersist = mergeWatchedState(
-            pageNumber = pageNumber,
-            html = html,
-            parsedItems = parsedItems,
-            hasAuthenticatedSession = hasAuthenticatedSession,
-        )
-        val pageHasNext = hasNextPage(html, pageNumber, parsedItems.isNotEmpty())
-        releaseDao.replacePage(
-            pageNumber = pageNumber,
-            summaries = itemsToPersist.toSummaryEntities(),
-            metadata = PageCacheMetadataEntity(
-                pageNumber = pageNumber,
-                fetchedAt = fetchedAt,
-                itemCount = parsedItems.size,
-                hasNextPage = pageHasNext,
-            ),
-        )
-        return FetchedPage(items = itemsToPersist, hasNextPage = pageHasNext)
-    }
-
-    private suspend fun fallbackPageState(
-        pageNumber: Int,
-        exception: Exception,
-    ): PageState {
-        val now = clock()
-        val cachedMetadata = releaseDao.getPageMetadata(pageNumber)
-
-        if (cachedMetadata != null && now - cachedMetadata.fetchedAt < RETENTION_WINDOW_MS) {
-            val cachedItems = releaseDao.getSummariesUpToPage(pageNumber).toSummaryModels()
-            return PageState.Content(
-                pageNumber = pageNumber,
-                items = cachedItems,
-                hasNextPage = cachedMetadata.itemCount > 0,
-                isStale = now - cachedMetadata.fetchedAt >= NEW_RELEASES_ROOM_FRESH_MS,
-                pagingErrorMessage = if (pageNumber > 1) {
-                    exception.message ?: "Unable to load page $pageNumber"
-                } else {
-                    null
-                },
-            )
-        }
-
-        if (pageNumber > 1) {
-            val previousItems = releaseDao.getSummariesUpToPage(pageNumber - 1).toSummaryModels()
-            if (previousItems.isNotEmpty()) {
-                return PageState.Content(
-                    pageNumber = pageNumber - 1,
-                    items = previousItems,
-                    hasNextPage = true,
-                    isStale = false,
-                    pagingErrorMessage = exception.message ?: "Unable to load page $pageNumber",
-                )
-            }
-        }
-
-        return PageState.Error(
-            pageNumber = pageNumber,
-            message = exception.message ?: "Unable to load page $pageNumber",
-        )
-    }
-
     private suspend fun cleanupExpiredDataIfNeeded() {
         val now = clock()
         if (now - lastCleanupAt < CLEANUP_INTERVAL_MS) {
@@ -701,358 +138,4 @@ class LostFilmRepositoryImpl(
             lastCleanupAt = lockedNow
         }
     }
-
-    private suspend fun mergeWatchedState(
-        pageNumber: Int,
-        html: String,
-        parsedItems: List<com.kraat.lostfilmnewtv.data.model.ReleaseSummary>,
-        hasAuthenticatedSession: Boolean,
-    ): List<com.kraat.lostfilmnewtv.data.model.ReleaseSummary> {
-        val watchedStateByUrl = if (hasAuthenticatedSession) {
-            fetchWatchedStateByUrl(
-                pageNumber = pageNumber,
-                html = html,
-            )
-        } else {
-            emptyMap()
-        }
-        val itemsWithRemoteState = parsedItems.map { item ->
-            watchedStateByUrl[item.detailsUrl]
-                ?.let { isWatched -> item.copy(isWatched = isWatched) }
-                ?: item
-        }
-
-        return preserveWatchedState(
-            pageNumber = pageNumber,
-            parsedItems = itemsWithRemoteState,
-            skipDetailsUrls = watchedStateByUrl.keys,
-        )
-    }
-
-    private suspend fun fetchWatchedStateByUrl(
-        pageNumber: Int,
-        html: String,
-    ): Map<String, Boolean> {
-        val watchMarkers = listParser.parseWatchMarkers(html)
-        if (watchMarkers.isEmpty()) {
-            return emptyMap()
-        }
-
-        val refererUrl = if (pageNumber <= 1) {
-            "${mirror.get()}/new/"
-        } else {
-            "${mirror.get()}/new/page_$pageNumber"
-        }
-        // Watched-marker AJAX calls are per serial id, so cap them independently.
-        val watchedMarksSemaphore = Semaphore(WATCHED_MARKS_LOAD_CONCURRENCY)
-        val watchedIdsBySerialId = coroutineScope {
-            watchMarkers
-                .map { it.serialId }
-                .distinct()
-                .map { serialId ->
-                    async {
-                        watchedMarksSemaphore.withPermit {
-                            serialId to try {
-                                seasonEpisodesParser.parseWatchedEpisodeIds(
-                                    httpClient.fetchSeasonWatchedEpisodeMarks(
-                                        refererUrl = refererUrl,
-                                        serialId = serialId,
-                                    ),
-                                )
-                            } catch (e: IOException) {
-                                Log.w(TAG, "Failed to fetch watched marks for new releases page", e)
-                                null
-                            }
-                        }
-                    }
-                }
-                .awaitAll()
-                .toMap()
-        }
-
-        return watchMarkers.mapNotNull { marker ->
-            watchedIdsBySerialId[marker.serialId]?.let { watchedIds ->
-                marker.detailsUrl to watchedIds.contains(marker.episodeId)
-            }
-        }.toMap()
-    }
-
-    private suspend fun preserveWatchedState(
-        pageNumber: Int,
-        parsedItems: List<com.kraat.lostfilmnewtv.data.model.ReleaseSummary>,
-        skipDetailsUrls: Set<String> = emptySet(),
-    ): List<com.kraat.lostfilmnewtv.data.model.ReleaseSummary> {
-        val existingWatchedByUrl = releaseDao.getPageSummaries(pageNumber)
-            .associate { entity -> entity.detailsUrl to entity.isWatched }
-        return parsedItems.map { item ->
-            if (item.detailsUrl !in skipDetailsUrls && existingWatchedByUrl[item.detailsUrl] == true) {
-                item.copy(isWatched = true)
-            } else {
-                item
-            }
-        }
-    }
-
-    private suspend fun parseDetails(
-        html: String,
-        detailsUrl: String,
-        fetchedAt: Long,
-    ): ReleaseDetails {
-        val summaryKind = releaseDao.getSummary(detailsUrl)?.kind
-        val resolvedKind = when {
-            summaryKind != null -> ReleaseKind.valueOf(summaryKind)
-            detailsUrl.contains("/movies/") -> ReleaseKind.MOVIE
-            else -> ReleaseKind.SERIES
-        }
-
-        return withContext(Dispatchers.Default) {
-            when (resolvedKind) {
-                ReleaseKind.SERIES -> detailsParser.parseSeries(html, detailsUrl, fetchedAt)
-                ReleaseKind.MOVIE -> detailsParser.parseMovie(html, detailsUrl, fetchedAt)
-            }
-        }
-    }
-
-    private suspend fun enrichWithTorrentLinks(details: ReleaseDetails): ReleaseDetails {
-        val cachedExpanded = expandGenericTorrentLinks(details)
-        if (cachedExpanded != null) {
-            return cachedExpanded
-        }
-
-        val playEpisodeId = details.playEpisodeId ?: return details
-        return try {
-            val redirectHtml = httpClient.fetchTorrentRedirect(playEpisodeId)
-            val torrentLinks = detailsParser.parseTorrentLinks(redirectHtml)
-            val expandedLinks = if (torrentLinks.size == 1 && torrentLinks.first().label == "Вариант 1") {
-                try {
-                    val torrentPageHtml = httpClient.fetchTorrentPage(torrentLinks.first().url)
-                    detailsParser.parseTorrentLinks(torrentPageHtml).ifEmpty { torrentLinks }
-                } catch (e: IOException) {
-                    Log.w(TAG, "Failed to expand single-variant torrent link", e)
-                    torrentLinks
-                }
-            } else {
-                torrentLinks
-            }
-
-            if (expandedLinks.isEmpty()) {
-                return details
-            }
-            details.copy(
-                torrentLinks = expandedLinks,
-            )
-        } catch (e: IOException) {
-            Log.w(TAG, "Failed to fetch torrent redirect", e)
-            details
-        }
-    }
-
-    private suspend fun refreshCachedTorrentLinksIfNeeded(details: ReleaseDetails): ReleaseDetails {
-        if (details.playEpisodeId == null) {
-            if (!hasAuthenticatedSession()) {
-                return details
-            }
-            val refreshed = try {
-                val html = httpClient.fetchDetails(resolveUrl(details.detailsUrl, mirror.get()))
-                val pid = detailsParser.parsePlayEpisodeId(html)
-                if (pid != null) details.copy(playEpisodeId = pid) else null
-            } catch (e: Exception) { Log.w(TAG, "Failed to re-fetch playEpisodeId", e); null }
-            if (refreshed == null) {
-                return details
-            }
-            releaseDao.upsertDetails(refreshed.toEntity())
-            val enriched = enrichWithTorrentLinks(refreshed)
-            if (enriched.torrentLinks.isNotEmpty()) {
-                releaseDao.upsertDetails(enriched.toEntity())
-            }
-            return enriched
-        }
-
-        if (details.torrentLinks.isNotEmpty() && details.torrentLinks.none { it.label == "Вариант 1" }) {
-            return details
-        }
-
-        if (details.torrentLinks.isEmpty() && !hasAuthenticatedSession()) {
-            return details
-        }
-
-        val enriched = enrichWithTorrentLinks(details)
-        if (enriched.torrentLinks.isNotEmpty()) {
-            releaseDao.upsertDetails(enriched.toEntity())
-        }
-        return enriched
-    }
-
-    private fun ReleaseDetails.mergeTorrentLinksFrom(other: ReleaseDetails): ReleaseDetails {
-        var merged = this
-        if (other.torrentLinks.isNotEmpty()) {
-            merged = merged.copy(torrentLinks = other.torrentLinks)
-        }
-        if (other.playEpisodeId != null) {
-            merged = merged.copy(playEpisodeId = other.playEpisodeId)
-        }
-        return merged
-    }
-
-    private fun ReleaseDetails.mergeFavoriteMetadataFrom(other: ReleaseDetails): ReleaseDetails =
-        copy(
-            seriesStatusRu = other.seriesStatusRu ?: seriesStatusRu,
-            favoriteTargetId = other.favoriteTargetId ?: favoriteTargetId,
-            favoriteTargetKind = other.favoriteTargetKind ?: favoriteTargetKind,
-            isFavorite = other.isFavorite ?: isFavorite,
-        )
-
-    private suspend fun enrichWithSummaryEpisodeTitle(details: ReleaseDetails): ReleaseDetails {
-        if (
-            details.kind != ReleaseKind.SERIES ||
-            (details.posterUrl.isNotBlank() && !details.episodeTitleRu.isNullOrBlank() && !details.episodeOverviewRu.isNullOrBlank())
-        ) {
-            return details
-        }
-
-        val summary = releaseDao.getSummary(details.detailsUrl) ?: return details
-
-        return details.copy(
-            episodeTitleRu = details.episodeTitleRu
-                ?: summary.episodeTitleRu?.takeIf { it.isNotBlank() },
-            posterUrl = details.posterUrl.ifBlank { lostFilmArtworkPath(summary.posterUrl, mirror.get()).orEmpty() },
-            episodeOverviewRu = details.episodeOverviewRu
-                ?: summary.episodeOverviewRu?.takeIf { summary.episodeOverviewSource == null && it.isNotBlank() },
-        )
-    }
-
-    private suspend fun refreshFavoriteMetadataIfNeeded(details: ReleaseDetails): ReleaseDetails {
-        val needsFavoriteMetadata = hasAuthenticatedSession() &&
-            (details.favoriteTargetId == null || details.isFavorite == null)
-        val needsSeriesStatus = details.kind == ReleaseKind.SERIES && details.seriesStatusRu.isNullOrBlank()
-
-        if (!needsFavoriteMetadata && !needsSeriesStatus) {
-            return details
-        }
-
-        val metadataPageUrls = favoriteMetadataPageUrls(details.detailsUrl, details.kind)
-
-        var enriched = details
-        for (metadataPageUrl in metadataPageUrls) {
-            val metadataHtml = try {
-                httpClient.fetchDetails(metadataPageUrl)
-            } catch (e: IOException) {
-                Log.w(TAG, "Failed to fetch favorite metadata page", e)
-                continue
-            }
-            enriched = enriched.withSeriesStatus(detailsParser.parseSeriesStatus(metadataHtml))
-            if (needsFavoriteMetadata) {
-                val favoriteMetadata = detailsParser.parseFavoriteMetadata(metadataHtml)
-                if (favoriteMetadata != null) {
-                    enriched = enriched.withFavoriteMetadata(favoriteMetadata)
-                    break
-                }
-            } else {
-                break
-            }
-        }
-        if (enriched != details) {
-            releaseDao.upsertDetails(enriched.toEntity())
-        }
-        return enriched
-    }
-
-    private fun hasNextPage(
-        html: String,
-        pageNumber: Int,
-        hasParsedItems: Boolean,
-    ): Boolean {
-        if (!hasParsedItems) {
-            return false
-        }
-
-        val highestPageNumber = Jsoup.parse(html)
-            .select("a[href*=/new/page_]")
-            .mapNotNull { paginatorRegex.find(it.attr("href"))?.groupValues?.get(1)?.toIntOrNull() }
-            .maxOrNull()
-
-        return highestPageNumber?.let { pageNumber < it } ?: true
-    }
-
-    private suspend fun expandGenericTorrentLinks(details: ReleaseDetails): ReleaseDetails? {
-        val singleGenericLink = details.torrentLinks.singleOrNull()
-            ?.takeIf { it.label == "Вариант 1" && it.url.contains("/V/?") }
-            ?: return null
-
-        return try {
-            val torrentPageHtml = httpClient.fetchTorrentPage(singleGenericLink.url)
-            val parsedLinks = detailsParser.parseTorrentLinks(torrentPageHtml)
-            if (parsedLinks.isEmpty()) {
-                details
-            } else {
-                details.copy(torrentLinks = parsedLinks)
-            }
-        } catch (e: IOException) {
-            Log.w(TAG, "Failed to expand generic torrent links", e)
-            details
-        }
-    }
-
-
-    private fun favoriteMetadataPageUrl(detailsUrl: String): String {
-        val normalizedDetailsUrl = resolveUrl(detailsUrl, mirror.get())
-        val seriesMatch = seriesFavoritePageRegex(mirror.get()).matchEntire(normalizedDetailsUrl)
-        return if (seriesMatch != null) {
-            "${mirror.get()}/series/${seriesMatch.groupValues[1]}/"
-        } else {
-            normalizedDetailsUrl
-        }
-    }
-
-    private fun favoriteMetadataPageUrls(
-        detailsUrl: String,
-        kind: ReleaseKind? = null,
-    ): List<String> {
-        val normalizedDetailsUrl = resolveUrl(detailsUrl, mirror.get())
-        val primaryUrl = when (kind) {
-            ReleaseKind.SERIES -> seriesRootUrl(normalizedDetailsUrl) ?: favoriteMetadataPageUrl(normalizedDetailsUrl)
-            ReleaseKind.MOVIE -> favoriteMetadataPageUrl(normalizedDetailsUrl)
-            null -> favoriteMetadataPageUrl(normalizedDetailsUrl)
-        }
-        return listOf(primaryUrl, normalizedDetailsUrl).distinct()
-    }
-
-
-    private fun ReleaseDetails.withFavoriteMetadata(
-        favoriteMetadata: FavoriteMetadata,
-    ): ReleaseDetails {
-        return copy(
-            favoriteTargetId = favoriteMetadata.targetId,
-            favoriteTargetKind = favoriteMetadata.targetKind,
-            isFavorite = favoriteMetadata.isFavorite,
-        )
-    }
-
-    private fun ReleaseDetails.withSeriesStatus(seriesStatusRu: String?): ReleaseDetails {
-        return if (seriesStatusRu.isNullOrBlank()) {
-            this
-        } else {
-            copy(seriesStatusRu = seriesStatusRu)
-        }
-    }
-
-    private fun seriesRootUrl(detailsUrl: String): String? {
-        val normalizedDetailsUrl = resolveUrl(detailsUrl, mirror.get()).trimEnd('/')
-        val match = seriesRootUrlRegex(mirror.get()).matchEntire(normalizedDetailsUrl) ?: return null
-        return "${mirror.get()}/series/${match.groupValues[1]}/"
-    }
-
-    private fun fallbackSeriesTitle(seriesRootUrl: String): String {
-        return seriesRootUrl
-            .removePrefix("${mirror.get()}/series/")
-            .trim('/')
-            .replace('_', ' ')
-            .normalizeText()
-    }
-
 }
-
-private fun String.normalizeSearchQuery(): String = normalizeText().replace(searchWhitespaceRegex, " ")
-
-private fun ReleaseDetailsEntity.needsEpisodeOverviewRefresh(): Boolean =
-    kind == ReleaseKind.SERIES.name && episodeOverviewSource != LOSTFILM_OVERVIEW_SOURCE
