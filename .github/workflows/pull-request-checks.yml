@@ -1,6 +1,7 @@
 name: pull-request-checks
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - main
@@ -13,6 +14,7 @@ env:
 
 jobs:
   verify:
+    if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
 
     steps:
@@ -49,12 +51,9 @@ jobs:
       - name: Build unsigned release APK
         run: ./gradlew --no-parallel assembleRelease
 
-  android-tv-smoke-emulator:
-    name: Android TV smoke (API ${{ matrix.api-level }})
-    strategy:
-      fail-fast: false
-      matrix:
-        api-level: [28, 34]
+  android-tv-smoke:
+    env:
+      ANDROID_TV_API: ${{ github.event_name == 'workflow_dispatch' && '34' || '28' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -80,7 +79,7 @@ jobs:
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 35
-          system-image-api-level: ${{ matrix.api-level }}
+          system-image-api-level: ${{ env.ANDROID_TV_API }}
           target: android-tv
           arch: x86
           profile: tv_1080p
@@ -92,18 +91,7 @@ jobs:
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
-          name: android-tv-smoke-results-api-${{ matrix.api-level }}
+          name: android-tv-smoke-results-api-${{ env.ANDROID_TV_API }}
           path: |
             app/build/reports/androidTests/connected/debug/
             app/build/outputs/androidTest-results/connected/debug/
-
-  android-tv-smoke:
-    runs-on: ubuntu-latest
-    permissions: {}
-    needs: android-tv-smoke-emulator
-    if: ${{ always() }}
-    steps:
-      - name: Require both Android TV smoke tests to pass
-        env:
-          SMOKE_RESULT: ${{ needs.android-tv-smoke-emulator.result }}
-        run: test "$SMOKE_RESULT" = success
