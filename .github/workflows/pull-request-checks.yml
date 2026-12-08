@@ -26,7 +26,7 @@ jobs:
           java-version: "17"
 
       - name: Install Android SDK 37
-        run: sdkmanager "platforms;android-37.0" "build-tools;36.0.0"
+        run: "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;36.0.0"
 
       - uses: gradle/actions/setup-gradle@v6
 
@@ -71,7 +71,7 @@ jobs:
           java-version: "17"
 
       - name: Install Android SDK 37
-        run: sdkmanager "platforms;android-37.0" "build-tools;36.0.0"
+        run: "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;36.0.0"
 
       - uses: gradle/actions/setup-gradle@v6
 
