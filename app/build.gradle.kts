@@ -85,7 +85,7 @@ ksp {
 
 android {
     namespace = "com.kraat.lostfilmnewtv"
-    compileSdk = 35
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.kraat.lostfilmnewtv"
