@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kraat.lostfilmnewtv.data.repository.LostFilmRepository
 import com.kraat.lostfilmnewtv.data.repository.ScheduleResult
+import com.kraat.lostfilmnewtv.di.IoDispatcher
 import com.kraat.lostfilmnewtv.playback.PlaybackPreferencesStore
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -21,7 +22,7 @@ import kotlinx.coroutines.launch
 class ScheduleViewModel @Inject constructor(
     private val repository: LostFilmRepository,
     private val preferencesStore: PlaybackPreferencesStore,
-    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(
         ScheduleUiState(isLoading = true, favoritesOnly = preferencesStore.readScheduleFavoritesOnly()),

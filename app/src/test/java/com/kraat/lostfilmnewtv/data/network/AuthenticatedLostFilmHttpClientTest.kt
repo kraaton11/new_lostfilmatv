@@ -8,10 +8,19 @@ import com.kraat.lostfilmnewtv.data.model.LostFilmCookie
 import com.kraat.lostfilmnewtv.data.model.LostFilmSession
 import com.kraat.lostfilmnewtv.data.parser.BASE_URL
 import com.kraat.lostfilmnewtv.data.parser.LostFilmBaseUrl
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.test.runTest
+import okhttp3.Call
 import okhttp3.OkHttpClient
+import okhttp3.ResponseBody
+import okio.Buffer
+import okio.Source
+import okio.Timeout
+import okio.buffer
 import okhttp3.Protocol
 import okhttp3.Request
 import okhttp3.Response
@@ -24,6 +33,70 @@ import org.junit.Test
 import java.io.IOException
 
 class AuthenticatedLostFilmHttpClientTest {
+
+    @Test
+    fun torrentPage_cancelsCallDuringBodyRead() = runTest {
+        val readingBody = CompletableDeferred<Call>()
+        val body = object : ResponseBody() {
+            private val source = object : Source {
+                override fun read(sink: Buffer, byteCount: Long): Long {
+                    val call = checkNotNull(activeCall)
+                    readingBody.complete(call)
+                    val deadline = System.nanoTime() + 5_000_000_000L
+                    while (!call.isCanceled() && System.nanoTime() < deadline) Thread.sleep(10)
+                    throw IOException("Body read interrupted")
+                }
+
+                override fun timeout() = Timeout.NONE
+                override fun close() = Unit
+            }.buffer()
+
+            var activeCall: Call? = null
+            override fun contentType() = null
+            override fun contentLength() = -1L
+            override fun source() = source
+        }
+        val client = AuthenticatedLostFilmHttpClient(
+            okHttpClient = OkHttpClient.Builder().addInterceptor { chain ->
+                body.activeCall = chain.call()
+                Response.Builder()
+                    .request(chain.request())
+                    .protocol(Protocol.HTTP_1_1)
+                    .code(200)
+                    .message("OK")
+                    .body(body)
+                    .build()
+            }.build(),
+        )
+
+        val request = launch { client.fetchTorrentPage("https://n.tracktor.site/test") }
+        val call = readingBody.await()
+        request.cancelAndJoin()
+
+        assertTrue(call.isCanceled())
+    }
+
+    @Test
+    fun watchedMarks_httpErrorOmitsResponseBody() = runTest {
+        val client = AuthenticatedLostFilmHttpClient(
+            okHttpClient = OkHttpClient.Builder().addInterceptor { chain ->
+                Response.Builder()
+                    .request(chain.request())
+                    .protocol(Protocol.HTTP_1_1)
+                    .code(500)
+                    .message("Server error")
+                    .body("private-response-content".toResponseBody())
+                    .build()
+            }.build(),
+        )
+
+        val failure = runCatching {
+            client.fetchSeasonWatchedEpisodeMarks("/series/test/", "42")
+        }.exceptionOrNull()
+
+        assertTrue(failure is IOException)
+        assertEquals("HTTP 500 for $BASE_URL/ajaxik.php", failure?.message)
+    }
 
     @Test
     fun fetchDetails_addsCookieHeader_whenSessionExists() = runTest {

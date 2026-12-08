@@ -245,7 +245,6 @@ class DetailsRouteTest {
         composeRule.setContent {
             DetailsRoute(
                 detailsUrl = detailsUrl,
-                isAuthenticated = false,
                 viewModel = routeViewModel(
                     detailsUrl = detailsUrl,
                     repository = RouteFakeDetailsRepository.success(detailsUrl),
@@ -605,7 +604,7 @@ class DetailsRouteTest {
     @Test
     fun route_updatesFavoriteActionWhenAuthenticationStateChanges() {
         val detailsUrl = "https://www.lostfilm.today/series/auth-sync"
-        var isAuthenticated by mutableStateOf(false)
+        val authRepository = DetailsTestAuthRepository(false)
         val repository = RouteFakeDetailsRepository.success(
             detailsUrl = detailsUrl,
             details = details(detailsUrl).copy(
@@ -618,10 +617,10 @@ class DetailsRouteTest {
         val viewModel = DetailsViewModel(
             repository = repository,
             favoritesRepository = repository,
+            authRepository = authRepository,
             savedStateHandle = SavedStateHandle(
                 mapOf(
                     AppDestination.Details.detailsUrlArg to detailsUrl,
-                    AppDestination.Details.isAuthenticatedArg to false,
                 ),
             ),
             ioDispatcher = Dispatchers.Unconfined,
@@ -630,7 +629,6 @@ class DetailsRouteTest {
         composeRule.setContent {
             DetailsRoute(
                 detailsUrl = detailsUrl,
-                isAuthenticated = isAuthenticated,
                 viewModel = viewModel,
                 actionHandler = succeedingActionHandler(),
                 linkBuilder = TorrServeLinkBuilder(),
@@ -644,7 +642,7 @@ class DetailsRouteTest {
         assertEquals(emptyList<Pair<String, Boolean>>(), repository.favoriteRequests)
 
         composeRule.runOnIdle {
-            isAuthenticated = true
+            authRepository.setAuthenticated(true)
         }
 
         composeRule.waitForNodeWithText("В избранное")
@@ -697,10 +695,10 @@ private fun routeViewModel(
 ): DetailsViewModel = DetailsViewModel(
     repository = repository,
     favoritesRepository = repository as FavoritesRepository,
+    authRepository = DetailsTestAuthRepository(isAuthenticated),
     savedStateHandle = SavedStateHandle(
         mapOf(
             AppDestination.Details.detailsUrlArg to detailsUrl,
-            AppDestination.Details.isAuthenticatedArg to isAuthenticated,
         ),
     ),
     ioDispatcher = Dispatchers.Unconfined,

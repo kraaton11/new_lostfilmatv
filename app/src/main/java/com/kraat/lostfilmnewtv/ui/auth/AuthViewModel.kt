@@ -3,8 +3,9 @@ package com.kraat.lostfilmnewtv.ui.auth
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kraat.lostfilmnewtv.data.auth.AuthRepositoryContract
-import com.kraat.lostfilmnewtv.data.auth.PhoneLoginServer
 import com.kraat.lostfilmnewtv.data.auth.PasswordLoginResult
+import com.kraat.lostfilmnewtv.data.auth.PhoneLoginServer
+import com.kraat.lostfilmnewtv.di.IoDispatcher
 import com.kraat.lostfilmnewtv.tvchannel.AndroidChannelLogger
 import com.kraat.lostfilmnewtv.tvchannel.ChannelLogger
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -15,16 +16,16 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 
 @HiltViewModel
 class AuthViewModel @Inject constructor(
     private val authRepository: AuthRepositoryContract,
-    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val logger: ChannelLogger = AndroidChannelLogger(),
 ) : ViewModel() {
 

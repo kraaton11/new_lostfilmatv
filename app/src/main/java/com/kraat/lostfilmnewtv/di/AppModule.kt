@@ -23,7 +23,6 @@ import com.kraat.lostfilmnewtv.updates.AppUpdateCoordinator
 import com.kraat.lostfilmnewtv.updates.AppUpdateRepository
 import com.kraat.lostfilmnewtv.updates.AppUpdateBackgroundScheduler
 import com.kraat.lostfilmnewtv.updates.GitHubReleaseClient
-import com.kraat.lostfilmnewtv.updates.ReleaseApkLauncher
 import com.kraat.lostfilmnewtv.updates.UpdateCheckMode
 import com.kraat.lostfilmnewtv.updates.UpdateHttpClientFactory
 import com.kraat.lostfilmnewtv.data.repository.LostFilmRepository
@@ -222,14 +221,6 @@ object AppModule {
         },
         workManager = workManager,
     )
-
-    @Provides
-    @Singleton
-    fun provideReleaseApkLauncher(
-        @ApplicationContext context: Context,
-        @UpdateOkHttpClient okHttpClient: OkHttpClient,
-    ): ReleaseApkLauncher =
-        ReleaseApkLauncher(context, okHttpClient)
 
     // endregion
 }

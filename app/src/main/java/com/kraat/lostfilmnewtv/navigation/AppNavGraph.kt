@@ -60,7 +60,7 @@ fun AppNavGraph(initialDetailsUrl: String? = null) {
 
     LaunchedEffect(initialDetailsUrl) {
         initialDetailsUrl?.takeIf { it.isNotBlank() }?.let { url ->
-            navController.navigate(AppDestination.Details.createRoute(url, isAuthenticated)) {
+            navController.navigate(AppDestination.Details.createRoute(url)) {
                 launchSingleTop = true
             }
         }
@@ -133,7 +133,7 @@ fun AppNavGraph(initialDetailsUrl: String? = null) {
                 onReleaseFilterSelected = homeViewModel::onReleaseFilterSelected,
                 onFavoriteSeriesSelected = homeViewModel::onFavoriteSeriesSelected,
                 onSeriesStatusSelected = homeViewModel::onSeriesStatusSelected,
-                onOpenDetails = { url -> navController.navigate(AppDestination.Details.createRoute(url, isAuthenticated)) },
+                onOpenDetails = { url -> navController.navigate(AppDestination.Details.createRoute(url)) },
                 onOpenSeriesOverview = { url -> navController.navigate(AppDestination.SeriesOverview.createRoute(url)) },
                 onOpenSeriesGuide = { url -> navController.navigate(AppDestination.SeriesGuide.createRoute(url)) },
                 onEndReached = homeViewModel::onEndReached,
@@ -208,7 +208,6 @@ fun AppNavGraph(initialDetailsUrl: String? = null) {
             route = AppDestination.Details.route,
             arguments = listOf(
                 navArgument(AppDestination.Details.detailsUrlArg) { type = NavType.StringType },
-                navArgument(AppDestination.Details.isAuthenticatedArg) { type = NavType.BoolType; defaultValue = true },
             ),
         ) { backStackEntry ->
             val detailsUrl = Uri.decode(
@@ -216,7 +215,6 @@ fun AppNavGraph(initialDetailsUrl: String? = null) {
             )
             DetailsRoute(
                 detailsUrl = detailsUrl,
-                isAuthenticated = isAuthenticated,
                 preferredPlaybackQuality = appGraphEntryPoint.playbackPreferencesStore().readDefaultQuality(),
                 watchedMarkingMode = appGraphEntryPoint.playbackPreferencesStore().readWatchedMarkingMode(),
                 actionHandler = appGraphEntryPoint.torrServeActionHandler(),
@@ -265,7 +263,7 @@ fun AppNavGraph(initialDetailsUrl: String? = null) {
             ),
         ) {
             SeriesGuideRoute(
-                onOpenDetails = { url -> navController.navigate(AppDestination.Details.createRoute(url, isAuthenticated)) },
+                onOpenDetails = { url -> navController.navigate(AppDestination.Details.createRoute(url)) },
             )
         }
 
@@ -278,7 +276,7 @@ fun AppNavGraph(initialDetailsUrl: String? = null) {
                             navController.navigate(AppDestination.SeriesGuide.createRoute(item.targetUrl))
                         }
                         com.kraat.lostfilmnewtv.data.model.ReleaseKind.MOVIE -> {
-                            navController.navigate(AppDestination.Details.createRoute(item.targetUrl, isAuthenticated))
+                            navController.navigate(AppDestination.Details.createRoute(item.targetUrl))
                         }
                     }
                 },
@@ -302,7 +300,7 @@ fun AppNavGraph(initialDetailsUrl: String? = null) {
                             navController.navigate(AppDestination.SeriesGuide.createRoute(item.targetUrl))
                         }
                         com.kraat.lostfilmnewtv.data.model.ReleaseKind.MOVIE -> {
-                            navController.navigate(AppDestination.Details.createRoute(item.targetUrl, isAuthenticated))
+                            navController.navigate(AppDestination.Details.createRoute(item.targetUrl))
                         }
                     }
                 },

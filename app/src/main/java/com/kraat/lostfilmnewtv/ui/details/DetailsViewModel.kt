@@ -3,11 +3,13 @@ package com.kraat.lostfilmnewtv.ui.details
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.kraat.lostfilmnewtv.data.auth.AuthRepositoryContract
 import com.kraat.lostfilmnewtv.data.model.FavoriteMutationResult
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
 import com.kraat.lostfilmnewtv.data.repository.DetailsResult
-import com.kraat.lostfilmnewtv.data.repository.LostFilmRepository
 import com.kraat.lostfilmnewtv.data.repository.FavoritesRepository
+import com.kraat.lostfilmnewtv.data.repository.LostFilmRepository
+import com.kraat.lostfilmnewtv.di.IoDispatcher
 import com.kraat.lostfilmnewtv.navigation.AppDestination
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -24,54 +26,55 @@ import kotlinx.coroutines.launch
 class DetailsViewModel @Inject constructor(
     private val repository: LostFilmRepository,
     private val favoritesRepository: FavoritesRepository,
+    private val authRepository: AuthRepositoryContract,
     private val savedStateHandle: SavedStateHandle,
-    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(DetailsUiState())
     val uiState: StateFlow<DetailsUiState> = _uiState.asStateFlow()
-
-    // isAuthenticated читается из SavedStateHandle — передаётся через nav-аргумент
-    private val isAuthenticated: Boolean
-        get() = savedStateHandle.get<Boolean>(AppDestination.Details.isAuthenticatedArg) ?: true
 
     private var started = false
     private var loadRequestToken = 0
     private var loadJob: Job? = null
     private var watchedStateJob: Job? = null
     private var watchedMutationCount = 0
-    private var hasValidSession = isAuthenticated
 
     fun onStart() {
         if (started) return
         started = true
+        viewModelScope.launch(ioDispatcher) {
+            authRepository.observeAuthState().collect { state ->
+                onAuthenticationChanged(state.isAuthenticated)
+            }
+        }
         loadDetails()
     }
 
-    fun onAuthenticationChanged(isAuthenticated: Boolean) {
-        val authStateChanged = hasValidSession != isAuthenticated
-        hasValidSession = isAuthenticated
-
-        if (!started) {
-            return
+    private fun onAuthenticationChanged(isAuthenticated: Boolean) {
+        val authStateChanged = _uiState.value.isAuthenticated != isAuthenticated
+        if (!authStateChanged) return
+        if (!isAuthenticated) watchedStateJob?.cancel()
+        _uiState.update {
+            it.copy(
+                isAuthenticated = isAuthenticated,
+                isWatchedStateLoading = isAuthenticated && it.isWatchedStateLoading,
+            ).withFavoritePresentation().withWatchedPresentation()
         }
 
-        val needsFavoriteRefresh = isAuthenticated && authStateChanged && _uiState.value.details?.let { details ->
-            details.favoriteTargetId == null || details.isFavorite == null
+        val needsFavoriteRefresh = isAuthenticated && _uiState.value.details?.let { details ->
+            details.kind == ReleaseKind.SERIES && (details.favoriteTargetId == null || details.isFavorite == null)
         } == true
-        val needsWatchedRefresh = isAuthenticated && authStateChanged && _uiState.value.details?.playEpisodeId != null
+        val needsWatchedRefresh = isAuthenticated && _uiState.value.details?.playEpisodeId != null
 
         if (needsFavoriteRefresh) {
             loadDetails()
-        } else {
-            _uiState.update { it.withFavoritePresentation().withWatchedPresentation() }
-            if (needsWatchedRefresh) {
-                refreshWatchedState(
-                    requestToken = loadRequestToken,
-                    detailsUrl = _uiState.value.details?.detailsUrl.orEmpty(),
-                    playEpisodeId = _uiState.value.details?.playEpisodeId,
-                )
-            }
+        } else if (needsWatchedRefresh) {
+            refreshWatchedState(
+                requestToken = loadRequestToken,
+                detailsUrl = _uiState.value.details?.detailsUrl.orEmpty(),
+                playEpisodeId = _uiState.value.details?.playEpisodeId,
+            )
         }
     }
 
@@ -95,6 +98,7 @@ class DetailsViewModel @Inject constructor(
 
     fun onWatchedClick() {
         val currentState = _uiState.value
+        if (!currentState.isAuthenticated) return
         val currentDetails = currentState.details ?: return
         val currentWatched = currentState.isWatched ?: return
         val playEpisodeId = currentDetails.playEpisodeId ?: return
@@ -144,6 +148,7 @@ class DetailsViewModel @Inject constructor(
 
     fun onFavoriteClick() {
         val currentState = _uiState.value
+        if (!currentState.isAuthenticated) return
         val currentDetails = currentState.details ?: return
         val currentFavorite = currentDetails.isFavorite ?: return
         if (currentState.isFavoriteMutationInFlight || currentDetails.favoriteTargetId == null) return
@@ -169,9 +174,12 @@ class DetailsViewModel @Inject constructor(
                     ).withFavoritePresentation()
                 }
                 is FavoriteMutationResult.RequiresLogin -> {
-                    hasValidSession = false
                     _uiState.update { state ->
-                        state.copy(isFavoriteMutationInFlight = false, favoriteStatusMessage = result.message).withFavoritePresentation()
+                        state.copy(
+                            isAuthenticated = false,
+                            isFavoriteMutationInFlight = false,
+                            favoriteStatusMessage = result.message,
+                        ).withFavoritePresentation().withWatchedPresentation()
                     }
                 }
                 is FavoriteMutationResult.Error -> _uiState.update { state ->
@@ -203,6 +211,7 @@ class DetailsViewModel @Inject constructor(
                     if (loadRequestToken != requestToken) return@launch
                     _uiState.update {
                         DetailsUiState(
+                            isAuthenticated = it.isAuthenticated,
                             details = result.details,
                             isLoading = false,
                             showStaleBanner = result.isStale,
@@ -240,6 +249,7 @@ class DetailsViewModel @Inject constructor(
                     if (loadRequestToken != requestToken) return@launch
                     _uiState.update {
                         DetailsUiState(
+                            isAuthenticated = it.isAuthenticated,
                             details = null,
                             isLoading = false,
                             showStaleBanner = false,
@@ -260,7 +270,7 @@ class DetailsViewModel @Inject constructor(
         detailsUrl: String,
         playEpisodeId: String?,
     ) {
-        if (!hasValidSession || playEpisodeId == null) {
+        if (!_uiState.value.isAuthenticated || playEpisodeId == null) {
             _uiState.update { it.copy(isWatchedStateLoading = false).withWatchedPresentation() }
             return
         }
@@ -284,7 +294,7 @@ class DetailsViewModel @Inject constructor(
     private fun DetailsUiState.withFavoritePresentation(): DetailsUiState {
         val currentDetails = details ?: return copy(favoriteActionLabel = "", isFavoriteActionEnabled = false)
         if (isFavoriteMutationInFlight) return copy(favoriteActionLabel = "Сохраняем...", isFavoriteActionEnabled = false)
-        if (!hasValidSession) return copy(favoriteActionLabel = "Войдите в LostFilm", isFavoriteActionEnabled = false)
+        if (!isAuthenticated) return copy(favoriteActionLabel = "Войдите в LostFilm", isFavoriteActionEnabled = false)
         if (currentDetails.favoriteTargetId == null) return copy(favoriteActionLabel = "Избранное недоступно", isFavoriteActionEnabled = false)
         return when (currentDetails.isFavorite) {
             true -> copy(favoriteActionLabel = "Убрать из избранного", isFavoriteActionEnabled = true)
@@ -295,7 +305,7 @@ class DetailsViewModel @Inject constructor(
 
     private fun DetailsUiState.withWatchedPresentation(): DetailsUiState {
         val currentDetails = details ?: return copy(watchedActionLabel = "", isWatchedActionEnabled = false)
-        if (!hasValidSession) return copy(watchedActionLabel = "Войдите в LostFilm", isWatchedActionEnabled = false)
+        if (!isAuthenticated) return copy(watchedActionLabel = "Войдите в LostFilm", isWatchedActionEnabled = false)
         if (currentDetails.playEpisodeId == null) return copy(watchedActionLabel = "Статус недоступен", isWatchedActionEnabled = false)
         if (isWatchedMutationInFlight) return copy(watchedActionLabel = "Сохраняем...", isWatchedActionEnabled = false)
         if (isWatchedStateLoading) return copy(watchedActionLabel = "Проверяем статус...", isWatchedActionEnabled = false)

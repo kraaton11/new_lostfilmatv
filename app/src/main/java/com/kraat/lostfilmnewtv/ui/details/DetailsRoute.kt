@@ -31,7 +31,6 @@ import kotlinx.coroutines.launch
 @Composable
 fun DetailsRoute(
     detailsUrl: String,
-    isAuthenticated: Boolean = true,
     preferredPlaybackQuality: PlaybackQualityPreference = PlaybackQualityPreference.Q1080,
     watchedMarkingMode: WatchedMarkingMode = WatchedMarkingMode.AUTO,
     actionHandler: TorrServeActionHandler,
@@ -47,10 +46,9 @@ fun DetailsRoute(
     onChannelContentChanged: suspend () -> Unit = {},
     openTorrServe: suspend (Context, String, String, String) -> TorrServeOpenResult = actionHandler::open,
 ) {
-    // hiltViewModel() создаёт ViewModel через Hilt — SavedStateHandle заполняется
-    // из nav-аргументов (detailsUrl и isAuthenticated передаются через route)
     val detailsViewModel: DetailsViewModel = viewModel ?: hiltViewModel()
     val state by detailsViewModel.uiState.collectAsStateWithLifecycle()
+    val isAuthenticated = state.isAuthenticated
     val context = LocalContext.current
     val baseUrl = LocalLostFilmBaseUrl.current
     val scope = rememberCoroutineScope()
@@ -88,7 +86,6 @@ fun DetailsRoute(
     var handledWatchedContentVersion by remember(detailsUrl) { mutableIntStateOf(0) }
     var inFlightJob by remember(detailsUrl) { mutableStateOf<Job?>(null) }
 
-    LaunchedEffect(isAuthenticated) { detailsViewModel.onAuthenticationChanged(isAuthenticated) }
     LaunchedEffect(detailsUrl) { detailsViewModel.onStart() }
 
     LaunchedEffect(state.favoriteContentVersion) {

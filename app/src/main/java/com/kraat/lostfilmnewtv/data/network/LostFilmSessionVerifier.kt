@@ -2,7 +2,6 @@ package com.kraat.lostfilmnewtv.data.network
 
 import com.kraat.lostfilmnewtv.data.parser.LostFilmBaseUrl
 import com.kraat.lostfilmnewtv.data.model.LostFilmSession
-import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -30,14 +29,7 @@ class LostFilmSessionVerifier(
             .header("Cookie", session.toCookieString())
             .build()
 
-        client.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) {
-                throw IOException("HTTP ${response.code} for $target")
-            }
-
-            val body = response.body?.string() ?: throw IOException("Empty response body for $target")
-            return@withContext lostFilmResponseLooksAuthenticated(body)
-        }
+        lostFilmResponseLooksAuthenticated(client.newCall(request).awaitBody())
     }
 
     private companion object {

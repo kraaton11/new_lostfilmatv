@@ -3,6 +3,9 @@ package com.kraat.lostfilmnewtv.ui.details
 import com.kraat.lostfilmnewtv.data.repository.RepositoryFake
 import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
 import androidx.lifecycle.SavedStateHandle
+import com.kraat.lostfilmnewtv.data.auth.AuthRepositoryContract
+import com.kraat.lostfilmnewtv.data.model.AuthState
+import kotlinx.coroutines.flow.MutableStateFlow
 import com.kraat.lostfilmnewtv.data.model.FavoriteMutationResult
 import com.kraat.lostfilmnewtv.data.model.FavoriteReleasesResult
 import com.kraat.lostfilmnewtv.data.model.PageState
@@ -10,6 +13,7 @@ import com.kraat.lostfilmnewtv.data.model.ReleaseDetails
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
 import com.kraat.lostfilmnewtv.data.repository.DetailsResult
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
 import com.kraat.lostfilmnewtv.navigation.AppDestination
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -27,7 +31,7 @@ class DetailsViewModelTest {
     private val dispatcher = StandardTestDispatcher()
 
     @Test
-    fun seriesDetails_showSeasonEpisodeAndRuDate() = runTest(dispatcher) {
+    fun seriesDetails_showSeasonEpisodeAndRuDateBeforeAuthStateArrives() = runTest(dispatcher) {
         val repository = FakeDetailsRepository(
             detailsResult = DetailsResult.Success(
                 details = details(
@@ -43,6 +47,9 @@ class DetailsViewModelTest {
         val viewModel = DetailsViewModel(
             repository = repository,
             favoritesRepository = repository,
+            authRepository = object : AuthRepositoryContract by DetailsTestAuthRepository() {
+                override fun observeAuthState(): Flow<AuthState> = emptyFlow()
+            },
             savedStateHandle = SavedStateHandle(
                 mapOf(AppDestination.Details.detailsUrlArg to "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/"),
             ),
@@ -75,6 +82,7 @@ class DetailsViewModelTest {
         val viewModel = DetailsViewModel(
             repository = repository,
             favoritesRepository = repository,
+            authRepository = DetailsTestAuthRepository(),
             savedStateHandle = SavedStateHandle(
                 mapOf(AppDestination.Details.detailsUrlArg to "https://www.lostfilm.today/movies/Irreversible"),
             ),
@@ -106,6 +114,7 @@ class DetailsViewModelTest {
         val viewModel = DetailsViewModel(
             repository = repository,
             favoritesRepository = repository,
+            authRepository = DetailsTestAuthRepository(),
             savedStateHandle = SavedStateHandle(
                 mapOf(AppDestination.Details.detailsUrlArg to "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/"),
             ),
@@ -130,6 +139,7 @@ class DetailsViewModelTest {
         val viewModel = DetailsViewModel(
             repository = repository,
             favoritesRepository = repository,
+            authRepository = DetailsTestAuthRepository(),
             savedStateHandle = SavedStateHandle(
                 mapOf(AppDestination.Details.detailsUrlArg to "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/"),
             ),
@@ -186,6 +196,7 @@ class DetailsViewModelTest {
         val viewModel = DetailsViewModel(
             repository = repository,
             favoritesRepository = repository,
+            authRepository = DetailsTestAuthRepository(),
             savedStateHandle = SavedStateHandle(
                 mapOf(AppDestination.Details.detailsUrlArg to "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/"),
             ),
@@ -237,6 +248,7 @@ class DetailsViewModelTest {
         val viewModel = DetailsViewModel(
             repository = repository,
             favoritesRepository = repository,
+            authRepository = DetailsTestAuthRepository(),
             savedStateHandle = SavedStateHandle(
                 mapOf(AppDestination.Details.detailsUrlArg to "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/"),
             ),
@@ -281,6 +293,7 @@ class DetailsViewModelTest {
         val viewModel = DetailsViewModel(
             repository = repository,
             favoritesRepository = repository,
+            authRepository = DetailsTestAuthRepository(),
             savedStateHandle = SavedStateHandle(
                 mapOf(AppDestination.Details.detailsUrlArg to "https://www.lostfilm.today/movies/Irreversible"),
             ),
@@ -315,6 +328,7 @@ class DetailsViewModelTest {
         val viewModel = DetailsViewModel(
             repository = repository,
             favoritesRepository = repository,
+            authRepository = DetailsTestAuthRepository(),
             savedStateHandle = SavedStateHandle(
                 mapOf(AppDestination.Details.detailsUrlArg to "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/"),
             ),
@@ -347,6 +361,7 @@ class DetailsViewModelTest {
         val viewModel = DetailsViewModel(
             repository = repository,
             favoritesRepository = repository,
+            authRepository = DetailsTestAuthRepository(),
             savedStateHandle = SavedStateHandle(
                 mapOf(AppDestination.Details.detailsUrlArg to "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/"),
             ),
@@ -384,6 +399,7 @@ class DetailsViewModelTest {
         val viewModel = DetailsViewModel(
             repository = repository,
             favoritesRepository = repository,
+            authRepository = DetailsTestAuthRepository(),
             savedStateHandle = SavedStateHandle(
                 mapOf(AppDestination.Details.detailsUrlArg to "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/"),
             ),
@@ -421,6 +437,7 @@ class DetailsViewModelTest {
         val viewModel = DetailsViewModel(
             repository = repository,
             favoritesRepository = repository,
+            authRepository = DetailsTestAuthRepository(),
             savedStateHandle = SavedStateHandle(
                 mapOf(AppDestination.Details.detailsUrlArg to "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/"),
             ),
@@ -454,10 +471,10 @@ class DetailsViewModelTest {
         val viewModel = DetailsViewModel(
             repository = repository,
             favoritesRepository = repository,
+            authRepository = DetailsTestAuthRepository(false),
             savedStateHandle = SavedStateHandle(
                 mapOf(
                     AppDestination.Details.detailsUrlArg to "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/",
-                    AppDestination.Details.isAuthenticatedArg to false,
                 ),
             ),
             ioDispatcher = dispatcher,
@@ -500,13 +517,14 @@ class DetailsViewModelTest {
                 ),
             ),
         )
+        val authRepository = DetailsTestAuthRepository(false)
         val viewModel = DetailsViewModel(
             repository = repository,
             favoritesRepository = repository,
+            authRepository = authRepository,
             savedStateHandle = SavedStateHandle(
                 mapOf(
                     AppDestination.Details.detailsUrlArg to detailsUrl,
-                    AppDestination.Details.isAuthenticatedArg to false,
                 ),
             ),
             ioDispatcher = dispatcher,
@@ -516,12 +534,19 @@ class DetailsViewModelTest {
         advanceUntilIdle()
         assertEquals("Войдите в LostFilm", viewModel.uiState.value.favoriteActionLabel)
 
-        viewModel.onAuthenticationChanged(true)
+        authRepository.setAuthenticated(true)
         advanceUntilIdle()
 
         assertEquals(listOf(detailsUrl, detailsUrl), repository.loadedDetailsUrls)
         assertEquals("Добавить в избранное", viewModel.uiState.value.favoriteActionLabel)
         assertEquals(true, viewModel.uiState.value.isFavoriteActionEnabled)
+
+        authRepository.logout()
+        advanceUntilIdle()
+
+        assertEquals(false, viewModel.uiState.value.isAuthenticated)
+        assertEquals(false, viewModel.uiState.value.isFavoriteActionEnabled)
+        assertEquals(false, viewModel.uiState.value.isWatchedActionEnabled)
     }
 }
 
@@ -652,3 +677,16 @@ private fun details(
     posterUrl = "https://www.lostfilm.today/poster.jpg",
     fetchedAt = 0L,
 )
+
+
+internal class DetailsTestAuthRepository(isAuthenticated: Boolean = true) : AuthRepositoryContract {
+    private val state = MutableStateFlow(AuthState(isAuthenticated = isAuthenticated))
+
+    fun setAuthenticated(isAuthenticated: Boolean) {
+        state.value = AuthState(isAuthenticated = isAuthenticated)
+    }
+
+    override suspend fun getAuthState() = state.value
+    override fun observeAuthState() = state
+    override suspend fun logout() = setAuthenticated(false)
+}

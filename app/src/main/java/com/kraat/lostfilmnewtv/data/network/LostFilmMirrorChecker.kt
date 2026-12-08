@@ -18,16 +18,14 @@ class LostFilmMirrorChecker @Inject constructor(okHttpClient: OkHttpClient) {
         .callTimeout(4, TimeUnit.SECONDS)
         .build()
 
-    fun isAvailable(baseUrl: String): Boolean {
+    suspend fun isAvailable(baseUrl: String): Boolean {
         val url = "${baseUrl.trimEnd('/')}/new/".toHttpUrlOrNull() ?: return false
         val request = Request.Builder().url(url)
             .cacheControl(CacheControl.FORCE_NETWORK)
             .header("User-Agent", OkHttpLostFilmHttpClient.USER_AGENT_PUBLIC)
             .build()
         return try {
-            client.newCall(request).execute().use { response ->
-                response.isSuccessful && response.body?.string()?.let(::isLostFilmReleasePage) == true
-            }
+            isLostFilmReleasePage(client.newCall(request).awaitBody())
         } catch (_: IOException) {
             false
         }

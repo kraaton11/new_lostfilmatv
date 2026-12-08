@@ -4,11 +4,15 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.FileProvider
+import com.kraat.lostfilmnewtv.di.IoDispatcher
+import com.kraat.lostfilmnewtv.di.MainDispatcher
+import com.kraat.lostfilmnewtv.di.UpdateOkHttpClient
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
 import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -20,11 +24,12 @@ import okhttp3.Request
 /**
  * Скачивает APK по HTTPS во внутренний кэш и открывает системный установщик (один тап в UI).
  */
+@Singleton
 open class ReleaseApkLauncher @Inject constructor(
     @ApplicationContext private val appContext: Context,
-    private val httpClient: OkHttpClient,
-    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
-    private val mainDispatcher: CoroutineDispatcher = Dispatchers.Main,
+    @UpdateOkHttpClient private val httpClient: OkHttpClient,
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    @MainDispatcher private val mainDispatcher: CoroutineDispatcher = Dispatchers.Main,
 ) {
     private val minRequiredSpaceBytes = 100L * 1024 * 1024 // 100 MB
 

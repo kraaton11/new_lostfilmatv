@@ -23,12 +23,11 @@ sealed interface AppDestination {
 
     data object Details : AppDestination {
         const val detailsUrlArg: String = "detailsUrl"
-        const val isAuthenticatedArg: String = "isAuthenticated"
 
-        override val route: String = "details/{$detailsUrlArg}/{$isAuthenticatedArg}"
+        override val route: String = "details/{$detailsUrlArg}"
 
-        fun createRoute(detailsUrl: String, isAuthenticated: Boolean): String =
-            "details/${Uri.encode(detailsUrl)}/$isAuthenticated"
+        fun createRoute(detailsUrl: String): String =
+            "details/${Uri.encode(detailsUrl)}"
     }
 
     data object SeriesGuide : AppDestination {
