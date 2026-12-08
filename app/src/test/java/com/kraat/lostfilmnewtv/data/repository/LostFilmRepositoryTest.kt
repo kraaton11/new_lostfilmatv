@@ -38,6 +38,7 @@ import java.util.concurrent.ConcurrentLinkedQueue
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.last
+import kotlinx.coroutines.flow.onEach
 import com.kraat.lostfilmnewtv.data.repository.FavoritesRepository
 import com.kraat.lostfilmnewtv.data.repository.FavoritesRepositoryImpl
 import kotlinx.coroutines.flow.toList
@@ -1089,7 +1090,7 @@ class LostFilmRepositoryTest {
     @Test
     fun loadFavoriteReleases_buildsFeedFromFavoriteSeriesSeasons_insteadOfGenericMyNewMoviesBlock() = runTest {
         val accountRequests = mutableListOf<String>()
-        val detailsRequests = mutableListOf<String>()
+        val detailsRequests = ConcurrentLinkedQueue<String>()
         val repository = createRepository(
             pageHandler = { fixture("new-page-1.html") },
             accountPageHandler = { path ->
@@ -1154,14 +1155,14 @@ class LostFilmRepositoryTest {
         result as FavoriteReleasesResult.Success
         assertEquals(listOf("/my/type_1"), accountRequests)
         assertEquals(
-            setOf(
+            listOf(
                 "https://www.lostfilm.today/series/alpha/seasons",
                 "https://www.lostfilm.today/series/alpha",
                 "https://www.lostfilm.today/series/beta/seasons",
                 "https://www.lostfilm.today/series/beta",
                 "https://www.lostfilm.today/series/alpha/season_1/episode_2/",
-            ),
-            detailsRequests.toSet(),
+            ).sorted(),
+            detailsRequests.sorted(),
         )
         val feedDetails = result.items.map { it.detailsUrl }
         assertEquals(3, feedDetails.size)
@@ -1800,6 +1801,94 @@ class LostFilmRepositoryTest {
         assertTrue(favoritesRepository.observeFavoriteReleases().last() is FavoriteReleasesResult.Unavailable)
         assertTrue(cancelled)
         assertNull(releaseDao.getFavoriteReleaseCacheMetadata())
+    }
+
+    @Test
+    fun loadFavoriteReleases_timeoutPersistsNewAndCachedItems() = runTest {
+        val existingUrl = "https://www.lostfilm.today/series/previous/season_1/episode_1/"
+        seedStaleFavorite(existingUrl)
+        val slowSeriesCancelled = CompletableDeferred<Unit>()
+        createRepository(
+            pageHandler = { fixture("new-page-1.html") },
+            accountPageHandler = { path ->
+                assertEquals("/my/type_1", path)
+                favoriteSeriesAccountPageHtml()
+            },
+            detailsHandler = { url ->
+                when {
+                    url.endsWith("/alpha/seasons") -> favoriteSeriesSeasonsPageHtml(
+                        seriesSlug = "alpha",
+                        serialId = "1001",
+                        episodes = listOf(
+                            SeasonEpisodeRow(1, 2, "Alpha Episode", "01.03.2026", "1001001002"),
+                        ),
+                    )
+                    url.endsWith("/beta/seasons") -> try {
+                        awaitCancellation()
+                    } finally {
+                        slowSeriesCancelled.complete(Unit)
+                    }
+                    url.endsWith("/alpha") -> "<html><body></body></html>"
+                    else -> error("Unexpected URL $url")
+                }
+            },
+            watchedEpisodeMarksHandler = { "[]" },
+            isAuthenticated = true,
+            refreshTimeoutMillis = 3_000,
+        )
+
+        var persistedDuringRefresh = false
+        val results = favoritesRepository.observeFavoriteReleases().onEach { result ->
+            if (result is FavoriteReleasesResult.Partial &&
+                result.items.any { it.titleRu == "Alpha" } &&
+                !slowSeriesCancelled.isCompleted
+            ) {
+                persistedDuringRefresh =
+                    releaseDao.getFavoriteReleasesCache().any { it.titleRu == "Alpha" }
+            }
+        }.toList()
+        assertTrue(persistedDuringRefresh)
+        val visible = (results.last() as FavoriteReleasesResult.Partial).items
+
+        assertTrue(visible.any { it.titleRu == "Alpha" })
+        val persisted = releaseDao.getFavoriteReleasesCache().map { it.detailsUrl }
+        assertTrue(existingUrl in persisted)
+        assertTrue(persisted.any { it.contains("/alpha/season_1/episode_2/") })
+
+        createRepository(
+            pageHandler = { error("Unexpected list fetch") },
+            accountPageHandler = { "<html></html>" },
+            isAuthenticated = true,
+        )
+        val refreshed = favoritesRepository.observeFavoriteReleases().last()
+        assertTrue(refreshed is FavoriteReleasesResult.Success)
+        refreshed as FavoriteReleasesResult.Success
+        assertTrue(refreshed.items.isEmpty())
+    }
+
+    private suspend fun seedStaleFavorite(existingUrl: String) {
+        releaseDao.replaceFavoriteReleasesCache(
+            items = listOf(
+                FavoriteReleaseCacheEntity(
+                    detailsUrl = existingUrl,
+                    kind = ReleaseKind.SERIES.name,
+                    titleRu = "Previous",
+                    episodeTitleRu = "Previous episode",
+                    seasonNumber = 1,
+                    episodeNumber = 1,
+                    releaseDateRu = "12.03.2026",
+                    posterUrl = "",
+                    positionInList = 0,
+                    fetchedAt = NOW - 20 * 60 * 1000L,
+                    isWatched = false,
+                ),
+            ),
+            metadata = FavoriteReleaseCacheMetadataEntity(
+                fetchedAt = NOW - 20 * 60 * 1000L,
+                favoriteSeriesCount = 1,
+                itemCount = 1,
+            ),
+        )
     }
 
     @Test

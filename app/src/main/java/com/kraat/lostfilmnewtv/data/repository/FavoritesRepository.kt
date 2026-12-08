@@ -37,6 +37,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicReference
 
 private const val TAG = "FavoritesRepository"
 private const val FAVORITE_RELEASES_MAX_EPISODES_PER_SEASON = Int.MAX_VALUE
@@ -98,6 +99,7 @@ class FavoritesRepositoryImpl(
     private data class AllFavoriteReleasesFetch(
         val allItems: List<ReleaseSummary>,
         val favoriteSeriesCount: Int,
+        val isComplete: Boolean = true,
     )
 
     override fun observeFavoriteReleases(pageNumber: Int, filter: ReleaseWatchFilter): Flow<FavoriteReleasesResult> = channelFlow {
@@ -167,25 +169,38 @@ class FavoritesRepositoryImpl(
                     ))
                 }
 
+                val partialFetch = AtomicReference<AllFavoriteReleasesFetch?>(null)
                 val fetched = withContext(Dispatchers.IO) {
                     withTimeoutOrNull(refreshTimeoutMillis) {
-                        fetchAllFavoriteReleasesStreaming(generation) { partialItems, total ->
+                        fetchAllFavoriteReleasesStreaming(generation) { items, total ->
+                            partialFetch.set(AllFavoriteReleasesFetch(items, total))
                             favoriteReleasesCacheMutex.withLock {
                                 if (generation == sessionGeneration) {
-                                    val eligibleItems = if (filter != ReleaseWatchFilter.All) {
-                                        filter.apply(partialItems)
-                                            .drop((normalizedPageNumber - 1) * FAVORITE_RELEASES_PAGE_SIZE)
-                                            .take(FAVORITE_RELEASES_PAGE_SIZE)
-                                    } else {
-                                        partialItems
-                                    }
-                                    trySend(FavoriteReleasesResult.Partial(items = eligibleItems, favoriteSeriesCount = total))
+                                    val mergedItems = mergeFavoriteReleases(items)
+                                    persistPartialFavoriteReleases(mergedItems, total)
+                                    val page = favoriteReleasePage(mergedItems, normalizedPageNumber, filter)
+                                    trySend(FavoriteReleasesResult.Partial(page, total))
                                 }
                             }
                         }
                     }
-                } ?: run {
-                    send(FavoriteReleasesResult.Unavailable())
+                }
+                if (fetched == null || !fetched.isComplete) {
+                    val completed = fetched ?: partialFetch.get()
+                    val partial = favoriteReleasesCacheMutex.withLock {
+                        if (generation != sessionGeneration) return@channelFlow
+                        val metadata = releaseDao.getFavoriteReleaseCacheMetadata()
+                        val mergedItems = mergeFavoriteReleases(completed?.allItems.orEmpty())
+                        if (mergedItems.isEmpty()) return@withLock null
+
+                        val count = completed?.favoriteSeriesCount ?: metadata?.favoriteSeriesCount ?: 0
+                        if (!completed?.allItems.isNullOrEmpty()) {
+                            persistPartialFavoriteReleases(mergedItems, count)
+                        }
+                        val page = favoriteReleasePage(mergedItems, normalizedPageNumber, filter)
+                        FavoriteReleasesResult.Partial(page, count)
+                    }
+                    send(partial ?: FavoriteReleasesResult.Unavailable())
                     return@channelFlow
                 }
                 val now = clock()
@@ -376,7 +391,11 @@ class FavoritesRepositoryImpl(
             return null
         }
 
-        return AllFavoriteReleasesFetch(allItems = allItems, favoriteSeriesCount = favoriteSeries.size)
+        return AllFavoriteReleasesFetch(
+            allItems = allItems,
+            favoriteSeriesCount = favoriteSeries.size,
+            isComplete = seriesResults.all { it.loaded },
+        )
     }
 
     private suspend fun invalidateFavoriteReleasesCache() = favoriteReleasesCacheMutex.withLock {
@@ -411,16 +430,38 @@ class FavoritesRepositoryImpl(
         invalidateFavoriteReleasesCache()
     }
 
+    private suspend fun mergeFavoriteReleases(items: List<ReleaseSummary>): List<ReleaseSummary> {
+        val previousItems = releaseDao.getFavoriteReleasesCache().map { it.toModel() }
+        return (items + previousItems).distinctBy { it.detailsUrl }
+            .sortedByDescending { parseFavoriteReleaseDate(it.releaseDateRu) ?: LocalDate.MIN }
+    }
+
+    private suspend fun persistPartialFavoriteReleases(items: List<ReleaseSummary>, count: Int) {
+        // Keep incomplete snapshots eligible for refresh on the next request.
+        persistFavoriteReleasesToRoom(items, count, fetchedAt = clock() - FAVORITE_RELEASES_ROOM_FRESH_MS)
+        favoriteReleasesCache = null
+    }
+
+    private fun favoriteReleasePage(
+        items: List<ReleaseSummary>,
+        pageNumber: Int,
+        filter: ReleaseWatchFilter,
+    ): List<ReleaseSummary> {
+        val offset = (pageNumber - 1) * FAVORITE_RELEASES_PAGE_SIZE
+        return filter.apply(items).drop(offset).take(FAVORITE_RELEASES_PAGE_SIZE)
+            .mapIndexed { index, item -> item.copy(positionInPage = offset + index) }
+    }
+
     private suspend fun persistFavoriteReleasesToRoom(
         allItems: List<ReleaseSummary>,
         favoriteSeriesCount: Int,
+        fetchedAt: Long = clock(),
     ) {
-        val now = clock()
         val cacheEntities = allItems.mapIndexed { index, item ->
             FavoriteReleaseCacheEntity.fromModel(item, positionInList = index)
         }
         val metadata = FavoriteReleaseCacheMetadataEntity(
-            fetchedAt = now,
+            fetchedAt = fetchedAt,
             favoriteSeriesCount = favoriteSeriesCount,
             itemCount = allItems.size,
         )
