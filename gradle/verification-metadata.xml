@@ -8677,5 +8677,58 @@
          </artifact>
          </component>
 
+      <component group="com.google.devtools.ksp" name="com.google.devtools.ksp.gradle.plugin" version="2.2.21-2.0.5">
+         <artifact name="com.google.devtools.ksp.gradle.plugin-2.2.21-2.0.5.pom">
+            <sha256 value="4c67790c03cba7bfef255e9104456e4649d84b897a461e1a63b341ae6720f3a1" origin="SHA-256 matched upstream repository artifact"/>
+         </artifact>
+      </component>
+      <component group="com.google.devtools.ksp" name="symbol-processing" version="2.2.21-2.0.5">
+         <artifact name="symbol-processing-2.2.21-2.0.5.jar">
+            <sha256 value="61c63ba42d2d4c5955adae636cde56244b45820199d01ba0806b0e8c0e44fee3" origin="SHA-256 matched upstream repository artifact"/>
+         </artifact>
+         <artifact name="symbol-processing-2.2.21-2.0.5.pom">
+            <sha256 value="f6d682a22414f6c7212970c0f43026b1d8d7febc643a63bd3d91652ef928d20d" origin="SHA-256 matched upstream repository artifact"/>
+         </artifact>
+      </component>
+      <component group="com.google.devtools.ksp" name="symbol-processing-aa-embeddable" version="2.2.21-2.0.5">
+         <artifact name="symbol-processing-aa-embeddable-2.2.21-2.0.5.jar">
+            <sha256 value="bfddb7d69e4288f973ce6ce4088ab40e9cec652d0eb2475b19fdfdf190a2a9a9" origin="SHA-256 matched upstream repository artifact"/>
+         </artifact>
+         <artifact name="symbol-processing-aa-embeddable-2.2.21-2.0.5.pom">
+            <sha256 value="a129f9e3ef5ac25b02a7b3e08a301765b5e7a0d11a0d366861d999be770f58d7" origin="SHA-256 matched upstream repository artifact"/>
+         </artifact>
+      </component>
+      <component group="com.google.devtools.ksp" name="symbol-processing-api" version="2.2.21-2.0.5">
+         <artifact name="symbol-processing-api-2.2.21-2.0.5.jar">
+            <sha256 value="a20644569ecc01467d3efe4f8b9787a8719ce27ed12b6a3475ae1d82bfb16a0e" origin="SHA-256 matched upstream repository artifact"/>
+         </artifact>
+         <artifact name="symbol-processing-api-2.2.21-2.0.5.module">
+            <sha256 value="49526664475df562ad0a261c39f16f43a646f9e3202da9ec3255adccd12e3bfe" origin="SHA-256 matched upstream repository artifact"/>
+         </artifact>
+      </component>
+      <component group="com.google.devtools.ksp" name="symbol-processing-cmdline" version="2.2.21-2.0.5">
+         <artifact name="symbol-processing-cmdline-2.2.21-2.0.5.jar">
+            <sha256 value="3fe8fcb16d69757b587ea364f14288c9c63817e9557b91161a3e763885ff0715" origin="SHA-256 matched upstream repository artifact"/>
+         </artifact>
+         <artifact name="symbol-processing-cmdline-2.2.21-2.0.5.pom">
+            <sha256 value="198c1ff7d948e65688745bbc273368b9722db7daea1c6a11b4fb8306bfc20dc8" origin="SHA-256 matched upstream repository artifact"/>
+         </artifact>
+      </component>
+      <component group="com.google.devtools.ksp" name="symbol-processing-common-deps" version="2.2.21-2.0.5">
+         <artifact name="symbol-processing-common-deps-2.2.21-2.0.5.jar">
+            <sha256 value="618db61b5aa753838ef86e726e73f359be8c29b6cd467e36871bc17ea86735d0" origin="SHA-256 matched upstream repository artifact"/>
+         </artifact>
+         <artifact name="symbol-processing-common-deps-2.2.21-2.0.5.module">
+            <sha256 value="244dff60284ea56f6866f621ec64c93e217880f43fce77dabd2bddc9bbb9642a" origin="SHA-256 matched upstream repository artifact"/>
+         </artifact>
+      </component>
+      <component group="com.google.devtools.ksp" name="symbol-processing-gradle-plugin" version="2.2.21-2.0.5">
+         <artifact name="symbol-processing-gradle-plugin-2.2.21-2.0.5.jar">
+            <sha256 value="faa7c849de0f37ea724de05b2bef394044195e4ef27c978c77aa96641776b772" origin="SHA-256 matched upstream repository artifact"/>
+         </artifact>
+         <artifact name="symbol-processing-gradle-plugin-2.2.21-2.0.5.module">
+            <sha256 value="23ae0e1ef38a57ea0102abe075dc6466f8d5a5142f7f4e43291e3e58fc44bd9b" origin="SHA-256 matched upstream repository artifact"/>
+         </artifact>
+      </component>
    </components>
 </verification-metadata>

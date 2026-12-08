@@ -19,6 +19,12 @@ updates:
       - dependency-name: androidx.hilt:hilt-navigation-compose
         versions: ["1.4.0"]
     groups:
+      androidx-libraries:
+        patterns:
+          - 'androidx.*:*'
+        update-types:
+          - minor
+          - patch
       kotlin-toolchain:
         patterns:
           - 'org.jetbrains.kotlin.*'
@@ -29,3 +35,7 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    groups:
+      github-actions:
+        patterns:
+          - "*"
