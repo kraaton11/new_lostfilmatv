@@ -1,31 +1,26 @@
 package com.kraat.lostfilmnewtv.ui.home
 
+import androidx.compose.ui.res.stringResource
+import com.kraat.lostfilmnewtv.R
 import androidx.compose.runtime.setValue
 import android.view.KeyEvent
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.Crossfade
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.MarqueeSpacing
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -40,30 +35,18 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.PlatformTextStyle
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import coil.compose.AsyncImage
-import coil.request.ImageRequest
 import com.kraat.lostfilmnewtv.data.model.CatalogSort
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
 import com.kraat.lostfilmnewtv.data.model.ReleaseSummary
@@ -71,29 +54,14 @@ import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
 import com.kraat.lostfilmnewtv.data.model.SeriesStatus
 import com.kraat.lostfilmnewtv.ui.components.LocalLostFilmBaseUrl
 import com.kraat.lostfilmnewtv.ui.components.RemoteColorKey
-import com.kraat.lostfilmnewtv.ui.components.ShimmerSkeletonBox
-import com.kraat.lostfilmnewtv.ui.components.TvStatePanel
-import com.kraat.lostfilmnewtv.ui.components.rememberShimmerSkeletonBrush
-import com.kraat.lostfilmnewtv.ui.components.resolveArtworkForDisplay
 import com.kraat.lostfilmnewtv.ui.theme.BackgroundPrimary
-import com.kraat.lostfilmnewtv.ui.theme.HomeAccentBlue
-import com.kraat.lostfilmnewtv.ui.theme.HomeAccentGold
-import com.kraat.lostfilmnewtv.ui.theme.HomePanelBorder
-import com.kraat.lostfilmnewtv.ui.theme.HomePanelSurface
-import com.kraat.lostfilmnewtv.ui.theme.HomePanelSurfaceStrong
-import com.kraat.lostfilmnewtv.ui.theme.HomeStatusError
 import com.kraat.lostfilmnewtv.ui.theme.HomeTextSecondary
 import com.kraat.lostfilmnewtv.ui.theme.LocalLostFilmColors
-import com.kraat.lostfilmnewtv.ui.theme.LostFilmShapes
-import com.kraat.lostfilmnewtv.ui.theme.LostFilmTypography
-import com.kraat.lostfilmnewtv.ui.theme.TextPrimary
 import com.kraat.lostfilmnewtv.updates.SavedAppUpdate
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-
-private val ReleaseHeroHeight = 212.dp
 
 @Composable
 fun HomeScreen(
@@ -516,7 +484,7 @@ fun HomeScreen(
                         }
                         if (isFavorites) {
                             Text(
-                                text = "CH± / Page± · Эпизоды ↔ Сериалы",
+                                text = stringResource(R.string.home_favorites_view_shortcut),
                                 modifier = Modifier.focusProperties { canFocus = false }
                                     .clickable(onClick = ::switchFavoritesView),
                                 color = HomeTextSecondary,
@@ -546,7 +514,7 @@ fun HomeScreen(
                         tag = "home-error-status",
                         text = state.fullScreenErrorMessage,
                         isError = true,
-                        actionLabel = "Повторить",
+                        actionLabel = stringResource(R.string.action_retry),
                         onAction = onRetry,
                     )
                 }
@@ -563,7 +531,7 @@ fun HomeScreen(
                     isAllNewMode && state.items.isEmpty() && state.fullScreenErrorMessage != null -> {
                         HomeActionPanel(
                             message = state.fullScreenErrorMessage,
-                            actionLabel = "Повторить",
+                            actionLabel = stringResource(R.string.action_retry),
                             actionFocusRequester = retryActionRequester,
                             onAction = onRetry,
                             modifier = Modifier.fillMaxWidth().weight(1f).padding(vertical = 8.dp),
@@ -654,24 +622,24 @@ fun HomeScreen(
                                 HomeActionPanel(
                                     message = when (state.selectedMode) {
                                         HomeFeedMode.Favorites -> if (isFavoriteSeries) {
-                                            "Пока нет избранных сериалов"
+                                            stringResource(R.string.home_empty_favorite_series)
                                         } else when (releaseWatchFilter) {
-                                            ReleaseWatchFilter.All, ReleaseWatchFilter.Favorites -> "Пока нет новых релизов в избранном"
-                                            ReleaseWatchFilter.Unwatched -> "Нет непросмотренных релизов"
-                                            ReleaseWatchFilter.Watched -> "Нет просмотренных релизов"
+                                            ReleaseWatchFilter.All, ReleaseWatchFilter.Favorites -> stringResource(R.string.home_empty_favorite_releases)
+                                            ReleaseWatchFilter.Unwatched -> stringResource(R.string.home_empty_unwatched_releases)
+                                            ReleaseWatchFilter.Watched -> stringResource(R.string.home_empty_watched_releases)
                                         }
-                                        HomeFeedMode.Movies -> "Пока нет фильмов"
+                                        HomeFeedMode.Movies -> stringResource(R.string.home_empty_movies)
                                         HomeFeedMode.AllNew -> when (releaseWatchFilter) {
-                                            ReleaseWatchFilter.All -> "Пока нет новых релизов"
+                                            ReleaseWatchFilter.All -> stringResource(R.string.home_empty_new_releases)
                                             ReleaseWatchFilter.Favorites ->
-                                                "За последние ${NEW_FAVORITES_WINDOW_DAYS} дней новых эпизодов в избранном нет"
-                                            ReleaseWatchFilter.Unwatched -> "Нет непросмотренных релизов"
-                                            ReleaseWatchFilter.Watched -> "Нет просмотренных релизов"
+                                                stringResource(R.string.home_empty_new_favorites_window, NEW_FAVORITES_WINDOW_DAYS)
+                                            ReleaseWatchFilter.Unwatched -> stringResource(R.string.home_empty_unwatched_releases)
+                                            ReleaseWatchFilter.Watched -> stringResource(R.string.home_empty_watched_releases)
                                         }
                                         HomeFeedMode.Series -> if (seriesStatus == SeriesStatus.Favorites) {
-                                            "Пока нет избранных сериалов"
+                                            stringResource(R.string.home_empty_favorite_series)
                                         } else {
-                                            "Пока нет сериалов"
+                                            stringResource(R.string.home_empty_series)
                                         }
                                     },
                                     modifier = Modifier.fillMaxWidth().weight(1f),
@@ -680,7 +648,7 @@ fun HomeScreen(
                             is HomeModeContentState.Error -> {
                                 HomeActionPanel(
                                     message = activeModeState.message,
-                                    actionLabel = "Повторить",
+                                    actionLabel = stringResource(R.string.action_retry),
                                     actionFocusRequester = retryActionRequester,
                                     actionTestTag = "home-mode-retry-action",
                                     onAction = if (filteredPagingError != null) onPagingRetry else onRetry,
@@ -690,7 +658,7 @@ fun HomeScreen(
                             is HomeModeContentState.LoginRequired -> {
                                 HomeActionPanel(
                                     message = activeModeState.message,
-                                    actionLabel = "Войти",
+                                    actionLabel = stringResource(R.string.action_sign_in),
                                     actionFocusRequester = loginActionRequester,
                                     actionTestTag = "home-mode-login-action",
                                     onAction = onAuthClick,
@@ -716,7 +684,7 @@ fun HomeScreen(
                                 tag = "home-paging-status",
                                 text = activePagingErrorMessage,
                                 isError = true,
-                                actionLabel = "Повторить",
+                                actionLabel = stringResource(R.string.action_retry),
                                 onAction = onPagingRetry,
                             )
                         }
@@ -755,497 +723,6 @@ internal fun Modifier.loopingTitle(): Modifier = basicMarquee(
     repeatDelayMillis = 0,
     spacing = MarqueeSpacing(32.dp),
 )
-
-@Composable
-private fun HomeHeroStage(
-    item: ReleaseSummary?,
-    releasePreview: HomeReleasePreview,
-    compactMovieMetadata: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    Crossfade(
-        targetState = item,
-        modifier = modifier
-            .height(ReleaseHeroHeight)
-            .testTag("home-hero-stage"),
-        label = "homeHeroStage",
-    ) { targetItem ->
-        val preview = releasePreview.takeIf { targetItem?.detailsUrl == item?.detailsUrl }
-        val movieYear = if (targetItem?.kind == ReleaseKind.MOVIE) {
-            preview?.movieYear ?: targetItem.originalReleaseYear
-        } else {
-            null
-        }
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.horizontalGradient(
-                        0f to BackgroundPrimary.copy(alpha = 0.68f),
-                        0.54f to BackgroundPrimary.copy(alpha = 0.22f),
-                        1f to Color.Transparent,
-                    ),
-                )
-                .padding(start = 2.dp, top = 4.dp, bottom = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(9.dp),
-        ) {
-            val headerPadding = Modifier.padding(end = 280.dp)
-            val textWidth = Modifier.padding(end = 24.dp).width(680.dp)
-            key(targetItem?.detailsUrl) {
-                Text(
-                    modifier = textWidth.loopingTitle(),
-                    text = listOfNotNull(targetItem?.titleRu, movieYear?.toString()).joinToString("  ·  "),
-                    color = TextPrimary,
-                    fontSize = 30.sp,
-                    lineHeight = 40.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Clip,
-                )
-            }
-
-
-            val episodeTitle = targetItem
-                ?.takeIf { it.kind == ReleaseKind.SERIES }
-                ?.episodeTitleRu
-            episodeTitle?.takeIf { it.isNotBlank() }?.let {
-                Text(
-                    modifier = headerPadding,
-                    text = episodeTitle,
-                    style = TextStyle(
-                        platformStyle = PlatformTextStyle(includeFontPadding = true),
-                    ),
-                    color = HomeAccentGold,
-                    fontSize = 18.sp,
-                    lineHeight = 22.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-
-            if (targetItem != null) {
-                ReleaseHeroDetails(targetItem, preview, compactMovieMetadata, headerPadding)
-            }
-
-            targetItem?.episodeOverviewRu?.takeIf { it.isNotBlank() }?.let { description ->
-                Text(
-                    text = description,
-                    color = HomeTextSecondary,
-                    fontSize = 16.sp,
-                    lineHeight = 22.sp,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = textWidth,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ReleaseHeroDetails(
-    item: ReleaseSummary,
-    preview: HomeReleasePreview?,
-    compactMovieMetadata: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    val movie = preview?.movieMetadata
-    val facts = if (item.kind == ReleaseKind.SERIES) {
-        listOfNotNull(
-            item.seasonNumber?.let { "Сезон $it" },
-            item.episodeNumber?.let { "Серия $it" },
-            item.releaseDateRu.takeIf { it.isNotBlank() },
-        )
-    } else if (compactMovieMetadata) {
-        listOfNotNull(
-            movie?.durationMinutes?.let { "$it мин" },
-            movie?.genres?.firstOrNull { it.isNotBlank() },
-            item.releaseDateRu.takeIf { it.isNotBlank() },
-        )
-    } else {
-        listOfNotNull(
-            movie?.genres?.joinToString(", ")?.takeIf { it.isNotBlank() },
-            movie?.durationMinutes?.let { "$it мин" },
-            movie?.imdbRating?.takeIf { (it.toDoubleOrNull() ?: 0.0) > 0.0 }?.let { "IMDb $it" },
-            item.releaseDateRu.takeIf { it.isNotBlank() },
-        )
-    }
-    if (facts.isNotEmpty() || item.isWatched || !item.availabilityLabel.isNullOrBlank()) {
-        Row(
-            modifier = modifier,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            item.availabilityLabel?.takeIf { it.isNotBlank() }?.let { HeroMetaPill(it) }
-            if (item.isWatched) HeroMetaPill("Просмотрено")
-            if (facts.isNotEmpty()) {
-                Text(
-                    text = facts.joinToString("  ·  "),
-                    color = HomeTextSecondary,
-                    fontSize = 15.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-internal fun HeroMetaPill(
-    label: String,
-    highlighted: Boolean = false,
-) {
-    val shape = LostFilmShapes.Pill
-    Text(
-        text = label,
-        color = TextPrimary,
-        fontSize = 11.sp,
-        lineHeight = 13.sp,
-        fontWeight = FontWeight.SemiBold,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = Modifier
-            .background(
-                color = HomePanelSurface.copy(alpha = 0.46f),
-                shape = shape,
-            )
-            .border(
-                width = 1.dp,
-                color = if (highlighted) HomeAccentGold.copy(alpha = 0.62f) else HomePanelBorder.copy(alpha = 0.46f),
-                shape = shape,
-            )
-            .padding(horizontal = 11.dp, vertical = 4.dp),
-    )
-}
-
-@Composable
-private fun HomeRailSectionHeader(
-    selectedMode: HomeFeedMode,
-    favoriteSeriesCount: Int?,
-    seriesStatus: SeriesStatus = SeriesStatus.All,
-    newReleaseFilter: ReleaseWatchFilter = ReleaseWatchFilter.All,
-    showFavoriteSeries: Boolean = false,
-) {
-    val title = when (selectedMode) {
-        HomeFeedMode.AllNew -> if (newReleaseFilter == ReleaseWatchFilter.Favorites) {
-            "Новинки в избранном за ${NEW_FAVORITES_WINDOW_DAYS} дней"
-        } else {
-            "Новинки"
-        }
-        HomeFeedMode.Favorites -> "Избранное · ${if (showFavoriteSeries) "По сериалам" else "По эпизодам"}"
-        HomeFeedMode.Movies -> "Фильмы"
-        HomeFeedMode.Series -> "Сериалы · ${seriesStatus.label}"
-    }
-    val countLabel = when (selectedMode) {
-        HomeFeedMode.Favorites -> favoriteSeriesCount?.let { "${it.formatFavoriteSeriesCount()} в избранном" }
-        else -> null
-    }
-
-    Row(
-        modifier = Modifier.padding(start = 2.dp).testTag("home-rail-section-header"),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = title,
-            color = TextPrimary,
-            fontSize = 20.sp,
-            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-        )
-        if (countLabel != null) {
-            Text(
-                text = countLabel,
-                color = HomeTextSecondary,
-                fontSize = 14.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
-}
-
-private fun Int.formatFavoriteSeriesCount(): String {
-    val absCount = kotlin.math.abs(this)
-    val lastTwoDigits = absCount % 100
-    val lastDigit = absCount % 10
-    val suffix = when {
-        lastTwoDigits in 11..14 -> "сериалов"
-        lastDigit == 1 -> "сериал"
-        lastDigit in 2..4 -> "сериала"
-        else -> "сериалов"
-    }
-    return "$this $suffix"
-}
-
-@Composable
-private fun HomeBackdrop(backdropPath: String?) {
-    val scrim = LocalLostFilmColors.current.scrim
-    val context = LocalContext.current
-    val backdropUrl = resolveArtworkForDisplay(backdropPath)
-
-    Crossfade(
-        targetState = backdropUrl,
-        label = "homeBackdrop",
-    ) { targetUrl ->
-        if (targetUrl != null) {
-            val request = remember(context, targetUrl) {
-                ImageRequest.Builder(context)
-                    .data(targetUrl)
-                    .size(1280, 720)
-                    .crossfade(true)
-                    .build()
-            }
-            AsyncImage(
-                model = request,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize().testTag("home-backdrop"),
-            )
-        }
-    }
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .drawBehind {
-                drawRect(scrim.copy(alpha = 0.5412f))
-                drawRect(
-                    brush = Brush.horizontalGradient(
-                        0f to scrim.copy(alpha = 1f),
-                        0.34f to scrim.copy(alpha = 0.88f),
-                        0.62f to scrim.copy(alpha = 0.18f),
-                        1f to scrim.copy(alpha = 0.28f),
-                    ),
-                )
-                drawRect(
-                    brush = Brush.verticalGradient(
-                        0f to scrim.copy(alpha = 0.2f),
-                        0.38f to Color.Transparent,
-                        1f to scrim.copy(alpha = 0.96f),
-                    ),
-                )
-                drawRect(
-                    brush = Brush.verticalGradient(
-                        0f to scrim.copy(alpha = 0.74f),
-                        0.18f to scrim.copy(alpha = 0.48f),
-                        0.34f to Color.Transparent,
-                    ),
-                )
-            },
-    )
-}
-
-@Composable
-private fun HomeLoadingSkeleton(
-    modifier: Modifier = Modifier,
-    selectedMode: HomeFeedMode = HomeFeedMode.AllNew,
-    seriesStatus: SeriesStatus = SeriesStatus.All,
-    favoriteSeriesCount: Int? = null,
-    newReleaseFilter: ReleaseWatchFilter = ReleaseWatchFilter.All,
-    showFavoriteSeries: Boolean = false,
-) {
-    val shimmerBrush = rememberShimmerSkeletonBrush(
-        label = "homeSkeleton",
-        baseColor = HomePanelSurfaceStrong,
-        highlightColor = LocalLostFilmColors.current.highlight,
-        baseAlpha = 0.72f,
-        highlightAlpha = 0.10f,
-        startOffset = -520f,
-        endOffset = 1_160f,
-        shimmerWidth = 440f,
-        durationMillis = 1_300,
-    )
-
-    if (selectedMode == HomeFeedMode.Movies || selectedMode == HomeFeedMode.Series) {
-        CatalogLoadingSkeleton(selectedMode, seriesStatus, shimmerBrush, modifier)
-        return
-    }
-
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(7.dp)) {
-        ReleaseHeroSkeleton(shimmerBrush)
-
-        HomeRailSectionHeader(
-            selectedMode,
-            favoriteSeriesCount,
-            newReleaseFilter = newReleaseFilter,
-            showFavoriteSeries = showFavoriteSeries,
-        )
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(218.dp)
-                .padding(start = 12.dp, top = 12.dp, end = 10.dp, bottom = 20.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            repeat(8) {
-                ShimmerSkeletonBox(
-                    brush = shimmerBrush,
-                    modifier = Modifier.size(width = 112.dp, height = 172.dp),
-                    shape = LostFilmShapes.Medium,
-                    baseColor = HomePanelSurfaceStrong,
-                    borderColor = HomePanelBorder.copy(alpha = 0.14f),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ReleaseHeroSkeleton(brush: Brush) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(ReleaseHeroHeight)
-            .padding(start = 2.dp, top = 4.dp, end = 280.dp, bottom = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(9.dp),
-    ) {
-        ShimmerSkeletonBox(brush, Modifier.size(540.dp, 40.dp), LostFilmShapes.Medium)
-        ShimmerSkeletonBox(brush, Modifier.size(240.dp, 19.dp), LostFilmShapes.Small)
-        ShimmerSkeletonBox(brush, Modifier.size(330.dp, 22.dp), LostFilmShapes.Small)
-        listOf(680.dp, 660.dp, 480.dp).forEach { width ->
-            ShimmerSkeletonBox(brush, Modifier.size(width, 13.dp), LostFilmShapes.Small)
-        }
-    }
-}
-
-@Composable
-private fun CatalogLoadingSkeleton(
-    mode: HomeFeedMode,
-    seriesStatus: SeriesStatus,
-    brush: Brush,
-    modifier: Modifier,
-) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(7.dp)) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(214.dp)
-                .padding(start = 12.dp, top = 4.dp, end = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            ShimmerSkeletonBox(brush, Modifier.size(420.dp, 30.dp), LostFilmShapes.Medium)
-            ShimmerSkeletonBox(brush, Modifier.size(250.dp, 18.dp), LostFilmShapes.Small)
-            repeat(4) { index ->
-                ShimmerSkeletonBox(
-                    brush,
-                    Modifier.size(width = if (index == 3) 440.dp else 680.dp, height = 13.dp),
-                    LostFilmShapes.Small,
-                )
-            }
-        }
-        Spacer(Modifier.weight(1f))
-        HomeRailSectionHeader(selectedMode = mode, favoriteSeriesCount = null, seriesStatus = seriesStatus)
-        BoxWithConstraints(
-            modifier = Modifier.fillMaxWidth().padding(bottom = 30.dp),
-            contentAlignment = Alignment.CenterStart,
-        ) {
-            val cardWidth = homeCarouselCardWidth(maxWidth, maxHeight)
-            Row(
-                modifier = Modifier.padding(start = HOME_RAIL_HORIZONTAL_PADDING),
-                horizontalArrangement = Arrangement.spacedBy(cardWidth * -0.15f),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                repeat(3) { index ->
-                    ShimmerSkeletonBox(
-                        brush = brush,
-                        modifier = Modifier
-                            .size(cardWidth, cardWidth * (9f / 16f))
-                            .graphicsLayer {
-                                scaleX = if (index == 0) 1f else 0.82f
-                                scaleY = scaleX
-                            },
-                        shape = LostFilmShapes.Large,
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun HomeStatusPanel(
-    text: String,
-    isError: Boolean,
-    modifier: Modifier = Modifier,
-    tag: String? = null,
-    actionLabel: String? = null,
-    onAction: (() -> Unit)? = null,
-) {
-    val shape = LostFilmShapes.ExtraLarge
-    val background = if (isError) LocalLostFilmColors.current.errorSurface else HomePanelSurfaceStrong
-    val borderColor = if (isError) HomeStatusError.copy(alpha = 0.42f) else HomeAccentBlue.copy(alpha = 0.35f)
-
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .then(if (tag != null) Modifier.testTag(tag) else Modifier)
-            .background(background, shape)
-            .border(BorderStroke(1.5.dp, borderColor), shape)
-            .padding(horizontal = 22.dp, vertical = 18.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = text,
-            color = if (isError) TextPrimary else HomeTextSecondary,
-            fontSize = 16.sp,
-            modifier = Modifier.weight(1f),
-        )
-        if (actionLabel != null && onAction != null) {
-            Button(
-                onClick = onAction,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = if (isError) HomeAccentGold else HomePanelSurface,
-                ),
-                border = BorderStroke(
-                    width = 1.dp,
-                    color = if (isError) HomeAccentGold else HomePanelBorder,
-                ),
-            ) {
-                Text(
-                    text = actionLabel,
-                    color = if (isError) LocalLostFilmColors.current.onAccent else TextPrimary,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun HomeActionPanel(
-    message: String,
-    modifier: Modifier = Modifier,
-    actionLabel: String? = null,
-    actionFocusRequester: FocusRequester? = null,
-    actionTestTag: String? = null,
-    onAction: (() -> Unit)? = null,
-) {
-    Box(
-        modifier = modifier,
-        contentAlignment = Alignment.Center,
-    ) {
-        TvStatePanel(modifier = Modifier.testTag("home-centered-panel")) {
-            Text(
-                text = message,
-                color = TextPrimary,
-                style = LostFilmTypography.StateMessage,
-            )
-            if (actionLabel != null && onAction != null) {
-                Button(
-                    onClick = onAction,
-                    modifier = Modifier
-                        .then(if (actionFocusRequester != null) Modifier.focusRequester(actionFocusRequester) else Modifier)
-                        .then(if (actionTestTag != null) Modifier.testTag(actionTestTag) else Modifier),
-                    colors = ButtonDefaults.buttonColors(containerColor = HomeAccentGold),
-                ) {
-                    Text(actionLabel, color = LocalLostFilmColors.current.onAccent)
-                }
-            }
-        }
-    }
-}
 
 private fun demoHomeUiState(): HomeUiState {
     val demoItem = ReleaseSummary(

@@ -1,4 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">LF.Tv</string>
+    <string name="home_favorites_view_shortcut">CH± / Page± · Эпизоды ↔ Сериалы</string>
+    <string name="action_retry">Повторить</string>
+    <string name="action_sign_in">Войти</string>
+    <string name="home_empty_favorite_series">Пока нет избранных сериалов</string>
+    <string name="home_empty_favorite_releases">Пока нет новых релизов в избранном</string>
+    <string name="home_empty_unwatched_releases">Нет непросмотренных релизов</string>
+    <string name="home_empty_watched_releases">Нет просмотренных релизов</string>
+    <string name="home_empty_movies">Пока нет фильмов</string>
+    <string name="home_empty_new_releases">Пока нет новых релизов</string>
+    <string name="home_empty_new_favorites_window">За последние %1$d дней новых эпизодов в избранном нет</string>
+    <string name="home_empty_series">Пока нет сериалов</string>
+    <string name="home_favorites_by_series">Избранное · По сериалам</string>
+    <string name="home_favorites_by_episode">Избранное · По эпизодам</string>
+    <string name="home_favorite_series_count_many">%1$d сериалов в избранном</string>
+    <string name="home_favorite_series_count_one">%1$d сериал в избранном</string>
+    <string name="home_favorite_series_count_few">%1$d сериала в избранном</string>
+    <string name="release_season_number">Сезон %1$d</string>
+    <string name="release_episode_number">Серия %1$d</string>
+    <string name="release_duration_minutes">%1$d мин</string>
+    <string name="release_watched">Просмотрено</string>
+    <string name="home_new_favorites_window">Новинки в избранном за %1$d дней</string>
+    <string name="home_new_releases">Новинки</string>
+    <string name="home_movies">Фильмы</string>
+    <string name="home_series_with_status">Сериалы · %1$s</string>
+    <string name="details_stale_data">Данные показаны из кэша и могут быть устаревшими</string>
+    <string name="details_retry_description">Повторить загрузку</string>
+    <string name="details_series_status_description">Статус сериала. %1$s</string>
 </resources>
