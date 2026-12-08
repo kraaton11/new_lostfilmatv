@@ -1,12 +1,8 @@
 package com.kraat.lostfilmnewtv.data.auth
 
 import com.kraat.lostfilmnewtv.data.network.findLanIpv4
-import fi.iki.elonen.NanoHTTPD
-import fi.iki.elonen.NanoHTTPD.Response.Status
-import fi.iki.elonen.NanoHTTPD.newFixedLengthResponse
-import java.io.ByteArrayInputStream
+import com.kraat.lostfilmnewtv.data.network.LanHttpServer
 import java.io.IOException
-import java.net.InetAddress
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.Timer
@@ -53,7 +49,7 @@ class PhoneLoginServer(
         for (port in PORTS) {
             val candidate = Server(ip, port)
             try {
-                candidate.start(NanoHTTPD.SOCKET_READ_TIMEOUT, true)
+                candidate.start()
             } catch (e: IOException) {
                 candidate.stop()
                 lastError = e
@@ -90,7 +86,7 @@ class PhoneLoginServer(
         return MessageDigest.isEqual(expected.toByteArray(), candidate.toByteArray())
     }
 
-    private inner class Server(ip: String, port: Int) : NanoHTTPD(ip, port) {
+    private inner class Server(ip: String, port: Int) : LanHttpServer(ip, port) {
         private val requestJob = Job()
         private val requestMutex = Mutex()
         private var authenticated = false
@@ -100,36 +96,21 @@ class PhoneLoginServer(
             stop()
         }
 
-        override fun serve(session: IHTTPSession): Response {
-            if (!isLocalClient(session.remoteIpAddress)) {
-                return plain(Status.FORBIDDEN, "Forbidden")
-            }
+        override fun serve(request: Request): Response {
             if (System.currentTimeMillis() > expiresAt) {
                 return plain(Status.GONE, "Ссылка устарела. Получите новый QR-код на телевизоре.")
             }
-
-            if (session.method == Method.GET && session.uri == "/") {
-                return noStore(newFixedLengthResponse(Status.OK, "text/html; charset=utf-8", PAGE))
+            if (request.method == Method.GET && request.path == "/") {
+                return response(Status.OK, "text/html; charset=utf-8", PAGE)
             }
-            if (session.method != Method.POST) return plain(Status.NOT_FOUND, "Not found")
-            if (session.parameters.isNotEmpty()) {
+            if (request.method != Method.POST) return plain(Status.NOT_FOUND, "Not found")
+            if (request.hasQuery) return plain(Status.UNAUTHORIZED, "Unauthorized")
+            val params = request.readForm() ?: return plain(Status.BAD_REQUEST, "Bad request")
+            if (!tokenMatches(params["t"]?.singleOrNull().orEmpty())) {
                 return plain(Status.UNAUTHORIZED, "Unauthorized")
             }
 
-            val length = session.headers["content-length"]?.toIntOrNull() ?: 0
-            if (length > MAX_BODY_BYTES) return plain(Status.BAD_REQUEST, "Too large")
-            try {
-                session.parseBody(HashMap())
-            } catch (_: Exception) {
-                return plain(Status.BAD_REQUEST, "Bad request")
-            }
-
-            val params = session.parameters
-            if (!tokenMatches(params["t"]?.firstOrNull().orEmpty())) {
-                return plain(Status.UNAUTHORIZED, "Unauthorized")
-            }
-
-            return when (session.uri) {
+            return when (request.path) {
                 "/captcha" -> serveCaptcha()
                 "/login" -> handleLogin(params)
                 else -> plain(Status.NOT_FOUND, "Not found")
@@ -143,7 +124,7 @@ class PhoneLoginServer(
                 bytes.size > 3 && bytes[0] == 'G'.code.toByte() && bytes[1] == 'I'.code.toByte() -> "image/gif"
                 else -> "image/jpeg"
             }
-            noStore(newFixedLengthResponse(Status.OK, mime, ByteArrayInputStream(bytes), bytes.size.toLong()))
+            Response(Status.OK, mime, bytes)
         } catch (_: Exception) {
             plain(Status.INTERNAL_ERROR, "Captcha unavailable")
         }
@@ -183,27 +164,11 @@ class PhoneLoginServer(
                 PasswordLoginResult.NetworkError -> json(Status.OK, "network")
             }
         }
-    }
+        private fun json(status: Status, code: String) =
+            response(status, "application/json; charset=utf-8", "{\"status\":\"$code\"}")
 
-    private fun json(status: Status, code: String): NanoHTTPD.Response =
-        noStore(newFixedLengthResponse(status, "application/json; charset=utf-8", "{\"status\":\"$code\"}"))
-
-    private fun plain(status: Status, text: String): NanoHTTPD.Response =
-        noStore(newFixedLengthResponse(status, "text/plain; charset=utf-8", text).apply { closeConnection(true) })
-
-    private fun noStore(response: NanoHTTPD.Response): NanoHTTPD.Response = response.apply {
-        addHeader("Cache-Control", "no-store")
-        addHeader("Referrer-Policy", "no-referrer")
-    }
-
-    private fun isLocalClient(remote: String?): Boolean {
-        if (remote.isNullOrBlank()) return false
-        return try {
-            val address = InetAddress.getByName(remote)
-            address.isSiteLocalAddress || address.isLoopbackAddress || address.isLinkLocalAddress
-        } catch (_: Exception) {
-            false
-        }
+        private fun plain(status: Status, text: String) =
+            response(status, "text/plain; charset=utf-8", text)
     }
 
     private fun randomToken(): String {
@@ -215,7 +180,6 @@ class PhoneLoginServer(
         const val LOGIN_TTL_MS = 10 * 60 * 1000L
         private val PORTS = 8765..8775
         private const val MAX_ATTEMPTS = 15
-        private const val MAX_BODY_BYTES = 4096
 
         private const val PAGE = """<!DOCTYPE html>
 <html lang="ru"><head><meta charset="utf-8">

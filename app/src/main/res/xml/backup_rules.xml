@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <full-backup-content>
     <exclude domain="sharedpref" path="lostfilm_auth_prefs.xml" />
+    <exclude domain="file" path="datastore/" />
+    <exclude domain="database" path="lostfilm-new-tv.db" />
+    <exclude domain="sharedpref" path="lostfilm_playback_prefs.xml" />
 </full-backup-content>

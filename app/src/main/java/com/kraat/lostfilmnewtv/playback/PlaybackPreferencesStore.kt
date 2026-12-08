@@ -3,6 +3,8 @@ package com.kraat.lostfilmnewtv.playback
 import android.content.Context
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.byteArrayPreferencesKey
+import com.kraat.lostfilmnewtv.data.security.KeystoreCipher
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.kraat.lostfilmnewtv.data.model.CatalogSort
@@ -17,11 +19,19 @@ import com.kraat.lostfilmnewtv.updates.UpdateCheckMode
 
 internal const val DEFAULT_TORRSERVE_BASE_URL = "http://127.0.0.1:8090"
 
-class PlaybackPreferencesStore(
+internal const val TORRSERVE_KEY_ALIAS = "lostfilm.torrserve.v1"
+internal val LEGACY_TORRSERVE_PASSWORD = stringPreferencesKey("torrserve_password")
+internal val ENCRYPTED_TORRSERVE_PASSWORD = byteArrayPreferencesKey("torrserve_password_encrypted")
+
+class PlaybackPreferencesStore internal constructor(
     context: Context,
-    prefsName: String = DEFAULT_PREFS_NAME,
+    prefsName: String,
+    private val cipher: KeystoreCipher,
 ) {
-    private val prefs = PlaybackPreferencesDataStore.get(context, prefsName)
+    constructor(context: Context, prefsName: String = DEFAULT_PREFS_NAME) :
+        this(context, prefsName, KeystoreCipher(TORRSERVE_KEY_ALIAS))
+
+    private val prefs = PlaybackPreferencesDataStore.get(context, prefsName, cipher)
 
     internal suspend fun awaitInitialRead() {
         prefs.awaitInitialRead()
@@ -137,25 +147,35 @@ class PlaybackPreferencesStore(
 
     fun readTorrServeLogin(): String = prefs[KEY_TORRSERVE_LOGIN].orEmpty()
 
-    fun readTorrServePassword(): String = prefs[KEY_TORRSERVE_PASSWORD].orEmpty()
+    fun readTorrServePassword(): String {
+        val encrypted = prefs[ENCRYPTED_TORRSERVE_PASSWORD] ?: return ""
+        return runCatching { cipher.decrypt(encrypted).decodeToString() }.getOrDefault("")
+    }
 
     fun writeTorrServeBaseUrl(
         value: String,
         login: String? = null,
         password: String? = null,
-    ) {
+    ): Boolean {
+        val encrypted = if (password.isNullOrEmpty()) null else try {
+            cipher.encrypt(password.encodeToByteArray())
+        } catch (_: Exception) {
+            return false
+        }
         prefs.update {
             this[KEY_TORRSERVE_BASE_URL] = value
             if (login != null) this[KEY_TORRSERVE_LOGIN] = login
-            if (password != null) this[KEY_TORRSERVE_PASSWORD] = password
+            if (encrypted != null) this[ENCRYPTED_TORRSERVE_PASSWORD] = encrypted
+            if (password == "") remove(ENCRYPTED_TORRSERVE_PASSWORD)
         }
+        return true
     }
 
     fun resetTorrServeBaseUrl() {
         prefs.update {
             remove(KEY_TORRSERVE_BASE_URL)
             remove(KEY_TORRSERVE_LOGIN)
-            remove(KEY_TORRSERVE_PASSWORD)
+            remove(ENCRYPTED_TORRSERVE_PASSWORD)
         }
     }
 
@@ -250,7 +270,6 @@ class PlaybackPreferencesStore(
         val KEY_HOME_SELECTED_FEED_MODE = stringPreferencesKey("home_selected_feed_mode")
         val KEY_WATCHED_MARKING_MODE = stringPreferencesKey("watched_marking_mode")
         val KEY_TORRSERVE_LOGIN = stringPreferencesKey("torrserve_login")
-        val KEY_TORRSERVE_PASSWORD = stringPreferencesKey("torrserve_password")
         val KEY_LOSTFILM_AUTOMATIC_MIRROR = booleanPreferencesKey("lostfilm_automatic_mirror")
         val KEY_TORRSERVE_BASE_URL = stringPreferencesKey("torrserve_base_url")
         val KEY_LOSTFILM_BASE_URL = stringPreferencesKey("lostfilm_base_url")

@@ -25,7 +25,7 @@
     <!-- The TorrServe status check applies its LAN policy in OkHttp because the user sets the address at runtime. -->
     <application
         android:name=".LostFilmApplication"
-        android:allowBackup="true"
+        android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
         android:banner="@drawable/tv_banner"

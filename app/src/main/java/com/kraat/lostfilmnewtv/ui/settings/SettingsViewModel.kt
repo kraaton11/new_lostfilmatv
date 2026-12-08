@@ -322,7 +322,10 @@ class SettingsViewModel @Inject constructor(
             _uiState.update { it.copy(torrServeStatusText = "Неверный адрес TorrServe") }
             return
         }
-        preferencesStore.writeTorrServeBaseUrl(normalized, settings.torrServeLogin, settings.torrServePassword)
+        if (!preferencesStore.writeTorrServeBaseUrl(normalized, settings.torrServeLogin, settings.torrServePassword)) {
+            _uiState.update { it.copy(torrServeStatusText = "Не удалось сохранить пароль TorrServe") }
+            return
+        }
         editTorrServe { it.copy(torrServeBaseUrl = normalized) }
         onCheckTorrServeClick()
     }

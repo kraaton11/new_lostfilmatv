@@ -133,8 +133,12 @@ class AuthRepository(
             is LostFilmLoginClient.LoginResult.Success -> when (verifySessionWithRetries(result.session)) {
                 VerificationResult.AUTHENTICATED -> {
                     currentCoroutineContext().ensureActive()
-                    changeSession { sessionStore.save(result.session) }
-                    PasswordLoginResult.Authenticated
+                    try {
+                        changeSession { sessionStore.save(result.session) }
+                        PasswordLoginResult.Authenticated
+                    } catch (_: IOException) {
+                        PasswordLoginResult.NetworkError
+                    }
                 }
                 VerificationResult.UNAUTHENTICATED -> PasswordLoginResult.VerificationFailed
                 VerificationResult.NETWORK_ERROR -> PasswordLoginResult.NetworkError

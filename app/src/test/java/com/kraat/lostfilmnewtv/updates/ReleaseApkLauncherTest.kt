@@ -27,6 +27,37 @@ import org.mockito.Mockito.mock
 class ReleaseApkLauncherTest {
 
     @Test
+    fun launch_rejectsTruncatedApkAndRemovesPartialFile() = runBlocking {
+        MockWebServer().use { server ->
+            server.enqueue(MockResponse().setResponseCode(404))
+            server.enqueue(
+                MockResponse().setBody("fake-apk-payload")
+                    .setHeader("Content-Length", "100")
+                    .setSocketPolicy(okhttp3.mockwebserver.SocketPolicy.DISCONNECT_AT_END),
+            )
+            val context = RecordingContext(ApplicationProvider.getApplicationContext())
+            val launcher = TestReleaseApkLauncher(context, OkHttpClient())
+
+            assertFalse(launcher.launch(server.url("/app.apk").toString()))
+            assertEquals(null, context.startedIntent)
+            assertTrue(context.cacheDir.resolve("updates").listFiles().orEmpty().isEmpty())
+        }
+    }
+
+    @Test
+    fun launch_rejectsInvalidChecksum() = runBlocking {
+        MockWebServer().use { server ->
+            server.enqueue(MockResponse().setBody("0".repeat(64)))
+            server.enqueue(MockResponse().setBody("fake-apk-payload"))
+            val context = RecordingContext(ApplicationProvider.getApplicationContext())
+            val launcher = TestReleaseApkLauncher(context, OkHttpClient())
+
+            assertFalse(launcher.launch(server.url("/app.apk").toString()))
+            assertEquals(null, context.startedIntent)
+        }
+    }
+
+    @Test
     fun hasEnoughDiskSpace_usesExistingCacheDirWhenUpdatesDirMissing() {
         val base = ApplicationProvider.getApplicationContext<Context>()
         val updatesDir = File(base.cacheDir, "updates")
@@ -42,6 +73,11 @@ class ReleaseApkLauncherTest {
     @Test
     fun launch_downloadsApkAndStartsInstallIntent() = runBlocking {
         val server = MockWebServer()
+        server.enqueue(MockResponse().setBody(
+            java.security.MessageDigest.getInstance("SHA-256")
+                .digest("fake-apk-payload".encodeToByteArray())
+                .joinToString("") { "%02x".format(it) } + "  app.apk\n",
+        ))
         server.enqueue(MockResponse().setBody("fake-apk-payload"))
         server.start()
         val base = ApplicationProvider.getApplicationContext<Context>()
@@ -67,12 +103,8 @@ class ReleaseApkLauncherTest {
         server.start()
         val base = ApplicationProvider.getApplicationContext<Context>()
         val context = RecordingContext(base)
-        val launcher = ReleaseApkLauncher(
-            appContext = context,
-            httpClient = OkHttpClient(),
-            ioDispatcher = Dispatchers.Unconfined,
-            mainDispatcher = Dispatchers.Unconfined,
-        )
+        server.enqueue(MockResponse().setResponseCode(404))
+        val launcher = TestReleaseApkLauncher(context, OkHttpClient())
 
         val result = launcher.launch(server.url("/missing.apk").toString())
 

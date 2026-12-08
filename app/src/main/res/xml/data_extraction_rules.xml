@@ -2,8 +2,14 @@
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="sharedpref" path="lostfilm_auth_prefs.xml" />
+        <exclude domain="file" path="datastore/" />
+        <exclude domain="database" path="lostfilm-new-tv.db" />
+        <exclude domain="sharedpref" path="lostfilm_playback_prefs.xml" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="lostfilm_auth_prefs.xml" />
+        <exclude domain="file" path="datastore/" />
+        <exclude domain="database" path="lostfilm-new-tv.db" />
+        <exclude domain="sharedpref" path="lostfilm_playback_prefs.xml" />
     </device-transfer>
 </data-extraction-rules>

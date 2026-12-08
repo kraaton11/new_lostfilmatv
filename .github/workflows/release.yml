@@ -78,8 +78,17 @@ jobs:
             fi
           } > "$notes_file"
 
+          shopt -s nullglob
+          apks=(app/build/outputs/apk/release/*.apk)
+          (( ${#apks[@]} > 0 )) || { echo "No release APK found" >&2; exit 1; }
+          checksums=()
+          for apk in "${apks[@]}"; do
+            (cd "$(dirname "$apk")" && sha256sum "$(basename "$apk")") > "$apk.sha256"
+            checksums+=("$apk.sha256")
+          done
+
           gh release create "${{ steps.version.outputs.version_name }}" \
-            app/build/outputs/apk/release/*.apk \
+            "${apks[@]}" "${checksums[@]}" \
             --title "${{ steps.version.outputs.version_name }}" \
             --target "$GITHUB_SHA" \
             --notes-file "$notes_file"

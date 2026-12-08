@@ -1,12 +1,8 @@
 package com.kraat.lostfilmnewtv.data.settings
 
 import com.kraat.lostfilmnewtv.data.network.findLanIpv4
-import fi.iki.elonen.NanoHTTPD
-import fi.iki.elonen.NanoHTTPD.Response
-import fi.iki.elonen.NanoHTTPD.Response.Status
+import com.kraat.lostfilmnewtv.data.network.LanHttpServer
 import java.io.IOException
-import java.io.OutputStream
-import java.net.InetAddress
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.concurrent.atomic.AtomicBoolean
@@ -31,7 +27,7 @@ class PhoneAddressServer internal constructor(private val lanAddress: () -> Stri
         val token = ByteArray(16).also(SecureRandom()::nextBytes).joinToString("") { "%02x".format(it) }
         val server = Session(ip, token, form, normalize)
         try {
-            server.start(NanoHTTPD.SOCKET_READ_TIMEOUT, true)
+            server.start()
             onReady("http://$ip:${server.listeningPort}/#t=$token")
             return server.address.await()
         } finally {
@@ -44,73 +40,41 @@ class PhoneAddressServer internal constructor(private val lanAddress: () -> Stri
         private val token: String,
         private val form: Form,
         private val normalize: (String) -> String?,
-    ) : NanoHTTPD(ip, 0) {
+    ) : LanHttpServer(ip, 0) {
         val address = CompletableDeferred<String>()
         private val accepted = AtomicBoolean()
 
-        override fun serve(session: IHTTPSession): Response {
-            val client = session.remoteIpAddress?.let {
-                runCatching { InetAddress.getByName(it) }.getOrNull()
-            }
-            if (client == null || !(client.isSiteLocalAddress || client.isLoopbackAddress || client.isLinkLocalAddress)) {
-                return text(Status.FORBIDDEN, "Forbidden")
-            }
-
-            return when {
-                session.method == Method.GET && session.uri == "/" -> html(Status.OK, form())
-                session.method == Method.GET && session.uri == "/form.js" ->
-                    newFixedLengthResponse(Status.OK, "text/javascript; charset=utf-8", FORM_SCRIPT).withHeaders()
-                session.method == Method.POST && session.uri == "/address" -> acceptAddress(session)
-                else -> text(Status.NOT_FOUND, "Not found")
-            }
+        override fun serve(request: Request): Response = when {
+            request.method == Method.GET && request.path == "/" ->
+                response(Status.OK, "text/html; charset=utf-8", form()).withHeaders()
+            request.method == Method.GET && request.path == "/form.js" ->
+                response(Status.OK, "text/javascript; charset=utf-8", FORM_SCRIPT).withHeaders()
+            request.method == Method.POST && request.path == "/address" -> acceptAddress(request)
+            else -> text(Status.NOT_FOUND, "Not found")
         }
 
-        private fun acceptAddress(session: IHTTPSession): Response {
-            if (session.parameters.isNotEmpty()) return text(Status.UNAUTHORIZED, "Unauthorized")
-            val length = session.headers["content-length"]?.toIntOrNull()
-            val contentType = session.headers["content-type"]?.substringBefore(';')?.trim()
-            if (length == null || length !in 1..4096 || contentType != "application/x-www-form-urlencoded") {
-                return text(Status.BAD_REQUEST, "Bad request")
+        private fun acceptAddress(request: Request): Response {
+            if (request.hasQuery) return text(Status.UNAUTHORIZED, "Unauthorized")
+            val params = request.readForm() ?: return text(Status.BAD_REQUEST, "Bad request")
+            val supplied = params["t"]?.singleOrNull().orEmpty()
+            if (!MessageDigest.isEqual(token.toByteArray(), supplied.toByteArray())) {
+                return text(Status.UNAUTHORIZED, "Unauthorized")
             }
-            try {
-                session.parseBody(HashMap())
-            } catch (_: Exception) {
-                return text(Status.BAD_REQUEST, "Bad request")
-            }
-            if (!matchesToken(session)) return text(Status.UNAUTHORIZED, "Unauthorized")
-            val normalized = session.parameters["address"]?.singleOrNull()?.takeIf { it.length <= 512 }?.let(normalize)
+            val normalized = params["address"]?.singleOrNull()?.takeIf { it.length <= 512 }?.let(normalize)
                 ?: return text(Status.BAD_REQUEST, "Введите корректный адрес, например ${form.example}.")
             if (!accepted.compareAndSet(false, true)) return text(Status.GONE, "QR-код уже использован.")
 
             val body = "Адрес отправлен. Проверьте адрес и нажмите «Сохранить» на телевизоре.".toByteArray()
-            return object : Response(Status.OK, "text/plain; charset=utf-8", body.inputStream(), body.size.toLong()) {
-                override fun send(outputStream: OutputStream) {
-                    try {
-                        super.send(outputStream)
-                    } finally {
-                        address.complete(normalized)
-                    }
-                }
+            return Response(Status.OK, "text/plain; charset=utf-8", body) {
+                address.complete(normalized)
             }.withHeaders()
         }
 
-        private fun matchesToken(session: IHTTPSession): Boolean {
-            val supplied = session.parameters["t"]?.singleOrNull() ?: return false
-            return MessageDigest.isEqual(token.toByteArray(), supplied.toByteArray())
-        }
-
-
         private fun text(status: Status, body: String) =
-            newFixedLengthResponse(status, "text/plain; charset=utf-8", body).withHeaders()
-
-        private fun html(status: Status, body: String) =
-            newFixedLengthResponse(status, "text/html; charset=utf-8", body).withHeaders()
+            response(status, "text/plain; charset=utf-8", body).withHeaders()
 
         private fun Response.withHeaders() = apply {
-            addHeader("Cache-Control", "no-store")
-            addHeader("Referrer-Policy", "no-referrer")
-            addHeader("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
-            closeConnection(true)
+            headers["Content-Security-Policy"] = "default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
         }
 
         private fun form() = """<!doctype html><html lang="ru"><head><meta charset="utf-8">

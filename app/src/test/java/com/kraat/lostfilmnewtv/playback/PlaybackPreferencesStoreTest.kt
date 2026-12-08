@@ -1,9 +1,11 @@
 package com.kraat.lostfilmnewtv.playback
 
 import android.content.Context
+import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.test.core.app.ApplicationProvider
 import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
+import com.kraat.lostfilmnewtv.data.security.testKeystoreCipher
 import com.kraat.lostfilmnewtv.tvchannel.AndroidTvChannelMode
 import com.kraat.lostfilmnewtv.ui.home.HomeFeedMode
 import com.kraat.lostfilmnewtv.ui.theme.AppTheme
@@ -22,6 +24,17 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class PlaybackPreferencesStoreTest {
+    @Test
+    fun corruptDataStoreStartsWithDefaults() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val name = "corrupt-playback"
+        context.preferencesDataStoreFile(name).apply {
+            parentFile?.mkdirs()
+            writeBytes(byteArrayOf(0))
+        }
+        assertEquals(AppTheme.CLASSIC, PlaybackPreferencesStore(context, name).readAppTheme())
+    }
+
     @Test
     fun themeControllerStartsWithSavedThemeAndPersistsSelection() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
@@ -67,14 +80,16 @@ class PlaybackPreferencesStoreTest {
             .putBoolean("home_movies_enabled", false)
             .putLong("android_tv_channel_id", 42L)
             .putString("torrserve_login", "legacy-user")
+            .putString("torrserve_password", "legacy-password")
             .putString("release_filter_${HomeFeedMode.AllNew.storageValue}", "invalid-filter")
             .commit()
 
-        val store = PlaybackPreferencesStore(context, prefsName)
+        val store = PlaybackPreferencesStore(context, prefsName, testKeystoreCipher())
         assertEquals(PlaybackQualityPreference.Q720, store.readDefaultQuality())
         assertEquals(false, store.readHomeMoviesEnabled())
         assertEquals(42L, store.readAndroidTvChannelId())
         assertEquals("legacy-user", store.readTorrServeLogin())
+        assertEquals("legacy-password", store.readTorrServePassword())
         assertEquals(ReleaseWatchFilter.All, store.readReleaseFilter(HomeFeedMode.AllNew))
         assertEquals(emptySet<String>(), legacy.all.keys)
     }
@@ -83,7 +98,7 @@ class PlaybackPreferencesStoreTest {
     fun writesAndResetsPersistTogetherInDataStore() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val prefsName = "playback-store-transaction"
-        val store = PlaybackPreferencesStore(context, prefsName)
+        val store = PlaybackPreferencesStore(context, prefsName, testKeystoreCipher())
         val persisted = PlaybackPreferencesDataStore.get(context, prefsName).data
         // Read a fresh snapshot each time. An observer can miss a write between
         // DataStore's initial read and its subscription to further updates.
@@ -106,14 +121,16 @@ class PlaybackPreferencesStoreTest {
         } ?: error("DataStore did not persist TorrServe settings and playback quality")
         assertEquals("http://example.test:8090", saved[endpoint])
         assertEquals("user", saved[login])
-        assertEquals("password", saved[password])
+        assertNull(saved[password])
+        assertEquals("password", store.readTorrServePassword())
+        assertEquals("password", testKeystoreCipher().decrypt(checkNotNull(saved[ENCRYPTED_TORRSERVE_PASSWORD])).decodeToString())
 
         store.resetTorrServeBaseUrl()
         val reset = withTimeoutOrNull(5_000) {
             snapshots.first { it[endpoint] == null }
         } ?: error("DataStore did not persist the TorrServe reset")
         assertNull(reset[login])
-        assertNull(reset[password])
+        assertNull(reset[ENCRYPTED_TORRSERVE_PASSWORD])
         assertEquals(PlaybackQualityPreference.Q720.storageValue, reset[quality])
     }
 

@@ -7,6 +7,7 @@ import androidx.work.WorkManager
 import com.kraat.lostfilmnewtv.data.network.LostFilmMirrorChecker
 import com.kraat.lostfilmnewtv.data.repository.AppCacheCleaner
 import com.kraat.lostfilmnewtv.data.settings.PhoneAddressServer
+import com.kraat.lostfilmnewtv.data.security.testKeystoreCipher
 import com.kraat.lostfilmnewtv.playback.PlaybackPreferencesStore
 import com.kraat.lostfilmnewtv.playback.PlaybackQualityPreference
 import com.kraat.lostfilmnewtv.ui.home.HomeFeedMode
@@ -773,7 +774,7 @@ class SettingsViewModelTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val prefsName = "settings-view-model-test-${settingsPrefsCounter++}"
         context.deleteSharedPreferences(prefsName)
-        val preferencesStore = PlaybackPreferencesStore(context, prefsName = prefsName).also {
+        val preferencesStore = PlaybackPreferencesStore(context, prefsName, testKeystoreCipher()).also {
             it.writeDefaultQuality(initialPlaybackQuality)
             it.writeUpdateCheckMode(initialUpdateMode)
             it.writeAndroidTvChannelMode(initialChannelMode)

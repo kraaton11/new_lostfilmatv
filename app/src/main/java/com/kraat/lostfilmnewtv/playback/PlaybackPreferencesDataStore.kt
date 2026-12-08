@@ -3,9 +3,13 @@ package com.kraat.lostfilmnewtv.playback
 import android.content.Context
 import android.util.Log
 import androidx.datastore.core.CorruptionException
+import androidx.datastore.core.DataMigration
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.SharedPreferencesMigration
 import androidx.datastore.preferences.core.MutablePreferences
+import androidx.datastore.preferences.core.emptyPreferences
+import com.kraat.lostfilmnewtv.data.security.KeystoreCipher
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStoreFile
@@ -80,14 +84,38 @@ internal class PlaybackPreferencesDataStore private constructor(
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         private val instances = mutableMapOf<File, PlaybackPreferencesDataStore>()
 
+        private fun passwordMigration(cipher: KeystoreCipher) = object : DataMigration<Preferences> {
+            override suspend fun shouldMigrate(currentData: Preferences): Boolean =
+                currentData.contains(LEGACY_TORRSERVE_PASSWORD)
+
+            override suspend fun migrate(currentData: Preferences): Preferences =
+                currentData.toMutablePreferences().apply {
+                    val password = remove(LEGACY_TORRSERVE_PASSWORD).orEmpty()
+                    if (password.isNotEmpty() && !contains(ENCRYPTED_TORRSERVE_PASSWORD)) {
+                        try {
+                            this[ENCRYPTED_TORRSERVE_PASSWORD] = cipher.encrypt(password.encodeToByteArray())
+                        } catch (_: Exception) {
+                            Log.w("PlaybackPreferences", "Could not migrate TorrServe password. Enter it again.")
+                        }
+                    }
+                }.toPreferences()
+
+            override suspend fun cleanUp() = Unit
+        }
+
         @Synchronized
-        fun get(context: Context, name: String): PlaybackPreferencesDataStore {
+        fun get(
+            context: Context,
+            name: String,
+            cipher: KeystoreCipher = KeystoreCipher(TORRSERVE_KEY_ALIAS),
+        ): PlaybackPreferencesDataStore {
             val appContext = context.applicationContext
             val file = appContext.preferencesDataStoreFile(name)
             return instances.getOrPut(file) {
                 PlaybackPreferencesDataStore(
                     PreferenceDataStoreFactory.create(
-                        migrations = listOf(SharedPreferencesMigration(appContext, name)),
+                        corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+                        migrations = listOf(SharedPreferencesMigration(appContext, name), passwordMigration(cipher)),
                         scope = scope,
                         produceFile = { file },
                     ),

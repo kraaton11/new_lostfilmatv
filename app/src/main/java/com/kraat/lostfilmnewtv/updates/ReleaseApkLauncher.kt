@@ -7,6 +7,7 @@ import androidx.core.content.FileProvider
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.io.IOException
+import java.security.MessageDigest
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -75,52 +76,78 @@ open class ReleaseApkLauncher @Inject constructor(
         }
     }
 
-    private fun getApkFileName(apkUrl: String): String {
-        val uri = apkUrl.toHttpUrlOrNull() ?: return APK_FILE_NAME
-        val lastSegment = uri.pathSegments.lastOrNull() ?: return APK_FILE_NAME
-        return if (lastSegment.endsWith(".apk", ignoreCase = true)) {
-            lastSegment
-        } else {
-            APK_FILE_NAME
-        }
-    }
-
     private fun downloadApkToCache(
         apkUrl: String,
         onProgress: (Int) -> Unit,
     ): File {
+        val url = apkUrl.toHttpUrlOrNull() ?: throw IOException("Invalid APK URL")
+        val expectedHash = downloadChecksum(url)
         val dir = File(appContext.cacheDir, CACHE_SUBDIR).apply { mkdirs() }
-        val target = File(dir, getApkFileName(apkUrl))
-        val request = Request.Builder()
-            .url(apkUrl)
-            .header("User-Agent", USER_AGENT)
-            .build()
-
-        httpClient.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) {
-                throw IOException("HTTP ${response.code}")
-            }
-            val body = response.body ?: throw IOException("Empty body")
-            val contentLength = body.contentLength()
-            body.byteStream().use { input ->
-                target.outputStream().use { output ->
-                    val buffer = ByteArray(8192)
-                    var bytesRead: Int
-                    var totalBytesRead = 0L
-                    while (input.read(buffer).also { bytesRead = it } != -1) {
-                        output.write(buffer, 0, bytesRead)
-                        totalBytesRead += bytesRead
-                        if (contentLength > 0) {
-                            val progress = ((totalBytesRead * 100) / contentLength).toInt()
-                            onProgress(progress)
+        val partial = File.createTempFile("release-", ".part", dir)
+        val target = dir.resolve("${partial.nameWithoutExtension}.apk")
+        try {
+            val digest = MessageDigest.getInstance("SHA-256")
+            httpClient.newCall(downloadRequest(url)).execute().use { response ->
+                if (response.code != 200) throw IOException("HTTP ${response.code}")
+                val body = response.body ?: throw IOException("Empty APK body")
+                val contentLength = body.contentLength()
+                if (expectedHash == null && contentLength <= 0) {
+                    throw IOException("Release without a checksum must provide an APK length")
+                }
+                var total = 0L
+                body.byteStream().use { input ->
+                    partial.outputStream().use { output ->
+                        val buffer = ByteArray(8192)
+                        while (true) {
+                            val count = input.read(buffer)
+                            if (count == -1) break
+                            output.write(buffer, 0, count)
+                            digest.update(buffer, 0, count)
+                            total += count
+                            if (contentLength > 0) {
+                                onProgress(((total * 100) / contentLength).toInt().coerceIn(0, 99))
+                            }
                         }
                     }
-                    onProgress(100)
+                }
+                if (total == 0L || (contentLength >= 0 && total != contentLength)) {
+                    throw IOException("Unexpected APK length")
                 }
             }
+            if (expectedHash != null && !digest.digest().joinToString("") { "%02x".format(it) }
+                    .equals(expectedHash, ignoreCase = true)
+            ) {
+                throw IOException("APK checksum mismatch")
+            }
+            if (!partial.renameTo(target)) throw IOException("Could not publish downloaded APK")
+            onProgress(100)
+            return target
+        } finally {
+            partial.delete()
         }
-        return target
     }
+
+    private fun downloadChecksum(apkUrl: HttpUrl): String? {
+        val url = apkUrl.newBuilder()
+            .setPathSegment(apkUrl.pathSegments.lastIndex, apkUrl.pathSegments.last() + ".sha256")
+            .build()
+        httpClient.newCall(downloadRequest(url)).execute().use { response ->
+            // Releases published before checksum assets were introduced still have an APK length.
+            if (response.code == 404) return null
+            if (response.code != 200) throw IOException("Checksum HTTP ${response.code}")
+            val source = response.body?.source() ?: throw IOException("Empty checksum")
+            if (source.request(1025)) throw IOException("Checksum file is too large")
+            val hash = source.readUtf8().trim().split(Regex("\\s+"), limit = 2).first()
+            if (!hash.matches(Regex("[a-fA-F0-9]{64}"))) throw IOException("Invalid SHA-256 checksum")
+            return hash
+        }
+    }
+
+    private fun downloadRequest(url: HttpUrl): Request = Request.Builder()
+        .url(url)
+        .header("User-Agent", USER_AGENT)
+        .header("Accept-Encoding", "identity")
+        .build()
 
     protected open fun isAllowedDirectDownloadUrl(url: HttpUrl): Boolean {
         return AppUpdateUrlPolicy.isAllowedReleaseApkUrl(url)
@@ -140,7 +167,6 @@ open class ReleaseApkLauncher @Inject constructor(
 
     private companion object {
         const val CACHE_SUBDIR = "updates"
-        const val APK_FILE_NAME = "app-update.apk"
         const val APK_MIME_TYPE = "application/vnd.android.package-archive"
         const val USER_AGENT = "LostFilmNewTV-Update/1 (OkHttp)"
     }

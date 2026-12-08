@@ -58,6 +58,11 @@ class PhoneLoginServerTest {
                 assertArrayEquals(captcha, bytes)
             }
 
+            val oversized = FormBody.Builder().add("t", token).add("pass", "a".repeat(4096)).build()
+            http.newCall(Request.Builder().url(loginUrl).post(oversized).build()).execute().use {
+                assertEquals(400, it.code)
+            }
+
             val login = FormBody.Builder()
                 .add("t", token)
                 .add("mail", "tv@example.test")
