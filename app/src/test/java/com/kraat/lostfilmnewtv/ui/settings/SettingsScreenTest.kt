@@ -80,7 +80,7 @@ class SettingsScreenTest {
         composeRule.onNodeWithTag("settings-section-updates").assertIsSelected()
         composeRule.onNodeWithTag("settings-overview-card").assertExists()
         composeRule.onNodeWithTag("settings-update-mode-manual").assertExists()
-        composeRule.onNodeWithText("Установлена версия: 0.1.0").assertExists()
+        composeRule.onNodeWithText("Установлена версия: 0.1.0-debug-20261209-0844").assertExists()
         assertEquals(
             0,
             composeRule.onAllNodesWithTag("settings-quality-720").fetchSemanticsNodes().size,
@@ -533,7 +533,10 @@ class SettingsScreenTest {
             .performSemanticsAction(SemanticsActions.OnClick)
 
         composeRule.onNodeWithText("Неофициальный клиент LostFilm для Android TV.").assertExists()
-        composeRule.onNodeWithText("Версия: 0.1.0-debug-20261209-0844 (сборка 1)").assertExists()
+        composeRule.onNodeWithText(
+            "Версия: ${com.kraat.lostfilmnewtv.BuildConfig.VERSION_NAME} " +
+                "(сборка ${com.kraat.lostfilmnewtv.BuildConfig.VERSION_CODE})",
+        ).assertExists()
     }
 
     @Test
