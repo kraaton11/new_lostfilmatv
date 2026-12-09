@@ -47,7 +47,7 @@ class SettingsScreenTest {
                     selectedQuality = PlaybackQualityPreference.Q720,
                     selectedUpdateMode = UpdateCheckMode.MANUAL,
                     selectedChannelMode = AndroidTvChannelMode.UNWATCHED,
-                    installedVersionText = "0.1.0",
+                    installedVersionText = "0.1.0-debug-20261209-0844",
                     latestVersionText = "0.2.0",
                     statusText = "Доступно обновление",
                     isCheckingForUpdates = false,
@@ -533,7 +533,7 @@ class SettingsScreenTest {
             .performSemanticsAction(SemanticsActions.OnClick)
 
         composeRule.onNodeWithText("Неофициальный клиент LostFilm для Android TV.").assertExists()
-        composeRule.onNodeWithText("Версия: 0.1.0 (сборка 1)").assertExists()
+        composeRule.onNodeWithText("Версия: 0.1.0-debug-20261209-0844 (сборка 1)").assertExists()
     }
 
     @Test

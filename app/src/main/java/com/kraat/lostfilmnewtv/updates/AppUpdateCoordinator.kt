@@ -26,10 +26,8 @@ class AppUpdateCoordinator(
                     latestVersion = updateInfo.latestVersion,
                     apkUrl = updateInfo.apkUrl,
                 )
-                if (remindersEnabled) {
-                    store.writeSavedUpdate(savedUpdate)
-                    _savedUpdateState.value = savedUpdate
-                }
+                if (remindersEnabled) store.writeSavedUpdate(savedUpdate)
+                _savedUpdateState.value = savedUpdate
                 AppUpdateRefreshResult.UpdateSaved(savedUpdate = savedUpdate)
             }
 

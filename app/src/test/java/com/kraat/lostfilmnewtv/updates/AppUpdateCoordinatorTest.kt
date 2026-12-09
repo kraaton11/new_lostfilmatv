@@ -14,7 +14,7 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class AppUpdateCoordinatorTest {
     @Test
-    fun disabledReminders_clearOldUpdateAndDoNotPublishNewUpdate() = runTest {
+    fun disabledReminders_clearOldUpdateAndPublishNewUpdateInMemory() = runTest {
         val update = SavedAppUpdate("1.2.0", "https://example.test/app-1.2.0.apk")
         val store = testStore("app-update-coordinator-reminders-disabled").apply {
             writeSavedUpdate(update)
@@ -31,7 +31,7 @@ class AppUpdateCoordinatorTest {
         assertNull(coordinator.savedUpdateState.value)
         assertNull(store.readSavedUpdate())
         assertEquals(AppUpdateRefreshResult.UpdateSaved(update), coordinator.refreshSavedUpdateState())
-        assertNull(coordinator.savedUpdateState.value)
+        assertEquals(update, coordinator.savedUpdateState.value)
         assertNull(store.readSavedUpdate())
     }
 
