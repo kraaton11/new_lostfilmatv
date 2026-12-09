@@ -20,19 +20,16 @@ sealed interface FavoriteToggleNetworkResult {
 sealed interface FavoriteMutationResult {
     data object Updated : FavoriteMutationResult
     data object NoOp : FavoriteMutationResult
-    data class RequiresLogin(
-        val message: String = "Войдите в LostFilm",
-    ) : FavoriteMutationResult
-    data class Error(
-        val message: String,
-    ) : FavoriteMutationResult
+    data class RequiresLogin(val message: String = "Войдите в LostFilm") : FavoriteMutationResult
+    data class Error(val message: String) : FavoriteMutationResult
 }
 
 enum class ReleaseWatchFilter(private val watched: Boolean?) {
     All(null),
     Unwatched(false),
     Watched(true),
-    Favorites(null);
+    Favorites(null),
+    ;
 
     fun apply(items: List<ReleaseSummary>): List<ReleaseSummary> =
         if (watched == null) items else items.filter { it.isWatched == watched }
@@ -50,12 +47,8 @@ sealed interface FavoriteReleasesResult {
      * Emitted during the fan-out phase (page 1 only) as each favorite series finishes loading.
      * Includes the items loaded so far. The complete page arrives with [Success].
      */
-    data class Partial(
-        val items: List<ReleaseSummary>,
-        val favoriteSeriesCount: Int,
-    ) : FavoriteReleasesResult
+    data class Partial(val items: List<ReleaseSummary>, val favoriteSeriesCount: Int) :
+        FavoriteReleasesResult
 
-    data class Unavailable(
-        val message: String? = null,
-    ) : FavoriteReleasesResult
+    data class Unavailable(val message: String? = null) : FavoriteReleasesResult
 }

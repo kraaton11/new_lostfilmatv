@@ -24,7 +24,11 @@ import com.kraat.lostfilmnewtv.ui.theme.LostFilmTypography
 import com.kraat.lostfilmnewtv.ui.theme.TextPrimary
 
 @Composable
-internal fun PhoneAddressDialog(state: PhoneAddressInput, section: SettingsSection, onClose: () -> Unit) {
+internal fun PhoneAddressDialog(
+    state: PhoneAddressInput,
+    section: SettingsSection,
+    onClose: () -> Unit,
+) {
     val isMirror = section == SettingsSection.SOURCE
     TvDialog(onDismissRequest = onClose) {
         val closeRequester = remember { FocusRequester() }
@@ -46,12 +50,19 @@ internal fun PhoneAddressDialog(state: PhoneAddressInput, section: SettingsSecti
                 PhoneAddressInput.Starting -> Text("Открываем форму…", color = TextPrimary)
                 is PhoneAddressInput.Error -> Text(state.message, color = TextPrimary)
                 is PhoneAddressInput.Waiting -> {
-                    Text("Подключите телефон к той же сети, что и ТВ, и отсканируйте QR-код.", color = TextPrimary)
-                    val qr = remember(state.url) { QrCodeGenerator.generateImageBitmap(state.url, 320) }
+                    Text(
+                        "Подключите телефон к той же сети, что и ТВ, и отсканируйте QR-код.",
+                        color = TextPrimary,
+                    )
+                    val qr =
+                        remember(state.url) { QrCodeGenerator.generateImageBitmap(state.url, 320) }
                     Image(
                         bitmap = qr,
-                        contentDescription = if (isMirror) "QR-код для ввода адреса зеркала LostFilm"
-                            else "QR-код для ввода адреса TorrServe",
+                        contentDescription = if (isMirror) {
+                            "QR-код для ввода адреса зеркала LostFilm"
+                        } else {
+                            "QR-код для ввода адреса TorrServe"
+                        },
                         modifier = Modifier.size(172.dp).testTag("settings-phone-address-qr"),
                     )
                 }

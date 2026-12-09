@@ -20,7 +20,11 @@ internal abstract class LanHttpServer(private val ip: String, private val port: 
     private val listener = ServerSocket()
     private val sockets = mutableSetOf<Socket>()
     private val workers = ThreadPoolExecutor(
-        0, 4, 30, TimeUnit.SECONDS, SynchronousQueue(),
+        0,
+        4,
+        30,
+        TimeUnit.SECONDS,
+        SynchronousQueue(),
     ) { task -> Thread(task, "lan-http-request").apply { isDaemon = true } }
 
     val listeningPort: Int get() = listener.localPort
@@ -69,8 +73,12 @@ internal abstract class LanHttpServer(private val ip: String, private val port: 
     protected enum class Method { GET, POST, OTHER }
 
     protected enum class Status(val line: String) {
-        OK("200 OK"), BAD_REQUEST("400 Bad Request"), UNAUTHORIZED("401 Unauthorized"),
-        FORBIDDEN("403 Forbidden"), NOT_FOUND("404 Not Found"), GONE("410 Gone"),
+        OK("200 OK"),
+        BAD_REQUEST("400 Bad Request"),
+        UNAUTHORIZED("401 Unauthorized"),
+        FORBIDDEN("403 Forbidden"),
+        NOT_FOUND("404 Not Found"),
+        GONE("410 Gone"),
         INTERNAL_ERROR("500 Internal Server Error"),
     }
 
@@ -96,7 +104,11 @@ internal abstract class LanHttpServer(private val ip: String, private val port: 
         fun readForm(): Map<String, List<String>>? {
             val length = headers["content-length"]?.toIntOrNull() ?: return null
             val type = headers["content-type"]?.substringBefore(';')?.trim()
-            if (length !in 1..MAX_BODY_BYTES || type != "application/x-www-form-urlencoded") return null
+            if (length !in 1..MAX_BODY_BYTES ||
+                type != "application/x-www-form-urlencoded"
+            ) {
+                return null
+            }
             return try {
                 val bytes = ByteArray(length) {
                     val byte = readByte()
@@ -163,7 +175,10 @@ internal abstract class LanHttpServer(private val ip: String, private val port: 
         }
 
         val start = readLine().split(' ')
-        if (start.size != 3 || !start[1].startsWith('/') || start[2] !in listOf("HTTP/1.0", "HTTP/1.1")) {
+        if (start.size != 3 ||
+            !start[1].startsWith('/') ||
+            start[2] !in listOf("HTTP/1.0", "HTTP/1.1")
+        ) {
             throw IOException("Malformed request line")
         }
         val headers = mutableMapOf<String, String>()
@@ -171,7 +186,10 @@ internal abstract class LanHttpServer(private val ip: String, private val port: 
             val line = readLine()
             if (line.isEmpty()) break
             val name = line.substringBefore(':').lowercase(Locale.ROOT)
-            if (!name.matches(HEADER_NAME) || ':' !in line || headers.put(name, line.substringAfter(':').trim()) != null) {
+            if (!name.matches(HEADER_NAME) ||
+                ':' !in line ||
+                headers.put(name, line.substringAfter(':').trim()) != null
+            ) {
                 throw IOException("Malformed or duplicate request header")
             }
         }

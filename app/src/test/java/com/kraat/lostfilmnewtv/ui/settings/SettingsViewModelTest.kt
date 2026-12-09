@@ -6,12 +6,10 @@ import androidx.work.Operation
 import androidx.work.WorkManager
 import com.kraat.lostfilmnewtv.data.network.LostFilmMirrorChecker
 import com.kraat.lostfilmnewtv.data.repository.AppCacheCleaner
-import com.kraat.lostfilmnewtv.data.settings.PhoneAddressServer
 import com.kraat.lostfilmnewtv.data.security.testKeystoreCipher
+import com.kraat.lostfilmnewtv.data.settings.PhoneAddressServer
 import com.kraat.lostfilmnewtv.playback.PlaybackPreferencesStore
 import com.kraat.lostfilmnewtv.playback.PlaybackQualityPreference
-import com.kraat.lostfilmnewtv.ui.home.HomeFeedMode
-import com.kraat.lostfilmnewtv.ui.theme.ThemeController
 import com.kraat.lostfilmnewtv.tvchannel.AndroidTvChannelMode
 import com.kraat.lostfilmnewtv.tvchannel.HomeChannelBackgroundScheduler
 import com.kraat.lostfilmnewtv.tvchannel.HomeChannelPreferences
@@ -20,6 +18,8 @@ import com.kraat.lostfilmnewtv.tvchannel.HomeChannelProgramSource
 import com.kraat.lostfilmnewtv.tvchannel.HomeChannelPublisher
 import com.kraat.lostfilmnewtv.tvchannel.HomeChannelPublisherResult
 import com.kraat.lostfilmnewtv.tvchannel.HomeChannelSyncManager
+import com.kraat.lostfilmnewtv.ui.home.HomeFeedMode
+import com.kraat.lostfilmnewtv.ui.theme.ThemeController
 import com.kraat.lostfilmnewtv.updates.AppUpdateAvailabilityStore
 import com.kraat.lostfilmnewtv.updates.AppUpdateBackgroundScheduler
 import com.kraat.lostfilmnewtv.updates.AppUpdateCoordinator
@@ -34,9 +34,9 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -162,162 +162,183 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun onCheckForUpdatesClick_showsLoadingState_andKeepsSavedInstallActionWhenAlreadyPresent() = runTest(dispatcher) {
-        val savedUpdate = SavedAppUpdate(
-            latestVersion = "1.1.0",
-            apkUrl = "https://example.test/app-1.1.0.apk",
-        )
-        val refresher = FakeUpdateRefresher()
-        refresher.enqueueDeferred()
-        val viewModel = createViewModel(
-            installedVersion = "1.0.0",
-            initialPlaybackQuality = PlaybackQualityPreference.Q1080,
-            initialUpdateMode = UpdateCheckMode.MANUAL,
-            savedUpdateState = MutableStateFlow(savedUpdate),
-            refreshSavedUpdateState = refresher::invoke,
-            ioDispatcher = dispatcher,
-        )
-
-        advanceUntilIdle()
-        viewModel.onCheckForUpdatesClick()
-        runCurrent()
-
-        assertEquals(1, refresher.callCount)
-        assertEquals("Проверяем обновления...", viewModel.uiState.value.statusText)
-        assertEquals(true, viewModel.uiState.value.isCheckingForUpdates)
-        assertEquals(savedUpdate, viewModel.uiState.value.savedAppUpdate)
-        assertEquals(savedUpdate.apkUrl, viewModel.uiState.value.installUrl)
-    }
-
-    @Test
-    fun onUpdateModeSelected_persistsMode_triggersRefreshWhenQuiet_andSyncsBackgroundSchedule() = runTest(dispatcher) {
-        val persistedModes = mutableListOf<UpdateCheckMode>()
-        var scheduleCalls = 0
-        val refresher = FakeUpdateRefresher().apply {
-            enqueue(AppUpdateRefreshResult.UpToDate(installedVersion = "1.0.0"))
-        }
-        val viewModel = createViewModel(
-            installedVersion = "1.0.0",
-            initialPlaybackQuality = PlaybackQualityPreference.Q1080,
-            initialUpdateMode = UpdateCheckMode.MANUAL,
-            persistUpdateMode = { persistedModes += it },
-            savedUpdateState = MutableStateFlow(null),
-            refreshSavedUpdateState = refresher::invoke,
-            syncAppUpdateBackgroundSchedule = { scheduleCalls += 1 },
-            ioDispatcher = dispatcher,
-        )
-
-        viewModel.onUpdateModeSelected(UpdateCheckMode.QUIET_CHECK)
-        advanceUntilIdle()
-
-        assertEquals(UpdateCheckMode.QUIET_CHECK, checkNotNull(lastSettingsPreferencesStore).readUpdateCheckMode())
-        assertEquals(UpdateCheckMode.QUIET_CHECK, viewModel.uiState.value.updateMode)
-        assertEquals(1, refresher.callCount)
-        assertEquals(1, lastAppUpdateScheduleCallCount)
-    }
-
-    @Test
-    fun onUpdateModeSelected_sameMode_doesNotPersistAgainTriggerRefreshOrReschedule() = runTest(dispatcher) {
-        val persistedModes = mutableListOf<UpdateCheckMode>()
-        var scheduleCalls = 0
-        val refresher = FakeUpdateRefresher()
-        val viewModel = createViewModel(
-            installedVersion = "1.0.0",
-            initialPlaybackQuality = PlaybackQualityPreference.Q1080,
-            initialUpdateMode = UpdateCheckMode.QUIET_CHECK,
-            persistUpdateMode = { persistedModes += it },
-            savedUpdateState = MutableStateFlow(null),
-            refreshSavedUpdateState = refresher::invoke,
-            syncAppUpdateBackgroundSchedule = { scheduleCalls += 1 },
-            ioDispatcher = dispatcher,
-        )
-
-        viewModel.onUpdateModeSelected(UpdateCheckMode.QUIET_CHECK)
-        advanceUntilIdle()
-
-        assertEquals(UpdateCheckMode.QUIET_CHECK, checkNotNull(lastSettingsPreferencesStore).readUpdateCheckMode())
-        assertEquals(0, refresher.callCount)
-        assertEquals(0, lastAppUpdateScheduleCallCount)
-        assertEquals(UpdateCheckMode.QUIET_CHECK, viewModel.uiState.value.updateMode)
-    }
-
-    @Test
-    fun onUpdateModeSelected_switchingBackToManual_persistsAndReschedulesWithoutRefresh() = runTest(dispatcher) {
-        val persistedModes = mutableListOf<UpdateCheckMode>()
-        var scheduleCalls = 0
-        val refresher = FakeUpdateRefresher()
-        val viewModel = createViewModel(
-            installedVersion = "1.0.0",
-            initialPlaybackQuality = PlaybackQualityPreference.Q1080,
-            initialUpdateMode = UpdateCheckMode.QUIET_CHECK,
-            persistUpdateMode = { persistedModes += it },
-            savedUpdateState = MutableStateFlow(null),
-            refreshSavedUpdateState = refresher::invoke,
-            syncAppUpdateBackgroundSchedule = { scheduleCalls += 1 },
-            ioDispatcher = dispatcher,
-        )
-
-        viewModel.onUpdateModeSelected(UpdateCheckMode.MANUAL)
-        advanceUntilIdle()
-
-        assertEquals(UpdateCheckMode.MANUAL, checkNotNull(lastSettingsPreferencesStore).readUpdateCheckMode())
-        assertEquals(UpdateCheckMode.MANUAL, viewModel.uiState.value.updateMode)
-        assertEquals(0, refresher.callCount)
-        assertEquals(2, lastAppUpdateScheduleCallCount)
-    }
-
-    @Test
-    fun refreshError_keepsExistingInstallUrl_whenSavedUpdateWasAlreadyPresent() = runTest(dispatcher) {
-        val savedUpdate = SavedAppUpdate(
-            latestVersion = "1.1.0",
-            apkUrl = "https://example.test/app-1.1.0.apk",
-        )
-        val refresher = FakeUpdateRefresher().apply {
-            enqueue(
-                AppUpdateRefreshResult.FailedKeptPrevious(
-                    installedVersion = "1.0.0",
-                    message = "Не удалось проверить обновления.",
-                ),
+    fun onCheckForUpdatesClick_showsLoadingState_andKeepsSavedInstallActionWhenAlreadyPresent() =
+        runTest(dispatcher) {
+            val savedUpdate = SavedAppUpdate(
+                latestVersion = "1.1.0",
+                apkUrl = "https://example.test/app-1.1.0.apk",
             )
+            val refresher = FakeUpdateRefresher()
+            refresher.enqueueDeferred()
+            val viewModel = createViewModel(
+                installedVersion = "1.0.0",
+                initialPlaybackQuality = PlaybackQualityPreference.Q1080,
+                initialUpdateMode = UpdateCheckMode.MANUAL,
+                savedUpdateState = MutableStateFlow(savedUpdate),
+                refreshSavedUpdateState = refresher::invoke,
+                ioDispatcher = dispatcher,
+            )
+
+            advanceUntilIdle()
+            viewModel.onCheckForUpdatesClick()
+            runCurrent()
+
+            assertEquals(1, refresher.callCount)
+            assertEquals("Проверяем обновления...", viewModel.uiState.value.statusText)
+            assertEquals(true, viewModel.uiState.value.isCheckingForUpdates)
+            assertEquals(savedUpdate, viewModel.uiState.value.savedAppUpdate)
+            assertEquals(savedUpdate.apkUrl, viewModel.uiState.value.installUrl)
         }
-        val viewModel = createViewModel(
-            installedVersion = "1.0.0",
-            initialPlaybackQuality = PlaybackQualityPreference.Q1080,
-            initialUpdateMode = UpdateCheckMode.MANUAL,
-            savedUpdateState = MutableStateFlow(savedUpdate),
-            refreshSavedUpdateState = refresher::invoke,
-            ioDispatcher = dispatcher,
-        )
-
-        advanceUntilIdle()
-        viewModel.onCheckForUpdatesClick()
-        advanceUntilIdle()
-
-        assertEquals("Не удалось проверить обновления.", viewModel.uiState.value.statusText)
-        assertEquals(savedUpdate, viewModel.uiState.value.savedAppUpdate)
-        assertEquals(savedUpdate.apkUrl, viewModel.uiState.value.installUrl)
-    }
 
     @Test
-    fun onHomeFavoritesRailVisibilitySelected_persistsState_andNotifiesCaller() = runTest(dispatcher) {
-        val viewModel = createViewModel(
-            installedVersion = "1.0.0",
-            initialPlaybackQuality = PlaybackQualityPreference.Q1080,
-            initialUpdateMode = UpdateCheckMode.MANUAL,
-            initialHomeFavoritesRailEnabled = false,
-            savedUpdateState = MutableStateFlow(null),
-            refreshSavedUpdateState = FakeUpdateRefresher()::invoke,
-            ioDispatcher = dispatcher,
-        )
-        val event = async(start = CoroutineStart.UNDISPATCHED) { viewModel.railVisibilityEvents.first() }
+    fun onUpdateModeSelected_persistsMode_triggersRefreshWhenQuiet_andSyncsBackgroundSchedule() =
+        runTest(dispatcher) {
+            val persistedModes = mutableListOf<UpdateCheckMode>()
+            var scheduleCalls = 0
+            val refresher = FakeUpdateRefresher().apply {
+                enqueue(AppUpdateRefreshResult.UpToDate(installedVersion = "1.0.0"))
+            }
+            val viewModel = createViewModel(
+                installedVersion = "1.0.0",
+                initialPlaybackQuality = PlaybackQualityPreference.Q1080,
+                initialUpdateMode = UpdateCheckMode.MANUAL,
+                persistUpdateMode = { persistedModes += it },
+                savedUpdateState = MutableStateFlow(null),
+                refreshSavedUpdateState = refresher::invoke,
+                syncAppUpdateBackgroundSchedule = { scheduleCalls += 1 },
+                ioDispatcher = dispatcher,
+            )
 
-        viewModel.onHomeFavoritesRailVisibilitySelected(true)
-        advanceUntilIdle()
+            viewModel.onUpdateModeSelected(UpdateCheckMode.QUIET_CHECK)
+            advanceUntilIdle()
 
-        assertEquals(true, checkNotNull(lastSettingsPreferencesStore).readHomeFavoritesRailEnabled())
-        assertEquals(true, event.await())
-        assertEquals(true, viewModel.uiState.value.isHomeFavoritesRailEnabled)
-    }
+            assertEquals(
+                UpdateCheckMode.QUIET_CHECK,
+                checkNotNull(lastSettingsPreferencesStore).readUpdateCheckMode(),
+            )
+            assertEquals(UpdateCheckMode.QUIET_CHECK, viewModel.uiState.value.updateMode)
+            assertEquals(1, refresher.callCount)
+            assertEquals(1, lastAppUpdateScheduleCallCount)
+        }
+
+    @Test
+    fun onUpdateModeSelected_sameMode_doesNotPersistAgainTriggerRefreshOrReschedule() =
+        runTest(dispatcher) {
+            val persistedModes = mutableListOf<UpdateCheckMode>()
+            var scheduleCalls = 0
+            val refresher = FakeUpdateRefresher()
+            val viewModel = createViewModel(
+                installedVersion = "1.0.0",
+                initialPlaybackQuality = PlaybackQualityPreference.Q1080,
+                initialUpdateMode = UpdateCheckMode.QUIET_CHECK,
+                persistUpdateMode = { persistedModes += it },
+                savedUpdateState = MutableStateFlow(null),
+                refreshSavedUpdateState = refresher::invoke,
+                syncAppUpdateBackgroundSchedule = { scheduleCalls += 1 },
+                ioDispatcher = dispatcher,
+            )
+
+            viewModel.onUpdateModeSelected(UpdateCheckMode.QUIET_CHECK)
+            advanceUntilIdle()
+
+            assertEquals(
+                UpdateCheckMode.QUIET_CHECK,
+                checkNotNull(lastSettingsPreferencesStore).readUpdateCheckMode(),
+            )
+            assertEquals(0, refresher.callCount)
+            assertEquals(0, lastAppUpdateScheduleCallCount)
+            assertEquals(UpdateCheckMode.QUIET_CHECK, viewModel.uiState.value.updateMode)
+        }
+
+    @Test
+    fun onUpdateModeSelected_switchingBackToManual_persistsAndReschedulesWithoutRefresh() =
+        runTest(dispatcher) {
+            val persistedModes = mutableListOf<UpdateCheckMode>()
+            var scheduleCalls = 0
+            val refresher = FakeUpdateRefresher()
+            val viewModel = createViewModel(
+                installedVersion = "1.0.0",
+                initialPlaybackQuality = PlaybackQualityPreference.Q1080,
+                initialUpdateMode = UpdateCheckMode.QUIET_CHECK,
+                persistUpdateMode = { persistedModes += it },
+                savedUpdateState = MutableStateFlow(null),
+                refreshSavedUpdateState = refresher::invoke,
+                syncAppUpdateBackgroundSchedule = { scheduleCalls += 1 },
+                ioDispatcher = dispatcher,
+            )
+
+            viewModel.onUpdateModeSelected(UpdateCheckMode.MANUAL)
+            advanceUntilIdle()
+
+            assertEquals(
+                UpdateCheckMode.MANUAL,
+                checkNotNull(lastSettingsPreferencesStore).readUpdateCheckMode(),
+            )
+            assertEquals(UpdateCheckMode.MANUAL, viewModel.uiState.value.updateMode)
+            assertEquals(0, refresher.callCount)
+            assertEquals(2, lastAppUpdateScheduleCallCount)
+        }
+
+    @Test
+    fun refreshError_keepsExistingInstallUrl_whenSavedUpdateWasAlreadyPresent() =
+        runTest(dispatcher) {
+            val savedUpdate = SavedAppUpdate(
+                latestVersion = "1.1.0",
+                apkUrl = "https://example.test/app-1.1.0.apk",
+            )
+            val refresher = FakeUpdateRefresher().apply {
+                enqueue(
+                    AppUpdateRefreshResult.FailedKeptPrevious(
+                        installedVersion = "1.0.0",
+                        message = "Не удалось проверить обновления.",
+                    ),
+                )
+            }
+            val viewModel = createViewModel(
+                installedVersion = "1.0.0",
+                initialPlaybackQuality = PlaybackQualityPreference.Q1080,
+                initialUpdateMode = UpdateCheckMode.MANUAL,
+                savedUpdateState = MutableStateFlow(savedUpdate),
+                refreshSavedUpdateState = refresher::invoke,
+                ioDispatcher = dispatcher,
+            )
+
+            advanceUntilIdle()
+            viewModel.onCheckForUpdatesClick()
+            advanceUntilIdle()
+
+            assertEquals("Не удалось проверить обновления.", viewModel.uiState.value.statusText)
+            assertEquals(savedUpdate, viewModel.uiState.value.savedAppUpdate)
+            assertEquals(savedUpdate.apkUrl, viewModel.uiState.value.installUrl)
+        }
+
+    @Test
+    fun onHomeFavoritesRailVisibilitySelected_persistsState_andNotifiesCaller() =
+        runTest(dispatcher) {
+            val viewModel = createViewModel(
+                installedVersion = "1.0.0",
+                initialPlaybackQuality = PlaybackQualityPreference.Q1080,
+                initialUpdateMode = UpdateCheckMode.MANUAL,
+                initialHomeFavoritesRailEnabled = false,
+                savedUpdateState = MutableStateFlow(null),
+                refreshSavedUpdateState = FakeUpdateRefresher()::invoke,
+                ioDispatcher = dispatcher,
+            )
+            val event =
+                async(start = CoroutineStart.UNDISPATCHED) {
+                    viewModel.railVisibilityEvents.first()
+                }
+
+            viewModel.onHomeFavoritesRailVisibilitySelected(true)
+            advanceUntilIdle()
+
+            assertEquals(
+                true,
+                checkNotNull(lastSettingsPreferencesStore).readHomeFavoritesRailEnabled(),
+            )
+            assertEquals(true, event.await())
+            assertEquals(true, viewModel.uiState.value.isHomeFavoritesRailEnabled)
+        }
 
     @Test
     fun onHomeModeVisibilitySelected_persistsState_andNotifiesCaller() = runTest(dispatcher) {
@@ -415,7 +436,9 @@ class SettingsViewModelTest {
             initialChannelMode = AndroidTvChannelMode.ALL_NEW,
             persistChannelMode = { persistedModes += it },
             savedUpdateState = MutableStateFlow(null),
-            refreshSavedUpdateState = { AppUpdateRefreshResult.UpToDate(installedVersion = "1.0.0") },
+            refreshSavedUpdateState = {
+                AppUpdateRefreshResult.UpToDate(installedVersion = "1.0.0")
+            },
             syncAndroidTvChannelBackgroundSchedule = { scheduleCalls += 1 },
             syncAndroidTvChannel = { syncCalls += 1 },
             ioDispatcher = dispatcher,
@@ -424,7 +447,10 @@ class SettingsViewModelTest {
         viewModel.onChannelModeSelected(AndroidTvChannelMode.UNWATCHED)
         advanceUntilIdle()
 
-        assertEquals(AndroidTvChannelMode.UNWATCHED, checkNotNull(lastSettingsPreferencesStore).readAndroidTvChannelMode())
+        assertEquals(
+            AndroidTvChannelMode.UNWATCHED,
+            checkNotNull(lastSettingsPreferencesStore).readAndroidTvChannelMode(),
+        )
         assertEquals(AndroidTvChannelMode.UNWATCHED, viewModel.uiState.value.channelMode)
         assertEquals(1, lastHomeChannelScheduleCallCount)
         assertEquals(1, lastHomeChannelSyncCallCount)
@@ -442,7 +468,9 @@ class SettingsViewModelTest {
             initialChannelMode = AndroidTvChannelMode.ALL_NEW,
             persistChannelMode = { persistedModes += it },
             savedUpdateState = MutableStateFlow(null),
-            refreshSavedUpdateState = { AppUpdateRefreshResult.UpToDate(installedVersion = "1.0.0") },
+            refreshSavedUpdateState = {
+                AppUpdateRefreshResult.UpToDate(installedVersion = "1.0.0")
+            },
             syncAndroidTvChannelBackgroundSchedule = { scheduleCalls += 1 },
             syncAndroidTvChannel = { syncCalls += 1 },
             ioDispatcher = dispatcher,
@@ -451,7 +479,10 @@ class SettingsViewModelTest {
         viewModel.onChannelModeSelected(AndroidTvChannelMode.DISABLED)
         advanceUntilIdle()
 
-        assertEquals(AndroidTvChannelMode.DISABLED, checkNotNull(lastSettingsPreferencesStore).readAndroidTvChannelMode())
+        assertEquals(
+            AndroidTvChannelMode.DISABLED,
+            checkNotNull(lastSettingsPreferencesStore).readAndroidTvChannelMode(),
+        )
         assertEquals(AndroidTvChannelMode.DISABLED, viewModel.uiState.value.channelMode)
         assertEquals(1, lastHomeChannelScheduleCallCount)
         assertEquals(1, lastHomeChannelSyncCallCount)
@@ -469,7 +500,9 @@ class SettingsViewModelTest {
             initialChannelMode = AndroidTvChannelMode.DISABLED,
             persistChannelMode = { persistedModes += it },
             savedUpdateState = MutableStateFlow(null),
-            refreshSavedUpdateState = { AppUpdateRefreshResult.UpToDate(installedVersion = "1.0.0") },
+            refreshSavedUpdateState = {
+                AppUpdateRefreshResult.UpToDate(installedVersion = "1.0.0")
+            },
             syncAndroidTvChannelBackgroundSchedule = { scheduleCalls += 1 },
             syncAndroidTvChannel = { syncCalls += 1 },
             ioDispatcher = dispatcher,
@@ -478,7 +511,10 @@ class SettingsViewModelTest {
         viewModel.onChannelModeSelected(AndroidTvChannelMode.DISABLED)
         advanceUntilIdle()
 
-        assertEquals(AndroidTvChannelMode.DISABLED, checkNotNull(lastSettingsPreferencesStore).readAndroidTvChannelMode())
+        assertEquals(
+            AndroidTvChannelMode.DISABLED,
+            checkNotNull(lastSettingsPreferencesStore).readAndroidTvChannelMode(),
+        )
         assertEquals(AndroidTvChannelMode.DISABLED, viewModel.uiState.value.channelMode)
         assertEquals(0, lastHomeChannelScheduleCallCount)
         assertEquals(0, lastHomeChannelSyncCallCount)
@@ -493,13 +529,18 @@ class SettingsViewModelTest {
             initialUpdateMode = UpdateCheckMode.MANUAL,
             persistPlaybackQuality = { persistedQualities += it },
             savedUpdateState = MutableStateFlow(null),
-            refreshSavedUpdateState = { AppUpdateRefreshResult.UpToDate(installedVersion = "1.0.0") },
+            refreshSavedUpdateState = {
+                AppUpdateRefreshResult.UpToDate(installedVersion = "1.0.0")
+            },
             ioDispatcher = dispatcher,
         )
 
         viewModel.onPlaybackQualitySelected(PlaybackQualityPreference.Q720)
 
-        assertEquals(PlaybackQualityPreference.Q720, checkNotNull(lastSettingsPreferencesStore).readDefaultQuality())
+        assertEquals(
+            PlaybackQualityPreference.Q720,
+            checkNotNull(lastSettingsPreferencesStore).readDefaultQuality(),
+        )
         assertEquals(PlaybackQualityPreference.Q720, viewModel.uiState.value.playbackQuality)
     }
 
@@ -510,7 +551,9 @@ class SettingsViewModelTest {
             initialPlaybackQuality = PlaybackQualityPreference.Q1080,
             initialUpdateMode = UpdateCheckMode.MANUAL,
             savedUpdateState = MutableStateFlow(null),
-            refreshSavedUpdateState = { AppUpdateRefreshResult.UpToDate(installedVersion = "1.0.0") },
+            refreshSavedUpdateState = {
+                AppUpdateRefreshResult.UpToDate(installedVersion = "1.0.0")
+            },
             ioDispatcher = dispatcher,
         )
 
@@ -539,7 +582,9 @@ class SettingsViewModelTest {
         val url = session.url.toHttpUrl()
         val form = FormBody.Builder().add("t", requireNotNull(url.fragment).removePrefix("t="))
             .add("address", "nas.local:8090").build()
-        val request = Request.Builder().url(requireNotNull(url.resolve("/address"))).post(form).build()
+        val request = Request.Builder().url(
+            requireNotNull(url.resolve("/address")),
+        ).post(form).build()
         OkHttpClient().newCall(request).execute().use {
             assertEquals(200, it.code)
             it.body?.string()
@@ -583,7 +628,9 @@ class SettingsViewModelTest {
         fun submit(address: String): Int {
             val form = FormBody.Builder().add("t", requireNotNull(url.fragment).removePrefix("t="))
                 .add("address", address).build()
-            return client.newCall(Request.Builder().url(submitUrl).post(form).build()).execute().use {
+            return client.newCall(
+                Request.Builder().url(submitUrl).post(form).build(),
+            ).execute().use {
                 it.body?.string()
                 it.code
             }
@@ -621,7 +668,9 @@ class SettingsViewModelTest {
         val staleForm = FormBody.Builder()
             .add("t", requireNotNull(first.fragment).removePrefix("t="))
             .add("address", "stale.local:8090").build()
-        val staleRequest = Request.Builder().url(requireNotNull(second.resolve("/address"))).post(staleForm).build()
+        val staleRequest = Request.Builder().url(
+            requireNotNull(second.resolve("/address")),
+        ).post(staleForm).build()
         http.newCall(staleRequest).execute().use {
             assertEquals(401, it.code)
         }
@@ -636,7 +685,10 @@ class SettingsViewModelTest {
         runCurrent()
         advanceTimeBy(5 * 60 * 1000L)
         runCurrent()
-        assertEquals(PhoneAddressInput.Error("Срок действия QR-кода истёк."), viewModel.uiState.value.phoneAddressInput)
+        assertEquals(
+            PhoneAddressInput.Error("Срок действия QR-кода истёк."),
+            viewModel.uiState.value.phoneAddressInput,
+        )
         assertEquals("previous.local:8090", viewModel.uiState.value.torrServeBaseUrl)
     }
 
@@ -651,7 +703,9 @@ class SettingsViewModelTest {
         )
         viewModel.startPhoneAddressInput()
         advanceUntilIdle()
-        org.junit.Assert.assertTrue(viewModel.uiState.value.phoneAddressInput is PhoneAddressInput.Error)
+        org.junit.Assert.assertTrue(
+            viewModel.uiState.value.phoneAddressInput is PhoneAddressInput.Error,
+        )
     }
 
     @Test
@@ -666,9 +720,17 @@ class SettingsViewModelTest {
             torrServeEndpointChecker = object : TorrServeEndpointChecker {
                 override suspend fun isClientAvailable(): Boolean = true
 
-                override suspend fun check(baseUrl: String, login: String, password: String): TorrServeEndpointCheck {
+                override suspend fun check(
+                    baseUrl: String,
+                    login: String,
+                    password: String,
+                ): TorrServeEndpointCheck {
                     requests += Triple(baseUrl, login, password)
-                    return TorrServeEndpointCheck(baseUrl, isAppInstalled = false, isEndpointReachable = true)
+                    return TorrServeEndpointCheck(
+                        baseUrl,
+                        isAppInstalled = false,
+                        isEndpointReachable = true,
+                    )
                 }
             },
         )
@@ -708,9 +770,15 @@ class SettingsViewModelTest {
             torrServeEndpointChecker = object : TorrServeEndpointChecker {
                 override suspend fun isClientAvailable(): Boolean = true
 
-                override suspend fun check(baseUrl: String, login: String, password: String): TorrServeEndpointCheck {
-                    return TorrServeEndpointCheck(baseUrl, isAppInstalled = true, isEndpointReachable = false)
-                }
+                override suspend fun check(
+                    baseUrl: String,
+                    login: String,
+                    password: String,
+                ): TorrServeEndpointCheck = TorrServeEndpointCheck(
+                    baseUrl,
+                    isAppInstalled = true,
+                    isEndpointReachable = false,
+                )
             },
         )
 
@@ -718,7 +786,10 @@ class SettingsViewModelTest {
         advanceUntilIdle()
 
         assertEquals(false, viewModel.uiState.value.isTorrServeConnected)
-        assertEquals("Сервер по указанному адресу не ответил", viewModel.uiState.value.torrServeStatusText)
+        assertEquals(
+            "Сервер по указанному адресу не ответил",
+            viewModel.uiState.value.torrServeStatusText,
+        )
     }
 
     @Test
@@ -774,7 +845,11 @@ class SettingsViewModelTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val prefsName = "settings-view-model-test-${settingsPrefsCounter++}"
         context.deleteSharedPreferences(prefsName)
-        val preferencesStore = PlaybackPreferencesStore(context, prefsName, testKeystoreCipher()).also {
+        val preferencesStore = PlaybackPreferencesStore(
+            context,
+            prefsName,
+            testKeystoreCipher(),
+        ).also {
             it.writeDefaultQuality(initialPlaybackQuality)
             it.writeUpdateCheckMode(initialUpdateMode)
             it.writeAndroidTvChannelMode(initialChannelMode)
@@ -814,14 +889,16 @@ class SettingsViewModelTest {
         lastHomeChannelSyncCallCount = 0
         val homeChannelSyncManager = HomeChannelSyncManager(
             programSource = object : HomeChannelProgramSource {
-                override suspend fun loadPrograms(mode: AndroidTvChannelMode, limit: Int): List<HomeChannelProgram> {
-                    return emptyList()
-                }
+                override suspend fun loadPrograms(
+                    mode: AndroidTvChannelMode,
+                    limit: Int,
+                ): List<HomeChannelProgram> = emptyList()
             },
             preferences = object : HomeChannelPreferences {
                 private var channelId: Long? = 1L
 
-                override fun readMode(): AndroidTvChannelMode = preferencesStore.readAndroidTvChannelMode()
+                override fun readMode(): AndroidTvChannelMode =
+                    preferencesStore.readAndroidTvChannelMode()
 
                 override fun readChannelId(): Long? = channelId
 
@@ -856,7 +933,9 @@ class SettingsViewModelTest {
             store = updateStore,
             checkForUpdates = {
                 when (val result = refreshSavedUpdateState()) {
-                    is AppUpdateRefreshResult.UpToDate -> AppUpdateInfo.UpToDate(result.installedVersion)
+                    is AppUpdateRefreshResult.UpToDate -> AppUpdateInfo.UpToDate(
+                        result.installedVersion,
+                    )
                     is AppUpdateRefreshResult.UpdateSaved -> AppUpdateInfo.UpdateAvailable(
                         installedVersion = installedVersion,
                         latestVersion = result.savedUpdate.latestVersion,
@@ -907,9 +986,10 @@ class SettingsViewModelTest {
             deferredResults += CompletableDeferred(result)
         }
 
-        fun enqueueDeferred(): CompletableDeferred<AppUpdateRefreshResult> {
-            return CompletableDeferred<AppUpdateRefreshResult>().also { deferredResults += it }
-        }
+        fun enqueueDeferred(): CompletableDeferred<AppUpdateRefreshResult> =
+            CompletableDeferred<AppUpdateRefreshResult>().also {
+                deferredResults += it
+            }
 
         suspend operator fun invoke(): AppUpdateRefreshResult {
             callCount += 1
@@ -922,15 +1002,16 @@ class SettingsViewModelTest {
     private class FakeTorrServeEndpointChecker : TorrServeEndpointChecker {
         override suspend fun isClientAvailable(): Boolean = true
 
-        override suspend fun check(baseUrl: String, login: String, password: String): TorrServeEndpointCheck {
-            return TorrServeEndpointCheck(
-                normalizedBaseUrl = normalizeTorrServeBaseUrl(baseUrl),
-                isAppInstalled = true,
-                isEndpointReachable = true,
-            )
-        }
+        override suspend fun check(
+            baseUrl: String,
+            login: String,
+            password: String,
+        ): TorrServeEndpointCheck = TorrServeEndpointCheck(
+            normalizedBaseUrl = normalizeTorrServeBaseUrl(baseUrl),
+            isAppInstalled = true,
+            isEndpointReachable = true,
+        )
     }
-
 }
 
 private var settingsPrefsCounter = 0

@@ -1,10 +1,10 @@
 package com.kraat.lostfilmnewtv.data.parser
 
+import com.kraat.lostfilmnewtv.data.model.ReleaseKind
+import com.kraat.lostfilmnewtv.data.model.ReleaseSummary
 import com.kraat.lostfilmnewtv.data.model.SPECIAL_EPISODES_SEASON_NUMBER
 import com.kraat.lostfilmnewtv.data.model.SeriesGuideEpisode
 import com.kraat.lostfilmnewtv.data.model.SeriesGuideSeason
-import com.kraat.lostfilmnewtv.data.model.ReleaseKind
-import com.kraat.lostfilmnewtv.data.model.ReleaseSummary
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.jsonArray
@@ -19,9 +19,8 @@ private val ruReleaseLabelRegex = Regex("""Ru:\s*(.*?)(?:\s*Eng:|$)""", RegexOpt
 private val seasonSerialIdRegex = Regex("""\bserial_id\s*=\s*['"](\d+)['"]""")
 
 class LostFilmSeasonEpisodesParser(private val baseUrl: () -> String = { BASE_URL }) {
-    fun parseSerialId(html: String): String? {
-        return seasonSerialIdRegex.find(html)?.groupValues?.getOrNull(1)
-    }
+    fun parseSerialId(html: String): String? =
+        seasonSerialIdRegex.find(html)?.groupValues?.getOrNull(1)
 
     fun parseWatchedEpisodeIdsFromPage(html: String): Set<String> {
         val document = Jsoup.parse(html, baseUrl())
@@ -41,24 +40,22 @@ class LostFilmSeasonEpisodesParser(private val baseUrl: () -> String = { BASE_UR
             .toSet()
     }
 
-    fun parseWatchedEpisodeIds(response: String): Set<String> {
-        return runCatching {
-            val jsonElement = Json.parseToJsonElement(response)
-            val watchedIds = when (jsonElement) {
-                is JsonArray -> jsonElement
-                else -> jsonElement.jsonObject["data"]?.jsonArray
-            }
+    fun parseWatchedEpisodeIds(response: String): Set<String> = runCatching {
+        val jsonElement = Json.parseToJsonElement(response)
+        val watchedIds = when (jsonElement) {
+            is JsonArray -> jsonElement
+            else -> jsonElement.jsonObject["data"]?.jsonArray
+        }
 
-            watchedIds
-                ?.mapNotNull { element ->
-                    element.jsonPrimitive.content
-                        .trim()
-                        .takeIf { it.isNotEmpty() }
-                }
-                ?.toSet()
-                .orEmpty()
-        }.getOrDefault(emptySet())
-    }
+        watchedIds
+            ?.mapNotNull { element ->
+                element.jsonPrimitive.content
+                    .trim()
+                    .takeIf { it.isNotEmpty() }
+            }
+            ?.toSet()
+            .orEmpty()
+    }.getOrDefault(emptySet())
 
     fun parseGuide(
         html: String,
@@ -108,7 +105,9 @@ class LostFilmSeasonEpisodesParser(private val baseUrl: () -> String = { BASE_UR
         }
 
         val episodesBySeason = episodes.groupBy { it.seasonNumber }
-        val regularSeasons = episodesBySeason.keys.filterNotNull().sortedDescending().take(maxSeasons)
+        val regularSeasons = episodesBySeason.keys.filterNotNull().sortedDescending().take(
+            maxSeasons,
+        )
         val selectedSeasons = regularSeasons + listOf<Int?>(null)
         return selectedSeasons
             .mapNotNull(episodesBySeason::get)
@@ -164,10 +163,7 @@ class LostFilmSeasonEpisodesParser(private val baseUrl: () -> String = { BASE_UR
     }
 
     /** Общий разбор строки таблицы серий: гид по сезонам и избранное читают одну и ту же вёрстку. */
-    private fun parseEpisodeRow(
-        row: Element,
-        watchedEpisodeIds: Set<String>,
-    ): ParsedEpisodeRow? {
+    private fun parseEpisodeRow(row: Element, watchedEpisodeIds: Set<String>): ParsedEpisodeRow? {
         val betaCell = row.selectFirst("td.beta")
         val gammaCell = row.selectFirst("td.gamma")
         val deltaCell = row.selectFirst("td.delta")
@@ -177,7 +173,9 @@ class LostFilmSeasonEpisodesParser(private val baseUrl: () -> String = { BASE_UR
             gammaCell?.attr("onclick"),
             row.attr("onclick"),
         )
-            .mapNotNull { onclick -> goToUrlRegex.find(onclick.orEmpty())?.groupValues?.getOrNull(1) }
+            .mapNotNull { onclick ->
+                goToUrlRegex.find(onclick.orEmpty())?.groupValues?.getOrNull(1)
+            }
             .map(::resolveUrl)
             .firstOrNull()
             ?: return null
@@ -214,21 +212,21 @@ private data class ParsedEpisodeRow(
     val isWatched: Boolean,
 )
 
-private fun Element?.extractEpisodeTitle(): String? {
-    return this
-        ?.selectFirst("div")
+private fun Element?.extractEpisodeTitle(): String? = this
+    ?.selectFirst("div")
+    ?.ownText()
+    ?.normalizeText()
+    ?.ifBlank { null }
+    ?: this
         ?.ownText()
-        ?.normalizeText()
-        ?.ifBlank { null }
-        ?: this
-            ?.ownText()
-            .orEmpty()
-            .normalizeText()
-            .ifBlank { null }
-}
+        .orEmpty()
+        .normalizeText()
+        .ifBlank { null }
 
 private fun Element?.releaseDateRu(): String? {
-    val explicitDate = this?.selectFirst("span[data-released]")?.attr("data-released")?.normalizeText()
+    val explicitDate = this?.selectFirst(
+        "span[data-released]",
+    )?.attr("data-released")?.normalizeText()
     if (!explicitDate.isNullOrBlank()) return explicitDate
 
     val text = textOrEmpty()

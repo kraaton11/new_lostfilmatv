@@ -1,19 +1,19 @@
 package com.kraat.lostfilmnewtv.di
 
-import com.kraat.lostfilmnewtv.data.model.CatalogSort
-import com.kraat.lostfilmnewtv.data.model.SeriesStatus
-import com.kraat.lostfilmnewtv.data.repository.SeriesOverviewResult
-import com.kraat.lostfilmnewtv.data.repository.RepositoryFake
-import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
 import com.kraat.lostfilmnewtv.data.auth.AuthRepositoryContract
 import com.kraat.lostfilmnewtv.data.model.AuthState
+import com.kraat.lostfilmnewtv.data.model.CatalogSort
 import com.kraat.lostfilmnewtv.data.model.FavoriteMutationResult
 import com.kraat.lostfilmnewtv.data.model.FavoriteReleasesResult
 import com.kraat.lostfilmnewtv.data.model.PageState
+import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
+import com.kraat.lostfilmnewtv.data.model.SeriesStatus
 import com.kraat.lostfilmnewtv.data.repository.DetailsResult
-import com.kraat.lostfilmnewtv.data.repository.LostFilmRepository
 import com.kraat.lostfilmnewtv.data.repository.FavoritesRepository
+import com.kraat.lostfilmnewtv.data.repository.LostFilmRepository
+import com.kraat.lostfilmnewtv.data.repository.RepositoryFake
 import com.kraat.lostfilmnewtv.data.repository.SeriesGuideResult
+import com.kraat.lostfilmnewtv.data.repository.SeriesOverviewResult
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.components.SingletonComponent
@@ -44,7 +44,6 @@ object UnitTestDataModule {
     fun provideFavoritesRepository(repository: LostFilmRepository): FavoritesRepository =
         repository as FavoritesRepository
 
-
     @Provides
     @Singleton
     fun provideAuthRepository(): AuthRepositoryContract = UnitTestFakeAuthRepository()
@@ -64,12 +63,14 @@ object UnitTestNetworkModule {
     @Provides
     @Singleton
     fun provideOkHttpClient(): OkHttpClient = OkHttpClient()
-
 }
 
 internal class UnitTestFakeRepository : RepositoryFake() {
     var pageState: PageState = PageState.Content(
-        pageNumber = 1, items = emptyList(), hasNextPage = false, isStale = false,
+        pageNumber = 1,
+        items = emptyList(),
+        hasNextPage = false,
+        isStale = false,
     )
     var detailsResult: DetailsResult = DetailsResult.Error("", "Not configured")
     var seriesGuideResult: SeriesGuideResult = SeriesGuideResult.Error("Not configured")
@@ -81,8 +82,11 @@ internal class UnitTestFakeRepository : RepositoryFake() {
     override suspend fun loadMovies(pageNumber: Int, sort: CatalogSort): PageState =
         PageState.Content(pageNumber, emptyList(), hasNextPage = false, isStale = false)
 
-    override suspend fun loadSeriesCatalog(pageNumber: Int, sort: CatalogSort, status: SeriesStatus): PageState =
-        PageState.Content(pageNumber, emptyList(), hasNextPage = false, isStale = false)
+    override suspend fun loadSeriesCatalog(
+        pageNumber: Int,
+        sort: CatalogSort,
+        status: SeriesStatus,
+    ): PageState = PageState.Content(pageNumber, emptyList(), hasNextPage = false, isStale = false)
 
     override suspend fun loadSeriesOverview(detailsUrl: String): SeriesOverviewResult =
         SeriesOverviewResult.Error("No series overview configured")
@@ -91,10 +95,16 @@ internal class UnitTestFakeRepository : RepositoryFake() {
     override suspend fun loadDetails(detailsUrl: String) = detailsResult
     override suspend fun loadSeriesGuide(detailsUrl: String) = seriesGuideResult
     override suspend fun loadWatchedState(detailsUrl: String) = watchedStateResult
-    override suspend fun setEpisodeWatched(detailsUrl: String, playEpisodeId: String, targetWatched: Boolean) = markWatchedResult
+    override suspend fun setEpisodeWatched(
+        detailsUrl: String,
+        playEpisodeId: String,
+        targetWatched: Boolean,
+    ) = markWatchedResult
     override suspend fun setFavorite(detailsUrl: String, targetFavorite: Boolean) = favoriteResult
-    override fun observeFavoriteReleases(pageNumber: Int, filter: ReleaseWatchFilter): Flow<FavoriteReleasesResult> =
-        flowOf(favoriteReleasesResult)
+    override fun observeFavoriteReleases(
+        pageNumber: Int,
+        filter: ReleaseWatchFilter,
+    ): Flow<FavoriteReleasesResult> = flowOf(favoriteReleasesResult)
     override suspend fun invalidateCache() {}
 }
 
@@ -108,5 +118,7 @@ class UnitTestFakeAuthRepository : AuthRepositoryContract {
 
     override suspend fun getAuthState() = authState
     override fun observeAuthState(): Flow<AuthState> = authStateFlow
-    override suspend fun logout() { authState = AuthState(isAuthenticated = false, session = null) }
+    override suspend fun logout() {
+        authState = AuthState(isAuthenticated = false, session = null)
+    }
 }

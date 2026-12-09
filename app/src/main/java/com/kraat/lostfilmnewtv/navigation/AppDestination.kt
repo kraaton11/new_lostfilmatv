@@ -26,8 +26,7 @@ sealed interface AppDestination {
 
         override val route: String = "details/{$detailsUrlArg}"
 
-        fun createRoute(detailsUrl: String): String =
-            "details/${Uri.encode(detailsUrl)}"
+        fun createRoute(detailsUrl: String): String = "details/${Uri.encode(detailsUrl)}"
     }
 
     data object SeriesGuide : AppDestination {

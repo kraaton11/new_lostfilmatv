@@ -1,7 +1,7 @@
 package com.kraat.lostfilmnewtv.data.auth
 
-import com.kraat.lostfilmnewtv.data.network.findLanIpv4
 import com.kraat.lostfilmnewtv.data.network.LanHttpServer
+import com.kraat.lostfilmnewtv.data.network.findLanIpv4
 import java.io.IOException
 import java.security.MessageDigest
 import java.security.SecureRandom
@@ -22,14 +22,20 @@ import kotlinx.coroutines.sync.withLock
  * лимит попыток, срок жизни [ttlMillis], остановка после успешного входа.
  */
 class PhoneLoginServer(
-    private val login: suspend (email: String, password: String, captcha: String?) -> PasswordLoginResult,
+    private val login: suspend (
+        email: String,
+        password: String,
+        captcha: String?,
+    ) -> PasswordLoginResult,
     private val captcha: suspend () -> ByteArray,
     private val ttlMillis: Long = LOGIN_TTL_MS,
     private val lanAddress: () -> String? = ::findLanIpv4,
 ) {
     private var server: Server? = null
+
     @Volatile
     private var token: String = ""
+
     @Volatile
     private var expiresAt: Long = 0L
     private val attempts = AtomicInteger(0)
@@ -71,14 +77,13 @@ class PhoneLoginServer(
         token = ""
     }
 
-    private fun stopAfter(expected: Server, delayMillis: Long): TimerTask =
-        object : TimerTask() {
-            override fun run() {
-                synchronized(this@PhoneLoginServer) {
-                    if (server === expected) stop()
-                }
+    private fun stopAfter(expected: Server, delayMillis: Long): TimerTask = object : TimerTask() {
+        override fun run() {
+            synchronized(this@PhoneLoginServer) {
+                if (server === expected) stop()
             }
-        }.also { timer.schedule(it, delayMillis) }
+        }
+    }.also { timer.schedule(it, delayMillis) }
 
     private fun tokenMatches(candidate: String): Boolean {
         val expected = token

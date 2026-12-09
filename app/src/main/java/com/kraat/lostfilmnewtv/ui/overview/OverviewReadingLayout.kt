@@ -60,7 +60,12 @@ internal fun OverviewLoadingLayout(tag: String, showSubtitle: Boolean) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(start = ScreenHorizontalPadding, top = 22.dp, end = ScreenHorizontalPadding, bottom = 22.dp)
+            .padding(
+                start = ScreenHorizontalPadding,
+                top = 22.dp,
+                end = ScreenHorizontalPadding,
+                bottom = 22.dp,
+            )
             .testTag(tag),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
@@ -80,7 +85,11 @@ internal fun OverviewLoadingLayout(tag: String, showSubtitle: Boolean) {
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (width in listOf(84.dp, 64.dp, 100.dp)) {
-                        ShimmerSkeletonBox(brush, Modifier.size(width, 26.dp), LostFilmShapes.ExtraLarge)
+                        ShimmerSkeletonBox(
+                            brush,
+                            Modifier.size(width, 26.dp),
+                            LostFilmShapes.ExtraLarge,
+                        )
                     }
                 }
             }
@@ -140,8 +149,16 @@ internal fun OverviewHeader(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            subtitle?.takeIf { it.isNotBlank() && !it.trim().equals(title.trim(), ignoreCase = true) }?.let {
-                Text(it, color = DetailsTextSecondary, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            subtitle?.takeIf {
+                it.isNotBlank() && !it.trim().equals(title.trim(), ignoreCase = true)
+            }?.let {
+                Text(
+                    it,
+                    color = DetailsTextSecondary,
+                    fontSize = 16.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
             if (facts.isNotEmpty()) {
                 FlowRow(
@@ -157,7 +174,10 @@ internal fun OverviewHeader(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier
-                                .background(DetailsSurfaceSoft.copy(alpha = 0.88f), LostFilmShapes.ExtraLarge)
+                                .background(
+                                    DetailsSurfaceSoft.copy(alpha = 0.88f),
+                                    LostFilmShapes.ExtraLarge,
+                                )
                                 .padding(horizontal = 10.dp, vertical = 5.dp),
                         )
                     }
@@ -179,12 +199,21 @@ internal fun OverviewReadingBlock(title: String, body: String, tag: String) {
             .focusable()
             .testTag(tag)
             .background(DetailsSurfaceReadable.copy(alpha = if (focused) 0.96f else 0.86f), shape)
-            .border(1.dp, if (focused) DetailsAccentGold.copy(alpha = 0.68f) else Color.Transparent, shape)
+            .border(
+                1.dp,
+                if (focused) DetailsAccentGold.copy(alpha = 0.68f) else Color.Transparent,
+                shape,
+            )
             .padding(horizontal = 18.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         if (title.isNotBlank()) {
-            Text(title, color = DetailsAccentGold, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text(
+                title,
+                color = DetailsAccentGold,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
         }
         Text(body, color = TextPrimary, fontSize = 18.sp, lineHeight = 26.sp)
     }

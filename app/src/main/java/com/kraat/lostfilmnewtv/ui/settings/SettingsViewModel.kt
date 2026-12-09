@@ -105,9 +105,11 @@ class SettingsViewModel @Inject constructor(
 
     private val _railVisibilityEvents = MutableSharedFlow<Boolean>(extraBufferCapacity = 1)
     val railVisibilityEvents: SharedFlow<Boolean> = _railVisibilityEvents.asSharedFlow()
-    private val _homeModeVisibilityEvents = MutableSharedFlow<Pair<HomeFeedMode, Boolean>>(extraBufferCapacity = 4)
+    private val _homeModeVisibilityEvents =
+        MutableSharedFlow<Pair<HomeFeedMode, Boolean>>(extraBufferCapacity = 4)
     val homeModeVisibilityEvents: SharedFlow<Pair<HomeFeedMode, Boolean>> = _homeModeVisibilityEvents.asSharedFlow()
-    private val _homeMenuLabelsVisibilityEvents = MutableSharedFlow<Boolean>(extraBufferCapacity = 1)
+    private val _homeMenuLabelsVisibilityEvents =
+        MutableSharedFlow<Boolean>(extraBufferCapacity = 1)
     val homeMenuLabelsVisibilityEvents: SharedFlow<Boolean> = _homeMenuLabelsVisibilityEvents.asSharedFlow()
 
     init {
@@ -127,25 +129,35 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun onScreenShown() {
-        _uiState.update { it.copy(showFavoriteSeries = preferencesStore.readHomeFavoriteSeriesEnabled()) }
+        _uiState.update {
+            it.copy(showFavoriteSeries = preferencesStore.readHomeFavoriteSeriesEnabled())
+        }
         val settings = _uiState.value
         val hasCustomTorrServeSettings = settings.torrServeBaseUrl != DEFAULT_TORRSERVE_BASE_URL ||
-            settings.torrServeLogin.isNotEmpty() || settings.torrServePassword.isNotEmpty()
+            settings.torrServeLogin.isNotEmpty() ||
+            settings.torrServePassword.isNotEmpty()
         checkTorrServeClient()
-        if (hasCustomTorrServeSettings && settings.torrServeStatusText == null) onCheckTorrServeClick()
+        if (hasCustomTorrServeSettings &&
+            settings.torrServeStatusText == null
+        ) {
+            onCheckTorrServeClick()
+        }
         if (_uiState.value.updateMode == UpdateCheckMode.QUIET_CHECK) refreshUpdateInfo()
     }
 
     private fun checkTorrServeClient() {
         if (torrServeClientCheckJob?.isActive == true) return
         torrServeClientCheckJob = viewModelScope.launch {
-            val available = withContext(ioDispatcher) { torrServeEndpointChecker.isClientAvailable() }
+            val available =
+                withContext(ioDispatcher) { torrServeEndpointChecker.isClientAvailable() }
             _uiState.update { it.copy(isTorrServeClientAvailable = available) }
         }
     }
 
     fun onSectionSelected(section: SettingsSection) {
-        if (section != _uiState.value.phoneAddressSection && _uiState.value.phoneAddressInput != PhoneAddressInput.Idle) {
+        if (section != _uiState.value.phoneAddressSection &&
+            _uiState.value.phoneAddressInput != PhoneAddressInput.Idle
+        ) {
             stopPhoneAddressInput()
         }
         _uiState.update { it.copy(currentSection = section) }
@@ -224,13 +236,17 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun startPhoneAddressInput() = startPhoneAddressInput(
-        SettingsSection.PLAYBACK, PhoneAddressServer.Form.TORRSERVE,
-        ::normalizeTorrServeBaseUrl, ::onTorrServeBaseUrlChanged,
+        SettingsSection.PLAYBACK,
+        PhoneAddressServer.Form.TORRSERVE,
+        ::normalizeTorrServeBaseUrl,
+        ::onTorrServeBaseUrlChanged,
     )
 
     fun startPhoneMirrorAddressInput() = startPhoneAddressInput(
-        SettingsSection.SOURCE, PhoneAddressServer.Form.MIRROR,
-        ::normalizeLostFilmHost, ::onLostFilmHostChanged,
+        SettingsSection.SOURCE,
+        PhoneAddressServer.Form.MIRROR,
+        ::normalizeLostFilmHost,
+        ::onLostFilmHostChanged,
     )
 
     private fun startPhoneAddressInput(
@@ -240,14 +256,18 @@ class SettingsViewModel @Inject constructor(
         onReceived: (String) -> Unit,
     ) {
         phoneAddressJob?.cancel()
-        _uiState.update { it.copy(phoneAddressInput = PhoneAddressInput.Starting, phoneAddressSection = section) }
+        _uiState.update {
+            it.copy(phoneAddressInput = PhoneAddressInput.Starting, phoneAddressSection = section)
+        }
         phoneAddressJob = viewModelScope.launch {
             val result = try {
                 val address = withContext(ioDispatcher) {
                     withTimeoutOrNull(5 * 60 * 1000L) {
                         phoneAddressServer.receive(normalize, form) { url ->
                             withContext(Dispatchers.Main.immediate) {
-                                _uiState.update { it.copy(phoneAddressInput = PhoneAddressInput.Waiting(url)) }
+                                _uiState.update {
+                                    it.copy(phoneAddressInput = PhoneAddressInput.Waiting(url))
+                                }
                             }
                         }
                     }
@@ -261,7 +281,9 @@ class SettingsViewModel @Inject constructor(
                 }
             } catch (_: IOException) {
                 currentCoroutineContext().ensureActive()
-                PhoneAddressInput.Error("Не удалось открыть форму. Проверьте подключение ТВ к локальной сети.")
+                PhoneAddressInput.Error(
+                    "Не удалось открыть форму. Проверьте подключение ТВ к локальной сети.",
+                )
             }
             _uiState.update { it.copy(phoneAddressInput = result) }
         }
@@ -289,11 +311,15 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun onTorrServeBaseUrlChanged(value: String) = editTorrServe { it.copy(torrServeBaseUrl = value) }
+    fun onTorrServeBaseUrlChanged(value: String) = editTorrServe {
+        it.copy(torrServeBaseUrl = value)
+    }
 
     fun onTorrServeLoginChanged(value: String) = editTorrServe { it.copy(torrServeLogin = value) }
 
-    fun onTorrServePasswordChanged(value: String) = editTorrServe { it.copy(torrServePassword = value) }
+    fun onTorrServePasswordChanged(value: String) = editTorrServe {
+        it.copy(torrServePassword = value)
+    }
 
     private fun editTorrServe(transform: (SettingsUiState) -> SettingsUiState) {
         torrServeCheckJob?.cancel()
@@ -311,7 +337,8 @@ class SettingsViewModel @Inject constructor(
                 isCheckingTorrServe = false,
                 isTorrServeConnected = false,
                 hasUnsavedTorrServeChanges = !equivalentAddress ||
-                    draft.torrServeLogin != savedLogin || draft.torrServePassword != savedPassword,
+                    draft.torrServeLogin != savedLogin ||
+                    draft.torrServePassword != savedPassword,
             )
         }
     }
@@ -323,8 +350,15 @@ class SettingsViewModel @Inject constructor(
             _uiState.update { it.copy(torrServeStatusText = "Неверный адрес TorrServe") }
             return
         }
-        if (!preferencesStore.writeTorrServeBaseUrl(normalized, settings.torrServeLogin, settings.torrServePassword)) {
-            _uiState.update { it.copy(torrServeStatusText = "Не удалось сохранить пароль TorrServe") }
+        if (!preferencesStore.writeTorrServeBaseUrl(
+                normalized,
+                settings.torrServeLogin,
+                settings.torrServePassword,
+            )
+        ) {
+            _uiState.update {
+                it.copy(torrServeStatusText = "Не удалось сохранить пароль TorrServe")
+            }
             return
         }
         editTorrServe { it.copy(torrServeBaseUrl = normalized) }
@@ -335,14 +369,22 @@ class SettingsViewModel @Inject constructor(
         preferencesStore.resetTorrServeBaseUrl()
         checkTorrServeClient()
         editTorrServe {
-            it.copy(torrServeBaseUrl = preferencesStore.readTorrServeBaseUrl(), torrServeLogin = "", torrServePassword = "")
+            it.copy(
+                torrServeBaseUrl = preferencesStore.readTorrServeBaseUrl(),
+                torrServeLogin = "",
+                torrServePassword = "",
+            )
         }
     }
 
     fun onLostFilmHostChanged(value: String) {
         lostFilmCheckJob?.cancel()
         _uiState.update {
-            it.copy(lostFilmHost = value, lostFilmHostStatusText = null, isCheckingLostFilmHost = false)
+            it.copy(
+                lostFilmHost = value,
+                lostFilmHostStatusText = null,
+                isCheckingLostFilmHost = false,
+            )
         }
     }
 
@@ -387,7 +429,9 @@ class SettingsViewModel @Inject constructor(
         preferencesStore.writeLostFilmBaseUrl(normalized)
         val previousBaseUrl = lostFilmMirror.get()
         lostFilmMirror.set(normalized)
-        if (lostFilmMirror.get() != previousBaseUrl && _uiState.value.channelMode != AndroidTvChannelMode.DISABLED) {
+        if (lostFilmMirror.get() != previousBaseUrl &&
+            _uiState.value.channelMode != AndroidTvChannelMode.DISABLED
+        ) {
             viewModelScope.launch(ioDispatcher) { homeChannelSyncManager.syncNow() }
         }
         _uiState.update {
@@ -406,7 +450,9 @@ class SettingsViewModel @Inject constructor(
         val restored = preferencesStore.readLostFilmBaseUrl()
         val previousBaseUrl = lostFilmMirror.get()
         lostFilmMirror.set(restored)
-        if (lostFilmMirror.get() != previousBaseUrl && _uiState.value.channelMode != AndroidTvChannelMode.DISABLED) {
+        if (lostFilmMirror.get() != previousBaseUrl &&
+            _uiState.value.channelMode != AndroidTvChannelMode.DISABLED
+        ) {
             viewModelScope.launch(ioDispatcher) { homeChannelSyncManager.syncNow() }
         }
         _uiState.update {
@@ -422,11 +468,21 @@ class SettingsViewModel @Inject constructor(
     fun onCheckTorrServeClick() {
         if (torrServeCheckJob?.isActive == true) return
         val settings = _uiState.value
-        _uiState.update { it.copy(isCheckingTorrServe = true, isTorrServeConnected = false, torrServeStatusText = "Проверяем TorrServe…") }
+        _uiState.update {
+            it.copy(
+                isCheckingTorrServe = true,
+                isTorrServeConnected = false,
+                torrServeStatusText = "Проверяем TorrServe…",
+            )
+        }
         torrServeCheckJob = viewModelScope.launch {
             val result = runCatching {
                 withContext(ioDispatcher) {
-                    torrServeEndpointChecker.check(settings.torrServeBaseUrl, settings.torrServeLogin, settings.torrServePassword)
+                    torrServeEndpointChecker.check(
+                        settings.torrServeBaseUrl,
+                        settings.torrServeLogin,
+                        settings.torrServePassword,
+                    )
                 }
             }.getOrElse {
                 if (it is kotlinx.coroutines.CancellationException) throw it
@@ -542,27 +598,45 @@ class SettingsViewModel @Inject constructor(
     }
 }
 
-private fun SettingsUiState.toCheckedState(result: AppUpdateRefreshResult): SettingsUiState = when (result) {
-    is AppUpdateRefreshResult.UpToDate -> copy(
-        installedVersionText = result.installedVersion, savedAppUpdate = null,
-        latestVersionText = result.installedVersion, statusText = "Установлена последняя версия",
-        isCheckingForUpdates = false, isDownloadingUpdate = false, installDownloadProgress = null, installUrl = null,
-    )
-    is AppUpdateRefreshResult.UpdateSaved -> copy(
-        savedAppUpdate = result.savedUpdate.copy(manuallyChecked = true),
-        latestVersionText = result.savedUpdate.latestVersion, statusText = "Доступно обновление",
-        isCheckingForUpdates = false, isDownloadingUpdate = false, installDownloadProgress = null, installUrl = result.savedUpdate.apkUrl,
-    )
-    is AppUpdateRefreshResult.FailedKeptPrevious -> copy(
-        installedVersionText = result.installedVersion, statusText = result.message,
-        isCheckingForUpdates = false, isDownloadingUpdate = false, installDownloadProgress = null,
-    )
-    is AppUpdateRefreshResult.FailedEmpty -> copy(
-        installedVersionText = result.installedVersion, savedAppUpdate = null,
-        latestVersionText = null, statusText = result.message,
-        isCheckingForUpdates = false, isDownloadingUpdate = false, installDownloadProgress = null, installUrl = null,
-    )
-}
+private fun SettingsUiState.toCheckedState(result: AppUpdateRefreshResult): SettingsUiState =
+    when (result) {
+        is AppUpdateRefreshResult.UpToDate -> copy(
+            installedVersionText = result.installedVersion,
+            savedAppUpdate = null,
+            latestVersionText = result.installedVersion,
+            statusText = "Установлена последняя версия",
+            isCheckingForUpdates = false,
+            isDownloadingUpdate = false,
+            installDownloadProgress = null,
+            installUrl = null,
+        )
+        is AppUpdateRefreshResult.UpdateSaved -> copy(
+            savedAppUpdate = result.savedUpdate.copy(manuallyChecked = true),
+            latestVersionText = result.savedUpdate.latestVersion,
+            statusText = "Доступно обновление",
+            isCheckingForUpdates = false,
+            isDownloadingUpdate = false,
+            installDownloadProgress = null,
+            installUrl = result.savedUpdate.apkUrl,
+        )
+        is AppUpdateRefreshResult.FailedKeptPrevious -> copy(
+            installedVersionText = result.installedVersion,
+            statusText = result.message,
+            isCheckingForUpdates = false,
+            isDownloadingUpdate = false,
+            installDownloadProgress = null,
+        )
+        is AppUpdateRefreshResult.FailedEmpty -> copy(
+            installedVersionText = result.installedVersion,
+            savedAppUpdate = null,
+            latestVersionText = null,
+            statusText = result.message,
+            isCheckingForUpdates = false,
+            isDownloadingUpdate = false,
+            installDownloadProgress = null,
+            installUrl = null,
+        )
+    }
 
 private const val CHECKING_UPDATES_MESSAGE = "Проверяем обновления..."
 private const val DOWNLOADING_UPDATE_MESSAGE = "Скачивание обновления..."

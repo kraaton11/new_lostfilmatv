@@ -46,7 +46,11 @@ class MigrationFromBuild180Test {
             val db = database.openHelper.writableDatabase
             assertEquals(24, db.version)
             val removedColumns = setOf("tmdbRating", "seriesOverviewRu", "movieOverviewRu")
-            for (table in listOf("release_summaries", "release_details", "favorite_release_cache")) {
+            for (table in listOf(
+                "release_summaries",
+                "release_details",
+                "favorite_release_cache",
+            )) {
                 db.query("PRAGMA table_info(`$table`)").use { columns ->
                     val nameIndex = columns.getColumnIndexOrThrow("name")
                     while (columns.moveToNext()) {
@@ -54,7 +58,9 @@ class MigrationFromBuild180Test {
                     }
                 }
             }
-            db.query("SELECT episodeOverviewRu FROM release_details WHERE detailsUrl = '/episode'").use {
+            db.query(
+                "SELECT episodeOverviewRu FROM release_details WHERE detailsUrl = '/episode'",
+            ).use {
                 assertTrue(it.moveToFirst())
                 assertEquals("Episode overview", it.getString(0))
             }
@@ -65,7 +71,9 @@ class MigrationFromBuild180Test {
                 assertTrue(it.moveToFirst())
                 assertEquals(1, it.getInt(0))
             }
-            db.query("SELECT titleRu FROM favorite_release_cache WHERE detailsUrl = '/episode'").use {
+            db.query(
+                "SELECT titleRu FROM favorite_release_cache WHERE detailsUrl = '/episode'",
+            ).use {
                 assertTrue(it.moveToFirst())
                 assertEquals("Episode", it.getString(0))
             }
@@ -113,7 +121,9 @@ class MigrationFromBuild180Test {
         // The version 21 schema predates the source column added by MIGRATION_21_22.
         val exportedVersion = if (version == 21) 22 else version
         val schema = checkNotNull(
-            javaClass.getResourceAsStream("/${LostFilmDatabase::class.java.name}/$exportedVersion.json"),
+            javaClass.getResourceAsStream(
+                "/${LostFilmDatabase::class.java.name}/$exportedVersion.json",
+            ),
         ).bufferedReader().use { JSONObject(it.readText()).getJSONObject("database") }
 
         context.openOrCreateDatabase(databaseName, Context.MODE_PRIVATE, null).use { db ->
@@ -130,7 +140,11 @@ class MigrationFromBuild180Test {
                 db.execSQL(legacySql)
                 val indices = entity.optJSONArray("indices") ?: continue
                 for (j in 0 until indices.length()) {
-                    db.execSQL(indices.getJSONObject(j).getString("createSql").replace("\${TABLE_NAME}", tableName))
+                    db.execSQL(
+                        indices.getJSONObject(
+                            j,
+                        ).getString("createSql").replace("\${TABLE_NAME}", tableName),
+                    )
                 }
             }
             val setupQueries = schema.getJSONArray("setupQueries")
@@ -159,7 +173,9 @@ class MigrationFromBuild180Test {
                 VALUES ('/episode', 'SERIES', 'Episode', '', '', 123, 'Episode overview', '8.1')
                 """.trimIndent(),
             )
-            db.execSQL("INSERT INTO page_cache_metadata (pageNumber, fetchedAt, itemCount, hasNextPage) VALUES (1, 123, 5, 1)")
+            db.execSQL(
+                "INSERT INTO page_cache_metadata (pageNumber, fetchedAt, itemCount, hasNextPage) VALUES (1, 123, 5, 1)",
+            )
             db.version = version
         }
     }

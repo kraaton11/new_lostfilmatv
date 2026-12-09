@@ -2,6 +2,7 @@ package com.kraat.lostfilmnewtv.data.network
 
 import com.kraat.lostfilmnewtv.data.model.LostFilmCookie
 import com.kraat.lostfilmnewtv.data.model.LostFilmSession
+import java.io.IOException
 import kotlinx.coroutines.test.runTest
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
@@ -10,7 +11,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.IOException
 
 class LostFilmSessionVerifierTest {
 

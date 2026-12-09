@@ -29,9 +29,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -136,7 +136,15 @@ fun HomeHeader(
     Box(
         modifier = modifier
             .fillMaxHeight()
-            .then(if (showLabels) Modifier.width(ExpandedMenuWidth) else Modifier.width(CollapsedMenuWidth))
+            .then(
+                if (showLabels) {
+                    Modifier.width(
+                        ExpandedMenuWidth,
+                    )
+                } else {
+                    Modifier.width(CollapsedMenuWidth)
+                },
+            )
             .shadow(
                 elevation = 22.dp,
                 shape = MenuShape,
@@ -210,7 +218,15 @@ fun HomeHeader(
                 hideSubtitle = true,
                 showLabel = showLabels,
                 modifier = Modifier
-                    .then(if (showLabels) Modifier.fillMaxWidth() else Modifier.width(CollapsedMenuWidth - 20.dp))
+                    .then(
+                        if (showLabels) {
+                            Modifier.fillMaxWidth()
+                        } else {
+                            Modifier.width(
+                                CollapsedMenuWidth - 20.dp,
+                            )
+                        },
+                    )
                     .testTag("home-action-schedule")
                     .focusRequester(scheduleFocusRequester)
                     .focusProperties {
@@ -220,33 +236,48 @@ fun HomeHeader(
                         left = FocusRequester.Cancel
                     },
             )
-            if (isAuthenticated) HomeHeaderActionButton(
-                label = "История",
-                subtitle = "Просмотренные сериалы",
-                leadingIcon = HeaderActionIcon.History,
-                onClick = {
-                    onNavItemSelected(NavItem.HISTORY)
-                    onHistoryClick()
-                },
-                onLongClick = { onNavItemLongClick(NavItem.HISTORY) },
-                onInteraction = onHeaderInteraction,
-                onBackClick = onBackToContent,
-                isPrimary = selectedNavItem == NavItem.HISTORY,
-                isVisualFocusEnabled = isVisualFocusEnabled,
-                minWidth = if (showLabels) ExpandedMenuWidth - 36.dp else CollapsedMenuWidth - 20.dp,
-                hideSubtitle = true,
-                showLabel = showLabels,
-                modifier = Modifier
-                    .then(if (showLabels) Modifier.fillMaxWidth() else Modifier.width(CollapsedMenuWidth - 20.dp))
-                    .testTag("home-action-history")
-                    .focusRequester(historyFocusRequester)
-                    .focusProperties {
-                        up = scheduleFocusRequester
-                        down = searchFocusRequester
-                        right = downTarget ?: FocusRequester.Default
-                        left = FocusRequester.Cancel
+            if (isAuthenticated) {
+                HomeHeaderActionButton(
+                    label = "История",
+                    subtitle = "Просмотренные сериалы",
+                    leadingIcon = HeaderActionIcon.History,
+                    onClick = {
+                        onNavItemSelected(NavItem.HISTORY)
+                        onHistoryClick()
                     },
-            )
+                    onLongClick = { onNavItemLongClick(NavItem.HISTORY) },
+                    onInteraction = onHeaderInteraction,
+                    onBackClick = onBackToContent,
+                    isPrimary = selectedNavItem == NavItem.HISTORY,
+                    isVisualFocusEnabled = isVisualFocusEnabled,
+                    minWidth = if (showLabels) {
+                        ExpandedMenuWidth - 36.dp
+                    } else {
+                        CollapsedMenuWidth -
+                            20.dp
+                    },
+                    hideSubtitle = true,
+                    showLabel = showLabels,
+                    modifier = Modifier
+                        .then(
+                            if (showLabels) {
+                                Modifier.fillMaxWidth()
+                            } else {
+                                Modifier.width(
+                                    CollapsedMenuWidth - 20.dp,
+                                )
+                            },
+                        )
+                        .testTag("home-action-history")
+                        .focusRequester(historyFocusRequester)
+                        .focusProperties {
+                            up = scheduleFocusRequester
+                            down = searchFocusRequester
+                            right = downTarget ?: FocusRequester.Default
+                            left = FocusRequester.Cancel
+                        },
+                )
+            }
             MenuDivider()
             HomeHeaderActionButton(
                 label = "Поиск",
@@ -265,7 +296,15 @@ fun HomeHeader(
                 hideSubtitle = true,
                 showLabel = showLabels,
                 modifier = Modifier
-                    .then(if (showLabels) Modifier.fillMaxWidth() else Modifier.width(CollapsedMenuWidth - 20.dp))
+                    .then(
+                        if (showLabels) {
+                            Modifier.fillMaxWidth()
+                        } else {
+                            Modifier.width(
+                                CollapsedMenuWidth - 20.dp,
+                            )
+                        },
+                    )
                     .testTag("home-action-search")
                     .focusRequester(searchFocusRequester)
                     .focusProperties {
@@ -290,11 +329,24 @@ fun HomeHeader(
                     onBackClick = onBackToContent,
                     isPrimary = selectedNavItem == NavItem.UPDATE,
                     isVisualFocusEnabled = isVisualFocusEnabled,
-                    minWidth = if (showLabels) ExpandedMenuWidth - 36.dp else CollapsedMenuWidth - 20.dp,
+                    minWidth = if (showLabels) {
+                        ExpandedMenuWidth - 36.dp
+                    } else {
+                        CollapsedMenuWidth -
+                            20.dp
+                    },
                     hideSubtitle = true,
                     showLabel = showLabels,
                     modifier = Modifier
-                        .then(if (showLabels) Modifier.fillMaxWidth() else Modifier.width(CollapsedMenuWidth - 20.dp))
+                        .then(
+                            if (showLabels) {
+                                Modifier.fillMaxWidth()
+                            } else {
+                                Modifier.width(
+                                    CollapsedMenuWidth - 20.dp,
+                                )
+                            },
+                        )
                         .testTag("home-action-update")
                         .focusRequester(updateFocusRequester)
                         .focusProperties {
@@ -324,7 +376,15 @@ fun HomeHeader(
                 hideSubtitle = true,
                 showLabel = showLabels,
                 modifier = Modifier
-                    .then(if (showLabels) Modifier.fillMaxWidth() else Modifier.width(CollapsedMenuWidth - 20.dp))
+                    .then(
+                        if (showLabels) {
+                            Modifier.fillMaxWidth()
+                        } else {
+                            Modifier.width(
+                                CollapsedMenuWidth - 20.dp,
+                            )
+                        },
+                    )
                     .testTag("home-action-settings")
                     .focusRequester(settingsFocusRequester)
                     .focusProperties {
@@ -350,7 +410,15 @@ fun HomeHeader(
                 hideSubtitle = true,
                 showLabel = showLabels,
                 modifier = Modifier
-                    .then(if (showLabels) Modifier.fillMaxWidth() else Modifier.width(CollapsedMenuWidth - 20.dp))
+                    .then(
+                        if (showLabels) {
+                            Modifier.fillMaxWidth()
+                        } else {
+                            Modifier.width(
+                                CollapsedMenuWidth - 20.dp,
+                            )
+                        },
+                    )
                     .testTag("home-action-menu-labels")
                     .focusRequester(menuLabelsFocusRequester)
                     .focusProperties {
@@ -437,14 +505,26 @@ private fun HomeHeaderModeSegmentedControl(
                 leftRequester = leftRequester,
                 rightRequester = rightEdgeRequester,
                 downTarget = downRequester,
-                upTarget = if (index == 0) upEdgeRequester else modeFocusRequesters[availableModes[index - 1]],
+                upTarget = if (index ==
+                    0
+                ) {
+                    upEdgeRequester
+                } else {
+                    modeFocusRequesters[availableModes[index - 1]]
+                },
                 onClick = { onModeClick(mode) },
                 onLongClick = { onModeLongClick(mode) },
                 onInteraction = onInteraction,
                 onBackClick = onBackClick,
                 showLabel = showLabels,
                 isVisualFocusEnabled = isVisualFocusEnabled,
-                modifier = if (showLabels) Modifier.fillMaxWidth() else Modifier.width(CollapsedMenuWidth - 20.dp),
+                modifier = if (showLabels) {
+                    Modifier.fillMaxWidth()
+                } else {
+                    Modifier.width(
+                        CollapsedMenuWidth - 20.dp,
+                    )
+                },
             )
         }
     }
@@ -521,7 +601,13 @@ private fun HomeModeSegmentButton(
             )
             .border(
                 width = 1.dp,
-                color = if (active) HomeAccentGold.copy(alpha = 0.84f) else HomePanelBorder.copy(alpha = 0.10f),
+                color = if (active) {
+                    HomeAccentGold.copy(
+                        alpha = 0.84f,
+                    )
+                } else {
+                    HomePanelBorder.copy(alpha = 0.10f)
+                },
                 shape = shape,
             )
             .onFocusChanged {
@@ -603,7 +689,13 @@ private fun HomeHeaderActionButton(
         else -> HomePanelBorder.copy(alpha = 0.10f)
     }
     val textColor = if (isPrimary || showFocusedStyle) HomeAccentGoldGlow else HomeTextMuted
-    val subtitleColor = if (isPrimary || showFocusedStyle) HomeAccentGold.copy(alpha = 0.80f) else HomeTextMuted
+    val subtitleColor = if (isPrimary ||
+        showFocusedStyle
+    ) {
+        HomeAccentGold.copy(alpha = 0.80f)
+    } else {
+        HomeTextMuted
+    }
     val shape = MenuButtonShape
 
     Box(
@@ -622,7 +714,9 @@ private fun HomeHeaderActionButton(
                             }
                             return@onPreviewKeyEvent true
                         }
-                        if (event.type == KeyEventType.KeyDown && event.key.isHeaderInteractionKey()) {
+                        if (event.type == KeyEventType.KeyDown &&
+                            event.key.isHeaderInteractionKey()
+                        ) {
                             onInteraction()
                         }
                         false
@@ -638,8 +732,26 @@ private fun HomeHeaderActionButton(
             }
             .background(
                 brush = Brush.verticalGradient(
-                    0f to FocusBackground.copy(alpha = if (isPrimary || showFocusedStyle) 0.76f else 0.24f),
-                    1f to HomePanelSurfaceStrong.copy(alpha = if (isPrimary || showFocusedStyle) 0.90f else 0.46f),
+                    0f to
+                        FocusBackground.copy(
+                            alpha = if (isPrimary ||
+                                showFocusedStyle
+                            ) {
+                                0.76f
+                            } else {
+                                0.24f
+                            },
+                        ),
+                    1f to
+                        HomePanelSurfaceStrong.copy(
+                            alpha = if (isPrimary ||
+                                showFocusedStyle
+                            ) {
+                                0.90f
+                            } else {
+                                0.46f
+                            },
+                        ),
                 ),
                 shape = shape,
             )
@@ -681,18 +793,20 @@ private fun HomeHeaderActionButton(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            if (showLabel) statusLabel?.let { status ->
-                Text(
-                    text = status,
-                    modifier = Modifier
-                        .size(1.dp)
-                        .alpha(0f),
-                    color = subtitleColor,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+            if (showLabel) {
+                statusLabel?.let { status ->
+                    Text(
+                        text = status,
+                        modifier = Modifier
+                            .size(1.dp)
+                            .alpha(0f),
+                        color = subtitleColor,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
             if (showLabel) {
                 Text(
@@ -716,37 +830,31 @@ private fun HomeHeaderActionButton(
     }
 }
 
-private fun HomeFeedMode.segmentLabel(): String {
-    return when (this) {
-        HomeFeedMode.AllNew -> "Новые"
-        HomeFeedMode.Favorites -> "Избранное"
-        HomeFeedMode.Movies -> "Фильмы"
-        HomeFeedMode.Series -> "Сериалы"
-    }
+private fun HomeFeedMode.segmentLabel(): String = when (this) {
+    HomeFeedMode.AllNew -> "Новые"
+    HomeFeedMode.Favorites -> "Избранное"
+    HomeFeedMode.Movies -> "Фильмы"
+    HomeFeedMode.Series -> "Сериалы"
 }
 
-private fun Key.isHeaderInteractionKey(): Boolean {
-    return when (this) {
-        Key.DirectionUp,
-        Key.DirectionDown,
-        Key.DirectionLeft,
-        Key.DirectionRight,
-        Key.DirectionCenter,
-        Key.Enter,
-        Key.NumPadEnter,
-        -> true
+private fun Key.isHeaderInteractionKey(): Boolean = when (this) {
+    Key.DirectionUp,
+    Key.DirectionDown,
+    Key.DirectionLeft,
+    Key.DirectionRight,
+    Key.DirectionCenter,
+    Key.Enter,
+    Key.NumPadEnter,
+    -> true
 
-        else -> false
-    }
+    else -> false
 }
 
-private fun Key.isHeaderActivationKey(): Boolean {
-    return when (this) {
-        Key.DirectionCenter,
-        Key.Enter,
-        Key.NumPadEnter,
-        -> true
+private fun Key.isHeaderActivationKey(): Boolean = when (this) {
+    Key.DirectionCenter,
+    Key.Enter,
+    Key.NumPadEnter,
+    -> true
 
-        else -> false
-    }
+    else -> false
 }

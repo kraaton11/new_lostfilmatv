@@ -41,7 +41,9 @@ class SeriesOverviewViewModel @Inject constructor(
     fun onRetry() = loadOverview()
 
     private fun loadOverview() {
-        val detailsUrl = savedStateHandle.get<String>(AppDestination.SeriesOverview.detailsUrlArg).orEmpty()
+        val detailsUrl = savedStateHandle.get<String>(
+            AppDestination.SeriesOverview.detailsUrlArg,
+        ).orEmpty()
         val requestToken = ++loadRequestToken
         loadJob?.cancel()
         _uiState.update { it.copy(isLoading = true, errorMessage = null) }

@@ -30,7 +30,9 @@ internal fun PlaybackSettingsSection(
     onActionFocused: (SettingsFocusTarget) -> Unit,
 ) {
     var lastFocusedQuality by remember { mutableStateOf<PlaybackQualityPreference?>(null) }
-    val firstWatchedMode = contentRequesters.getValue(SettingsFocusTarget.WatchedMarking(WatchedMarkingMode.AUTO).toTag())
+    val firstWatchedMode = contentRequesters.getValue(
+        SettingsFocusTarget.WatchedMarking(WatchedMarkingMode.AUTO).toTag(),
+    )
 
     SettingsOptionsSection {
         Column(modifier = Modifier.focusGroup(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -78,7 +80,9 @@ internal fun PlaybackSettingsSection(
                 val requester = contentRequesters.getValue(tag)
                 val (title, description) = when (mode) {
                     WatchedMarkingMode.AUTO -> "Авто" to "Отмечать при запуске плеера"
-                    WatchedMarkingMode.ASK_AFTER_RETURN -> "Спросить после возврата" to "Показывать вопрос после возврата из плеера"
+                    WatchedMarkingMode.ASK_AFTER_RETURN ->
+                        "Спросить после возврата" to
+                            "Показывать вопрос после возврата из плеера"
                     WatchedMarkingMode.DISABLED -> "Выкл" to "Отмечать вручную в карточке"
                 }
                 SettingsRowButton(
@@ -98,11 +102,21 @@ internal fun PlaybackSettingsSection(
                         .focusProperties {
                             left = railRequester
                             up = modes.getOrNull(index - 1)?.let {
-                                contentRequesters.getValue(SettingsFocusTarget.WatchedMarking(it).toTag())
-                            } ?: contentRequesters.getValue((lastFocusedQuality ?: selectedQuality).buttonTag())
+                                contentRequesters.getValue(
+                                    SettingsFocusTarget.WatchedMarking(it).toTag(),
+                                )
+                            }
+                                ?: contentRequesters.getValue(
+                                    (lastFocusedQuality ?: selectedQuality).buttonTag(),
+                                )
                             down = modes.getOrNull(index + 1)?.let {
-                                contentRequesters.getValue(SettingsFocusTarget.WatchedMarking(it).toTag())
-                            } ?: contentRequesters.getValue(SettingsFocusTarget.TorrServeCheck.toTag())
+                                contentRequesters.getValue(
+                                    SettingsFocusTarget.WatchedMarking(it).toTag(),
+                                )
+                            }
+                                ?: contentRequesters.getValue(
+                                    SettingsFocusTarget.TorrServeCheck.toTag(),
+                                )
                         },
                 )
             }
@@ -110,22 +124,17 @@ internal fun PlaybackSettingsSection(
     }
 }
 
-internal fun PlaybackQualityPreference.shortLabel(): String {
-    return when (this) {
-        PlaybackQualityPreference.Q1080 -> "1080p"
-        PlaybackQualityPreference.Q720 -> "720p"
-        PlaybackQualityPreference.Q480 -> "480p"
-    }
+internal fun PlaybackQualityPreference.shortLabel(): String = when (this) {
+    PlaybackQualityPreference.Q1080 -> "1080p"
+    PlaybackQualityPreference.Q720 -> "720p"
+    PlaybackQualityPreference.Q480 -> "480p"
 }
 
-private fun PlaybackQualityPreference.description(): String {
-    return when (this) {
-        PlaybackQualityPreference.Q1080 -> "Максимум"
-        PlaybackQualityPreference.Q720 -> "Баланс"
-        PlaybackQualityPreference.Q480 -> "Экономия"
-    }
+private fun PlaybackQualityPreference.description(): String = when (this) {
+    PlaybackQualityPreference.Q1080 -> "Максимум"
+    PlaybackQualityPreference.Q720 -> "Баланс"
+    PlaybackQualityPreference.Q480 -> "Экономия"
 }
 
-internal fun PlaybackQualityPreference.buttonTag(): String {
-    return SettingsFocusTarget.PlaybackQuality(this).toTag()
-}
+internal fun PlaybackQualityPreference.buttonTag(): String =
+    SettingsFocusTarget.PlaybackQuality(this).toTag()

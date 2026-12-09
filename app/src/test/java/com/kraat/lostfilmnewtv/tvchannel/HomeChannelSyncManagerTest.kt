@@ -9,7 +9,8 @@ import org.junit.Test
 class HomeChannelSyncManagerTest {
     @Test
     fun syncNow_activeMode_createsPrimaryChannelWhenIdMissing_andPersistsReturnedId() = runTest {
-        val preferences = FakeChannelPreferences(mode = AndroidTvChannelMode.ALL_NEW, channelId = null)
+        val preferences =
+            FakeChannelPreferences(mode = AndroidTvChannelMode.ALL_NEW, channelId = null)
         val publisher = RecordingHomeChannelPublisher(primaryChannelId = 42L)
         val manager = HomeChannelSyncManager(
             programSource = FakeProgramSource(
@@ -29,8 +30,10 @@ class HomeChannelSyncManagerTest {
 
     @Test
     fun syncNow_activeMode_syncsFavoritesChannelSeparately_whenFavoriteProgramsExist() = runTest {
-        val preferences = FakeChannelPreferences(mode = AndroidTvChannelMode.ALL_NEW, channelId = 42L)
-        val publisher = RecordingHomeChannelPublisher(primaryChannelId = 42L, favoritesChannelId = 99L)
+        val preferences =
+            FakeChannelPreferences(mode = AndroidTvChannelMode.ALL_NEW, channelId = 42L)
+        val publisher =
+            RecordingHomeChannelPublisher(primaryChannelId = 42L, favoritesChannelId = 99L)
         val manager = HomeChannelSyncManager(
             programSource = FakeProgramSource(
                 programs = listOf(program(detailsUrl = "https://example.com/1")),
@@ -44,7 +47,10 @@ class HomeChannelSyncManagerTest {
         manager.syncNow()
 
         assertEquals(listOf(AndroidTvChannelMode.ALL_NEW), publisher.reconciledModes)
-        assertEquals(listOf(listOf("https://example.com/favorite")), publisher.publishedFavoriteDetailsUrls)
+        assertEquals(
+            listOf(listOf("https://example.com/favorite")),
+            publisher.publishedFavoriteDetailsUrls,
+        )
         assertEquals(listOf(99L), preferences.writtenFavoriteChannelIds)
     }
 
@@ -55,7 +61,8 @@ class HomeChannelSyncManagerTest {
             channelId = 42L,
             favoriteChannelId = 77L,
         )
-        val publisher = RecordingHomeChannelPublisher(primaryChannelId = 42L, favoritesChannelId = 99L)
+        val publisher =
+            RecordingHomeChannelPublisher(primaryChannelId = 42L, favoritesChannelId = 99L)
         val manager = HomeChannelSyncManager(
             programSource = FakeProgramSource(
                 programs = listOf(program(detailsUrl = "https://example.com/1")),
@@ -79,7 +86,8 @@ class HomeChannelSyncManagerTest {
             channelId = 42L,
             favoriteChannelId = 77L,
         )
-        val publisher = RecordingHomeChannelPublisher(primaryChannelId = 99L, favoritesChannelId = 199L)
+        val publisher =
+            RecordingHomeChannelPublisher(primaryChannelId = 99L, favoritesChannelId = 199L)
         val manager = HomeChannelSyncManager(
             programSource = FakeProgramSource(emptyList()),
             preferences = preferences,
@@ -96,7 +104,8 @@ class HomeChannelSyncManagerTest {
 
     @Test
     fun syncNow_publisherFailure_isSwallowed() = runTest {
-        val preferences = FakeChannelPreferences(mode = AndroidTvChannelMode.UNWATCHED, channelId = 7L)
+        val preferences =
+            FakeChannelPreferences(mode = AndroidTvChannelMode.UNWATCHED, channelId = 7L)
         val manager = HomeChannelSyncManager(
             programSource = FakeProgramSource(
                 programs = listOf(program(detailsUrl = "https://example.com/2")),
@@ -121,7 +130,10 @@ class HomeChannelSyncManagerTest {
         val failures = mutableListOf<Throwable>()
         val manager = HomeChannelSyncManager(
             programSource = CancellingProgramSource,
-            preferences = FakeChannelPreferences(mode = AndroidTvChannelMode.ALL_NEW, channelId = 42L),
+            preferences = FakeChannelPreferences(
+                mode = AndroidTvChannelMode.ALL_NEW,
+                channelId = 42L,
+            ),
             publisher = RecordingHomeChannelPublisher(primaryChannelId = 42L),
             logger = NoOpChannelLogger(),
             onSyncFailure = { failures += it },
@@ -157,7 +169,8 @@ private class FakeProgramSource(
         limit: Int,
     ): List<HomeChannelProgram> = programs.take(limit)
 
-    override suspend fun loadFavoritePrograms(limit: Int): List<HomeChannelProgram> = favoritePrograms.take(limit)
+    override suspend fun loadFavoritePrograms(limit: Int): List<HomeChannelProgram> =
+        favoritePrograms.take(limit)
 }
 
 private class FakeChannelPreferences(
@@ -230,12 +243,10 @@ private class RecordingHomeChannelPublisher(
     }
 }
 
-private fun program(detailsUrl: String): HomeChannelProgram {
-    return HomeChannelProgram(
-        detailsUrl = detailsUrl,
-        title = "Title",
-        description = "Description",
-        posterUrl = "https://example.com/poster.jpg",
-        internalProviderId = detailsUrl,
-    )
-}
+private fun program(detailsUrl: String): HomeChannelProgram = HomeChannelProgram(
+    detailsUrl = detailsUrl,
+    title = "Title",
+    description = "Description",
+    posterUrl = "https://example.com/poster.jpg",
+    internalProviderId = detailsUrl,
+)

@@ -5,13 +5,9 @@ sealed interface AppUpdateRefreshResult {
 
     data class UpdateSaved(val savedUpdate: SavedAppUpdate) : AppUpdateRefreshResult
 
-    data class FailedKeptPrevious(
-        val installedVersion: String,
-        val message: String,
-    ) : AppUpdateRefreshResult
+    data class FailedKeptPrevious(val installedVersion: String, val message: String) :
+        AppUpdateRefreshResult
 
-    data class FailedEmpty(
-        val installedVersion: String,
-        val message: String,
-    ) : AppUpdateRefreshResult
+    data class FailedEmpty(val installedVersion: String, val message: String) :
+        AppUpdateRefreshResult
 }

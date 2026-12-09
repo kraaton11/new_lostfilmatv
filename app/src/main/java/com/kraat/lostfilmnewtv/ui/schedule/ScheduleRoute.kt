@@ -7,9 +7,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kraat.lostfilmnewtv.data.model.ScheduleItem
 
 @Composable
-fun ScheduleRoute(
-    onOpenItem: (ScheduleItem) -> Unit,
-) {
+fun ScheduleRoute(onOpenItem: (ScheduleItem) -> Unit) {
     val viewModel: ScheduleViewModel = hiltViewModel()
     val state = viewModel.uiState.collectAsStateWithLifecycle()
 

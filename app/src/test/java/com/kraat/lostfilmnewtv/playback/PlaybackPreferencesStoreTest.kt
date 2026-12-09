@@ -1,8 +1,8 @@
 package com.kraat.lostfilmnewtv.playback
 
 import android.content.Context
-import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.test.core.app.ApplicationProvider
 import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
 import com.kraat.lostfilmnewtv.data.security.testKeystoreCipher
@@ -67,7 +67,10 @@ class PlaybackPreferencesStoreTest {
 
         store.writeWatchedMarkingMode(WatchedMarkingMode.fromStorageValue("ask_after_return"))
 
-        assertEquals("ask_after_return", PlaybackPreferencesStore(context, prefsName).readWatchedMarkingMode().storageValue)
+        assertEquals(
+            "ask_after_return",
+            PlaybackPreferencesStore(context, prefsName).readWatchedMarkingMode().storageValue,
+        )
     }
 
     @Test
@@ -123,7 +126,12 @@ class PlaybackPreferencesStoreTest {
         assertEquals("user", saved[login])
         assertNull(saved[password])
         assertEquals("password", store.readTorrServePassword())
-        assertEquals("password", testKeystoreCipher().decrypt(checkNotNull(saved[ENCRYPTED_TORRSERVE_PASSWORD])).decodeToString())
+        assertEquals(
+            "password",
+            testKeystoreCipher().decrypt(
+                checkNotNull(saved[ENCRYPTED_TORRSERVE_PASSWORD]),
+            ).decodeToString(),
+        )
 
         store.resetTorrServeBaseUrl()
         val reset = withTimeoutOrNull(5_000) {

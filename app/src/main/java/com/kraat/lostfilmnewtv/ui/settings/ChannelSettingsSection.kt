@@ -62,30 +62,23 @@ internal fun ChannelSettingsSection(
     }
 }
 
-internal fun AndroidTvChannelMode.shortLabel(): String {
-    return when (this) {
-        AndroidTvChannelMode.ALL_NEW -> "Все новые релизы"
-        AndroidTvChannelMode.UNWATCHED -> "Только непросмотренные"
-        AndroidTvChannelMode.DISABLED -> "Не показывать"
-    }
+internal fun AndroidTvChannelMode.shortLabel(): String = when (this) {
+    AndroidTvChannelMode.ALL_NEW -> "Все новые релизы"
+    AndroidTvChannelMode.UNWATCHED -> "Только непросмотренные"
+    AndroidTvChannelMode.DISABLED -> "Не показывать"
 }
 
-private fun AndroidTvChannelMode.description(): String {
-    return when (this) {
-        AndroidTvChannelMode.ALL_NEW -> "Публиковать все свежие карточки."
-        AndroidTvChannelMode.UNWATCHED -> "Показывать только то, что еще не отмечено просмотренным."
-        AndroidTvChannelMode.DISABLED -> "Убрать канал приложения с главного экрана TV."
-    }
+private fun AndroidTvChannelMode.description(): String = when (this) {
+    AndroidTvChannelMode.ALL_NEW -> "Публиковать все свежие карточки."
+    AndroidTvChannelMode.UNWATCHED -> "Показывать только то, что еще не отмечено просмотренным."
+    AndroidTvChannelMode.DISABLED -> "Убрать канал приложения с главного экрана TV."
 }
 
-private fun AndroidTvChannelMode.label(): String {
-    return when (this) {
-        AndroidTvChannelMode.ALL_NEW -> "Все новые релизы"
-        AndroidTvChannelMode.UNWATCHED -> "Только непросмотренные"
-        AndroidTvChannelMode.DISABLED -> "Не показывать"
-    }
+private fun AndroidTvChannelMode.label(): String = when (this) {
+    AndroidTvChannelMode.ALL_NEW -> "Все новые релизы"
+    AndroidTvChannelMode.UNWATCHED -> "Только непросмотренные"
+    AndroidTvChannelMode.DISABLED -> "Не показывать"
 }
 
-internal fun AndroidTvChannelMode.buttonTag(): String {
-    return SettingsFocusTarget.ChannelMode(this).toTag()
-}
+internal fun AndroidTvChannelMode.buttonTag(): String =
+    SettingsFocusTarget.ChannelMode(this).toTag()

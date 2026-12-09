@@ -42,10 +42,38 @@ private fun SparklesIcon(color: Color) {
         )
         val main = androidx.compose.ui.graphics.Path().apply {
             moveTo(size.width * 0.33f, size.height * 0.16f)
-            cubicTo(size.width * 0.35f, size.height * 0.38f, size.width * 0.41f, size.height * 0.46f, size.width * 0.63f, size.height * 0.50f)
-            cubicTo(size.width * 0.41f, size.height * 0.54f, size.width * 0.35f, size.height * 0.62f, size.width * 0.33f, size.height * 0.84f)
-            cubicTo(size.width * 0.31f, size.height * 0.62f, size.width * 0.25f, size.height * 0.54f, size.width * 0.03f, size.height * 0.50f)
-            cubicTo(size.width * 0.25f, size.height * 0.46f, size.width * 0.31f, size.height * 0.38f, size.width * 0.33f, size.height * 0.16f)
+            cubicTo(
+                size.width * 0.35f,
+                size.height * 0.38f,
+                size.width * 0.41f,
+                size.height * 0.46f,
+                size.width * 0.63f,
+                size.height * 0.50f,
+            )
+            cubicTo(
+                size.width * 0.41f,
+                size.height * 0.54f,
+                size.width * 0.35f,
+                size.height * 0.62f,
+                size.width * 0.33f,
+                size.height * 0.84f,
+            )
+            cubicTo(
+                size.width * 0.31f,
+                size.height * 0.62f,
+                size.width * 0.25f,
+                size.height * 0.54f,
+                size.width * 0.03f,
+                size.height * 0.50f,
+            )
+            cubicTo(
+                size.width * 0.25f,
+                size.height * 0.46f,
+                size.width * 0.31f,
+                size.height * 0.38f,
+                size.width * 0.33f,
+                size.height * 0.16f,
+            )
         }
         drawPath(path = main, color = color, style = stroke)
         drawLine(
@@ -75,10 +103,38 @@ private fun HeartIcon(color: Color) {
         )
         val path = androidx.compose.ui.graphics.Path().apply {
             moveTo(size.width * 0.50f, size.height * 0.80f)
-            cubicTo(size.width * 0.23f, size.height * 0.64f, size.width * 0.13f, size.height * 0.46f, size.width * 0.18f, size.height * 0.31f)
-            cubicTo(size.width * 0.24f, size.height * 0.13f, size.width * 0.46f, size.height * 0.13f, size.width * 0.50f, size.height * 0.34f)
-            cubicTo(size.width * 0.54f, size.height * 0.13f, size.width * 0.76f, size.height * 0.13f, size.width * 0.82f, size.height * 0.31f)
-            cubicTo(size.width * 0.87f, size.height * 0.46f, size.width * 0.77f, size.height * 0.64f, size.width * 0.50f, size.height * 0.80f)
+            cubicTo(
+                size.width * 0.23f,
+                size.height * 0.64f,
+                size.width * 0.13f,
+                size.height * 0.46f,
+                size.width * 0.18f,
+                size.height * 0.31f,
+            )
+            cubicTo(
+                size.width * 0.24f,
+                size.height * 0.13f,
+                size.width * 0.46f,
+                size.height * 0.13f,
+                size.width * 0.50f,
+                size.height * 0.34f,
+            )
+            cubicTo(
+                size.width * 0.54f,
+                size.height * 0.13f,
+                size.width * 0.76f,
+                size.height * 0.13f,
+                size.width * 0.82f,
+                size.height * 0.31f,
+            )
+            cubicTo(
+                size.width * 0.87f,
+                size.height * 0.46f,
+                size.width * 0.77f,
+                size.height * 0.64f,
+                size.width * 0.50f,
+                size.height * 0.80f,
+            )
         }
         drawPath(path = path, color = color, style = stroke)
     }
@@ -103,10 +159,40 @@ private fun ClapperIcon(color: Color) {
             cornerRadius = androidx.compose.ui.geometry.CornerRadius(3f, 3f),
             style = stroke,
         )
-        drawLine(color, Offset(left, top), Offset(right, size.height * 0.25f), strokeWidth = 2.0f, cap = androidx.compose.ui.graphics.StrokeCap.Round)
-        drawLine(color, Offset(size.width * 0.34f, size.height * 0.35f), Offset(size.width * 0.45f, size.height * 0.30f), strokeWidth = 2.0f, cap = androidx.compose.ui.graphics.StrokeCap.Round)
-        drawLine(color, Offset(size.width * 0.58f, size.height * 0.30f), Offset(size.width * 0.70f, size.height * 0.27f), strokeWidth = 2.0f, cap = androidx.compose.ui.graphics.StrokeCap.Round)
-        drawLine(color, Offset(left, size.height * 0.51f), Offset(right, size.height * 0.51f), strokeWidth = 2.0f, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+        drawLine(
+            color,
+            Offset(left, top),
+            Offset(right, size.height * 0.25f),
+            strokeWidth = 2.0f,
+            cap = androidx.compose.ui.graphics.StrokeCap.Round,
+        )
+        drawLine(
+            color,
+            Offset(size.width * 0.34f, size.height * 0.35f),
+            Offset(
+                size.width * 0.45f,
+                size.height * 0.30f,
+            ),
+            strokeWidth = 2.0f,
+            cap = androidx.compose.ui.graphics.StrokeCap.Round,
+        )
+        drawLine(
+            color,
+            Offset(size.width * 0.58f, size.height * 0.30f),
+            Offset(
+                size.width * 0.70f,
+                size.height * 0.27f,
+            ),
+            strokeWidth = 2.0f,
+            cap = androidx.compose.ui.graphics.StrokeCap.Round,
+        )
+        drawLine(
+            color,
+            Offset(left, size.height * 0.51f),
+            Offset(right, size.height * 0.51f),
+            strokeWidth = 2.0f,
+            cap = androidx.compose.ui.graphics.StrokeCap.Round,
+        )
     }
 }
 
@@ -125,10 +211,46 @@ private fun TvIcon(color: Color) {
             cornerRadius = androidx.compose.ui.geometry.CornerRadius(3f, 3f),
             style = stroke,
         )
-        drawLine(color, Offset(size.width * 0.35f, size.height * 0.84f), Offset(size.width * 0.65f, size.height * 0.84f), strokeWidth = 2.0f, cap = androidx.compose.ui.graphics.StrokeCap.Round)
-        drawLine(color, Offset(size.width * 0.50f, size.height * 0.72f), Offset(size.width * 0.50f, size.height * 0.84f), strokeWidth = 2.0f, cap = androidx.compose.ui.graphics.StrokeCap.Round)
-        drawLine(color, Offset(size.width * 0.38f, size.height * 0.22f), Offset(size.width * 0.50f, size.height * 0.30f), strokeWidth = 2.0f, cap = androidx.compose.ui.graphics.StrokeCap.Round)
-        drawLine(color, Offset(size.width * 0.62f, size.height * 0.22f), Offset(size.width * 0.50f, size.height * 0.30f), strokeWidth = 2.0f, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+        drawLine(
+            color,
+            Offset(size.width * 0.35f, size.height * 0.84f),
+            Offset(
+                size.width * 0.65f,
+                size.height * 0.84f,
+            ),
+            strokeWidth = 2.0f,
+            cap = androidx.compose.ui.graphics.StrokeCap.Round,
+        )
+        drawLine(
+            color,
+            Offset(size.width * 0.50f, size.height * 0.72f),
+            Offset(
+                size.width * 0.50f,
+                size.height * 0.84f,
+            ),
+            strokeWidth = 2.0f,
+            cap = androidx.compose.ui.graphics.StrokeCap.Round,
+        )
+        drawLine(
+            color,
+            Offset(size.width * 0.38f, size.height * 0.22f),
+            Offset(
+                size.width * 0.50f,
+                size.height * 0.30f,
+            ),
+            strokeWidth = 2.0f,
+            cap = androidx.compose.ui.graphics.StrokeCap.Round,
+        )
+        drawLine(
+            color,
+            Offset(size.width * 0.62f, size.height * 0.22f),
+            Offset(
+                size.width * 0.50f,
+                size.height * 0.30f,
+            ),
+            strokeWidth = 2.0f,
+            cap = androidx.compose.ui.graphics.StrokeCap.Round,
+        )
     }
 }
 

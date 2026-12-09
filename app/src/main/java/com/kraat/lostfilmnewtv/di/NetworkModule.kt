@@ -1,6 +1,5 @@
 package com.kraat.lostfilmnewtv.di
 
-import com.kraat.lostfilmnewtv.data.parser.LostFilmBaseUrl
 import android.content.Context
 import com.kraat.lostfilmnewtv.data.auth.EncryptedSessionStore
 import com.kraat.lostfilmnewtv.data.network.LostFilmConcurrencyLimits.LOSTFILM_MAX_CONCURRENT_REQUESTS
@@ -9,17 +8,18 @@ import com.kraat.lostfilmnewtv.data.network.LostFilmLoginClient
 import com.kraat.lostfilmnewtv.data.network.OkHttpLostFilmHttpClient
 import com.kraat.lostfilmnewtv.data.network.requireLostFilmAccountUrl
 import com.kraat.lostfilmnewtv.data.network.withLostFilmAccountRedirectGuard
+import com.kraat.lostfilmnewtv.data.parser.LostFilmBaseUrl
 import dagger.Module
 import dagger.Provides
-import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import java.io.File
 import java.util.concurrent.TimeUnit
 import javax.inject.Qualifier
 import javax.inject.Singleton
-import okhttp3.ConnectionSpec
 import okhttp3.Cache
+import okhttp3.ConnectionSpec
 import okhttp3.Dispatcher
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
@@ -85,7 +85,11 @@ object NetworkModule {
         val cachedClient = okHttpClient.newBuilder()
             .cache(Cache(File(context.cacheDir, "okhttp_cache_anonymous"), 10L * 1024 * 1024))
             .build()
-        return OkHttpLostFilmHttpClient(sessionStore = null, okHttpClient = cachedClient, mirror = mirror)
+        return OkHttpLostFilmHttpClient(
+            sessionStore = null,
+            okHttpClient = cachedClient,
+            mirror = mirror,
+        )
     }
 
     @Provides
@@ -108,9 +112,10 @@ object NetworkModule {
 
     @Provides
     @Singleton
-    fun provideLostFilmLoginClient(okHttpClient: OkHttpClient, mirror: LostFilmBaseUrl): LostFilmLoginClient =
-        LostFilmLoginClient(okHttpClient) {
-            mirror.get().also { requireLostFilmAccountUrl(it.toHttpUrlOrNull()) }
-        }
-
+    fun provideLostFilmLoginClient(
+        okHttpClient: OkHttpClient,
+        mirror: LostFilmBaseUrl,
+    ): LostFilmLoginClient = LostFilmLoginClient(okHttpClient) {
+        mirror.get().also { requireLostFilmAccountUrl(it.toHttpUrlOrNull()) }
+    }
 }

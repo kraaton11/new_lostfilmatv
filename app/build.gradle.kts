@@ -1,7 +1,7 @@
-import java.util.Base64
 import java.time.Instant
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
+import java.util.Base64
 
 plugins {
     alias(libs.plugins.android.application)
@@ -68,7 +68,9 @@ fun decodeReleaseKeystore(): File? {
     }
 
     val base64Value = releaseKeystoreBase64Provider.orNull ?: return null
-    val outputFile = layout.buildDirectory.file("generated/signing/release-keystore.jks").get().asFile
+    val outputFile = layout.buildDirectory.file(
+        "generated/signing/release-keystore.jks",
+    ).get().asFile
 
     if (!outputFile.exists()) {
         outputFile.parentFile.mkdirs()
@@ -115,7 +117,10 @@ android {
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
-            versionNameSuffix = "-debug-${DateTimeFormatter.ofPattern("yyyyMMdd-HHmm").withZone(ZoneOffset.UTC).format(Instant.now())}"
+            versionNameSuffix =
+                "-debug-${DateTimeFormatter.ofPattern(
+                    "yyyyMMdd-HHmm",
+                ).withZone(ZoneOffset.UTC).format(Instant.now())}"
         }
         release {
             // Enable release shrinking to reduce APK size and strip unused bytecode/resources.
@@ -143,7 +148,11 @@ android {
 
     kotlinOptions {
         jvmTarget = "17"
-        freeCompilerArgs = listOf("-opt-in=androidx.compose.foundation.ExperimentalFoundationApi", "-opt-in=androidx.compose.ui.ExperimentalComposeUiApi")
+        freeCompilerArgs =
+            listOf(
+                "-opt-in=androidx.compose.foundation.ExperimentalFoundationApi",
+                "-opt-in=androidx.compose.ui.ExperimentalComposeUiApi",
+            )
     }
 
     packaging {

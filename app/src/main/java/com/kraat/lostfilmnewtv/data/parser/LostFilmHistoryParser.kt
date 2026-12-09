@@ -8,14 +8,16 @@ class LostFilmHistoryParser(private val baseUrl: () -> String = { BASE_URL }) {
     fun parse(html: String): List<WatchHistoryEntry>? {
         val list = Jsoup.parse(html, baseUrl()).selectFirst(".serials-list-box") ?: return null
         return list.select(".serial-box").mapNotNull { box ->
-            val watched = box.selectFirst(".rate-box .bar-active .value").textOrEmpty().toIntOrNull()
-                ?: return@mapNotNull null
+            val watched =
+                box.selectFirst(".rate-box .bar-active .value").textOrEmpty().toIntOrNull()
+                    ?: return@mapNotNull null
             val total = box.selectFirst(".rate-box .bar .value").textOrEmpty().toIntOrNull()
                 ?: return@mapNotNull null
             if (watched <= 0 || total < watched) return@mapNotNull null
 
             val link = box.selectFirst("a.body") ?: return@mapNotNull null
-            val url = link.absoluteUrl("href", baseUrl()).toHttpUrlOrNull() ?: return@mapNotNull null
+            val url =
+                link.absoluteUrl("href", baseUrl()).toHttpUrlOrNull() ?: return@mapNotNull null
             if (url.host != baseUrl().toHttpUrlOrNull()?.host) return@mapNotNull null
             val path = url.encodedPath.trimEnd('/')
             val titleRu = link.selectFirst(".title-ru").textOrEmpty()

@@ -58,19 +58,17 @@ class AndroidXPreviewChannelHelperFacade(
     private val appContext: Context,
     private val helper: PreviewChannelHelper = PreviewChannelHelper(appContext),
 ) : PreviewChannelHelperFacade {
-    override suspend fun channelExists(channelId: Long): Boolean {
-        return helper.getAllChannels().any { it.id == channelId }
-    }
+    override suspend fun channelExists(channelId: Long): Boolean =
+        helper.getAllChannels().any { it.id == channelId }
 
-    override suspend fun findChannelIdsByInternalProviderId(internalProviderId: String): List<Long> {
-        return helper.getAllChannels()
-            .filter { it.internalProviderId == internalProviderId }
-            .map { it.id }
-    }
+    override suspend fun findChannelIdsByInternalProviderId(
+        internalProviderId: String,
+    ): List<Long> = helper.getAllChannels()
+        .filter { it.internalProviderId == internalProviderId }
+        .map { it.id }
 
-    override suspend fun publishDefaultChannel(channel: PreviewChannelRecord): Long {
-        return helper.publishDefaultChannel(channel.toPreviewChannel())
-    }
+    override suspend fun publishDefaultChannel(channel: PreviewChannelRecord): Long =
+        helper.publishDefaultChannel(channel.toPreviewChannel())
 
     override suspend fun updateChannel(channelId: Long, channel: PreviewChannelRecord) {
         helper.updatePreviewChannel(channelId, channel.toPreviewChannel())
@@ -97,8 +95,8 @@ class AndroidXPreviewChannelHelperFacade(
         } ?: emptyList()
     }
 
-    override suspend fun upsertProgram(program: PreviewProgramRecord): Long {
-        return if (program.programId == null) {
+    override suspend fun upsertProgram(program: PreviewProgramRecord): Long =
+        if (program.programId == null) {
             val uri = appContext.contentResolver.insert(
                 TvContractCompat.PreviewPrograms.CONTENT_URI,
                 program.toContentValues(),
@@ -113,7 +111,6 @@ class AndroidXPreviewChannelHelperFacade(
             )
             program.programId
         }
-    }
 
     override suspend fun deleteProgram(programId: Long) {
         appContext.contentResolver.delete(
@@ -138,26 +135,27 @@ private fun PreviewChannelRecord.toPreviewChannel(): PreviewChannel {
     return builder.build()
 }
 
-internal fun PreviewProgramRecord.toContentValues(): ContentValues {
-    return ContentValues().apply {
-        put(TvContractCompat.PreviewPrograms.COLUMN_CHANNEL_ID, channelId)
-        put(TvContractCompat.PreviewPrograms.COLUMN_WEIGHT, weight)
-        put(TvContractCompat.PreviewProgramColumns.COLUMN_TYPE, type)
-        put(COLUMN_TITLE, title)
-        put(COLUMN_SHORT_DESCRIPTION, description)
-        put(COLUMN_POSTER_ART_URI, posterUrl.asUriOrNull()?.toString())
-        put(COLUMN_THUMBNAIL_URI, thumbnailUrl.asUriOrNull()?.toString())
-        put(
-            TvContractCompat.PreviewProgramColumns.COLUMN_POSTER_ART_ASPECT_RATIO,
-            TvContractCompat.PreviewProgramColumns.ASPECT_RATIO_2_3,
-        )
-        put(
-            TvContractCompat.PreviewProgramColumns.COLUMN_THUMBNAIL_ASPECT_RATIO,
-            TvContractCompat.PreviewProgramColumns.ASPECT_RATIO_16_9,
-        )
-        put(TvContractCompat.PreviewProgramColumns.COLUMN_INTENT_URI, launchIntent.toUri(Intent.URI_INTENT_SCHEME))
-        put(TvContractCompat.PreviewProgramColumns.COLUMN_INTERNAL_PROVIDER_ID, internalProviderId)
-    }
+internal fun PreviewProgramRecord.toContentValues(): ContentValues = ContentValues().apply {
+    put(TvContractCompat.PreviewPrograms.COLUMN_CHANNEL_ID, channelId)
+    put(TvContractCompat.PreviewPrograms.COLUMN_WEIGHT, weight)
+    put(TvContractCompat.PreviewProgramColumns.COLUMN_TYPE, type)
+    put(COLUMN_TITLE, title)
+    put(COLUMN_SHORT_DESCRIPTION, description)
+    put(COLUMN_POSTER_ART_URI, posterUrl.asUriOrNull()?.toString())
+    put(COLUMN_THUMBNAIL_URI, thumbnailUrl.asUriOrNull()?.toString())
+    put(
+        TvContractCompat.PreviewProgramColumns.COLUMN_POSTER_ART_ASPECT_RATIO,
+        TvContractCompat.PreviewProgramColumns.ASPECT_RATIO_2_3,
+    )
+    put(
+        TvContractCompat.PreviewProgramColumns.COLUMN_THUMBNAIL_ASPECT_RATIO,
+        TvContractCompat.PreviewProgramColumns.ASPECT_RATIO_16_9,
+    )
+    put(
+        TvContractCompat.PreviewProgramColumns.COLUMN_INTENT_URI,
+        launchIntent.toUri(Intent.URI_INTENT_SCHEME),
+    )
+    put(TvContractCompat.PreviewProgramColumns.COLUMN_INTERNAL_PROVIDER_ID, internalProviderId)
 }
 
 internal fun Cursor.toPreviewProgramRecord(context: Context): PreviewProgramRecord {
@@ -165,7 +163,9 @@ internal fun Cursor.toPreviewProgramRecord(context: Context): PreviewProgramReco
     val intentUri = getStringOrNull(TvContractCompat.PreviewProgramColumns.COLUMN_INTENT_URI)
     return PreviewProgramRecord(
         programId = getLong(BaseColumns._ID),
-        internalProviderId = getStringOrNull(TvContractCompat.PreviewProgramColumns.COLUMN_INTERNAL_PROVIDER_ID).orEmpty(),
+        internalProviderId = getStringOrNull(
+            TvContractCompat.PreviewProgramColumns.COLUMN_INTERNAL_PROVIDER_ID,
+        ).orEmpty(),
         channelId = getLong(TvContractCompat.PreviewPrograms.COLUMN_CHANNEL_ID),
         title = getStringOrNull(COLUMN_TITLE).orEmpty(),
         description = getStringOrNull(COLUMN_SHORT_DESCRIPTION).orEmpty(),
@@ -179,21 +179,16 @@ internal fun Cursor.toPreviewProgramRecord(context: Context): PreviewProgramReco
     )
 }
 
-private fun Cursor.getStringOrNull(columnName: String): String? {
-    return if (isNull(getColumnIndexOrThrow(columnName))) {
+private fun Cursor.getStringOrNull(columnName: String): String? =
+    if (isNull(getColumnIndexOrThrow(columnName))) {
         null
     } else {
         getString(getColumnIndexOrThrow(columnName))
     }
-}
 
-private fun Cursor.getInt(columnName: String): Int {
-    return getInt(getColumnIndexOrThrow(columnName))
-}
+private fun Cursor.getInt(columnName: String): Int = getInt(getColumnIndexOrThrow(columnName))
 
-private fun Cursor.getLong(columnName: String): Long {
-    return getLong(getColumnIndexOrThrow(columnName))
-}
+private fun Cursor.getLong(columnName: String): Long = getLong(getColumnIndexOrThrow(columnName))
 
 private val PREVIEW_PROGRAM_PROJECTION = arrayOf(
     BaseColumns._ID,

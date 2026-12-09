@@ -25,7 +25,10 @@ class ScheduleViewModel @Inject constructor(
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(
-        ScheduleUiState(isLoading = true, favoritesOnly = preferencesStore.readScheduleFavoritesOnly()),
+        ScheduleUiState(
+            isLoading = true,
+            favoritesOnly = preferencesStore.readScheduleFavoritesOnly(),
+        ),
     )
     val uiState: StateFlow<ScheduleUiState> = _uiState.asStateFlow()
 

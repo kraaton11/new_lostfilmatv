@@ -58,7 +58,13 @@ fun PosterImage(
     val scale = remember(contentScale) {
         object : ContentScale {
             override fun computeScaleFactor(srcSize: Size, dstSize: Size): ScaleFactor {
-                val selected = if (srcSize.width >= srcSize.height) ContentScale.Fit else contentScale
+                val selected = if (srcSize.width >=
+                    srcSize.height
+                ) {
+                    ContentScale.Fit
+                } else {
+                    contentScale
+                }
                 return selected.computeScaleFactor(srcSize, dstSize)
             }
         }

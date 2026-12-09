@@ -20,7 +20,8 @@ class AuthViewModelTest {
     @Test
     fun phoneLogin_showsLocalUrlThenOffersNewCodeAfterExpiry() = runTest {
         val repository = FakeAuthRepository()
-        val viewModel = AuthViewModel(repository, StandardTestDispatcher(testScheduler), NoOpChannelLogger())
+        val viewModel =
+            AuthViewModel(repository, StandardTestDispatcher(testScheduler), NoOpChannelLogger())
 
         viewModel.startPhoneLoginLan()
         runCurrent()
@@ -39,7 +40,8 @@ class AuthViewModelTest {
     @Test
     fun closingScreen_stopsLocalListener() = runTest {
         val repository = FakeAuthRepository()
-        val viewModel = AuthViewModel(repository, StandardTestDispatcher(testScheduler), NoOpChannelLogger())
+        val viewModel =
+            AuthViewModel(repository, StandardTestDispatcher(testScheduler), NoOpChannelLogger())
 
         viewModel.startPhoneLoginLan()
         runCurrent()
@@ -53,7 +55,8 @@ class AuthViewModelTest {
     @Test
     fun noLan_showsRecoverableError() = runTest {
         val repository = FakeAuthRepository(hasLan = false)
-        val viewModel = AuthViewModel(repository, StandardTestDispatcher(testScheduler), NoOpChannelLogger())
+        val viewModel =
+            AuthViewModel(repository, StandardTestDispatcher(testScheduler), NoOpChannelLogger())
 
         viewModel.startPhoneLoginLan()
         runCurrent()
@@ -64,7 +67,8 @@ class AuthViewModelTest {
     @Test
     fun observedSessionCompletesLoginAndExpiryReturnsToIdle() = runTest {
         val repository = FakeAuthRepository()
-        val viewModel = AuthViewModel(repository, StandardTestDispatcher(testScheduler), NoOpChannelLogger())
+        val viewModel =
+            AuthViewModel(repository, StandardTestDispatcher(testScheduler), NoOpChannelLogger())
         viewModel.startPhoneLoginLan()
         runCurrent()
 

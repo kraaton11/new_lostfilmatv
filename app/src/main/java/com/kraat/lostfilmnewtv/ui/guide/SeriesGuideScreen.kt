@@ -52,6 +52,7 @@ import com.kraat.lostfilmnewtv.data.model.SPECIAL_EPISODES_SEASON_NUMBER
 import com.kraat.lostfilmnewtv.data.model.SeriesGuideEpisode
 import com.kraat.lostfilmnewtv.data.model.SeriesGuideSeason
 import com.kraat.lostfilmnewtv.ui.components.ShimmerSkeletonBox
+import com.kraat.lostfilmnewtv.ui.components.TvStatePanel
 import com.kraat.lostfilmnewtv.ui.components.rememberShimmerSkeletonBrush
 import com.kraat.lostfilmnewtv.ui.components.resolveArtworkForDisplay
 import com.kraat.lostfilmnewtv.ui.theme.BackgroundPrimary
@@ -69,7 +70,6 @@ import com.kraat.lostfilmnewtv.ui.theme.DetailsTextSecondary
 import com.kraat.lostfilmnewtv.ui.theme.HomePanelBorder
 import com.kraat.lostfilmnewtv.ui.theme.HomePanelSurface
 import com.kraat.lostfilmnewtv.ui.theme.LocalLostFilmColors
-import com.kraat.lostfilmnewtv.ui.components.TvStatePanel
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmShapes
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmTypography
 import com.kraat.lostfilmnewtv.ui.theme.ScreenPadding
@@ -201,10 +201,7 @@ private fun GuideLoadingState() {
 }
 
 @Composable
-private fun GuideErrorState(
-    message: String,
-    onRetry: () -> Unit,
-) {
+private fun GuideErrorState(message: String, onRetry: () -> Unit) {
     val retryRequester = remember { FocusRequester() }
 
     LaunchedEffect(message) {
@@ -264,9 +261,7 @@ private fun GuideEmptyState(onRetry: () -> Unit) {
 }
 
 @Composable
-private fun GuideCenteredStatePanel(
-    content: @Composable () -> Unit,
-) {
+private fun GuideCenteredStatePanel(content: @Composable () -> Unit) {
     TvStatePanel(horizontalAlignment = Alignment.CenterHorizontally) {
         content()
     }
@@ -370,7 +365,13 @@ private fun GuideContent(
                     ) { index, episode ->
                         val focusRequester = episodeFocusRequesters[episode.detailsUrl]
                         val prevEpisode = if (index > 0) activeSeason.episodes[index - 1] else null
-                        val nextEpisode = if (index < activeSeason.episodes.lastIndex) activeSeason.episodes[index + 1] else null
+                        val nextEpisode = if (index <
+                            activeSeason.episodes.lastIndex
+                        ) {
+                            activeSeason.episodes[index + 1]
+                        } else {
+                            null
+                        }
 
                         EpisodeRow(
                             episode = episode,
@@ -389,9 +390,7 @@ private fun GuideContent(
 }
 
 @Composable
-private fun SeasonProgressHeader(
-    season: SeriesGuideSeason,
-) {
+private fun SeasonProgressHeader(season: SeriesGuideSeason) {
     val watchedCount = remember(season) { season.episodes.count { it.isWatched } }
     val totalCount = season.episodes.size
     val progress = if (totalCount == 0) 0f else watchedCount / totalCount.toFloat()
@@ -511,10 +510,7 @@ private fun SeasonSidebarItem(
 }
 
 @Composable
-private fun GuideProgressBar(
-    progress: Float,
-    modifier: Modifier = Modifier,
-) {
+private fun GuideProgressBar(progress: Float, modifier: Modifier = Modifier) {
     val accent = DetailsAccentGold
     val clampedProgress = progress.coerceIn(0f, 1f)
     val shape = LostFilmShapes.Pill
@@ -529,7 +525,10 @@ private fun GuideProgressBar(
             drawRoundRect(
                 color = accent,
                 size = size.copy(width = size.width * clampedProgress),
-                cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2f, size.height / 2f),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(
+                    size.height / 2f,
+                    size.height / 2f,
+                ),
             )
         }
     }
@@ -565,7 +564,10 @@ private fun EpisodeRow(
     Button(
         onClick = onClick,
         shape = shape,
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(
+            horizontal = 14.dp,
+            vertical = 6.dp,
+        ),
         colors = ButtonDefaults.buttonColors(containerColor = background),
         modifier = Modifier
             .fillMaxWidth()
@@ -599,12 +601,24 @@ private fun EpisodeRow(
                 modifier = Modifier
                     .size(width = if (isSpecialEpisode) 110.dp else 70.dp, height = 30.dp)
                     .background(
-                        if (isSelected) DetailsAccentGold.copy(alpha = 0.16f) else DetailsSurfaceSoft.copy(alpha = 0.64f),
+                        if (isSelected) {
+                            DetailsAccentGold.copy(
+                                alpha = 0.16f,
+                            )
+                        } else {
+                            DetailsSurfaceSoft.copy(alpha = 0.64f)
+                        },
                         LostFilmShapes.Medium,
                     )
                     .border(
                         1.dp,
-                        if (isSelected) DetailsAccentGold.copy(alpha = 0.72f) else DetailsBorderDefault.copy(alpha = 0.52f),
+                        if (isSelected) {
+                            DetailsAccentGold.copy(
+                                alpha = 0.72f,
+                            )
+                        } else {
+                            DetailsBorderDefault.copy(alpha = 0.52f)
+                        },
                         LostFilmShapes.Medium,
                     ),
                 contentAlignment = Alignment.Center,
@@ -613,7 +627,10 @@ private fun EpisodeRow(
                     text = if (isSpecialEpisode) {
                         "Спецэпизод ${episode.episodeNumber}"
                     } else {
-                        "S${episode.seasonNumber.toString().padStart(2, '0')}E${episode.episodeNumber.toString().padStart(2, '0')}"
+                        "S${episode.seasonNumber.toString().padStart(
+                            2,
+                            '0',
+                        )}E${episode.episodeNumber.toString().padStart(2, '0')}"
                     },
                     color = if (isSelected) DetailsAccentGold else DetailsTextSecondary,
                     fontSize = 13.sp,
@@ -726,13 +743,11 @@ private fun GuideActionButton(
 }
 
 @Composable
-private fun guideBackgroundBrush(): Brush {
-    return Brush.verticalGradient(
-        0f to DetailsBackgroundTop,
-        0.35f to DetailsBackgroundMid,
-        1f to BackgroundPrimary,
-    )
-}
+private fun guideBackgroundBrush(): Brush = Brush.verticalGradient(
+    0f to DetailsBackgroundTop,
+    0.35f to DetailsBackgroundMid,
+    1f to BackgroundPrimary,
+)
 
 private fun SeriesGuideSeason.displayName(): String =
     if (seasonNumber == SPECIAL_EPISODES_SEASON_NUMBER) "Спецэпизоды" else "Сезон $seasonNumber"

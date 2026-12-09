@@ -1,36 +1,36 @@
 package com.kraat.lostfilmnewtv.data.network
 
-import com.kraat.lostfilmnewtv.data.model.CatalogSort
-import com.kraat.lostfilmnewtv.data.model.SeriesStatus
 import com.kraat.lostfilmnewtv.data.auth.SessionStore
+import com.kraat.lostfilmnewtv.data.model.CatalogSort
 import com.kraat.lostfilmnewtv.data.model.FavoriteToggleNetworkResult
 import com.kraat.lostfilmnewtv.data.model.LostFilmCookie
 import com.kraat.lostfilmnewtv.data.model.LostFilmSession
+import com.kraat.lostfilmnewtv.data.model.SeriesStatus
 import com.kraat.lostfilmnewtv.data.parser.BASE_URL
 import com.kraat.lostfilmnewtv.data.parser.LostFilmBaseUrl
+import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import okhttp3.Call
 import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.Request
+import okhttp3.Response
 import okhttp3.ResponseBody
+import okhttp3.ResponseBody.Companion.toResponseBody
 import okio.Buffer
 import okio.Source
 import okio.Timeout
 import okio.buffer
-import okhttp3.Protocol
-import okhttp3.Request
-import okhttp3.Response
-import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
-import java.io.IOException
 
 class AuthenticatedLostFilmHttpClientTest {
 
@@ -170,11 +170,17 @@ class AuthenticatedLostFilmHttpClientTest {
         client.fetchMoviesPage()
 
         val request = requireNotNull(capturedRequest)
-        assertEquals("https://www.lostfilm.today/movies/?type=search&s=6&t=0", request.url.toString())
+        assertEquals(
+            "https://www.lostfilm.today/movies/?type=search&s=6&t=0",
+            request.url.toString(),
+        )
 
         client.fetchMoviesPage(pageNumber = 2, sort = CatalogSort.Rating)
 
-        assertEquals("https://www.lostfilm.today/movies/?type=search&s=1&t=0&o=20", capturedRequest?.url.toString())
+        assertEquals(
+            "https://www.lostfilm.today/movies/?type=search&s=1&t=0&o=20",
+            capturedRequest?.url.toString(),
+        )
     }
 
     @Test
@@ -214,7 +220,9 @@ class AuthenticatedLostFilmHttpClientTest {
         var capturedRequest: Request? = null
         val client = AuthenticatedLostFilmHttpClient(
             sessionStore = FakeSessionStore(
-                LostFilmSession(listOf(LostFilmCookie("lf_session", "cookie-value", ".lostfilm.today"))),
+                LostFilmSession(
+                    listOf(LostFilmCookie("lf_session", "cookie-value", ".lostfilm.today")),
+                ),
             ),
             okHttpClient = recordingClient { request ->
                 capturedRequest = request
@@ -247,7 +255,9 @@ class AuthenticatedLostFilmHttpClientTest {
         )
         val client = AuthenticatedLostFilmHttpClient(
             sessionStore = sessionStore,
-            okHttpClient = recordingClient { """<html><body><form id="lf-login-form"></form></body></html>""" },
+            okHttpClient = recordingClient {
+                """<html><body><form id="lf-login-form"></form></body></html>"""
+            },
         )
 
         client.fetchDetails("https://www.lostfilm.today/series/test")
@@ -284,7 +294,11 @@ class AuthenticatedLostFilmHttpClientTest {
     fun fetchNewPage_rejectsSessionRequestToConfiguredUnknownMirror() = runTest {
         val client = OkHttpLostFilmHttpClient(
             sessionStore = FakeSessionStore(
-                LostFilmSession(cookies = listOf(LostFilmCookie("lf_session", "cookie-value", ".lostfilm.today"))),
+                LostFilmSession(
+                    cookies = listOf(
+                        LostFilmCookie("lf_session", "cookie-value", ".lostfilm.today"),
+                    ),
+                ),
             ),
             okHttpClient = recordingClient { "ok" },
             mirror = LostFilmBaseUrl().apply { set("https://mirror.example.com") },
@@ -494,16 +508,15 @@ class AuthenticatedLostFilmHttpClientTest {
         override fun changes(): Flow<Unit> = changesFlow
     }
 
-    private fun recordingClient(body: (Request) -> String): OkHttpClient =
-        OkHttpClient.Builder()
-            .addInterceptor { chain ->
-                Response.Builder()
-                    .request(chain.request())
-                    .protocol(Protocol.HTTP_1_1)
-                    .code(200)
-                    .message("OK")
-                    .body(body(chain.request()).toResponseBody())
-                    .build()
-            }
-            .build()
+    private fun recordingClient(body: (Request) -> String): OkHttpClient = OkHttpClient.Builder()
+        .addInterceptor { chain ->
+            Response.Builder()
+                .request(chain.request())
+                .protocol(Protocol.HTTP_1_1)
+                .code(200)
+                .message("OK")
+                .body(body(chain.request()).toResponseBody())
+                .build()
+        }
+        .build()
 }

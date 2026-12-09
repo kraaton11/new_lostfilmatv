@@ -45,7 +45,8 @@ class AuthViewModel @Inject constructor(
             authRepository.observeAuthState().collect { authState ->
                 when {
                     authState.isAuthenticated -> _uiState.value = AuthUiState.Authenticated
-                    _uiState.value is AuthUiState.Authenticated || _uiState.value is AuthUiState.Idle -> {
+                    _uiState.value is AuthUiState.Authenticated ||
+                        _uiState.value is AuthUiState.Idle -> {
                         _uiState.value = AuthUiState.Idle
                     }
                 }
@@ -75,7 +76,15 @@ class AuthViewModel @Inject constructor(
         authJob = viewModelScope.launch(ioDispatcher) {
             _uiState.value = current.copy(submitting = true, message = null)
             _uiState.value = try {
-                when (authRepository.loginWithPassword(email.trim(), password, captcha?.trim()?.ifBlank { null })) {
+                when (
+                    authRepository.loginWithPassword(
+                        email.trim(),
+                        password,
+                        captcha?.trim()?.ifBlank {
+                            null
+                        },
+                    )
+                ) {
                     PasswordLoginResult.Authenticated -> AuthUiState.Authenticated
                     PasswordLoginResult.NeedCaptcha -> AuthUiState.EnterCredentials(
                         captchaImage = loadCaptchaOrNull(),
@@ -86,13 +95,22 @@ class AuthViewModel @Inject constructor(
                         message = "Неверный код с картинки",
                     )
                     PasswordLoginResult.InvalidCredentials -> AuthUiState.EnterCredentials(
-                        captchaImage = if (current.captchaImage != null) loadCaptchaOrNull() else null,
+                        captchaImage = if (current.captchaImage !=
+                            null
+                        ) {
+                            loadCaptchaOrNull()
+                        } else {
+                            null
+                        },
                         message = "Неверный e-mail или пароль",
                     )
                     PasswordLoginResult.VerificationFailed ->
                         current.copy(submitting = false, message = "Не удалось подтвердить вход")
                     PasswordLoginResult.NetworkError ->
-                        current.copy(submitting = false, message = "Проблема с сетью. Попробуйте ещё раз")
+                        current.copy(
+                            submitting = false,
+                            message = "Проблема с сетью. Попробуйте ещё раз",
+                        )
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -142,7 +160,10 @@ class AuthViewModel @Inject constructor(
             if (!_uiState.compareAndSet(AuthUiState.CreatingCode, result)) return@launch
             val waiting = result as? AuthUiState.WaitingForPhoneLan ?: return@launch
             delay(PhoneLoginServer.LOGIN_TTL_MS)
-            _uiState.compareAndSet(waiting, AuthUiState.Expired("Ссылка устарела. Получите новый QR-код."))
+            _uiState.compareAndSet(
+                waiting,
+                AuthUiState.Expired("Ссылка устарела. Получите новый QR-код."),
+            )
         }
     }
 

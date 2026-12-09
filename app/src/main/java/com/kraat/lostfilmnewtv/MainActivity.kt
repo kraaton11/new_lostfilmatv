@@ -1,8 +1,5 @@
 package com.kraat.lostfilmnewtv
 
-import com.kraat.lostfilmnewtv.data.parser.LostFilmBaseUrl
-import androidx.compose.runtime.CompositionLocalProvider
-import com.kraat.lostfilmnewtv.ui.components.LocalLostFilmBaseUrl
 import android.os.Bundle
 import android.util.Log
 import android.view.KeyEvent
@@ -18,35 +15,38 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.tv.material3.Button
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.runtime.getValue
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.tv.material3.Button
+import com.kraat.lostfilmnewtv.data.parser.LostFilmBaseUrl
 import com.kraat.lostfilmnewtv.navigation.AppLaunchTarget
 import com.kraat.lostfilmnewtv.navigation.AppNavGraph
 import com.kraat.lostfilmnewtv.tvchannel.HomeChannelBackgroundScheduler
-import com.kraat.lostfilmnewtv.updates.AppUpdateBackgroundScheduler
+import com.kraat.lostfilmnewtv.ui.components.LocalLostFilmBaseUrl
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmTheme
 import com.kraat.lostfilmnewtv.ui.theme.ThemeController
+import com.kraat.lostfilmnewtv.updates.AppUpdateBackgroundScheduler
 import dagger.Lazy
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -157,7 +157,12 @@ class MainActivity : ComponentActivity() {
     internal fun handleBackHold(event: KeyEvent): Boolean {
         if (event.keyCode != KeyEvent.KEYCODE_BACK) return false
         if (isFinishing) return true
-        if (event.action != KeyEvent.ACTION_DOWN || !event.isLongPress || event.isCanceled) return false
+        if (event.action != KeyEvent.ACTION_DOWN ||
+            !event.isLongPress ||
+            event.isCanceled
+        ) {
+            return false
+        }
         finish()
         return true
     }

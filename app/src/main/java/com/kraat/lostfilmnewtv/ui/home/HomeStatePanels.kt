@@ -143,7 +143,11 @@ private fun CatalogLoadingSkeleton(
             }
         }
         Spacer(Modifier.weight(1f))
-        HomeRailSectionHeader(selectedMode = mode, favoriteSeriesCount = null, seriesStatus = seriesStatus)
+        HomeRailSectionHeader(
+            selectedMode = mode,
+            favoriteSeriesCount = null,
+            seriesStatus = seriesStatus,
+        )
         BoxWithConstraints(
             modifier = Modifier.fillMaxWidth().padding(bottom = 30.dp),
             contentAlignment = Alignment.CenterStart,
@@ -182,7 +186,13 @@ internal fun HomeStatusPanel(
 ) {
     val shape = LostFilmShapes.ExtraLarge
     val background = if (isError) LocalLostFilmColors.current.errorSurface else HomePanelSurfaceStrong
-    val borderColor = if (isError) HomeStatusError.copy(alpha = 0.42f) else HomeAccentBlue.copy(alpha = 0.35f)
+    val borderColor = if (isError) {
+        HomeStatusError.copy(
+            alpha = 0.42f,
+        )
+    } else {
+        HomeAccentBlue.copy(alpha = 0.35f)
+    }
 
     Row(
         modifier = modifier
@@ -243,8 +253,24 @@ internal fun HomeActionPanel(
                 Button(
                     onClick = onAction,
                     modifier = Modifier
-                        .then(if (actionFocusRequester != null) Modifier.focusRequester(actionFocusRequester) else Modifier)
-                        .then(if (actionTestTag != null) Modifier.testTag(actionTestTag) else Modifier),
+                        .then(
+                            if (actionFocusRequester !=
+                                null
+                            ) {
+                                Modifier.focusRequester(actionFocusRequester)
+                            } else {
+                                Modifier
+                            },
+                        )
+                        .then(
+                            if (actionTestTag !=
+                                null
+                            ) {
+                                Modifier.testTag(actionTestTag)
+                            } else {
+                                Modifier
+                            },
+                        ),
                     colors = ButtonDefaults.buttonColors(containerColor = HomeAccentGold),
                 ) {
                     Text(actionLabel, color = LocalLostFilmColors.current.onAccent)

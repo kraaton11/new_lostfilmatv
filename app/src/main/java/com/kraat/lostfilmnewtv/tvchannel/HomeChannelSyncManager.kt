@@ -54,7 +54,10 @@ class HomeChannelSyncManager(
 
     private suspend fun syncPrimaryChannel(mode: AndroidTvChannelMode) {
         val existingChannelId = preferences.readChannelId()
-        logger.d(TAG, "Syncing primary channel in mode: $mode, existingChannelId: $existingChannelId")
+        logger.d(
+            TAG,
+            "Syncing primary channel in mode: $mode, existingChannelId: $existingChannelId",
+        )
 
         val programs = programSource.loadPrograms(mode, programLimit)
         logger.d(TAG, "Loaded ${programs.size} programs for primary channel")

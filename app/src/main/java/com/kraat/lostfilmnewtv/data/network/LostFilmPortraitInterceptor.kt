@@ -14,10 +14,18 @@ internal class LostFilmPortraitInterceptor(
 ) : Interceptor {
     override suspend fun intercept(chain: Interceptor.Chain): ImageResult {
         val originalRequest = chain.request
-        val preferSeriesPortrait = originalRequest.parameters.value<Boolean>(PREFER_SERIES_PORTRAIT) == true
+        val preferSeriesPortrait =
+            originalRequest.parameters.value<Boolean>(PREFER_SERIES_PORTRAIT) == true
         val episodeSeason = originalRequest.parameters.value<Int>(EPISODE_POSTER_SEASON)
         val portraitUrl = (originalRequest.data as? String)
-            ?.let { lostFilmPortraitUrl(it, baseUrl(), preferSeriesPortrait = preferSeriesPortrait, episodeSeason = episodeSeason) }
+            ?.let {
+                lostFilmPortraitUrl(
+                    it,
+                    baseUrl(),
+                    preferSeriesPortrait = preferSeriesPortrait,
+                    episodeSeason = episodeSeason,
+                )
+            }
             ?: return chain.proceed(originalRequest)
 
         val portraitRequest = originalRequest.newBuilder().data(portraitUrl).build()
@@ -25,9 +33,15 @@ internal class LostFilmPortraitInterceptor(
         if (result is SuccessResult) return result
 
         if (preferSeriesPortrait || episodeSeason != null) {
-            val thumbnailUrl = portraitUrl.replace("/Posters/shmoster_", "/Posters/t_shmoster_", ignoreCase = true)
+            val thumbnailUrl = portraitUrl.replace(
+                "/Posters/shmoster_",
+                "/Posters/t_shmoster_",
+                ignoreCase = true,
+            )
             if (thumbnailUrl != portraitUrl) {
-                val thumbnailResult = chain.proceed(originalRequest.newBuilder().data(thumbnailUrl).build())
+                val thumbnailResult = chain.proceed(
+                    originalRequest.newBuilder().data(thumbnailUrl).build(),
+                )
                 if (thumbnailResult is SuccessResult) return thumbnailResult
             }
         }

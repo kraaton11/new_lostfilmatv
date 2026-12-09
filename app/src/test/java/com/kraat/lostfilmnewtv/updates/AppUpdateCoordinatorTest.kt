@@ -30,7 +30,10 @@ class AppUpdateCoordinatorTest {
 
         assertNull(coordinator.savedUpdateState.value)
         assertNull(store.readSavedUpdate())
-        assertEquals(AppUpdateRefreshResult.UpdateSaved(update), coordinator.refreshSavedUpdateState())
+        assertEquals(
+            AppUpdateRefreshResult.UpdateSaved(update),
+            coordinator.refreshSavedUpdateState(),
+        )
         assertEquals(update, coordinator.savedUpdateState.value)
         assertNull(store.readSavedUpdate())
     }
@@ -200,10 +203,8 @@ class AppUpdateCoordinatorTest {
             results += result
         }
 
-        suspend operator fun invoke(): AppUpdateInfo {
-            return checkNotNull(results.removeFirstOrNull()) {
-                "Missing fake result"
-            }
+        suspend operator fun invoke(): AppUpdateInfo = checkNotNull(results.removeFirstOrNull()) {
+            "Missing fake result"
         }
     }
 }

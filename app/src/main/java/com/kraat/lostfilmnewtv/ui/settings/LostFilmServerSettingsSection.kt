@@ -83,16 +83,21 @@ internal fun LostFilmServerSettingsSection(
                 onClick = onToggleLostFilmAutomaticMirror,
                 tag = automaticTarget.toTag(),
                 onFocused = { onActionFocused(automaticTarget) },
-                modifier = Modifier.focusRequester(contentRequesters.getValue(automaticTarget.toTag()))
+                modifier = Modifier.focusRequester(
+                    contentRequesters.getValue(automaticTarget.toTag()),
+                )
                     .focusProperties { left = railRequester },
             )
             val checkTarget = SettingsFocusTarget.LostFilmHostCheck
-            val checkAddress = normalizeLostFilmHost(lostFilmHost)?.substringAfter("://")?.substringAfterLast('@')
-            val checkStatus = lostFilmHostStatusText ?: if (checkAddress != null && !isCheckingLostFilmHost) {
-                "Адрес ещё не проверен"
-            } else {
-                null
-            }
+            val checkAddress = normalizeLostFilmHost(
+                lostFilmHost,
+            )?.substringAfter("://")?.substringAfterLast('@')
+            val checkStatus =
+                lostFilmHostStatusText ?: if (checkAddress != null && !isCheckingLostFilmHost) {
+                    "Адрес ещё не проверен"
+                } else {
+                    null
+                }
             SettingsRowButton(
                 title = "Проверить доступность",
                 description = listOfNotNull(checkAddress, checkStatus)
@@ -120,7 +125,9 @@ internal fun LostFilmServerSettingsSection(
                 tag = SettingsFocusTarget.LostFilmHost.toTag(),
                 onFocused = { onActionFocused(SettingsFocusTarget.LostFilmHost) },
                 modifier = Modifier
-                    .focusRequester(contentRequesters.getValue(SettingsFocusTarget.LostFilmHost.toTag()))
+                    .focusRequester(
+                        contentRequesters.getValue(SettingsFocusTarget.LostFilmHost.toTag()),
+                    )
                     .onPreviewKeyEvent { event ->
                         val target = when (event.key) {
                             Key.DirectionUp -> phoneTarget
@@ -153,8 +160,10 @@ internal fun LostFilmServerSettingsSection(
                         .focusRequester(saveRequester)
                         .focusProperties {
                             left = railRequester
-                            up = contentRequesters.getValue(SettingsFocusTarget.LostFilmHost.toTag())
-                            down = contentRequesters.getValue(SettingsFocusTarget.AccountAuth.toTag())
+                            up =
+                                contentRequesters.getValue(SettingsFocusTarget.LostFilmHost.toTag())
+                            down =
+                                contentRequesters.getValue(SettingsFocusTarget.AccountAuth.toTag())
                         },
                 )
                 SettingsRowButton(
@@ -166,11 +175,20 @@ internal fun LostFilmServerSettingsSection(
                     onFocused = { onActionFocused(SettingsFocusTarget.LostFilmHostReset) },
                     modifier = Modifier
                         .weight(1f)
-                        .focusRequester(contentRequesters.getValue(SettingsFocusTarget.LostFilmHostReset.toTag()))
+                        .focusRequester(
+                            contentRequesters.getValue(
+                                SettingsFocusTarget.LostFilmHostReset.toTag(),
+                            ),
+                        )
                         .focusProperties {
-                            left = contentRequesters.getValue(SettingsFocusTarget.LostFilmHostSave.toTag())
-                            up = contentRequesters.getValue(SettingsFocusTarget.LostFilmHost.toTag())
-                            down = contentRequesters.getValue(SettingsFocusTarget.AccountAuth.toTag())
+                            left =
+                                contentRequesters.getValue(
+                                    SettingsFocusTarget.LostFilmHostSave.toTag(),
+                                )
+                            up =
+                                contentRequesters.getValue(SettingsFocusTarget.LostFilmHost.toTag())
+                            down =
+                                contentRequesters.getValue(SettingsFocusTarget.AccountAuth.toTag())
                         },
                 )
             }

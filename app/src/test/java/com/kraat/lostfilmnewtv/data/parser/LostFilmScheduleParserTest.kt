@@ -21,7 +21,10 @@ class LostFilmScheduleParserTest {
         assertEquals("Пн 27.04", firstDay.label)
         assertEquals("Грызня", firstDay.items.single().title)
         assertEquals("2х07", firstDay.items.single().episodeLabel)
-        assertEquals("https://www.lostfilm.today/series/BEEF/season_2/episode_7/", firstDay.items.single().targetUrl)
+        assertEquals(
+            "https://www.lostfilm.today/series/BEEF/season_2/episode_7/",
+            firstDay.items.single().targetUrl,
+        )
     }
 
     @Test
@@ -64,7 +67,10 @@ class LostFilmScheduleParserTest {
         assertEquals("1х02", firstItem.episodeLabel)
         assertEquals("Ladies Room", firstItem.episodeTitle)
         assertEquals("Вт, 02.06.2026", firstItem.releaseDateLabel)
-        assertEquals("https://www.lostfilm.today/series/Mad_Men/season_1/episode_2/", firstItem.targetUrl)
+        assertEquals(
+            "https://www.lostfilm.today/series/Mad_Men/season_1/episode_2/",
+            firstItem.targetUrl,
+        )
         assertEquals("/Static/Images/1136/Posters/icon.jpg", firstItem.posterUrl)
 
         val nextItem = schedule.days[1].items.single()

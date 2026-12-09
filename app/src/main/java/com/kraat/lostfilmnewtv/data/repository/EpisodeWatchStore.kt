@@ -1,13 +1,13 @@
 package com.kraat.lostfilmnewtv.data.repository
 
-import com.kraat.lostfilmnewtv.data.parser.LostFilmBaseUrl
+import android.util.Log
+import android.util.LruCache
 import com.kraat.lostfilmnewtv.data.db.ReleaseDao
 import com.kraat.lostfilmnewtv.data.network.LostFilmHttpClient
+import com.kraat.lostfilmnewtv.data.parser.LostFilmBaseUrl
 import com.kraat.lostfilmnewtv.data.parser.LostFilmDetailsParser
 import com.kraat.lostfilmnewtv.data.parser.resolveUrl
 import dagger.Lazy
-import android.util.Log
-import android.util.LruCache
 import java.io.IOException
 
 private const val TAG = "EpisodeWatchStore"
@@ -53,7 +53,6 @@ internal class EpisodeWatchStore(
         }
     }
 
-
     suspend fun setEpisodeWatched(
         detailsUrl: String,
         playEpisodeId: String,
@@ -78,7 +77,10 @@ internal class EpisodeWatchStore(
                 fresh
             }
             if (ajaxSessionToken == null) {
-                Log.w(TAG, "setEpisodeWatched: no ajax token — session likely expired, cannot call API")
+                Log.w(
+                    TAG,
+                    "setEpisodeWatched: no ajax token — session likely expired, cannot call API",
+                )
                 return null
             }
             if (currentWatched == targetWatched) {

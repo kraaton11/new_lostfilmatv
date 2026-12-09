@@ -78,23 +78,23 @@ fun PosterCard(
         glow = CardDefaults.glow(
             focusedGlow = Glow(
                 elevationColor = HomeAccentGoldGlow.copy(alpha = 0.42f),
-                elevation = 20.dp
-            )
+                elevation = 20.dp,
+            ),
         ),
         border = CardDefaults.border(
             border = Border(
                 border = BorderStroke(0.5.dp, HomePanelBorder.copy(alpha = 0.14f)),
-                shape = shape
+                shape = shape,
             ),
             focusedBorder = Border(
                 border = BorderStroke(2.dp, FocusBorder),
-                shape = shape
-            )
+                shape = shape,
+            ),
         ),
         colors = CardDefaults.colors(
             containerColor = HomePanelSurfaceStrong,
-            focusedContainerColor = HomePanelSurfaceStrong
-        )
+            focusedContainerColor = HomePanelSurfaceStrong,
+        ),
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             PosterImage(
@@ -117,26 +117,34 @@ fun PosterCard(
             )
 
             val releaseLabel = if (showReleaseLabel) {
-                if (item.kind == ReleaseKind.MOVIE) "Фильм" else item.episodeNumber?.let { "Серия $it" }
+                if (item.kind ==
+                    ReleaseKind.MOVIE
+                ) {
+                    "Фильм"
+                } else {
+                    item.episodeNumber?.let { "Серия $it" }
+                }
             } else {
                 null
             }
-            if (!showReleaseLabel && isFocused) seasonEpisodeLabel(item)?.let { label ->
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomStart)
-                        .fillMaxWidth()
-                        .testTag("poster-meta:${item.detailsUrl}")
-                        .background(PosterTextScrim)
-                        .padding(horizontal = 13.dp, vertical = 12.dp),
-                ) {
-                    Text(
-                        text = label,
-                        color = PosterTextColor,
-                        fontSize = 13.sp,
-                        lineHeight = 15.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
+            if (!showReleaseLabel && isFocused) {
+                seasonEpisodeLabel(item)?.let { label ->
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .fillMaxWidth()
+                            .testTag("poster-meta:${item.detailsUrl}")
+                            .background(PosterTextScrim)
+                            .padding(horizontal = 13.dp, vertical = 12.dp),
+                    ) {
+                        Text(
+                            text = label,
+                            color = PosterTextColor,
+                            fontSize = 13.sp,
+                            lineHeight = 15.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
                 }
             }
 
@@ -161,14 +169,25 @@ fun PosterCard(
                     )
                 }
                 Box(
-                    modifier = Modifier.fillMaxWidth().padding(top = if (releaseLabel != null) 5.dp else 0.dp),
+                    modifier = Modifier.fillMaxWidth().padding(
+                        top = if (releaseLabel !=
+                            null
+                        ) {
+                            5.dp
+                        } else {
+                            0.dp
+                        },
+                    ),
                 ) {
                     item.availabilityLabel?.takeIf { it.isNotBlank() }?.let { label ->
                         Box(
                             modifier = Modifier
                                 .align(Alignment.TopStart)
                                 .padding(horizontal = 8.dp)
-                                .background(HomeAccentGold.copy(alpha = 0.94f), LostFilmShapes.Pill),
+                                .background(
+                                    HomeAccentGold.copy(alpha = 0.94f),
+                                    LostFilmShapes.Pill,
+                                ),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
@@ -189,7 +208,10 @@ fun PosterCard(
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .padding(top = if (showReleaseLabel) 10.dp else 8.dp, end = if (showReleaseLabel) 6.dp else 8.dp)
+                        .padding(
+                            top = if (showReleaseLabel) 10.dp else 8.dp,
+                            end = if (showReleaseLabel) 6.dp else 8.dp,
+                        )
                         .then(badgeModifier)
                         .testTag("poster-watched:${item.detailsUrl}")
                         .background(watchedBadgeColor, LostFilmShapes.Pill),
@@ -201,7 +223,14 @@ fun PosterCard(
                         fontSize = if (showReleaseLabel) 10.sp else 11.sp,
                         lineHeight = 11.sp,
                         fontWeight = FontWeight.Bold,
-                        modifier = if (showReleaseLabel) Modifier else Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
+                        modifier = if (showReleaseLabel) {
+                            Modifier
+                        } else {
+                            Modifier.padding(
+                                horizontal = 6.dp,
+                                vertical = 3.dp,
+                            )
+                        },
                     )
                 }
             }
@@ -210,11 +239,20 @@ fun PosterCard(
 }
 
 @Composable
-private fun rememberPosterImageRequest(posterUrl: String, preferSeriesPortrait: Boolean): ImageRequest {
+private fun rememberPosterImageRequest(
+    posterUrl: String,
+    preferSeriesPortrait: Boolean,
+): ImageRequest {
     val context = LocalContext.current
     val density = LocalDensity.current
-    val targetWidthPx = with(density) { (POSTER_CARD_WIDTH.toPx() * POSTER_FOCUSED_SCALE).roundToInt().coerceAtLeast(1) }
-    val targetHeightPx = with(density) { (POSTER_CARD_HEIGHT.toPx() * POSTER_FOCUSED_SCALE).roundToInt().coerceAtLeast(1) }
+    val targetWidthPx =
+        with(density) {
+            (POSTER_CARD_WIDTH.toPx() * POSTER_FOCUSED_SCALE).roundToInt().coerceAtLeast(1)
+        }
+    val targetHeightPx =
+        with(density) {
+            (POSTER_CARD_HEIGHT.toPx() * POSTER_FOCUSED_SCALE).roundToInt().coerceAtLeast(1)
+        }
 
     return remember(context, posterUrl, targetWidthPx, targetHeightPx, preferSeriesPortrait) {
         ImageRequest.Builder(context)

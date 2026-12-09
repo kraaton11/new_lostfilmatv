@@ -1,13 +1,13 @@
 package com.kraat.lostfilmnewtv.ui.settings
 
 import com.kraat.lostfilmnewtv.di.NetworkModule
+import java.io.IOException
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.Proxy
 import java.net.ProxySelector
 import java.net.SocketAddress
 import java.net.URI
-import java.io.IOException
 import kotlinx.coroutines.test.runTest
 import okhttp3.Credentials
 import okhttp3.OkHttpClient
@@ -25,8 +25,9 @@ class TorrServeEndpointCheckerTest {
             server.enqueue(MockResponse().setBody("unexpected public response"))
             val client = OkHttpClient.Builder()
                 .proxySelector(object : ProxySelector() {
-                    override fun select(uri: URI): List<Proxy> =
-                        listOf(Proxy(Proxy.Type.HTTP, InetSocketAddress(server.hostName, server.port)))
+                    override fun select(uri: URI): List<Proxy> = listOf(
+                        Proxy(Proxy.Type.HTTP, InetSocketAddress(server.hostName, server.port)),
+                    )
 
                     override fun connectFailed(uri: URI, sa: SocketAddress, ioe: IOException) = Unit
                 })
@@ -46,7 +47,8 @@ class TorrServeEndpointCheckerTest {
         MockWebServer().use { server ->
             server.enqueue(MockResponse().setResponseCode(401))
             server.enqueue(MockResponse().setBody("MatriX"))
-            val checker = OkHttpTorrServeEndpointChecker(NetworkModule.provideOkHttpClient(), { false })
+            val checker =
+                OkHttpTorrServeEndpointChecker(NetworkModule.provideOkHttpClient(), { false })
             val baseUrl = server.url("/").toString()
 
             val unauthorized = checker.check(baseUrl)
@@ -58,7 +60,10 @@ class TorrServeEndpointCheckerTest {
             assertTrue(connected.isEndpointReachable)
             val request = server.takeRequest()
             assertEquals("/echo", request.path)
-            assertEquals(Credentials.basic("viewer", "test-password"), request.getHeader("Authorization"))
+            assertEquals(
+                Credentials.basic("viewer", "test-password"),
+                request.getHeader("Authorization"),
+            )
         }
     }
 }

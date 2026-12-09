@@ -11,10 +11,8 @@ import java.io.IOException
  * превращали её в обычную «ошибку загрузки с повтором», а не в тихо пустой список,
  * который затирает кеш и обрывает пагинацию.
  */
-class LostFilmMarkupException(
-    message: String,
-    cause: Throwable? = null,
-) : IOException(message, cause)
+class LostFilmMarkupException(message: String, cause: Throwable? = null) :
+    IOException(message, cause)
 
 /**
  * Лог предупреждений парсеров. В обычных JVM-тестах `android.util.Log` бросает

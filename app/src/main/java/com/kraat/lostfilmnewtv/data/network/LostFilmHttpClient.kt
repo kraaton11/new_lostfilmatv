@@ -1,28 +1,28 @@
 package com.kraat.lostfilmnewtv.data.network
 
-import kotlin.coroutines.resumeWithException
-import kotlinx.coroutines.suspendCancellableCoroutine
-import okhttp3.Call
-import okhttp3.Callback
-import okhttp3.Response
+import com.kraat.lostfilmnewtv.data.auth.SessionStore
 import com.kraat.lostfilmnewtv.data.model.CatalogSort
+import com.kraat.lostfilmnewtv.data.model.FavoriteToggleNetworkResult
 import com.kraat.lostfilmnewtv.data.model.SeriesStatus
 import com.kraat.lostfilmnewtv.data.parser.BASE_URL
 import com.kraat.lostfilmnewtv.data.parser.LostFilmBaseUrl
 import com.kraat.lostfilmnewtv.data.parser.resolveUrl
-import com.kraat.lostfilmnewtv.data.auth.SessionStore
-import com.kraat.lostfilmnewtv.data.model.FavoriteToggleNetworkResult
 import java.io.IOException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.sync.withLock
 import kotlin.coroutines.coroutineContext
+import kotlin.coroutines.resumeWithException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import okhttp3.Call
+import okhttp3.Callback
 import okhttp3.FormBody
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.Response
 
 private fun schedulePageUrl(baseUrl: String = BASE_URL): String = "$baseUrl/schedule/my_0/type_0"
 
@@ -31,8 +31,10 @@ interface LostFilmHttpClient {
 
     suspend fun fetchNewPage(pageNumber: Int): String
 
-    suspend fun fetchMoviesPage(pageNumber: Int = 1, sort: CatalogSort = CatalogSort.Added): String =
-        fetchDetails(moviesPageUrl(pageNumber, sort))
+    suspend fun fetchMoviesPage(
+        pageNumber: Int = 1,
+        sort: CatalogSort = CatalogSort.Added,
+    ): String = fetchDetails(moviesPageUrl(pageNumber, sort))
 
     suspend fun fetchSeriesCatalogPage(
         pageNumber: Int = 1,
@@ -93,9 +95,10 @@ class OkHttpLostFilmHttpClient(
         }
     }
 
-    override suspend fun fetchMoviesPage(pageNumber: Int, sort: CatalogSort): String = withContext(Dispatchers.IO) {
-        executeLostFilm { moviesPageUrl(pageNumber, sort, it) }
-    }
+    override suspend fun fetchMoviesPage(pageNumber: Int, sort: CatalogSort): String =
+        withContext(Dispatchers.IO) {
+            executeLostFilm { moviesPageUrl(pageNumber, sort, it) }
+        }
 
     override suspend fun fetchSeriesCatalogPage(
         pageNumber: Int,
@@ -126,9 +129,10 @@ class OkHttpLostFilmHttpClient(
         }
     }
 
-    override suspend fun fetchTorrentRedirect(playEpisodeId: String): String = withContext(Dispatchers.IO) {
-        executeLostFilm(publicPage = false) { "$it/v_search.php?a=$playEpisodeId" }
-    }
+    override suspend fun fetchTorrentRedirect(playEpisodeId: String): String =
+        withContext(Dispatchers.IO) {
+            executeLostFilm(publicPage = false) { "$it/v_search.php?a=$playEpisodeId" }
+        }
 
     override suspend fun fetchTorrentPage(url: String): String = withContext(Dispatchers.IO) {
         executePublicTorrentPage(url)
@@ -237,15 +241,26 @@ class OkHttpLostFilmHttpClient(
         return okHttpClient.newCall(request).awaitBody()
     }
 
-    private suspend fun executeSeriesCatalogSearch(pageNumber: Int, sort: CatalogSort, status: Int): String =
-        mirror.selection.let { selection ->
-            val automatic = selection.automatic && sessionStore == null && status != SeriesStatus.Favorites.queryValue
-            withMirrorRetry(selection, automatic) { baseUrl ->
-                executeSeriesCatalogRequest(baseUrl, pageNumber, sort, status)
-            }
+    private suspend fun executeSeriesCatalogSearch(
+        pageNumber: Int,
+        sort: CatalogSort,
+        status: Int,
+    ): String = mirror.selection.let { selection ->
+        val automatic =
+            selection.automatic &&
+                sessionStore == null &&
+                status != SeriesStatus.Favorites.queryValue
+        withMirrorRetry(selection, automatic) { baseUrl ->
+            executeSeriesCatalogRequest(baseUrl, pageNumber, sort, status)
         }
+    }
 
-    private suspend fun executeSeriesCatalogRequest(baseUrl: String, pageNumber: Int, sort: CatalogSort, status: Int): String {
+    private suspend fun executeSeriesCatalogRequest(
+        baseUrl: String,
+        pageNumber: Int,
+        sort: CatalogSort,
+        status: Int,
+    ): String {
         val offset = ((pageNumber.coerceAtLeast(1) - 1) * SERIES_CATALOG_PAGE_SIZE).coerceAtLeast(0)
         return ajaxPost(baseUrl, "/series/", "search", includeAjaxHeaders = false) {
             add("o", offset.toString())
@@ -315,12 +330,11 @@ private val ajaxResultRegex = Regex(""""result"\s*:\s*"(on|off)"""")
 private class LostFilmHttpFailure(val code: Int, url: HttpUrl) :
     IOException("HTTP $code for ${url.redactedForError()}")
 
-private fun IOException.allowsMirrorRetry(): Boolean =
-    when (this) {
-        is RejectedLostFilmUrl -> false
-        is LostFilmHttpFailure -> code == 403 || code == 451 || code in 500..599
-        else -> true
-    }
+private fun IOException.allowsMirrorRetry(): Boolean = when (this) {
+    is RejectedLostFilmUrl -> false
+    is LostFilmHttpFailure -> code == 403 || code == 451 || code in 500..599
+    else -> true
+}
 
 private class RejectedLostFilmUrl(message: String) : IOException(message)
 
@@ -361,27 +375,28 @@ private fun lostFilmCookieHosts(baseUrl: String = BASE_URL): Set<String> {
     return setOf(bareHost, "www.$bareHost")
 }
 
-private fun torrentPageHosts(baseUrl: String): Set<String> = lostFilmCookieHosts(baseUrl) + TORRENT_PAGE_HOST
+private fun torrentPageHosts(baseUrl: String): Set<String> =
+    lostFilmCookieHosts(baseUrl) + TORRENT_PAGE_HOST
 
+internal suspend fun Call.awaitBody(): String = suspendCancellableCoroutine { continuation ->
+    continuation.invokeOnCancellation { cancel() }
+    enqueue(object : Callback {
+        override fun onFailure(call: Call, e: IOException) {
+            continuation.resumeWithException(e)
+        }
 
-internal suspend fun Call.awaitBody(): String =
-    suspendCancellableCoroutine { continuation ->
-        continuation.invokeOnCancellation { cancel() }
-        enqueue(object : Callback {
-            override fun onFailure(call: Call, e: IOException) {
-                continuation.resumeWithException(e)
-            }
-
-            override fun onResponse(call: Call, response: Response) {
-                val result = runCatching {
-                    response.use {
-                        val url = request().url
-                        if (!it.isSuccessful) throw LostFilmHttpFailure(it.code, url)
-                        it.body?.string()
-                            ?: throw IOException("Empty response body for ${url.redactedForError()}")
-                    }
+        override fun onResponse(call: Call, response: Response) {
+            val result = runCatching {
+                response.use {
+                    val url = request().url
+                    if (!it.isSuccessful) throw LostFilmHttpFailure(it.code, url)
+                    it.body?.string()
+                        ?: throw IOException(
+                            "Empty response body for ${url.redactedForError()}",
+                        )
                 }
-                continuation.resumeWith(result)
             }
-        })
-    }
+            continuation.resumeWith(result)
+        }
+    })
+}

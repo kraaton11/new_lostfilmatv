@@ -9,15 +9,10 @@ const val HOME_RAIL_SERIES = "series"
 
 private const val HOME_ITEM_KEY_SEPARATOR = "::"
 
-data class HomeContentRail(
-    val id: String,
-    val title: String,
-    val items: List<ReleaseSummary>,
-)
+data class HomeContentRail(val id: String, val title: String, val items: List<ReleaseSummary>)
 
-fun homeItemKey(railId: String, detailsUrl: String): String {
-    return "$railId$HOME_ITEM_KEY_SEPARATOR$detailsUrl"
-}
+fun homeItemKey(railId: String, detailsUrl: String): String =
+    "$railId$HOME_ITEM_KEY_SEPARATOR$detailsUrl"
 
 internal fun fallbackHomeRails(items: List<ReleaseSummary>): List<HomeContentRail> {
     if (items.isEmpty()) return emptyList()

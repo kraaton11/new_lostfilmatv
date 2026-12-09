@@ -48,7 +48,12 @@ class LostFilmRepositoryImpl(
     private val cleanupMutex = Mutex()
     private var lastCleanupAt = 0L
     private val episodeWatchStore = EpisodeWatchStore(
-        httpClient, releaseDao, detailsParser, favoritesRepository, hasAuthenticatedSession, mirror,
+        httpClient,
+        releaseDao,
+        detailsParser,
+        favoritesRepository,
+        hasAuthenticatedSession,
+        mirror,
     )
 
     private val feedLoader = ReleaseFeedLoader(
@@ -56,13 +61,26 @@ class LostFilmRepositoryImpl(
         seriesCatalogParser, hasAuthenticatedSession, clock, ::cleanupExpiredDataIfNeeded,
     )
     private val detailsLoader = ReleaseDetailsLoader(
-        httpClient, anonymousHttpClient, releaseDao, detailsParser, mirror, hasAuthenticatedSession, clock, ::cleanupExpiredDataIfNeeded,
+        httpClient,
+        anonymousHttpClient,
+        releaseDao,
+        detailsParser,
+        mirror,
+        hasAuthenticatedSession,
+        clock,
+        ::cleanupExpiredDataIfNeeded,
     )
     private val guideLoader = SeriesGuideLoader(
-        httpClient, anonymousHttpClient, mirror, seasonEpisodesParser, seriesOverviewParser, hasAuthenticatedSession,
+        httpClient,
+        anonymousHttpClient,
+        mirror,
+        seasonEpisodesParser,
+        seriesOverviewParser,
+        hasAuthenticatedSession,
     )
     private val searchLoader = LostFilmSearch(anonymousHttpClient, searchParser)
-    private val scheduleLoader = ScheduleLoader(httpClient, anonymousHttpClient, scheduleParser, hasAuthenticatedSession)
+    private val scheduleLoader =
+        ScheduleLoader(httpClient, anonymousHttpClient, scheduleParser, hasAuthenticatedSession)
 
     override suspend fun clearCache() {
         anonymousHttpClient.clearCache()
@@ -81,10 +99,14 @@ class LostFilmRepositoryImpl(
     override suspend fun loadMovies(pageNumber: Int, sort: CatalogSort): PageState =
         feedLoader.loadMovies(pageNumber, sort)
 
-    override suspend fun loadSeriesCatalog(pageNumber: Int, sort: CatalogSort, status: SeriesStatus): PageState =
-        feedLoader.loadSeriesCatalog(pageNumber, sort, status)
+    override suspend fun loadSeriesCatalog(
+        pageNumber: Int,
+        sort: CatalogSort,
+        status: SeriesStatus,
+    ): PageState = feedLoader.loadSeriesCatalog(pageNumber, sort, status)
 
-    override suspend fun loadDetails(detailsUrl: String): DetailsResult = detailsLoader.loadDetails(detailsUrl)
+    override suspend fun loadDetails(detailsUrl: String): DetailsResult =
+        detailsLoader.loadDetails(detailsUrl)
 
     override suspend fun loadDetailsPreview(detailsUrl: String): DetailsResult =
         detailsLoader.loadDetailsPreview(detailsUrl)
@@ -95,21 +117,34 @@ class LostFilmRepositoryImpl(
     override suspend fun refreshDetailsExtras(details: ReleaseDetails): DetailsResult =
         detailsLoader.refreshDetailsExtras(details)
 
-    override suspend fun loadSeriesGuide(detailsUrl: String): SeriesGuideResult = guideLoader.loadSeriesGuide(detailsUrl)
+    override suspend fun loadSeriesGuide(detailsUrl: String): SeriesGuideResult =
+        guideLoader.loadSeriesGuide(detailsUrl)
 
     override suspend fun loadSeriesOverview(detailsUrl: String): SeriesOverviewResult =
         guideLoader.loadSeriesOverview(detailsUrl)
 
     override suspend fun search(query: String): SearchResultsResult = searchLoader.search(query)
 
-    override suspend fun loadSchedule(favoritesOnly: Boolean): ScheduleResult = scheduleLoader.loadSchedule(favoritesOnly)
+    override suspend fun loadSchedule(favoritesOnly: Boolean): ScheduleResult =
+        scheduleLoader.loadSchedule(favoritesOnly)
 
     override suspend fun loadWatchHistory(filter: WatchHistoryFilter): List<WatchHistoryEntry> {
-        if (!hasAuthenticatedSession()) throw IOException("История просмотра требует входа в LostFilm")
-        val path = if (filter == WatchHistoryFilter.All) "/my/order_2" else "/my/order_2/type_${filter.type}"
+        if (!hasAuthenticatedSession()) {
+            throw IOException(
+                "История просмотра требует входа в LostFilm",
+            )
+        }
+        val path = if (filter ==
+            WatchHistoryFilter.All
+        ) {
+            "/my/order_2"
+        } else {
+            "/my/order_2/type_${filter.type}"
+        }
         val html = httpClient.fetchAccountPage(path)
         return withContext(Dispatchers.Default) {
-            LostFilmHistoryParser(mirror::get).parse(html) ?: throw IOException("LostFilm history list missing")
+            LostFilmHistoryParser(mirror::get).parse(html)
+                ?: throw IOException("LostFilm history list missing")
         }
     }
 

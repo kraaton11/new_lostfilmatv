@@ -1,7 +1,5 @@
 package com.kraat.lostfilmnewtv.data.repository
 
-import com.kraat.lostfilmnewtv.data.model.WatchHistoryFilter
-import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.kraat.lostfilmnewtv.data.db.FavoriteReleaseCacheEntity
@@ -9,38 +7,39 @@ import com.kraat.lostfilmnewtv.data.db.FavoriteReleaseCacheMetadataEntity
 import com.kraat.lostfilmnewtv.data.db.LostFilmDatabase
 import com.kraat.lostfilmnewtv.data.db.PageCacheMetadataEntity
 import com.kraat.lostfilmnewtv.data.db.ReleaseDao
-import com.kraat.lostfilmnewtv.data.db.ReleaseSummaryEntity
 import com.kraat.lostfilmnewtv.data.db.ReleaseDetailsEntity
-import com.kraat.lostfilmnewtv.data.parser.toEntity
+import com.kraat.lostfilmnewtv.data.db.ReleaseSummaryEntity
+import com.kraat.lostfilmnewtv.data.model.CatalogSort
 import com.kraat.lostfilmnewtv.data.model.FavoriteMutationResult
 import com.kraat.lostfilmnewtv.data.model.FavoriteReleasesResult
-import com.kraat.lostfilmnewtv.data.model.SeriesStatus
-import com.kraat.lostfilmnewtv.data.model.CatalogSort
-import com.kraat.lostfilmnewtv.data.model.LostFilmSearchItem
 import com.kraat.lostfilmnewtv.data.model.FavoriteTargetKind
 import com.kraat.lostfilmnewtv.data.model.FavoriteToggleNetworkResult
+import com.kraat.lostfilmnewtv.data.model.LostFilmSearchItem
 import com.kraat.lostfilmnewtv.data.model.PageState
-import com.kraat.lostfilmnewtv.data.model.ReleaseDetails
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
+import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
 import com.kraat.lostfilmnewtv.data.model.SeriesGuide
+import com.kraat.lostfilmnewtv.data.model.SeriesStatus
 import com.kraat.lostfilmnewtv.data.model.TorrentLink
+import com.kraat.lostfilmnewtv.data.model.WatchHistoryFilter
 import com.kraat.lostfilmnewtv.data.network.LostFilmHttpClient
 import com.kraat.lostfilmnewtv.data.parser.LostFilmBaseUrl
 import com.kraat.lostfilmnewtv.data.parser.LostFilmDetailsParser
 import com.kraat.lostfilmnewtv.data.parser.LostFilmListParser
 import com.kraat.lostfilmnewtv.data.parser.LostFilmSeasonEpisodesParser
 import com.kraat.lostfilmnewtv.data.parser.fixture
+import com.kraat.lostfilmnewtv.data.parser.toEntity
+import com.kraat.lostfilmnewtv.data.repository.FavoritesRepository
+import com.kraat.lostfilmnewtv.data.repository.FavoritesRepositoryImpl
 import java.io.IOException
 import java.time.Instant
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.ConcurrentLinkedQueue
-import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.flow.onEach
-import com.kraat.lostfilmnewtv.data.repository.FavoritesRepository
-import com.kraat.lostfilmnewtv.data.repository.FavoritesRepositoryImpl
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -169,43 +168,44 @@ class LostFilmRepositoryTest {
     }
 
     @Test
-    fun loadPage_withoutAuthenticatedSession_preservesExistingWatchedStateForMatchingItems() = runTest {
-        val watchedDetailsUrl = "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/"
-        releaseDao.upsertSummaries(
-            listOf(
-                ReleaseSummaryEntity(
-                    detailsUrl = watchedDetailsUrl,
-                    kind = "SERIES",
-                    titleRu = "9-1-1",
-                    episodeTitleRu = "Маменькин сынок",
-                    seasonNumber = 9,
-                    episodeNumber = 13,
-                    releaseDateRu = "14.03.2026",
-                    posterUrl = "https://www.lostfilm.today/Static/Images/362/Posters/image_s9.jpg",
-                    pageNumber = 1,
-                    positionInPage = 0,
-                    fetchedAt = NOW - 10_000L,
-                    isWatched = true,
+    fun loadPage_withoutAuthenticatedSession_preservesExistingWatchedStateForMatchingItems() =
+        runTest {
+            val watchedDetailsUrl = "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/"
+            releaseDao.upsertSummaries(
+                listOf(
+                    ReleaseSummaryEntity(
+                        detailsUrl = watchedDetailsUrl,
+                        kind = "SERIES",
+                        titleRu = "9-1-1",
+                        episodeTitleRu = "Маменькин сынок",
+                        seasonNumber = 9,
+                        episodeNumber = 13,
+                        releaseDateRu = "14.03.2026",
+                        posterUrl = "https://www.lostfilm.today/Static/Images/362/Posters/image_s9.jpg",
+                        pageNumber = 1,
+                        positionInPage = 0,
+                        fetchedAt = NOW - 10_000L,
+                        isWatched = true,
+                    ),
                 ),
-            ),
-        )
-        releaseDao.upsertPageMetadata(
-            PageCacheMetadataEntity(
-                pageNumber = 1,
-                fetchedAt = NOW - 10_000L,
-                itemCount = 1,
-            ),
-        )
-        val repository = createRepository(
-            pageHandler = { fixture("new-page-1.html") },
-            isAuthenticated = false,
-        )
+            )
+            releaseDao.upsertPageMetadata(
+                PageCacheMetadataEntity(
+                    pageNumber = 1,
+                    fetchedAt = NOW - 10_000L,
+                    itemCount = 1,
+                ),
+            )
+            val repository = createRepository(
+                pageHandler = { fixture("new-page-1.html") },
+                isAuthenticated = false,
+            )
 
-        val result = repository.loadPage(1) as PageState.Content
+            val result = repository.loadPage(1) as PageState.Content
 
-        assertTrue(result.items.first { it.detailsUrl == watchedDetailsUrl }.isWatched)
-        assertTrue(releaseDao.getSummary(watchedDetailsUrl)?.isWatched == true)
-    }
+            assertTrue(result.items.first { it.detailsUrl == watchedDetailsUrl }.isWatched)
+            assertTrue(releaseDao.getSummary(watchedDetailsUrl)?.isWatched == true)
+        }
 
     @Test
     fun loadPage_withAuthenticatedSession_marksWatchedItemsFromSeasonMarksResponse() = runTest {
@@ -225,9 +225,17 @@ class LostFilmRepositoryTest {
 
         val result = repository.loadPage(1) as PageState.Content
 
-        assertTrue(result.items.first { it.detailsUrl.endsWith("/series/9-1-1/season_9/episode_13/") }.isWatched)
+        assertTrue(
+            result.items.first {
+                it.detailsUrl.endsWith("/series/9-1-1/season_9/episode_13/")
+            }.isWatched,
+        )
         assertTrue(result.items.first { it.detailsUrl.endsWith("/movies/Irreversible") }.isWatched)
-        assertFalse(result.items.first { it.detailsUrl.endsWith("/series/Love_Story/season_1/episode_7/") }.isWatched)
+        assertFalse(
+            result.items.first {
+                it.detailsUrl.endsWith("/series/Love_Story/season_1/episode_7/")
+            }.isWatched,
+        )
         assertTrue(watchedMarksRequests.contains("362"))
         assertTrue(watchedMarksRequests.contains("1080"))
     }
@@ -276,9 +284,13 @@ class LostFilmRepositoryTest {
     fun observePage_replacesCachedProxyPosterWithLostFilmPath() = runTest {
         seedPage(pageNumber = 1, fetchedAt = NOW - 1_000L)
         val cached = releaseDao.getPageSummaries(1).first()
-        releaseDao.upsertSummaries(listOf(cached.copy(
-            posterUrl = "https://auth.bazuka.pp.ua/api/tmdb/t/p/w500/legacy.jpg",
-        )))
+        releaseDao.upsertSummaries(
+            listOf(
+                cached.copy(
+                    posterUrl = "https://auth.bazuka.pp.ua/api/tmdb/t/p/w500/legacy.jpg",
+                ),
+            ),
+        )
         val repository = createRepository(pageHandler = { fixture("new-page-1.html") })
 
         val results = repository.observePage(1).toList().filterIsInstance<PageState.Content>()
@@ -296,7 +308,9 @@ class LostFilmRepositoryTest {
             pageHandler = { fixture("new-page-1.html") },
             detailsHandler = { requestedUrl ->
                 when (requestedUrl) {
-                    "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/" -> fixture("series-details.html")
+                    "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/" -> fixture(
+                        "series-details.html",
+                    )
                     "https://www.lostfilm.today/series/9-1-1/" -> seriesRootPageWithStatusHtml()
                     else -> error("Unexpected details request: $requestedUrl")
                 }
@@ -308,7 +322,9 @@ class LostFilmRepositoryTest {
             torrentPageHandler = { throw IOException("options page unavailable") },
         )
 
-        val result = repository.loadDetails("/series/9-1-1/season_9/episode_13/") as DetailsResult.Success
+        val result = repository.loadDetails(
+            "/series/9-1-1/season_9/episode_13/",
+        ) as DetailsResult.Success
 
         assertNotNull(result.details.torrentLinks.singleOrNull())
         assertEquals("Вариант 1", result.details.torrentLinks.single().label)
@@ -356,7 +372,9 @@ class LostFilmRepositoryTest {
             torrentPageHandler = { fixture("torrent-options-page.html") },
         )
 
-        val result = repository.loadDetails("/series/9-1-1/season_9/episode_13/") as DetailsResult.Success
+        val result = repository.loadDetails(
+            "/series/9-1-1/season_9/episode_13/",
+        ) as DetailsResult.Success
 
         assertEquals("Маменькин сынок", result.details.episodeTitleRu)
         assertEquals(listOf("SD", "1080p", "720p"), result.details.torrentLinks.map { it.label })
@@ -375,8 +393,13 @@ class LostFilmRepositoryTest {
             detailsHandler = { requestedUrl ->
                 detailsRequests += requestedUrl
                 when (requestedUrl) {
-                    favoritePageUrl -> seriesFavoritePageHtml(isFavorite = false, includeSessionToken = false)
-                    else -> error("Fresh cached details should not refetch episode HTML: $requestedUrl")
+                    favoritePageUrl -> seriesFavoritePageHtml(
+                        isFavorite = false,
+                        includeSessionToken = false,
+                    )
+                    else -> error(
+                        "Fresh cached details should not refetch episode HTML: $requestedUrl",
+                    )
                 }
             },
             torrentHandler = { episodeId ->
@@ -393,7 +416,12 @@ class LostFilmRepositoryTest {
         assertEquals(listOf(favoritePageUrl), detailsRequests)
         assertEquals(1, torrentRequests)
         assertEquals(listOf("SD", "1080p", "720p"), result.details.torrentLinks.map { it.label })
-        assertEquals(listOf("SD", "1080p", "720p"), releaseDao.getReleaseDetails(detailsUrl)?.toModel()?.torrentLinks?.map { it.label })
+        assertEquals(
+            listOf("SD", "1080p", "720p"),
+            releaseDao.getReleaseDetails(detailsUrl)?.toModel()?.torrentLinks?.map {
+                it.label
+            },
+        )
     }
 
     @Test
@@ -407,8 +435,13 @@ class LostFilmRepositoryTest {
             detailsHandler = { requestedUrl ->
                 detailsRequests += requestedUrl
                 when (requestedUrl) {
-                    favoritePageUrl -> seriesFavoritePageHtml(isFavorite = false, includeSessionToken = false)
-                    else -> error("Fresh cached details should not refetch episode HTML: $requestedUrl")
+                    favoritePageUrl -> seriesFavoritePageHtml(
+                        isFavorite = false,
+                        includeSessionToken = false,
+                    )
+                    else -> error(
+                        "Fresh cached details should not refetch episode HTML: $requestedUrl",
+                    )
                 }
             },
             torrentHandler = { fixture("torrent-redirect.html") },
@@ -420,7 +453,10 @@ class LostFilmRepositoryTest {
 
         assertEquals(listOf(favoritePageUrl), detailsRequests)
         assertEquals(915, result.details.favoriteTargetId)
-        assertEquals(true, releaseDao.getReleaseDetails(detailsUrl)?.toModel()?.favoriteTargetId == 915)
+        assertEquals(
+            true,
+            releaseDao.getReleaseDetails(detailsUrl)?.toModel()?.favoriteTargetId == 915,
+        )
         assertEquals(false, result.details.isFavorite)
     }
 
@@ -463,7 +499,8 @@ class LostFilmRepositoryTest {
                     "</body>",
                     """<div class="text-block description"><div class="body"><div class="body">
                         |Герои узнают правду.
-                        |</div></div></div></body>""".trimMargin(),
+                        |</div></div></div></body>
+                    """.trimMargin(),
                 )
             },
         )
@@ -509,10 +546,12 @@ class LostFilmRepositoryTest {
         val detailsUrl = "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/"
         val html = fixture("series-details.html")
         val parsed = LostFilmDetailsParser().parseSeries(html, detailsUrl, NOW)
-        releaseDao.upsertDetails(parsed.copy(
-            posterUrl = "https://image.tmdb.org/t/p/w500/legacy.jpg",
-            backdropUrl = "https://auth.bazuka.pp.ua/api/tmdb/t/p/w780/legacy.jpg",
-        ).toEntity())
+        releaseDao.upsertDetails(
+            parsed.copy(
+                posterUrl = "https://image.tmdb.org/t/p/w500/legacy.jpg",
+                backdropUrl = "https://auth.bazuka.pp.ua/api/tmdb/t/p/w780/legacy.jpg",
+            ).toEntity(),
+        )
         val repository = createRepository(
             pageHandler = { error("Unexpected list fetch") },
             detailsHandler = { html },
@@ -526,41 +565,46 @@ class LostFilmRepositoryTest {
     }
 
     @Test
-    fun loadSeriesGuide_normalizesEpisodeUrl_fetchesSeriesRootAndSeasons_andMergesWatchedIds() = runTest {
-        val detailsRequests = mutableListOf<String>()
-        val repository = createRepository(
-            pageHandler = { fixture("new-page-1.html") },
-            detailsHandler = { requestedUrl ->
-                detailsRequests += requestedUrl
-                when (requestedUrl) {
-                    "https://www.lostfilm.today/series/Ted/" -> fixture("series-guide-ted-seasons.html")
-                    "https://www.lostfilm.today/series/Ted/seasons" ->
-                        org.jsoup.Jsoup.parse(fixture("series-guide-ted-seasons.html")).apply {
-                            select(".main_poster").remove()
-                        }.outerHtml()
-                    else -> error("Unexpected details request: $requestedUrl")
-                }
-            },
-            watchedEpisodeMarksHandler = { serialId ->
-                assertEquals("810", serialId)
-                """["810002007"]"""
-            },
-            isAuthenticated = true,
-        )
+    fun loadSeriesGuide_normalizesEpisodeUrl_fetchesSeriesRootAndSeasons_andMergesWatchedIds() =
+        runTest {
+            val detailsRequests = mutableListOf<String>()
+            val repository = createRepository(
+                pageHandler = { fixture("new-page-1.html") },
+                detailsHandler = { requestedUrl ->
+                    detailsRequests += requestedUrl
+                    when (requestedUrl) {
+                        "https://www.lostfilm.today/series/Ted/" -> fixture(
+                            "series-guide-ted-seasons.html",
+                        )
+                        "https://www.lostfilm.today/series/Ted/seasons" ->
+                            org.jsoup.Jsoup.parse(fixture("series-guide-ted-seasons.html")).apply {
+                                select(".main_poster").remove()
+                            }.outerHtml()
+                        else -> error("Unexpected details request: $requestedUrl")
+                    }
+                },
+                watchedEpisodeMarksHandler = { serialId ->
+                    assertEquals("810", serialId)
+                    """["810002007"]"""
+                },
+                isAuthenticated = true,
+            )
 
-        val result = repository.loadSeriesGuide("https://www.lostfilm.today/series/Ted/season_2/episode_8/")
+            val result = repository.loadSeriesGuide(
+                "https://www.lostfilm.today/series/Ted/season_2/episode_8/",
+            )
 
-        assertTrue(result is SeriesGuideResult.Success)
-        result as SeriesGuideResult.Success
-        assertEquals(
-            listOf(
-                "https://www.lostfilm.today/series/Ted/",
-                "https://www.lostfilm.today/series/Ted/seasons",
-            ),
-            detailsRequests,
-        )
-        assertEquals(expectedTedGuide(), result.guide)
-    }
+            assertTrue(result is SeriesGuideResult.Success)
+            result as SeriesGuideResult.Success
+            assertEquals(
+                listOf(
+                    "https://www.lostfilm.today/series/Ted/",
+                    "https://www.lostfilm.today/series/Ted/seasons",
+                ),
+                detailsRequests,
+            )
+            assertEquals(expectedTedGuide(), result.guide)
+        }
 
     @Test
     fun loadSeriesGuide_returnsError_whenSeasonsPageFails() = runTest {
@@ -568,7 +612,9 @@ class LostFilmRepositoryTest {
             pageHandler = { fixture("new-page-1.html") },
             detailsHandler = { requestedUrl ->
                 when (requestedUrl) {
-                    "https://www.lostfilm.today/series/Ted/" -> fixture("series-guide-ted-seasons.html")
+                    "https://www.lostfilm.today/series/Ted/" -> fixture(
+                        "series-guide-ted-seasons.html",
+                    )
                     "https://www.lostfilm.today/series/Ted/seasons" -> throw IOException("offline")
                     else -> error("Unexpected details request: $requestedUrl")
                 }
@@ -576,7 +622,9 @@ class LostFilmRepositoryTest {
             isAuthenticated = true,
         )
 
-        val result = repository.loadSeriesGuide("https://www.lostfilm.today/series/Ted/season_2/episode_8/")
+        val result = repository.loadSeriesGuide(
+            "https://www.lostfilm.today/series/Ted/season_2/episode_8/",
+        )
 
         assertEquals(SeriesGuideResult.Error("offline"), result)
     }
@@ -652,8 +700,13 @@ class LostFilmRepositoryTest {
             detailsHandler = { requestedUrl ->
                 detailsRequests += requestedUrl
                 when (requestedUrl) {
-                    favoritePageUrl -> seriesFavoritePageHtml(isFavorite = false, includeSessionToken = false)
-                    else -> error("Fresh cached details should not refetch episode HTML: $requestedUrl")
+                    favoritePageUrl -> seriesFavoritePageHtml(
+                        isFavorite = false,
+                        includeSessionToken = false,
+                    )
+                    else -> error(
+                        "Fresh cached details should not refetch episode HTML: $requestedUrl",
+                    )
                 }
             },
             torrentHandler = { fixture("torrent-redirect.html") },
@@ -679,7 +732,10 @@ class LostFilmRepositoryTest {
                 detailsRequests += requestedUrl
                 when (requestedUrl) {
                     detailsUrl -> fixture("series-details.html")
-                    favoritePageUrl -> seriesFavoritePageHtml(isFavorite = false, includeSessionToken = false)
+                    favoritePageUrl -> seriesFavoritePageHtml(
+                        isFavorite = false,
+                        includeSessionToken = false,
+                    )
                     else -> error("Unexpected details request: $requestedUrl")
                 }
             },
@@ -771,7 +827,12 @@ class LostFilmRepositoryTest {
                     """.trimIndent(),
                 )
             },
-            markEpisodeHandler = { markedDetailsUrl, playEpisodeId, ajaxSessionToken, targetWatched ->
+            markEpisodeHandler = {
+                    markedDetailsUrl,
+                    playEpisodeId,
+                    ajaxSessionToken,
+                    targetWatched,
+                ->
                 assertEquals(detailsUrl, markedDetailsUrl)
                 assertEquals("362009013", playEpisodeId)
                 assertEquals("ajax-session-token", ajaxSessionToken)
@@ -927,7 +988,9 @@ class LostFilmRepositoryTest {
         var toggleCalls = 0
         val repository = createRepository(
             pageHandler = { fixture("new-page-1.html") },
-            detailsHandler = { seriesDetailsWithFavoriteState(isFavorite = true, includeSessionToken = true) },
+            detailsHandler = {
+                seriesDetailsWithFavoriteState(isFavorite = true, includeSessionToken = true)
+            },
             favoriteToggleHandler = { _, _, _ ->
                 toggleCalls += 1
                 FavoriteToggleNetworkResult.ToggledOn
@@ -985,7 +1048,10 @@ class LostFilmRepositoryTest {
                 detailsRequests += requestedUrl
                 when (requestedUrl) {
                     favoritePageUrl -> seriesRootPageWithStatusHtml()
-                    detailsUrl -> seriesDetailsWithFavoriteState(isFavorite = false, includeSessionToken = true)
+                    detailsUrl -> seriesDetailsWithFavoriteState(
+                        isFavorite = false,
+                        includeSessionToken = true,
+                    )
                     else -> error("Unexpected details request: $requestedUrl")
                 }
             },
@@ -1019,14 +1085,15 @@ class LostFilmRepositoryTest {
     }
 
     @Test
-    fun loadFavoriteReleases_returnsEmptySuccess_whenFavoriteSeriesPageHasNoActiveFavorites() = runTest {
-        val accountRequests = mutableListOf<String>()
-        val repository = createRepository(
-            pageHandler = { fixture("new-page-1.html") },
-            accountPageHandler = { path ->
-                accountRequests += path
-                when (path) {
-                    "/my/type_1" -> """
+    fun loadFavoriteReleases_returnsEmptySuccess_whenFavoriteSeriesPageHasNoActiveFavorites() =
+        runTest {
+            val accountRequests = mutableListOf<String>()
+            val repository = createRepository(
+                pageHandler = { fixture("new-page-1.html") },
+                accountPageHandler = { path ->
+                    accountRequests += path
+                    when (path) {
+                        "/my/type_1" -> """
                         <html>
                             <body>
                                 <div class="serials-list-box">
@@ -1039,21 +1106,21 @@ class LostFilmRepositoryTest {
                                 </div>
                             </body>
                         </html>
-                    """.trimIndent()
-                    else -> error("Unexpected account path $path")
-                }
-            },
-            isAuthenticated = true,
-        )
+                        """.trimIndent()
+                        else -> error("Unexpected account path $path")
+                    }
+                },
+                isAuthenticated = true,
+            )
 
-        val result = favoritesRepository.observeFavoriteReleases().last()
+            val result = favoritesRepository.observeFavoriteReleases().last()
 
-        assertTrue(result is FavoriteReleasesResult.Success)
-        result as FavoriteReleasesResult.Success
-        assertTrue(result.items.isEmpty())
-        assertEquals(0, result.favoriteSeriesCount)
-        assertEquals(listOf("/my/type_1"), accountRequests)
-    }
+            assertTrue(result is FavoriteReleasesResult.Success)
+            result as FavoriteReleasesResult.Success
+            assertTrue(result.items.isEmpty())
+            assertEquals(0, result.favoriteSeriesCount)
+            assertEquals(listOf("/my/type_1"), accountRequests)
+        }
 
     @Test
     fun loadSeriesCatalog_favoritesExcludesUnfavoritedRows() = runTest {
@@ -1072,9 +1139,16 @@ class LostFilmRepositoryTest {
             isAuthenticated = true,
         )
 
-        val result = repository.loadSeriesCatalog(2, CatalogSort.Alphabetical, SeriesStatus.Favorites)
+        val result = repository.loadSeriesCatalog(
+            2,
+            CatalogSort.Alphabetical,
+            SeriesStatus.Favorites,
+        )
 
-        assertEquals(listOf("https://www.lostfilm.today/series/?type=search&s=2&t=99&o=20"), requests)
+        assertEquals(
+            listOf("https://www.lostfilm.today/series/?type=search&s=2&t=99&o=20"),
+            requests,
+        )
         assertEquals(listOf("Alpha"), (result as PageState.Content).items.map { it.titleRu })
     }
 
@@ -1088,166 +1162,186 @@ class LostFilmRepositoryTest {
     }
 
     @Test
-    fun loadFavoriteReleases_buildsFeedFromFavoriteSeriesSeasons_insteadOfGenericMyNewMoviesBlock() = runTest {
-        val accountRequests = mutableListOf<String>()
-        val detailsRequests = ConcurrentLinkedQueue<String>()
-        val repository = createRepository(
-            pageHandler = { fixture("new-page-1.html") },
-            accountPageHandler = { path ->
-                accountRequests += path
-                when (path) {
-                    "/my/type_1" -> favoriteSeriesAccountPageHtml()
-                    else -> error("Unexpected account path $path")
-                }
-            },
-            detailsHandler = { requestedUrl ->
-                detailsRequests += requestedUrl
-                when (requestedUrl) {
-                    "https://www.lostfilm.today/series/alpha" -> "<html><body></body></html>"
+    fun loadFavoriteReleases_buildsFeedFromFavoriteSeriesSeasons_insteadOfGenericMyNewMoviesBlock() =
+        runTest {
+            val accountRequests = mutableListOf<String>()
+            val detailsRequests = ConcurrentLinkedQueue<String>()
+            val repository = createRepository(
+                pageHandler = { fixture("new-page-1.html") },
+                accountPageHandler = { path ->
+                    accountRequests += path
+                    when (path) {
+                        "/my/type_1" -> favoriteSeriesAccountPageHtml()
+                        else -> error("Unexpected account path $path")
+                    }
+                },
+                detailsHandler = { requestedUrl ->
+                    detailsRequests += requestedUrl
+                    when (requestedUrl) {
+                        "https://www.lostfilm.today/series/alpha" -> "<html><body></body></html>"
 
-                    "https://www.lostfilm.today/series/alpha/seasons" -> favoriteSeriesSeasonsPageHtml(
-                        seriesSlug = "alpha",
-                        serialId = "1001",
-                        episodes = listOf(
-                            SeasonEpisodeRow(
-                                seasonNumber = 1,
-                                episodeNumber = 2,
-                                episodeTitle = "Alpha Episode",
-                                releaseDateRu = "15.03.2026",
-                                episodeId = "1001001002",
+                        "https://www.lostfilm.today/series/alpha/seasons" -> favoriteSeriesSeasonsPageHtml(
+                            seriesSlug = "alpha",
+                            serialId = "1001",
+                            episodes = listOf(
+                                SeasonEpisodeRow(
+                                    seasonNumber = 1,
+                                    episodeNumber = 2,
+                                    episodeTitle = "Alpha Episode",
+                                    releaseDateRu = "15.03.2026",
+                                    episodeId = "1001001002",
+                                ),
+                                SeasonEpisodeRow(
+                                    seasonNumber = null,
+                                    episodeNumber = 3,
+                                    episodeTitle = "Alpha Special",
+                                    releaseDateRu = "",
+                                    episodeId = "1001000003",
+                                ),
                             ),
-                            SeasonEpisodeRow(
-                                seasonNumber = null,
-                                episodeNumber = 3,
-                                episodeTitle = "Alpha Special",
-                                releaseDateRu = "",
-                                episodeId = "1001000003",
+                        )
+                        "https://www.lostfilm.today/series/alpha/season_1/episode_2/" -> seriesEpisodeDetailsHtml(
+                            playEpisodeId = "1001001002",
+                        )
+
+                        "https://www.lostfilm.today/series/beta" -> "<html><body></body></html>"
+
+                        "https://www.lostfilm.today/series/beta/seasons" -> favoriteSeriesSeasonsPageHtml(
+                            seriesSlug = "beta",
+                            serialId = "2003",
+                            episodes = listOf(
+                                SeasonEpisodeRow(
+                                    seasonNumber = 3,
+                                    episodeNumber = 1,
+                                    episodeTitle = "Beta Episode",
+                                    releaseDateRu = "14.03.2026",
+                                    episodeId = "2003003001",
+                                ),
                             ),
-                        ),
-                    )
-                    "https://www.lostfilm.today/series/alpha/season_1/episode_2/" -> seriesEpisodeDetailsHtml(playEpisodeId = "1001001002")
+                        )
 
-                    "https://www.lostfilm.today/series/beta" -> "<html><body></body></html>"
+                        else -> error("Unexpected details request: $requestedUrl")
+                    }
+                },
+                isAuthenticated = true,
+            )
 
-                    "https://www.lostfilm.today/series/beta/seasons" -> favoriteSeriesSeasonsPageHtml(
-                        seriesSlug = "beta",
-                        serialId = "2003",
-                        episodes = listOf(
-                            SeasonEpisodeRow(
-                                seasonNumber = 3,
-                                episodeNumber = 1,
-                                episodeTitle = "Beta Episode",
-                                releaseDateRu = "14.03.2026",
-                                episodeId = "2003003001",
-                            ),
-                        ),
-                    )
+            val result = favoritesRepository.observeFavoriteReleases().last()
 
-                    else -> error("Unexpected details request: $requestedUrl")
-                }
-            },
-            isAuthenticated = true,
-        )
-
-        val result = favoritesRepository.observeFavoriteReleases().last()
-
-        assertTrue(result is FavoriteReleasesResult.Success)
-        result as FavoriteReleasesResult.Success
-        assertEquals(listOf("/my/type_1"), accountRequests)
-        assertEquals(
-            listOf(
-                "https://www.lostfilm.today/series/alpha/seasons",
-                "https://www.lostfilm.today/series/alpha",
-                "https://www.lostfilm.today/series/beta/seasons",
-                "https://www.lostfilm.today/series/beta",
-                "https://www.lostfilm.today/series/alpha/season_1/episode_2/",
-            ).sorted(),
-            detailsRequests.sorted(),
-        )
-        val feedDetails = result.items.map { it.detailsUrl }
-        assertEquals(3, feedDetails.size)
-        assertEquals(2, result.favoriteSeriesCount)
-        assertTrue(feedDetails.contains("https://www.lostfilm.today/series/alpha/season_1/episode_2/"))
-        assertTrue(feedDetails.contains("https://www.lostfilm.today/series/beta/season_3/episode_1/"))
-        assertEquals(listOf("Alpha", "Beta", "Alpha"), result.items.map { it.titleRu })
-        assertEquals("https://www.lostfilm.today/series/alpha/additional/episode_3/", result.items.last().detailsUrl)
-        assertEquals("", result.items.last().releaseDateRu)
-    }
+            assertTrue(result is FavoriteReleasesResult.Success)
+            result as FavoriteReleasesResult.Success
+            assertEquals(listOf("/my/type_1"), accountRequests)
+            assertEquals(
+                listOf(
+                    "https://www.lostfilm.today/series/alpha/seasons",
+                    "https://www.lostfilm.today/series/alpha",
+                    "https://www.lostfilm.today/series/beta/seasons",
+                    "https://www.lostfilm.today/series/beta",
+                    "https://www.lostfilm.today/series/alpha/season_1/episode_2/",
+                ).sorted(),
+                detailsRequests.sorted(),
+            )
+            val feedDetails = result.items.map { it.detailsUrl }
+            assertEquals(3, feedDetails.size)
+            assertEquals(2, result.favoriteSeriesCount)
+            assertTrue(
+                feedDetails.contains("https://www.lostfilm.today/series/alpha/season_1/episode_2/"),
+            )
+            assertTrue(
+                feedDetails.contains("https://www.lostfilm.today/series/beta/season_3/episode_1/"),
+            )
+            assertEquals(listOf("Alpha", "Beta", "Alpha"), result.items.map { it.titleRu })
+            assertEquals(
+                "https://www.lostfilm.today/series/alpha/additional/episode_3/",
+                result.items.last().detailsUrl,
+            )
+            assertEquals("", result.items.last().releaseDateRu)
+        }
 
     @Test
-    fun loadFavoriteReleases_includesPublishedEpisodeAndExcludesFutureEpisodeAtMoscowMidnight() = runTest {
-        val repository = createRepository(
-            pageHandler = { fixture("new-page-1.html") },
-            accountPageHandler = { path ->
-                when (path) {
-                    "/my/type_1" -> favoriteSeriesAccountPageHtml()
-                    else -> error("Unexpected account path $path")
-                }
-            },
-            detailsHandler = { requestedUrl ->
-                when (requestedUrl) {
-                    "https://www.lostfilm.today/series/alpha" -> "<html><body></body></html>"
+    fun loadFavoriteReleases_includesPublishedEpisodeAndExcludesFutureEpisodeAtMoscowMidnight() =
+        runTest {
+            val repository = createRepository(
+                pageHandler = { fixture("new-page-1.html") },
+                accountPageHandler = { path ->
+                    when (path) {
+                        "/my/type_1" -> favoriteSeriesAccountPageHtml()
+                        else -> error("Unexpected account path $path")
+                    }
+                },
+                detailsHandler = { requestedUrl ->
+                    when (requestedUrl) {
+                        "https://www.lostfilm.today/series/alpha" -> "<html><body></body></html>"
 
-                    "https://www.lostfilm.today/series/alpha/seasons" -> favoriteSeriesSeasonsPageHtml(
-                        seriesSlug = "alpha",
-                        serialId = "1001",
-                        episodes = listOf(
-                            SeasonEpisodeRow(
-                                seasonNumber = 1,
-                                episodeNumber = 3,
-                                episodeTitle = "Future Episode",
-                                releaseDateRu = "16.03.2026",
-                                episodeId = "1001001003",
+                        "https://www.lostfilm.today/series/alpha/seasons" -> favoriteSeriesSeasonsPageHtml(
+                            seriesSlug = "alpha",
+                            serialId = "1001",
+                            episodes = listOf(
+                                SeasonEpisodeRow(
+                                    seasonNumber = 1,
+                                    episodeNumber = 3,
+                                    episodeTitle = "Future Episode",
+                                    releaseDateRu = "16.03.2026",
+                                    episodeId = "1001001003",
+                                ),
+                                SeasonEpisodeRow(
+                                    seasonNumber = 1,
+                                    episodeNumber = 2,
+                                    episodeTitle = "Released Episode",
+                                    releaseDateRu = "15.03.2026",
+                                    episodeId = "1001001002",
+                                ),
                             ),
-                            SeasonEpisodeRow(
-                                seasonNumber = 1,
-                                episodeNumber = 2,
-                                episodeTitle = "Released Episode",
-                                releaseDateRu = "15.03.2026",
-                                episodeId = "1001001002",
+                        )
+                        "https://www.lostfilm.today/series/alpha/season_1/episode_2/" -> seriesEpisodeDetailsHtml(
+                            playEpisodeId = "1001001002",
+                        )
+
+                        "https://www.lostfilm.today/series/beta" -> "<html><body></body></html>"
+
+                        "https://www.lostfilm.today/series/beta/seasons" -> favoriteSeriesSeasonsPageHtml(
+                            seriesSlug = "beta",
+                            serialId = "2003",
+                            episodes = listOf(
+                                SeasonEpisodeRow(
+                                    seasonNumber = 3,
+                                    episodeNumber = 1,
+                                    episodeTitle = "Beta Episode",
+                                    releaseDateRu = "13.03.2026",
+                                    episodeId = "2003003001",
+                                ),
                             ),
-                        ),
-                    )
-                    "https://www.lostfilm.today/series/alpha/season_1/episode_2/" -> seriesEpisodeDetailsHtml(playEpisodeId = "1001001002")
+                        )
 
-                    "https://www.lostfilm.today/series/beta" -> "<html><body></body></html>"
+                        else -> error("Unexpected details request: $requestedUrl")
+                    }
+                },
+                isAuthenticated = true,
+                now = Instant.parse("2026-03-14T21:00:00Z").toEpochMilli(),
+            )
 
-                    "https://www.lostfilm.today/series/beta/seasons" -> favoriteSeriesSeasonsPageHtml(
-                        seriesSlug = "beta",
-                        serialId = "2003",
-                        episodes = listOf(
-                            SeasonEpisodeRow(
-                                seasonNumber = 3,
-                                episodeNumber = 1,
-                                episodeTitle = "Beta Episode",
-                                releaseDateRu = "13.03.2026",
-                                episodeId = "2003003001",
-                            ),
-                        ),
-                    )
+            val results = favoritesRepository.observeFavoriteReleases().toList()
+            val streamed = results.filterIsInstance<FavoriteReleasesResult.Partial>().flatMap {
+                it.items
+            }
+            assertEquals(
+                listOf("https://www.lostfilm.today/series/beta/season_3/episode_1/"),
+                streamed.map {
+                    it.detailsUrl
+                },
+            )
+            val result = results.last()
 
-                    else -> error("Unexpected details request: $requestedUrl")
-                }
-            },
-            isAuthenticated = true,
-            now = Instant.parse("2026-03-14T21:00:00Z").toEpochMilli(),
-        )
-
-        val results = favoritesRepository.observeFavoriteReleases().toList()
-        val streamed = results.filterIsInstance<FavoriteReleasesResult.Partial>().flatMap { it.items }
-        assertEquals(listOf("https://www.lostfilm.today/series/beta/season_3/episode_1/"), streamed.map { it.detailsUrl })
-        val result = results.last()
-
-        assertTrue(result is FavoriteReleasesResult.Success)
-        result as FavoriteReleasesResult.Success
-        assertEquals(
-            listOf(
-                "https://www.lostfilm.today/series/alpha/season_1/episode_2/",
-                "https://www.lostfilm.today/series/beta/season_3/episode_1/",
-            ),
-            result.items.map { it.detailsUrl },
-        )
-    }
+            assertTrue(result is FavoriteReleasesResult.Success)
+            result as FavoriteReleasesResult.Success
+            assertEquals(
+                listOf(
+                    "https://www.lostfilm.today/series/alpha/season_1/episode_2/",
+                    "https://www.lostfilm.today/series/beta/season_3/episode_1/",
+                ),
+                result.items.map { it.detailsUrl },
+            )
+        }
 
     @Test
     fun loadFavoriteReleases_ignoresEpisodesWithUnparseableReleaseDate() = runTest {
@@ -1333,7 +1427,9 @@ class LostFilmRepositoryTest {
                             ),
                         ),
                     )
-                    "https://www.lostfilm.today/series/alpha/season_1/episode_2/" -> seriesEpisodeDetailsHtml(playEpisodeId = null)
+                    "https://www.lostfilm.today/series/alpha/season_1/episode_2/" -> seriesEpisodeDetailsHtml(
+                        playEpisodeId = null,
+                    )
                     "https://www.lostfilm.today/series/beta" -> "<html><body></body></html>"
                     "https://www.lostfilm.today/series/beta/seasons" -> favoriteSeriesSeasonsPageHtml(
                         seriesSlug = "beta",
@@ -1362,8 +1458,12 @@ class LostFilmRepositoryTest {
             listOf("https://www.lostfilm.today/series/beta/season_3/episode_1/"),
             result.items.map { it.detailsUrl },
         )
-        assertTrue(detailsRequests.contains("https://www.lostfilm.today/series/alpha/season_1/episode_2/"))
-        assertFalse(detailsRequests.contains("https://www.lostfilm.today/series/beta/season_3/episode_1/"))
+        assertTrue(
+            detailsRequests.contains("https://www.lostfilm.today/series/alpha/season_1/episode_2/"),
+        )
+        assertFalse(
+            detailsRequests.contains("https://www.lostfilm.today/series/beta/season_3/episode_1/"),
+        )
     }
 
     @Test
@@ -1402,7 +1502,9 @@ class LostFilmRepositoryTest {
                             ),
                         ),
                     )
-                    "https://www.lostfilm.today/series/alpha/season_1/episode_2/" -> seriesEpisodeDetailsHtml(playEpisodeId = "1072001002")
+                    "https://www.lostfilm.today/series/alpha/season_1/episode_2/" -> seriesEpisodeDetailsHtml(
+                        playEpisodeId = "1072001002",
+                    )
 
                     "https://www.lostfilm.today/series/beta" -> "<html><body></body></html>"
 
@@ -1448,7 +1550,11 @@ class LostFilmRepositoryTest {
         favoritesRepository.invalidateCache()
 
         val refreshed = favoritesRepository.observeFavoriteReleases().last() as FavoriteReleasesResult.Success
-        assertTrue(refreshed.items.first { it.detailsUrl.endsWith("/season_1/episode_1/") }.isWatched)
+        assertTrue(
+            refreshed.items.first {
+                it.detailsUrl.endsWith("/season_1/episode_1/")
+            }.isWatched,
+        )
     }
 
     @Test
@@ -1492,7 +1598,9 @@ class LostFilmRepositoryTest {
                             ),
                         ),
                     )
-                    "https://www.lostfilm.today/series/marshals" -> error("Series root request should be skipped when marks exist")
+                    "https://www.lostfilm.today/series/marshals" -> error(
+                        "Series root request should be skipped when marks exist",
+                    )
                     else -> error("Unexpected details request: $requestedUrl")
                 }
             },
@@ -1517,13 +1625,14 @@ class LostFilmRepositoryTest {
     }
 
     @Test
-    fun loadFavoriteReleases_marksWatchedEpisodesFromSeriesRootGuide_whenSeasonMarksAreEmpty() = runTest {
-        val detailsRequests = mutableListOf<String>()
-        val repository = createRepository(
-            pageHandler = { fixture("new-page-1.html") },
-            accountPageHandler = { path ->
-                when (path) {
-                    "/my/type_1" -> """
+    fun loadFavoriteReleases_marksWatchedEpisodesFromSeriesRootGuide_whenSeasonMarksAreEmpty() =
+        runTest {
+            val detailsRequests = mutableListOf<String>()
+            val repository = createRepository(
+                pageHandler = { fixture("new-page-1.html") },
+                accountPageHandler = { path ->
+                    when (path) {
+                        "/my/type_1" -> """
                         <html>
                             <body>
                                 <div class="serials-list-box">
@@ -1537,113 +1646,119 @@ class LostFilmRepositoryTest {
                                 </div>
                             </body>
                         </html>
-                    """.trimIndent()
+                        """.trimIndent()
 
-                    else -> error("Unexpected account path $path")
-                }
-            },
-        detailsHandler = { requestedUrl ->
-            detailsRequests += requestedUrl
-            when (requestedUrl) {
-                "https://www.lostfilm.today/series/marshals" -> favoriteSeriesRootPageHtml(
-                    seriesSlug = "marshals",
-                    watchedEpisodeIds = setOf(
-                        "1072001004",
-                        "1072001003",
-                        "1072001002",
-                        "1072001001",
-                    ),
-                )
+                        else -> error("Unexpected account path $path")
+                    }
+                },
+                detailsHandler = { requestedUrl ->
+                    detailsRequests += requestedUrl
+                    when (requestedUrl) {
+                        "https://www.lostfilm.today/series/marshals" -> favoriteSeriesRootPageHtml(
+                            seriesSlug = "marshals",
+                            watchedEpisodeIds = setOf(
+                                "1072001004",
+                                "1072001003",
+                                "1072001002",
+                                "1072001001",
+                            ),
+                        )
 
-                "https://www.lostfilm.today/series/marshals/seasons" -> favoriteSeriesSeasonsPageHtml(
-                    seriesSlug = "marshals",
-                    serialId = "1072",
-                    episodes = listOf(
-                        SeasonEpisodeRow(
-                            seasonNumber = 1,
-                            episodeNumber = 4,
-                            episodeTitle = "The Gathering Storm",
-                            releaseDateRu = "15.03.2026",
-                            episodeId = "1072001004",
-                        ),
-                        SeasonEpisodeRow(
-                            seasonNumber = 1,
-                            episodeNumber = 3,
-                            episodeTitle = "Road to Nowhere",
-                            releaseDateRu = "14.03.2026",
-                            episodeId = "1072001003",
-                        ),
-                        SeasonEpisodeRow(
-                            seasonNumber = 1,
-                            episodeNumber = 2,
-                            episodeTitle = "Zone of Death",
-                            releaseDateRu = "10.03.2026",
-                            episodeId = "1072001002",
-                        ),
-                        SeasonEpisodeRow(
-                            seasonNumber = 1,
-                            episodeNumber = 1,
-                            episodeTitle = "Riya Wicioni",
-                            releaseDateRu = "04.03.2026",
-                            episodeId = "1072001001",
-                        ),
-                        ),
-                    )
+                        "https://www.lostfilm.today/series/marshals/seasons" -> favoriteSeriesSeasonsPageHtml(
+                            seriesSlug = "marshals",
+                            serialId = "1072",
+                            episodes = listOf(
+                                SeasonEpisodeRow(
+                                    seasonNumber = 1,
+                                    episodeNumber = 4,
+                                    episodeTitle = "The Gathering Storm",
+                                    releaseDateRu = "15.03.2026",
+                                    episodeId = "1072001004",
+                                ),
+                                SeasonEpisodeRow(
+                                    seasonNumber = 1,
+                                    episodeNumber = 3,
+                                    episodeTitle = "Road to Nowhere",
+                                    releaseDateRu = "14.03.2026",
+                                    episodeId = "1072001003",
+                                ),
+                                SeasonEpisodeRow(
+                                    seasonNumber = 1,
+                                    episodeNumber = 2,
+                                    episodeTitle = "Zone of Death",
+                                    releaseDateRu = "10.03.2026",
+                                    episodeId = "1072001002",
+                                ),
+                                SeasonEpisodeRow(
+                                    seasonNumber = 1,
+                                    episodeNumber = 1,
+                                    episodeTitle = "Riya Wicioni",
+                                    releaseDateRu = "04.03.2026",
+                                    episodeId = "1072001001",
+                                ),
+                            ),
+                        )
 
-                "https://www.lostfilm.today/series/marshals/season_1/episode_4/" -> seriesEpisodeDetailsHtml(playEpisodeId = "1072001004")
-                else -> error("Unexpected details request: $requestedUrl")
-            }
-        },
-        watchedEpisodeMarksHandler = { "[]" },
-        isAuthenticated = true,
-    )
+                        "https://www.lostfilm.today/series/marshals/season_1/episode_4/" -> seriesEpisodeDetailsHtml(
+                            playEpisodeId = "1072001004",
+                        )
+                        else -> error("Unexpected details request: $requestedUrl")
+                    }
+                },
+                watchedEpisodeMarksHandler = { "[]" },
+                isAuthenticated = true,
+            )
 
-    val result = favoritesRepository.observeFavoriteReleases().last()
+            val result = favoritesRepository.observeFavoriteReleases().last()
 
-        assertTrue(result is FavoriteReleasesResult.Success)
-        result as FavoriteReleasesResult.Success
-        assertEquals(
-            listOf(
-                "https://www.lostfilm.today/series/marshals/seasons",
-                "https://www.lostfilm.today/series/marshals",
-                "https://www.lostfilm.today/series/marshals/season_1/episode_4/",
-            ),
-            detailsRequests,
-        )
-        assertEquals(
-            listOf(
-                "https://www.lostfilm.today/series/marshals/season_1/episode_4/",
-                "https://www.lostfilm.today/series/marshals/season_1/episode_3/",
-                "https://www.lostfilm.today/series/marshals/season_1/episode_2/",
-                "https://www.lostfilm.today/series/marshals/season_1/episode_1/",
-            ),
-            result.items.map { it.detailsUrl },
-        )
-        assertTrue(result.items.all { it.isWatched })
-    }
+            assertTrue(result is FavoriteReleasesResult.Success)
+            result as FavoriteReleasesResult.Success
+            assertEquals(
+                listOf(
+                    "https://www.lostfilm.today/series/marshals/seasons",
+                    "https://www.lostfilm.today/series/marshals",
+                    "https://www.lostfilm.today/series/marshals/season_1/episode_4/",
+                ),
+                detailsRequests,
+            )
+            assertEquals(
+                listOf(
+                    "https://www.lostfilm.today/series/marshals/season_1/episode_4/",
+                    "https://www.lostfilm.today/series/marshals/season_1/episode_3/",
+                    "https://www.lostfilm.today/series/marshals/season_1/episode_2/",
+                    "https://www.lostfilm.today/series/marshals/season_1/episode_1/",
+                ),
+                result.items.map { it.detailsUrl },
+            )
+            assertTrue(result.items.all { it.isWatched })
+        }
 
     @Test
     fun loadFavoriteReleases_keepsOnlyLatestSeasonPerSeries() = runTest {
         val dateFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy")
         val alphaEpisodes = buildList {
-            addAll((1..5).map { episodeNumber ->
-                SeasonEpisodeRow(
-                    seasonNumber = 1,
-                    episodeNumber = episodeNumber,
-                    episodeTitle = "Alpha Season 1 Episode $episodeNumber",
-                    releaseDateRu = LocalDate.of(2026, 1, episodeNumber).format(dateFormatter),
-                    episodeId = "1001001${episodeNumber.toString().padStart(3, '0')}",
-                )
-            })
-            addAll((1..5).map { episodeNumber ->
-                SeasonEpisodeRow(
-                    seasonNumber = 2,
-                    episodeNumber = episodeNumber,
-                    episodeTitle = "Alpha Season 2 Episode $episodeNumber",
-                    releaseDateRu = LocalDate.of(2026, 2, episodeNumber).format(dateFormatter),
-                    episodeId = "1001002${episodeNumber.toString().padStart(3, '0')}",
-                )
-            })
+            addAll(
+                (1..5).map { episodeNumber ->
+                    SeasonEpisodeRow(
+                        seasonNumber = 1,
+                        episodeNumber = episodeNumber,
+                        episodeTitle = "Alpha Season 1 Episode $episodeNumber",
+                        releaseDateRu = LocalDate.of(2026, 1, episodeNumber).format(dateFormatter),
+                        episodeId = "1001001${episodeNumber.toString().padStart(3, '0')}",
+                    )
+                },
+            )
+            addAll(
+                (1..5).map { episodeNumber ->
+                    SeasonEpisodeRow(
+                        seasonNumber = 2,
+                        episodeNumber = episodeNumber,
+                        episodeTitle = "Alpha Season 2 Episode $episodeNumber",
+                        releaseDateRu = LocalDate.of(2026, 2, episodeNumber).format(dateFormatter),
+                        episodeId = "1001002${episodeNumber.toString().padStart(3, '0')}",
+                    )
+                },
+            )
         }
         val repository = createRepository(
             pageHandler = { fixture("new-page-1.html") },
@@ -1702,8 +1817,12 @@ class LostFilmRepositoryTest {
             appendLine("    <div class=\"serials-list-box\">")
             repeat(totalSeries) { index ->
                 appendLine("      <div class=\"serial-box\">")
-                appendLine("        <img src=\"/Static/Images/$index/Posters/icon.jpg\" class=\"avatar\" />")
-                appendLine("        <div class=\"subscribe-box active\" title=\"Сериал добавлен в избранное\" id=\"fav_$index\"></div>")
+                appendLine(
+                    "        <img src=\"/Static/Images/$index/Posters/icon.jpg\" class=\"avatar\" />",
+                )
+                appendLine(
+                    "        <div class=\"subscribe-box active\" title=\"Сериал добавлен в избранное\" id=\"fav_$index\"></div>",
+                )
                 appendLine("        <a class=\"body\" href=\"/series/series$index\">")
                 appendLine("          <div class=\"title-ru\">Series $index</div>")
                 appendLine("        </a>")
@@ -1737,13 +1856,17 @@ class LostFilmRepositoryTest {
                                     seasonNumber = 1,
                                     episodeNumber = 1,
                                     episodeTitle = "Series $index Episode 1",
-                                    releaseDateRu = startDate.plusDays(index.toLong()).format(dateFormatter),
+                                    releaseDateRu = startDate.plusDays(
+                                        index.toLong(),
+                                    ).format(dateFormatter),
                                     episodeId = "series${index}001",
                                 ),
                             ),
                         )
                     }
-                    requestedUrl.startsWith("https://www.lostfilm.today/series/series") -> "<html><body></body></html>"
+                    requestedUrl.startsWith(
+                        "https://www.lostfilm.today/series/series",
+                    ) -> "<html><body></body></html>"
                     else -> error("Unexpected details request: $requestedUrl")
                 }
             },
@@ -1766,7 +1889,11 @@ class LostFilmRepositoryTest {
             "https://www.lostfilm.today/series/series$oldestIndex/season_1/episode_1/",
             result.items.last().detailsUrl,
         )
-        assertFalse(result.items.any { it.detailsUrl.endsWith("/series${oldestIndex - 1}/season_1/episode_1/") })
+        assertFalse(
+            result.items.any {
+                it.detailsUrl.endsWith("/series${oldestIndex - 1}/season_1/episode_1/")
+            },
+        )
     }
 
     @Test
@@ -1798,7 +1925,9 @@ class LostFilmRepositoryTest {
             refreshTimeoutMillis = 250,
         )
 
-        assertTrue(favoritesRepository.observeFavoriteReleases().last() is FavoriteReleasesResult.Unavailable)
+        assertTrue(
+            favoritesRepository.observeFavoriteReleases().last() is FavoriteReleasesResult.Unavailable,
+        )
         assertTrue(cancelled)
         assertNull(releaseDao.getFavoriteReleaseCacheMetadata())
     }
@@ -1936,7 +2065,10 @@ class LostFilmRepositoryTest {
     @Test
     fun loadFavoriteReleases_refreshesCacheCreatedBeforeWatchedInvalidationFix() = runTest {
         val preferences = ApplicationProvider.getApplicationContext<android.content.Context>()
-            .getSharedPreferences("favorite-cache-upgrade-test", android.content.Context.MODE_PRIVATE)
+            .getSharedPreferences(
+                "favorite-cache-upgrade-test",
+                android.content.Context.MODE_PRIVATE,
+            )
         preferences.edit().clear().putBoolean("session_cache_initialized", true).commit()
         releaseDao.replaceFavoriteReleasesCache(
             items = emptyList(),
@@ -1966,22 +2098,36 @@ class LostFilmRepositoryTest {
                 detailsUrl = "https://www.lostfilm.today/series/alpha/season_1/episode_$episode/",
                 kind = "SERIES", titleRu = "Alpha", episodeTitleRu = null,
                 seasonNumber = 1, episodeNumber = episode, releaseDateRu = "14.03.2026",
-                posterUrl = "", positionInList = episode - 1, fetchedAt = NOW, isWatched = episode <= 30,
+                posterUrl = "", positionInList = episode - 1, fetchedAt = NOW,
+                isWatched =
+                episode <= 30,
             )
         }
         releaseDao.replaceFavoriteReleasesCache(
-            items, FavoriteReleaseCacheMetadataEntity(fetchedAt = NOW, favoriteSeriesCount = 1, itemCount = items.size),
+            items,
+            FavoriteReleaseCacheMetadataEntity(
+                fetchedAt = NOW,
+                favoriteSeriesCount = 1,
+                itemCount = items.size,
+            ),
         )
 
-        val first = favoritesRepository.observeFavoriteReleases(filter = ReleaseWatchFilter.Unwatched).last() as FavoriteReleasesResult.Success
-        val second = favoritesRepository.observeFavoriteReleases(2, filter = ReleaseWatchFilter.Unwatched).last() as FavoriteReleasesResult.Success
+        val first = favoritesRepository.observeFavoriteReleases(
+            filter = ReleaseWatchFilter.Unwatched,
+        ).last() as FavoriteReleasesResult.Success
+        val second = favoritesRepository.observeFavoriteReleases(
+            2,
+            filter = ReleaseWatchFilter.Unwatched,
+        ).last() as FavoriteReleasesResult.Success
         assertEquals((31..60).toList(), first.items.map { it.episodeNumber })
         assertTrue(first.hasNextPage)
         assertEquals(listOf(61), second.items.map { it.episodeNumber })
         assertFalse(second.hasNextPage)
         val all = favoritesRepository.observeFavoriteReleases().last() as FavoriteReleasesResult.Success
         assertEquals((1..30).toList(), all.items.map { it.episodeNumber })
-        val watched = favoritesRepository.observeFavoriteReleases(filter = ReleaseWatchFilter.Watched)
+        val watched = favoritesRepository.observeFavoriteReleases(
+            filter = ReleaseWatchFilter.Watched,
+        )
             .last() as FavoriteReleasesResult.Success
         assertEquals((1..30).toList(), watched.items.map { it.episodeNumber })
         assertFalse(watched.hasNextPage)
@@ -1997,7 +2143,9 @@ class LostFilmRepositoryTest {
         releaseDao.replaceFavoriteReleasesCache(
             items = emptyList(),
             metadata = FavoriteReleaseCacheMetadataEntity(
-                fetchedAt = NOW, favoriteSeriesCount = 7, itemCount = 0,
+                fetchedAt = NOW,
+                favoriteSeriesCount = 7,
+                itemCount = 0,
             ),
         )
         val previous = favoritesRepository.observeFavoriteReleases().last() as FavoriteReleasesResult.Success
@@ -2216,8 +2364,6 @@ class LostFilmRepositoryTest {
         assertTrue(releaseDao.getFavoriteReleaseCacheMetadata() == null)
     }
 
-
-
     @Test
     fun observePage_emitsError_whenNetworkFailsWithoutCache() = runTest {
         val repository = createRepository(
@@ -2244,8 +2390,14 @@ class LostFilmRepositoryTest {
         repository.observePage(1).toList()
 
         assertTrue("Свежая страница должна остаться", releaseDao.getPageSummaries(1).isNotEmpty())
-        assertTrue("Протухшая страница должна быть вычищена", releaseDao.getPageSummaries(2).isEmpty())
-        assertTrue("Метаданные протухшей страницы должны быть вычищены", releaseDao.getPageMetadata(2) == null)
+        assertTrue(
+            "Протухшая страница должна быть вычищена",
+            releaseDao.getPageSummaries(2).isEmpty(),
+        )
+        assertTrue(
+            "Метаданные протухшей страницы должны быть вычищены",
+            releaseDao.getPageMetadata(2) == null,
+        )
     }
 
     @Test
@@ -2314,8 +2466,10 @@ class LostFilmRepositoryTest {
     fun loadSchedule_favoritesRequiresSignIn() = runTest {
         val repository = createRepository(pageHandler = { error("Unexpected release request") })
 
-        assertEquals(ScheduleResult.Error("Войдите в LostFilm, чтобы увидеть расписание избранных сериалов"),
-            repository.loadSchedule(favoritesOnly = true))
+        assertEquals(
+            ScheduleResult.Error("Войдите в LostFilm, чтобы увидеть расписание избранных сериалов"),
+            repository.loadSchedule(favoritesOnly = true),
+        )
     }
 
     @Test
@@ -2372,15 +2526,23 @@ class LostFilmRepositoryTest {
         pageHandler: suspend (Int) -> String,
         detailsHandler: suspend (String) -> String = { error("Unexpected details request: $it") },
         torrentHandler: suspend (String) -> String = { error("Unexpected torrent request: $it") },
-        torrentPageHandler: suspend (String) -> String = { error("Unexpected torrent page request: $it") },
+        torrentPageHandler: suspend (
+            String,
+        ) -> String = { error("Unexpected torrent page request: $it") },
         markEpisodeHandler: suspend (String, String, String, Boolean) -> Boolean = { _, _, _, _ ->
             error("Unexpected mark episode request")
         },
         watchedEpisodeMarksHandler: suspend (String) -> String = { "[]" },
-        favoriteToggleHandler: suspend (String, Int, String) -> FavoriteToggleNetworkResult = { _, _, _ ->
+        favoriteToggleHandler: suspend (
+            String,
+            Int,
+            String,
+        ) -> FavoriteToggleNetworkResult = { _, _, _ ->
             error("Unexpected favorite toggle request")
         },
-        accountPageHandler: suspend (String) -> String = { error("Unexpected account page request: $it") },
+        accountPageHandler: suspend (
+            String,
+        ) -> String = { error("Unexpected account page request: $it") },
         isAuthenticated: Boolean = false,
         cachePreferences: android.content.SharedPreferences? = null,
         now: Long = NOW,
@@ -2431,15 +2593,15 @@ private class FakeLostFilmHttpClient(
 ) : LostFilmHttpClient {
     override suspend fun fetchNewPage(pageNumber: Int): String = pageHandler(pageNumber)
 
-    override suspend fun fetchDetails(detailsUrl: String): String {
-        return detailsHandler(detailsUrl)
-    }
+    override suspend fun fetchDetails(detailsUrl: String): String = detailsHandler(detailsUrl)
 
-    override suspend fun fetchSeasonWatchedEpisodeMarks(refererUrl: String, serialId: String): String {
-        return watchedEpisodeMarksHandler(serialId)
-    }
+    override suspend fun fetchSeasonWatchedEpisodeMarks(
+        refererUrl: String,
+        serialId: String,
+    ): String = watchedEpisodeMarksHandler(serialId)
 
-    override suspend fun fetchTorrentRedirect(playEpisodeId: String): String = torrentHandler(playEpisodeId)
+    override suspend fun fetchTorrentRedirect(playEpisodeId: String): String =
+        torrentHandler(playEpisodeId)
 
     override suspend fun fetchTorrentPage(url: String): String = torrentPageHandler(url)
 
@@ -2448,17 +2610,14 @@ private class FakeLostFilmHttpClient(
         playEpisodeId: String,
         ajaxSessionToken: String,
         targetWatched: Boolean,
-    ): Boolean {
-        return markEpisodeHandler(detailsUrl, playEpisodeId, ajaxSessionToken, targetWatched)
-    }
+    ): Boolean = markEpisodeHandler(detailsUrl, playEpisodeId, ajaxSessionToken, targetWatched)
 
     override suspend fun toggleFavorite(
         refererUrl: String,
         favoriteTargetId: Int,
         ajaxSessionToken: String,
-    ): FavoriteToggleNetworkResult {
-        return favoriteToggleHandler(refererUrl, favoriteTargetId, ajaxSessionToken)
-    }
+    ): FavoriteToggleNetworkResult =
+        favoriteToggleHandler(refererUrl, favoriteTargetId, ajaxSessionToken)
 
     override suspend fun fetchAccountPage(path: String): String = accountPageHandler(path)
 }
@@ -2509,10 +2668,7 @@ private fun seriesEpisodeDetailsHtml(playEpisodeId: String?): String {
     )
 }
 
-private fun seriesFavoritePageHtml(
-    isFavorite: Boolean,
-    includeSessionToken: Boolean,
-): String {
+private fun seriesFavoritePageHtml(isFavorite: Boolean, includeSessionToken: Boolean): String {
     val favoriteBlock = if (isFavorite) {
         """
         <div class="favorites-btn" title="Сериал в избранном" onClick="FollowSerial(915, false)">
@@ -2738,7 +2894,9 @@ private fun favoriteSeriesRootPageHtml(
             <td class="alpha">
                 <div class="haveseen-btn$checkedClass" title="$title" data-episode="$episodeId"></div>
             </td>
-            <td class="beta" onClick="goTo('/series/$seriesSlug/season_1/episode_${episodeId.takeLast(1)}/',false)">$label</td>
+            <td class="beta" onClick="goTo('/series/$seriesSlug/season_1/episode_${episodeId.takeLast(
+            1,
+        )}/',false)">$label</td>
         </tr>
         """.trimIndent()
     }

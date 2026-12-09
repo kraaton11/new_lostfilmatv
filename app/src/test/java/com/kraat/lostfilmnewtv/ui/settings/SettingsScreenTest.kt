@@ -7,10 +7,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsFocused
-import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -20,9 +20,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.pressKey
-import com.kraat.lostfilmnewtv.ui.theme.AppTheme
 import com.kraat.lostfilmnewtv.playback.PlaybackQualityPreference
 import com.kraat.lostfilmnewtv.tvchannel.AndroidTvChannelMode
+import com.kraat.lostfilmnewtv.ui.theme.AppTheme
 import com.kraat.lostfilmnewtv.ui.theme.BackgroundPrimary
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmTheme
 import com.kraat.lostfilmnewtv.updates.UpdateCheckMode
@@ -64,9 +64,18 @@ class SettingsScreenTest {
         }
 
         composeRule.onNodeWithTag("settings-section-playback").assertIsSelected()
-        composeRule.onNodeWithTag("settings-section-playback-summary", useUnmergedTree = true).assertTextEquals("720p · авто-отметка")
-        composeRule.onNodeWithTag("settings-section-updates-summary", useUnmergedTree = true).assertTextEquals("Доступно обновление")
-        composeRule.onNodeWithTag("settings-section-channel-summary", useUnmergedTree = true).assertTextEquals("Только непросмотренные")
+        composeRule.onNodeWithTag(
+            "settings-section-playback-summary",
+            useUnmergedTree = true,
+        ).assertTextEquals("720p · авто-отметка")
+        composeRule.onNodeWithTag(
+            "settings-section-updates-summary",
+            useUnmergedTree = true,
+        ).assertTextEquals("Доступно обновление")
+        composeRule.onNodeWithTag(
+            "settings-section-channel-summary",
+            useUnmergedTree = true,
+        ).assertTextEquals("Только непросмотренные")
         composeRule.onNodeWithText("КАЧЕСТВО ПО УМОЛЧАНИЮ").assertExists()
         composeRule.onNodeWithTag("settings-quality-720").assertIsSelected()
         assertEquals(
@@ -303,8 +312,16 @@ class SettingsScreenTest {
             .performSemanticsAction(SemanticsActions.OnClick)
 
         composeRule.onNodeWithTag("settings-section-updates").assertIsSelected()
-        assertEquals(1, composeRule.onAllNodesWithTag("settings-action-check-updates").fetchSemanticsNodes().size)
-        assertEquals(0, composeRule.onAllNodesWithText("Скачать и установить").fetchSemanticsNodes().size)
+        assertEquals(
+            1,
+            composeRule.onAllNodesWithTag(
+                "settings-action-check-updates",
+            ).fetchSemanticsNodes().size,
+        )
+        assertEquals(
+            0,
+            composeRule.onAllNodesWithText("Скачать и установить").fetchSemanticsNodes().size,
+        )
     }
 
     @Test
@@ -408,11 +425,15 @@ class SettingsScreenTest {
 
         assertEquals(
             0,
-            composeRule.onAllNodesWithTag("settings-home-favorites-toggle").fetchSemanticsNodes().size,
+            composeRule.onAllNodesWithTag(
+                "settings-home-favorites-toggle",
+            ).fetchSemanticsNodes().size,
         )
         assertEquals(
             0,
-            composeRule.onAllNodesWithTag("settings-home-menu-labels-toggle").fetchSemanticsNodes().size,
+            composeRule.onAllNodesWithTag(
+                "settings-home-menu-labels-toggle",
+            ).fetchSemanticsNodes().size,
         )
     }
 
@@ -500,7 +521,6 @@ class SettingsScreenTest {
         autoCollapse.performSemanticsAction(SemanticsActions.OnClick)
         autoCollapse.assertIsSelected()
         composeRule.runOnIdle { assertEquals(false, keepMenuExpanded.value) }
-
     }
 
     @Test
@@ -615,7 +635,10 @@ class SettingsScreenTest {
         composeRule.onNodeWithTag("settings-section-source").assertIsDisplayed()
         composeRule.onNodeWithTag("settings-section-torrserve").assertDoesNotExist()
         composeRule.onNodeWithTag("settings-section-about").assertIsDisplayed()
-        composeRule.onNodeWithTag("settings-section-about-summary", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithTag(
+            "settings-section-about-summary",
+            useUnmergedTree = true,
+        ).assertIsDisplayed()
     }
 
     @Test

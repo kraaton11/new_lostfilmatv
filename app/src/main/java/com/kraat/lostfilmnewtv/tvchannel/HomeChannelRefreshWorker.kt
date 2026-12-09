@@ -18,17 +18,16 @@ class HomeChannelRefreshWorker @AssistedInject constructor(
     private val runner: HomeChannelBackgroundRefreshRunner,
 ) : CoroutineWorker(appContext, params) {
 
-    override suspend fun doWork(): Result =
-        try {
-            (applicationContext as? LostFilmApplication)?.awaitSettings()
-            runner.run().toWorkerResult()
-        } catch (exception: CancellationException) {
-            throw exception
-        } catch (_: IOException) {
-            Result.retry()
-        } catch (_: Exception) {
-            Result.success()
-        }
+    override suspend fun doWork(): Result = try {
+        (applicationContext as? LostFilmApplication)?.awaitSettings()
+        runner.run().toWorkerResult()
+    } catch (exception: CancellationException) {
+        throw exception
+    } catch (_: IOException) {
+        Result.retry()
+    } catch (_: Exception) {
+        Result.success()
+    }
 }
 
 internal fun HomeChannelBackgroundRefreshOutcome.toWorkerResult(): ListenableWorker.Result =

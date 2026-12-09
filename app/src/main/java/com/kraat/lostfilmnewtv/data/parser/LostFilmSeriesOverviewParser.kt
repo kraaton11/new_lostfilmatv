@@ -1,10 +1,10 @@
 package com.kraat.lostfilmnewtv.data.parser
 
 import com.kraat.lostfilmnewtv.data.model.SeriesOverview
+import java.util.concurrent.ConcurrentHashMap
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
-import java.util.concurrent.ConcurrentHashMap
 
 private val labeledHtmlBreakRegex = Regex("""<br\s*/?>""", setOf(RegexOption.IGNORE_CASE))
 private val plotSectionRegex = Regex(
@@ -17,10 +17,7 @@ private val overviewParagraphBreakRegex = Regex(
 )
 
 class LostFilmSeriesOverviewParser(private val baseUrl: () -> String = { BASE_URL }) {
-    fun parse(
-        html: String,
-        seriesUrl: String,
-    ): SeriesOverview {
+    fun parse(html: String, seriesUrl: String): SeriesOverview {
         val document = Jsoup.parse(html, baseUrl())
         val leftBox = document.selectFirst(".details-pane .left-box")
         val rightBox = document.selectFirst(".details-pane .right-box")
@@ -28,7 +25,9 @@ class LostFilmSeriesOverviewParser(private val baseUrl: () -> String = { BASE_UR
 
         return SeriesOverview(
             seriesUrl = resolveUrl(seriesUrl, baseUrl()),
-            titleRu = document.selectFirst(".title-block .header .title-ru, h1.title-ru").textOrEmpty(),
+            titleRu = document.selectFirst(
+                ".title-block .header .title-ru, h1.title-ru",
+            ).textOrEmpty(),
             titleEn = document.selectFirst(".title-block .header .title-en, h2.title-en")
                 ?.text()
                 ?.normalizeOverviewText(),
@@ -74,11 +73,10 @@ private fun Document.descriptionAndPlot(): Pair<String?, String?> {
     return description to plot
 }
 
-private fun String.overviewParagraphsToText(): String? =
-    split(overviewParagraphBreakRegex)
-        .mapNotNull { it.htmlFragmentToText() }
-        .joinToString("\n\n")
-        .takeIf { it.isNotBlank() }
+private fun String.overviewParagraphsToText(): String? = split(overviewParagraphBreakRegex)
+    .mapNotNull { it.htmlFragmentToText() }
+    .joinToString("\n\n")
+    .takeIf { it.isNotBlank() }
 
 private fun Element?.extractLabeledValue(label: String): String? {
     val html = this?.html().orEmpty()
@@ -96,13 +94,12 @@ private val labeledValueRegexCache = ConcurrentHashMap<String, Regex>()
  * «Метка: значение» до ближайшего `<br>` — или до конца блока, если это последняя строка.
  * Раньше без завершающего `<br>` значение терялось. Регулярка строится один раз на метку.
  */
-private fun labeledValueRegex(label: String): Regex =
-    labeledValueRegexCache.getOrPut(label) {
-        Regex(
-            """${Regex.escape(label)}\s*(.*?)(?:${labeledHtmlBreakRegex.pattern}|\z)""",
-            setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL),
-        )
-    }
+private fun labeledValueRegex(label: String): Regex = labeledValueRegexCache.getOrPut(label) {
+    Regex(
+        """${Regex.escape(label)}\s*(.*?)(?:${labeledHtmlBreakRegex.pattern}|\z)""",
+        setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL),
+    )
+}
 
 private fun String?.htmlFragmentToText(): String? {
     val fragment = this.orEmpty().trim()

@@ -4,28 +4,28 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onAllNodesWithTag
-import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.text.TextLayoutResult
 import com.kraat.lostfilmnewtv.data.model.MovieMetadata
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
 import com.kraat.lostfilmnewtv.data.model.ReleaseSummary
 import com.kraat.lostfilmnewtv.data.model.SeriesOverview
-import com.kraat.lostfilmnewtv.updates.SavedAppUpdate
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmTheme
+import com.kraat.lostfilmnewtv.updates.SavedAppUpdate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -123,12 +123,24 @@ class HomeScreenTest {
             }
         }
 
-        val updateBounds = composeRule.onNodeWithTag("home-action-update").fetchSemanticsNode().boundsInRoot
-        val favoritesBounds = composeRule.onNodeWithTag("home-mode-toggle").fetchSemanticsNode().boundsInRoot
-        val searchBounds = composeRule.onNodeWithTag("home-action-search").fetchSemanticsNode().boundsInRoot
+        val updateBounds = composeRule.onNodeWithTag(
+            "home-action-update",
+        ).fetchSemanticsNode().boundsInRoot
+        val favoritesBounds = composeRule.onNodeWithTag(
+            "home-mode-toggle",
+        ).fetchSemanticsNode().boundsInRoot
+        val searchBounds = composeRule.onNodeWithTag(
+            "home-action-search",
+        ).fetchSemanticsNode().boundsInRoot
 
-        assertTrue("favoritesBounds=$favoritesBounds searchBounds=$searchBounds", favoritesBounds.top < searchBounds.top)
-        assertTrue("searchBounds=$searchBounds updateBounds=$updateBounds", searchBounds.top < updateBounds.top)
+        assertTrue(
+            "favoritesBounds=$favoritesBounds searchBounds=$searchBounds",
+            favoritesBounds.top < searchBounds.top,
+        )
+        assertTrue(
+            "searchBounds=$searchBounds updateBounds=$updateBounds",
+            searchBounds.top < updateBounds.top,
+        )
     }
 
     @Test
@@ -307,7 +319,9 @@ class HomeScreenTest {
         }
 
         val rootBounds = composeRule.onRoot().fetchSemanticsNode().boundsInRoot
-        val posterBounds = composeRule.onNodeWithTag(posterTag(firstDetailsUrl)).fetchSemanticsNode().boundsInRoot
+        val posterBounds = composeRule.onNodeWithTag(
+            posterTag(firstDetailsUrl),
+        ).fetchSemanticsNode().boundsInRoot
 
         assertTrue(
             "rootBounds=$rootBounds posterBounds=$posterBounds",
@@ -561,7 +575,10 @@ class HomeScreenTest {
             }
         }
 
-        assertEquals(0, composeRule.onAllNodesWithTag("home-centered-panel").fetchSemanticsNodes().size)
+        assertEquals(
+            0,
+            composeRule.onAllNodesWithTag("home-centered-panel").fetchSemanticsNodes().size,
+        )
     }
 
     @Test
@@ -573,7 +590,9 @@ class HomeScreenTest {
                         selectedMode = HomeFeedMode.Favorites,
                         availableModes = listOf(HomeFeedMode.AllNew, HomeFeedMode.Favorites),
                         allNewModeState = HomeModeContentState.Empty,
-                        favoritesModeState = HomeModeContentState.Error("Не удалось загрузить избранное"),
+                        favoritesModeState = HomeModeContentState.Error(
+                            "Не удалось загрузить избранное",
+                        ),
                     ),
                 )
             }
@@ -629,7 +648,9 @@ class HomeScreenTest {
         }
 
         composeRule.waitUntil(timeoutMillis = 5_000) {
-            composeRule.onAllNodesWithTag(posterTag(secondDetailsUrl)).fetchSemanticsNodes().isEmpty()
+            composeRule.onAllNodesWithTag(
+                posterTag(secondDetailsUrl),
+            ).fetchSemanticsNodes().isEmpty()
         }
 
         composeRule.runOnIdle {
@@ -663,12 +684,19 @@ class HomeScreenTest {
         }
 
         val rootBounds = composeRule.onRoot().fetchSemanticsNode().boundsInRoot
-        val settingsBounds = composeRule.onNodeWithTag("home-action-settings").fetchSemanticsNode().boundsInRoot
-        val stageBounds = composeRule.onNodeWithTag("home-hero-stage").fetchSemanticsNode().boundsInRoot
+        val settingsBounds = composeRule.onNodeWithTag(
+            "home-action-settings",
+        ).fetchSemanticsNode().boundsInRoot
+        val stageBounds = composeRule.onNodeWithTag(
+            "home-hero-stage",
+        ).fetchSemanticsNode().boundsInRoot
 
         assertTrue("settingsBounds=$settingsBounds", settingsBounds.width > 30f)
         assertTrue("settingsBounds=$settingsBounds", settingsBounds.height < 80f)
-        assertTrue("rootBounds=$rootBounds stageBounds=$stageBounds", stageBounds.bottom < rootBounds.bottom - 16f)
+        assertTrue(
+            "rootBounds=$rootBounds stageBounds=$stageBounds",
+            stageBounds.bottom < rootBounds.bottom - 16f,
+        )
     }
 
     @Test
@@ -690,7 +718,9 @@ class HomeScreenTest {
 
         val textLayouts = mutableListOf<TextLayoutResult>()
 
-        composeRule.onNodeWithText(longEpisodeTitle).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { action ->
+        composeRule.onNodeWithText(
+            longEpisodeTitle,
+        ).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { action ->
             action(textLayouts)
         }
 
@@ -714,15 +744,25 @@ class HomeScreenTest {
         }
 
         val rootBounds = composeRule.onRoot().fetchSemanticsNode().boundsInRoot
-        val stageBounds = composeRule.onNodeWithTag("home-hero-stage").fetchSemanticsNode().boundsInRoot
+        val stageBounds = composeRule.onNodeWithTag(
+            "home-hero-stage",
+        ).fetchSemanticsNode().boundsInRoot
         val textLayouts = mutableListOf<TextLayoutResult>()
 
-        composeRule.onNodeWithText("17:00").performSemanticsAction(SemanticsActions.GetTextLayoutResult) { action ->
+        composeRule.onNodeWithText(
+            "17:00",
+        ).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { action ->
             action(textLayouts)
         }
 
-        assertTrue("rootBounds=$rootBounds stageBounds=$stageBounds", stageBounds.bottom < rootBounds.bottom - 16f)
-        assertFalse("textLayouts=$textLayouts", textLayouts.first().toString().contains("includeFontPadding=false"))
+        assertTrue(
+            "rootBounds=$rootBounds stageBounds=$stageBounds",
+            stageBounds.bottom < rootBounds.bottom - 16f,
+        )
+        assertFalse(
+            "textLayouts=$textLayouts",
+            textLayouts.first().toString().contains("includeFontPadding=false"),
+        )
     }
 
     @Test
@@ -734,12 +774,24 @@ class HomeScreenTest {
             }
         }
 
-        val filmLabel = composeRule.onNodeWithTag("poster-meta:$secondDetailsUrl", useUnmergedTree = true)
-        val watchedBadge = composeRule.onNodeWithTag("poster-watched:$secondDetailsUrl", useUnmergedTree = true)
+        val filmLabel = composeRule.onNodeWithTag(
+            "poster-meta:$secondDetailsUrl",
+            useUnmergedTree = true,
+        )
+        val watchedBadge = composeRule.onNodeWithTag(
+            "poster-watched:$secondDetailsUrl",
+            useUnmergedTree = true,
+        )
         val filmBounds = filmLabel.fetchSemanticsNode().boundsInRoot
         val watchedBounds = watchedBadge.fetchSemanticsNode().boundsInRoot
-        assertTrue("Watched badge $watchedBounds must sit to the right of $filmBounds", filmBounds.right <= watchedBounds.left)
-        assertTrue("Watched badge $watchedBounds must share the label row $filmBounds", watchedBounds.center.y in filmBounds.top..filmBounds.bottom)
+        assertTrue(
+            "Watched badge $watchedBounds must sit to the right of $filmBounds",
+            filmBounds.right <= watchedBounds.left,
+        )
+        assertTrue(
+            "Watched badge $watchedBounds must share the label row $filmBounds",
+            watchedBounds.center.y in filmBounds.top..filmBounds.bottom,
+        )
         composeRule.onNodeWithTag(posterTag(secondDetailsUrl))
             .performSemanticsAction(SemanticsActions.RequestFocus)
         composeRule.onNodeWithTag(posterTag(secondDetailsUrl)).assertIsFocused()
@@ -1314,8 +1366,13 @@ class HomeScreenTest {
         composeRule.onNodeWithTag("home-hero-stage").assertDoesNotExist()
         val panel = composeRule.onNodeWithTag("home-movie-info")
         val carousel = composeRule.onNodeWithTag("home-movie-carousel")
-        assertTrue(panel.fetchSemanticsNode().boundsInRoot.bottom <= carousel.fetchSemanticsNode().boundsInRoot.top)
-        val headingBounds = composeRule.onNodeWithTag("home-rail-section-header").fetchSemanticsNode().boundsInRoot
+        assertTrue(
+            panel.fetchSemanticsNode().boundsInRoot.bottom <=
+                carousel.fetchSemanticsNode().boundsInRoot.top,
+        )
+        val headingBounds = composeRule.onNodeWithTag(
+            "home-rail-section-header",
+        ).fetchSemanticsNode().boundsInRoot
         assertTrue(carousel.fetchSemanticsNode().boundsInRoot.top - headingBounds.bottom < 30f)
         val first = composeRule.onNodeWithTag(posterTag(HOME_RAIL_MOVIES, movies[0].detailsUrl))
         val second = composeRule.onNodeWithTag(posterTag(HOME_RAIL_MOVIES, movies[1].detailsUrl))
@@ -1334,7 +1391,9 @@ class HomeScreenTest {
         assertTrue(cardBounds.width < carouselBounds.width * 0.34f)
         assertTrue(cardBounds.center.x <= carouselBounds.center.x + 2f)
         composeRule.waitUntil(timeoutMillis = 5_000) {
-            composeRule.onAllNodesWithText("Описание второго фильма").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithText(
+                "Описание второго фильма",
+            ).fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithText("Драма  ·  97 мин  ·  IMDb 7.3").assertExists()
         composeRule.onNodeWithText("Описание первого фильма").assertDoesNotExist()
@@ -1369,8 +1428,19 @@ class HomeScreenTest {
                     ),
                     loadReleasePreview = { url ->
                         HomeReleasePreview(
-                            description = if (url == series[1].detailsUrl) "Описание второго сериала" else null,
-                            seriesOverview = SeriesOverview(url, "", genresRu = "Драма", imdbRating = "8.2"),
+                            description = if (url ==
+                                series[1].detailsUrl
+                            ) {
+                                "Описание второго сериала"
+                            } else {
+                                null
+                            },
+                            seriesOverview = SeriesOverview(
+                                url,
+                                "",
+                                genresRu = "Драма",
+                                imdbRating = "8.2",
+                            ),
                         )
                     },
                     onOpenSeriesGuide = { opened = it },
@@ -1380,7 +1450,10 @@ class HomeScreenTest {
 
         val panel = composeRule.onNodeWithTag("home-series-info")
         val carousel = composeRule.onNodeWithTag("home-series-carousel")
-        assertTrue(panel.fetchSemanticsNode().boundsInRoot.bottom <= carousel.fetchSemanticsNode().boundsInRoot.top)
+        assertTrue(
+            panel.fetchSemanticsNode().boundsInRoot.bottom <=
+                carousel.fetchSemanticsNode().boundsInRoot.top,
+        )
         val first = composeRule.onNodeWithTag(posterTag(HOME_RAIL_SERIES, series[0].detailsUrl))
         val second = composeRule.onNodeWithTag(posterTag(HOME_RAIL_SERIES, series[1].detailsUrl))
         first.performSemanticsAction(SemanticsActions.RequestFocus)
@@ -1396,7 +1469,9 @@ class HomeScreenTest {
                 carousel.fetchSemanticsNode().boundsInRoot.center.x + 2f,
         )
         composeRule.waitUntil(timeoutMillis = 5_000) {
-            composeRule.onAllNodesWithText("Описание второго сериала").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithText(
+                "Описание второго сериала",
+            ).fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithText("Драма  ·  IMDb 8.2").assertExists()
         second.performSemanticsAction(SemanticsActions.OnClick)
@@ -1689,8 +1764,12 @@ private fun homeStateWithModes(
     selectedMode: HomeFeedMode,
     allNewItems: List<ReleaseSummary>,
     favoriteItems: List<ReleaseSummary>,
-    movieItems: List<ReleaseSummary> = allNewItems.filter { it.kind == ReleaseKind.MOVIE }.ifEmpty { allNewItems },
-    seriesItems: List<ReleaseSummary> = allNewItems.filter { it.kind == ReleaseKind.SERIES }.ifEmpty { allNewItems },
+    movieItems: List<ReleaseSummary> = allNewItems.filter {
+        it.kind == ReleaseKind.MOVIE
+    }.ifEmpty { allNewItems },
+    seriesItems: List<ReleaseSummary> = allNewItems.filter {
+        it.kind == ReleaseKind.SERIES
+    }.ifEmpty { allNewItems },
 ): HomeUiState {
     val selectedItem = when (selectedMode) {
         HomeFeedMode.AllNew -> allNewItems.first()
@@ -1712,8 +1791,17 @@ private fun homeStateWithModes(
         ),
         selectedMode = selectedMode,
         availableModes = when (selectedMode) {
-            HomeFeedMode.Movies -> listOf(HomeFeedMode.AllNew, HomeFeedMode.Favorites, HomeFeedMode.Movies)
-            HomeFeedMode.Series -> listOf(HomeFeedMode.AllNew, HomeFeedMode.Favorites, HomeFeedMode.Movies, HomeFeedMode.Series)
+            HomeFeedMode.Movies -> listOf(
+                HomeFeedMode.AllNew,
+                HomeFeedMode.Favorites,
+                HomeFeedMode.Movies,
+            )
+            HomeFeedMode.Series -> listOf(
+                HomeFeedMode.AllNew,
+                HomeFeedMode.Favorites,
+                HomeFeedMode.Movies,
+                HomeFeedMode.Series,
+            )
             else -> listOf(HomeFeedMode.AllNew, HomeFeedMode.Favorites)
         },
         allNewModeState = HomeModeContentState.Content(allNewItems),

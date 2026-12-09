@@ -42,7 +42,8 @@ internal fun UpdatesSectionContent(
         derivedStateOf { !isDownloadingUpdate }
     }
     val updateStatus = when {
-        isDownloadingUpdate -> installDownloadProgress?.let { "Скачивание обновления… $it%" } ?: "Скачивание обновления…"
+        isDownloadingUpdate -> installDownloadProgress?.let { "Скачивание обновления… $it%" }
+            ?: "Скачивание обновления…"
         else -> statusText ?: selectedUpdateMode.summaryLabel()
     }
     SettingsOverviewCard(
@@ -125,7 +126,7 @@ internal fun UpdatesSectionContent(
                 title = if (isDownloadingUpdate) "Скачивается обновление" else "Скачать и установить",
                 description = "Открыть APK новой версии.",
                 value = when {
-                    isDownloadingUpdate && installDownloadProgress != null -> "${installDownloadProgress}%"
+                    isDownloadingUpdate && installDownloadProgress != null -> "$installDownloadProgress%"
                     isDownloadingUpdate -> "Скачивание…"
                     else -> "Установить"
                 },
@@ -152,34 +153,24 @@ internal fun UpdatesSectionContent(
         }
     }
 }
-private fun UpdateCheckMode.shortLabel(): String {
-    return when (this) {
-        UpdateCheckMode.MANUAL -> "Ручная проверка"
-        UpdateCheckMode.QUIET_CHECK -> "Автоматическая проверка"
-    }
+private fun UpdateCheckMode.shortLabel(): String = when (this) {
+    UpdateCheckMode.MANUAL -> "Ручная проверка"
+    UpdateCheckMode.QUIET_CHECK -> "Автоматическая проверка"
 }
 
-private fun UpdateCheckMode.description(): String {
-    return when (this) {
-        UpdateCheckMode.MANUAL -> "Приложение не ищет обновления само."
-        UpdateCheckMode.QUIET_CHECK -> "Тихо проверять и показывать доступную версию."
-    }
+private fun UpdateCheckMode.description(): String = when (this) {
+    UpdateCheckMode.MANUAL -> "Приложение не ищет обновления само."
+    UpdateCheckMode.QUIET_CHECK -> "Тихо проверять и показывать доступную версию."
 }
 
-private fun UpdateCheckMode.summaryLabel(): String {
-    return when (this) {
-        UpdateCheckMode.MANUAL -> "Ручная проверка"
-        UpdateCheckMode.QUIET_CHECK -> "Автоматическая проверка"
-    }
+private fun UpdateCheckMode.summaryLabel(): String = when (this) {
+    UpdateCheckMode.MANUAL -> "Ручная проверка"
+    UpdateCheckMode.QUIET_CHECK -> "Автоматическая проверка"
 }
 
-internal fun UpdateCheckMode.shortSummary(): String {
-    return when (this) {
-        UpdateCheckMode.MANUAL -> "Вручную"
-        UpdateCheckMode.QUIET_CHECK -> "Авто"
-    }
+internal fun UpdateCheckMode.shortSummary(): String = when (this) {
+    UpdateCheckMode.MANUAL -> "Вручную"
+    UpdateCheckMode.QUIET_CHECK -> "Авто"
 }
 
-internal fun UpdateCheckMode.buttonTag(): String {
-    return SettingsFocusTarget.UpdateChannel(this).toTag()
-}
+internal fun UpdateCheckMode.buttonTag(): String = SettingsFocusTarget.UpdateChannel(this).toTag()

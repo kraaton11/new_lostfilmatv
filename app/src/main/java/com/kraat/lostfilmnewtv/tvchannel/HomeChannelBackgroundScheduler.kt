@@ -2,8 +2,8 @@ package com.kraat.lostfilmnewtv.tvchannel
 
 import android.util.Log
 import androidx.work.Constraints
-import androidx.work.ExistingWorkPolicy
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
@@ -27,7 +27,10 @@ class HomeChannelBackgroundScheduler(
                     workManager.enqueueUniquePeriodicWork(
                         UNIQUE_WORK_NAME,
                         ExistingPeriodicWorkPolicy.UPDATE,
-                        PeriodicWorkRequestBuilder<HomeChannelRefreshWorker>(REFRESH_INTERVAL_HOURS, TimeUnit.HOURS)
+                        PeriodicWorkRequestBuilder<HomeChannelRefreshWorker>(
+                            REFRESH_INTERVAL_HOURS,
+                            TimeUnit.HOURS,
+                        )
                             .setConstraints(
                                 Constraints.Builder()
                                     .setRequiredNetworkType(NetworkType.CONNECTED)

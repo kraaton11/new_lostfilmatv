@@ -1,11 +1,11 @@
 package com.kraat.lostfilmnewtv.ui.home
 
-import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
 import com.kraat.lostfilmnewtv.data.model.CatalogSort
-import com.kraat.lostfilmnewtv.data.model.SeriesStatus
 import com.kraat.lostfilmnewtv.data.model.MovieMetadata
-import com.kraat.lostfilmnewtv.data.model.SeriesOverview
 import com.kraat.lostfilmnewtv.data.model.ReleaseSummary
+import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
+import com.kraat.lostfilmnewtv.data.model.SeriesOverview
+import com.kraat.lostfilmnewtv.data.model.SeriesStatus
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
@@ -96,7 +96,9 @@ data class HomeUiState(
     val seriesItems: List<ReleaseSummary> get() = modeData(HomeFeedMode.Series).items
 
     val allNewModeState: HomeModeContentState get() = modeData(HomeFeedMode.AllNew).contentState
-    val favoritesModeState: HomeModeContentState get() = modeData(HomeFeedMode.Favorites).contentState
+    val favoritesModeState: HomeModeContentState get() = modeData(
+        HomeFeedMode.Favorites,
+    ).contentState
     val moviesModeState: HomeModeContentState get() = modeData(HomeFeedMode.Movies).contentState
     val seriesModeState: HomeModeContentState get() = modeData(HomeFeedMode.Series).contentState
 
@@ -106,7 +108,9 @@ data class HomeUiState(
     val isSeriesPaging: Boolean get() = modeData(HomeFeedMode.Series).isPaging
 
     val pagingErrorMessage: String? get() = modeData(HomeFeedMode.AllNew).pagingErrorMessage
-    val favoritesPagingErrorMessage: String? get() = modeData(HomeFeedMode.Favorites).pagingErrorMessage
+    val favoritesPagingErrorMessage: String? get() = modeData(
+        HomeFeedMode.Favorites,
+    ).pagingErrorMessage
     val moviesPagingErrorMessage: String? get() = modeData(HomeFeedMode.Movies).pagingErrorMessage
     val seriesPagingErrorMessage: String? get() = modeData(HomeFeedMode.Series).pagingErrorMessage
 
@@ -124,15 +128,16 @@ data class HomeUiState(
     val isMoviesModeVisible: Boolean get() = modeData(HomeFeedMode.Movies).isVisible
     val isSeriesModeVisible: Boolean get() = modeData(HomeFeedMode.Series).isVisible
 
-    fun modeData(mode: HomeFeedMode): HomeModeData =
-        modeStates[mode] ?: HomeModeData()
+    fun modeData(mode: HomeFeedMode): HomeModeData = modeStates[mode] ?: HomeModeData()
 
     /** Update a single mode's data without touching any other mode. */
     fun updateMode(mode: HomeFeedMode, transform: (HomeModeData) -> HomeModeData): HomeUiState =
         copy(modeStates = modeStates + (mode to transform(modeData(mode))))
 
     /** Update multiple modes at once. */
-    fun updateModes(vararg updates: Pair<HomeFeedMode, (HomeModeData) -> HomeModeData>): HomeUiState {
+    fun updateModes(
+        vararg updates: Pair<HomeFeedMode, (HomeModeData) -> HomeModeData>,
+    ): HomeUiState {
         val newMap = modeStates.toMutableMap()
         for ((mode, transform) in updates) {
             newMap[mode] = transform(newMap[mode] ?: HomeModeData())
@@ -243,12 +248,10 @@ data class HomeFocusState(
     val selectedItemKey: String? = null,
 ) {
     companion object {
-        fun from(uiState: HomeUiState): HomeFocusState {
-            return HomeFocusState(
-                rememberedItemKeyByMode = uiState.rememberedItemKeyByMode,
-                selectedItemKey = uiState.selectedItemKey,
-            )
-        }
+        fun from(uiState: HomeUiState): HomeFocusState = HomeFocusState(
+            rememberedItemKeyByMode = uiState.rememberedItemKeyByMode,
+            selectedItemKey = uiState.selectedItemKey,
+        )
     }
 }
 
@@ -257,7 +260,6 @@ internal fun HomeUiState.itemsForMode(mode: HomeFeedMode): List<ReleaseSummary> 
 
 private fun defaultModeStates(): Map<HomeFeedMode, HomeModeData> =
     HomeFeedMode.entries.associateWith { HomeModeData() }
-
 
 data class HomeReleasePreview(
     val description: String? = null,

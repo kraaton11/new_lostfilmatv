@@ -1,7 +1,5 @@
 package com.kraat.lostfilmnewtv.ui.home
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -18,9 +16,11 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -76,7 +76,9 @@ internal fun SeriesStatusPicker(selectedStatus: SeriesStatus, onSelected: (Serie
     val selectedRequester = remember { FocusRequester() }
     LaunchedEffect(selectedStatus) { requestFocusWhenReady(selectedRequester) }
     Box(
-        modifier = Modifier.fillMaxSize().background(LocalLostFilmColors.current.scrim.copy(alpha = 0.7f)),
+        modifier = Modifier.fillMaxSize().background(
+            LocalLostFilmColors.current.scrim.copy(alpha = 0.7f),
+        ),
         contentAlignment = Alignment.Center,
     ) {
         Column(
@@ -86,16 +88,33 @@ internal fun SeriesStatusPicker(selectedStatus: SeriesStatus, onSelected: (Serie
                 .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Text("Статус сериала", color = TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Text(
+                "Статус сериала",
+                color = TextPrimary,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
             SeriesStatus.entries.forEach { status ->
                 var focused by remember { mutableStateOf(false) }
                 Button(
                     onClick = { onSelected(status) },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .border(2.dp, if (focused) TextPrimary else Color.Transparent, LostFilmShapes.ExtraLarge)
+                        .border(
+                            2.dp,
+                            if (focused) TextPrimary else Color.Transparent,
+                            LostFilmShapes.ExtraLarge,
+                        )
                         .onFocusChanged { focused = it.isFocused }
-                        .then(if (status == selectedStatus) Modifier.focusRequester(selectedRequester) else Modifier)
+                        .then(
+                            if (status ==
+                                selectedStatus
+                            ) {
+                                Modifier.focusRequester(selectedRequester)
+                            } else {
+                                Modifier
+                            },
+                        )
                         .focusProperties {
                             left = FocusRequester.Cancel
                             right = FocusRequester.Cancel
@@ -179,7 +198,11 @@ internal fun ReleaseWatchFilterLegend(
 }
 
 @Composable
-internal fun CatalogInfoPanel(item: ReleaseSummary?, preview: HomeReleasePreview, isSeries: Boolean) {
+internal fun CatalogInfoPanel(
+    item: ReleaseSummary?,
+    preview: HomeReleasePreview,
+    isSeries: Boolean,
+) {
     val series = preview.seriesOverview.takeIf { isSeries }
     val metadata = preview.movieMetadata.takeUnless { isSeries }
     val facts = listOfNotNull(

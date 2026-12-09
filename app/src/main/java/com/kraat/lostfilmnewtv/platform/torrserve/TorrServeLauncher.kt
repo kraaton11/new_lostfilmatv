@@ -1,7 +1,7 @@
 package com.kraat.lostfilmnewtv.platform.torrserve
 
-import android.content.ComponentName
 import android.content.ClipData
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -10,9 +10,8 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-class TorrServeLauncher(
-    private val mainDispatcher: CoroutineDispatcher = Dispatchers.Main,
-) : TorrServeUrlLauncher {
+class TorrServeLauncher(private val mainDispatcher: CoroutineDispatcher = Dispatchers.Main) :
+    TorrServeUrlLauncher {
     companion object {
         const val TORRSERVE_PACKAGE = "ru.yourok.torrserve"
         const val TORRSERVE_MAIN_ACTIVITY = "ru.yourok.torrserve.ui.activities.main.MainActivity"

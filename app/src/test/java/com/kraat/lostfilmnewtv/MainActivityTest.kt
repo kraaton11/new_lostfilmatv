@@ -7,27 +7,26 @@ import android.view.KeyEvent
 import android.view.View
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.WorkManager
+import com.kraat.lostfilmnewtv.data.repository.LostFilmRepository
 import com.kraat.lostfilmnewtv.di.AppModule
 import com.kraat.lostfilmnewtv.di.UnitTestAppOverrides
-import com.kraat.lostfilmnewtv.data.model.PageState
-import com.kraat.lostfilmnewtv.data.repository.LostFilmRepository
-import com.kraat.lostfilmnewtv.playback.PlaybackPreferencesStore
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeActionHandler
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeAvailabilityChecker
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeLinkBuilder
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeUrlLauncher
-import com.kraat.lostfilmnewtv.ui.settings.TorrServeEndpointCheck
-import com.kraat.lostfilmnewtv.ui.settings.TorrServeEndpointChecker
-import com.kraat.lostfilmnewtv.ui.settings.normalizeTorrServeBaseUrl
-import com.kraat.lostfilmnewtv.tvchannel.HomeChannelBackgroundRefreshRunner
+import com.kraat.lostfilmnewtv.playback.PlaybackPreferencesStore
 import com.kraat.lostfilmnewtv.tvchannel.AndroidTvChannelMode
+import com.kraat.lostfilmnewtv.tvchannel.HomeChannelBackgroundRefreshRunner
+import com.kraat.lostfilmnewtv.tvchannel.HomeChannelBackgroundScheduler
 import com.kraat.lostfilmnewtv.tvchannel.HomeChannelPreferences
 import com.kraat.lostfilmnewtv.tvchannel.HomeChannelProgram
 import com.kraat.lostfilmnewtv.tvchannel.HomeChannelProgramSource
 import com.kraat.lostfilmnewtv.tvchannel.HomeChannelPublisher
 import com.kraat.lostfilmnewtv.tvchannel.HomeChannelPublisherResult
-import com.kraat.lostfilmnewtv.tvchannel.HomeChannelBackgroundScheduler
 import com.kraat.lostfilmnewtv.tvchannel.HomeChannelSyncManager
+import com.kraat.lostfilmnewtv.ui.settings.TorrServeEndpointCheck
+import com.kraat.lostfilmnewtv.ui.settings.TorrServeEndpointChecker
+import com.kraat.lostfilmnewtv.ui.settings.normalizeTorrServeBaseUrl
 import com.kraat.lostfilmnewtv.updates.AppUpdateAvailabilityStore
 import com.kraat.lostfilmnewtv.updates.AppUpdateBackgroundScheduler
 import com.kraat.lostfilmnewtv.updates.AppUpdateCoordinator
@@ -36,7 +35,6 @@ import com.kraat.lostfilmnewtv.updates.ReleaseApkLauncher
 import com.kraat.lostfilmnewtv.updates.UpdateCheckMode
 import dagger.Module
 import dagger.Provides
-import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
@@ -72,8 +70,12 @@ class MainActivityTest {
 
     // Инжектируем mock WorkManager-ы, зарегистрированные в MainActivityTestModule ниже
     @Inject lateinit var homeChannelWorkManager: @JvmSuppressWildcards WorkManager
-    @Inject @HomeChannelWorkManager lateinit var homeChannelWM: WorkManager
-    @Inject @AppUpdateWorkManager lateinit var appUpdateWM: WorkManager
+
+    @Inject @HomeChannelWorkManager
+    lateinit var homeChannelWM: WorkManager
+
+    @Inject @AppUpdateWorkManager
+    lateinit var appUpdateWM: WorkManager
 
     @Before
     fun setUp() {
@@ -95,7 +97,11 @@ class MainActivityTest {
         callback.dispatchKeyEvent(down)
         assertFalse(activity.isFinishing)
 
-        assertTrue(callback.dispatchKeyEvent(KeyEvent.changeTimeRepeat(down, 600L, 1, KeyEvent.FLAG_LONG_PRESS)))
+        assertTrue(
+            callback.dispatchKeyEvent(
+                KeyEvent.changeTimeRepeat(down, 600L, 1, KeyEvent.FLAG_LONG_PRESS),
+            ),
+        )
         assertTrue(activity.isFinishing)
         assertTrue(callback.dispatchKeyEvent(KeyEvent.changeAction(down, KeyEvent.ACTION_UP)))
     }
@@ -198,15 +204,16 @@ object MainActivityTestAppModule {
 
     @Provides
     @Singleton
-    fun providePlaybackPreferencesStore(@ApplicationContext context: Context): PlaybackPreferencesStore {
-        return UnitTestAppOverrides.playbackPreferencesStore ?: PlaybackPreferencesStore(
+    fun providePlaybackPreferencesStore(
+        @ApplicationContext context: Context,
+    ): PlaybackPreferencesStore =
+        UnitTestAppOverrides.playbackPreferencesStore ?: PlaybackPreferencesStore(
             context,
             prefsName = "unit-test-playback-prefs",
         ).also {
             it.writeAndroidTvChannelMode(AndroidTvChannelMode.ALL_NEW)
             it.writeUpdateCheckMode(UpdateCheckMode.QUIET_CHECK)
         }
-    }
 
     @Provides
     @Singleton
@@ -224,51 +231,62 @@ object MainActivityTestAppModule {
 
     @Provides
     @Singleton
-    fun provideTorrServeEndpointChecker(): TorrServeEndpointChecker = object : TorrServeEndpointChecker {
-        override suspend fun isClientAvailable(): Boolean = true
+    fun provideTorrServeEndpointChecker(): TorrServeEndpointChecker =
+        object : TorrServeEndpointChecker {
+            override suspend fun isClientAvailable(): Boolean = true
 
-        override suspend fun check(baseUrl: String, login: String, password: String): TorrServeEndpointCheck {
-            return TorrServeEndpointCheck(
+            override suspend fun check(
+                baseUrl: String,
+                login: String,
+                password: String,
+            ): TorrServeEndpointCheck = TorrServeEndpointCheck(
                 normalizedBaseUrl = normalizeTorrServeBaseUrl(baseUrl),
                 isAppInstalled = false,
                 isEndpointReachable = false,
             )
         }
-    }
 
     @Provides
     @Singleton
     fun provideHomeChannelSyncManager(
         playbackPreferencesStore: PlaybackPreferencesStore,
-    ): HomeChannelSyncManager = UnitTestAppOverrides.homeChannelSyncManager ?: HomeChannelSyncManager(
-        programSource = object : HomeChannelProgramSource {
-            override suspend fun loadPrograms(mode: AndroidTvChannelMode, limit: Int): List<HomeChannelProgram> = emptyList()
-        },
-        preferences = object : HomeChannelPreferences {
-            private var channelId: Long? = null
+    ): HomeChannelSyncManager =
+        UnitTestAppOverrides.homeChannelSyncManager ?: HomeChannelSyncManager(
+            programSource = object : HomeChannelProgramSource {
+                override suspend fun loadPrograms(
+                    mode: AndroidTvChannelMode,
+                    limit: Int,
+                ): List<HomeChannelProgram> = emptyList()
+            },
+            preferences = object : HomeChannelPreferences {
+                private var channelId: Long? = null
 
-            override fun readMode(): AndroidTvChannelMode = playbackPreferencesStore.readAndroidTvChannelMode()
+                override fun readMode(): AndroidTvChannelMode =
+                    playbackPreferencesStore.readAndroidTvChannelMode()
 
-            override fun readChannelId(): Long? = channelId
+                override fun readChannelId(): Long? = channelId
 
-            override fun writeChannelId(channelId: Long) {
-                this.channelId = channelId
-            }
+                override fun writeChannelId(channelId: Long) {
+                    this.channelId = channelId
+                }
 
-            override fun clearChannelId() {
-                channelId = null
-            }
-        },
-        publisher = object : HomeChannelPublisher {
-            override suspend fun reconcile(
-                mode: AndroidTvChannelMode,
-                existingChannelId: Long?,
-                programs: List<HomeChannelProgram>,
-            ): HomeChannelPublisherResult = HomeChannelPublisherResult(channelId = existingChannelId ?: 1L)
+                override fun clearChannelId() {
+                    channelId = null
+                }
+            },
+            publisher = object : HomeChannelPublisher {
+                override suspend fun reconcile(
+                    mode: AndroidTvChannelMode,
+                    existingChannelId: Long?,
+                    programs: List<HomeChannelProgram>,
+                ): HomeChannelPublisherResult = HomeChannelPublisherResult(
+                    channelId =
+                    existingChannelId ?: 1L,
+                )
 
-            override suspend fun deleteChannel(channelId: Long) = Unit
-        },
-    )
+                override suspend fun deleteChannel(channelId: Long) = Unit
+            },
+        )
 
     @Provides @Singleton
     fun provideHomeChannelBackgroundScheduler(
@@ -297,29 +315,29 @@ object MainActivityTestAppModule {
 
     @Provides
     @Singleton
-    fun provideAppUpdateCoordinator(
-        @ApplicationContext context: Context,
-    ): AppUpdateCoordinator = UnitTestAppOverrides.appUpdateCoordinator ?: AppUpdateCoordinator(
-        installedVersion = "0.1.0",
-        store = AppUpdateAvailabilityStore(context, prefsName = "unit-test-app-updates"),
-        checkForUpdates = {
-            val overrideRepository = UnitTestAppOverrides.appUpdateRepository
-            if (overrideRepository != null) {
-                overrideRepository.checkForUpdate()
-            } else {
-                AppUpdateInfo.UpToDate(installedVersion = "0.1.0")
-            }
-        },
-    )
+    fun provideAppUpdateCoordinator(@ApplicationContext context: Context): AppUpdateCoordinator =
+        UnitTestAppOverrides.appUpdateCoordinator ?: AppUpdateCoordinator(
+            installedVersion = "0.1.0",
+            store = AppUpdateAvailabilityStore(context, prefsName = "unit-test-app-updates"),
+            checkForUpdates = {
+                val overrideRepository = UnitTestAppOverrides.appUpdateRepository
+                if (overrideRepository != null) {
+                    overrideRepository.checkForUpdate()
+                } else {
+                    AppUpdateInfo.UpToDate(installedVersion = "0.1.0")
+                }
+            },
+        )
 
     @Provides @Singleton
     fun provideAppUpdateBackgroundScheduler(
         playbackPreferencesStore: PlaybackPreferencesStore,
         @AppUpdateWorkManager wm: WorkManager,
-    ): AppUpdateBackgroundScheduler = UnitTestAppOverrides.appUpdateBackgroundScheduler ?: AppUpdateBackgroundScheduler(
-        readMode = playbackPreferencesStore::readUpdateCheckMode,
-        workManager = wm,
-    )
+    ): AppUpdateBackgroundScheduler =
+        UnitTestAppOverrides.appUpdateBackgroundScheduler ?: AppUpdateBackgroundScheduler(
+            readMode = playbackPreferencesStore::readUpdateCheckMode,
+            workManager = wm,
+        )
 
     @Provides
     @Singleton

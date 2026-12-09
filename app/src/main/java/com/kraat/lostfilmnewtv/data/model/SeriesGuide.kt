@@ -9,10 +9,7 @@ data class SeriesGuide(
     val seasons: List<SeriesGuideSeason>,
 )
 
-data class SeriesGuideSeason(
-    val seasonNumber: Int,
-    val episodes: List<SeriesGuideEpisode>,
-)
+data class SeriesGuideSeason(val seasonNumber: Int, val episodes: List<SeriesGuideEpisode>)
 
 data class SeriesGuideEpisode(
     val detailsUrl: String,

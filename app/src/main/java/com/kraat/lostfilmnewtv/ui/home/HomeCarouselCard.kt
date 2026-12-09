@@ -59,7 +59,9 @@ internal fun HomeCarouselCard(
                 scaleY = scaleX
             },
         shape = CardDefaults.shape(shape),
-        border = CardDefaults.border(focusedBorder = Border(BorderStroke(2.dp, FocusBorder), shape = shape)),
+        border = CardDefaults.border(
+            focusedBorder = Border(BorderStroke(2.dp, FocusBorder), shape = shape),
+        ),
         scale = CardDefaults.scale(focusedScale = 1f),
         colors = CardDefaults.colors(
             containerColor = HomePanelSurfaceStrong,
@@ -67,7 +69,11 @@ internal fun HomeCarouselCard(
         ),
     ) {
         Box(Modifier.fillMaxSize()) {
-            PosterImage(model = artwork, contentDescription = null, modifier = Modifier.fillMaxSize())
+            PosterImage(
+                model = artwork,
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+            )
             Column(Modifier.align(Alignment.BottomStart).fillMaxWidth()) {
                 Spacer(
                     Modifier.fillMaxWidth().height(18.dp).background(
@@ -91,12 +97,23 @@ internal fun HomeCarouselCard(
                         overflow = if (isFocused) TextOverflow.Clip else TextOverflow.Ellipsis,
                     )
                     item.originalReleaseYear?.let { year ->
-                        Text(text = year.toString(), color = PosterTextColor.copy(alpha = 0.8f), fontSize = 12.sp)
+                        Text(
+                            text = year.toString(),
+                            color = PosterTextColor.copy(alpha = 0.8f),
+                            fontSize = 12.sp,
+                        )
                     }
                 }
             }
             if (emphasis < 1f) {
-                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = (1f - emphasis) * 0.22f)))
+                Box(
+                    Modifier.fillMaxSize().background(
+                        Color.Black.copy(
+                            alpha =
+                            (1f - emphasis) * 0.22f,
+                        ),
+                    ),
+                )
             }
         }
     }

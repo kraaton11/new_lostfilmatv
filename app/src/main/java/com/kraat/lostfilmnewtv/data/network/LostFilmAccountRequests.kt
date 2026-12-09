@@ -13,8 +13,12 @@ private val accountHosts = LostFilmBaseUrl.selectableMirrors
     .toSet()
 
 internal fun requireLostFilmAccountUrl(url: HttpUrl?) {
-    if (url == null || !url.isHttps || url.port != 443 || url.host !in accountHosts ||
-        url.username.isNotEmpty() || url.password.isNotEmpty()
+    if (url == null ||
+        !url.isHttps ||
+        url.port != 443 ||
+        url.host !in accountHosts ||
+        url.username.isNotEmpty() ||
+        url.password.isNotEmpty()
     ) {
         throw IOException("LostFilm accounts require a known HTTPS mirror")
     }

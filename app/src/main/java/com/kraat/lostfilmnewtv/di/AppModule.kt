@@ -1,36 +1,34 @@
 package com.kraat.lostfilmnewtv.di
 
-import com.kraat.lostfilmnewtv.data.parser.LostFilmBaseUrl
 import android.content.Context
 import androidx.work.WorkManager
 import com.kraat.lostfilmnewtv.BuildConfig
-import com.kraat.lostfilmnewtv.data.parser.hasLegacyArtwork
 import com.kraat.lostfilmnewtv.data.auth.EncryptedSessionStore
 import com.kraat.lostfilmnewtv.data.db.ReleaseDao
-import com.kraat.lostfilmnewtv.playback.PlaybackPreferencesStore
+import com.kraat.lostfilmnewtv.data.parser.LostFilmBaseUrl
+import com.kraat.lostfilmnewtv.data.parser.hasLegacyArtwork
+import com.kraat.lostfilmnewtv.data.repository.FavoritesRepository
+import com.kraat.lostfilmnewtv.data.repository.LostFilmRepository
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeActionHandler
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeAvailabilityProbe
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeLauncher
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeLinkBuilder
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeTorrentDownloader
+import com.kraat.lostfilmnewtv.playback.PlaybackPreferencesStore
 import com.kraat.lostfilmnewtv.tvchannel.AndroidHomeChannelPublisher
 import com.kraat.lostfilmnewtv.tvchannel.HomeChannelBackgroundRefreshRunner
 import com.kraat.lostfilmnewtv.tvchannel.HomeChannelBackgroundScheduler
 import com.kraat.lostfilmnewtv.tvchannel.HomeChannelContentRepository
 import com.kraat.lostfilmnewtv.tvchannel.HomeChannelSyncManager
+import com.kraat.lostfilmnewtv.ui.settings.OkHttpTorrServeEndpointChecker
+import com.kraat.lostfilmnewtv.ui.settings.TorrServeEndpointChecker
 import com.kraat.lostfilmnewtv.updates.AppUpdateAvailabilityStore
+import com.kraat.lostfilmnewtv.updates.AppUpdateBackgroundScheduler
 import com.kraat.lostfilmnewtv.updates.AppUpdateCoordinator
 import com.kraat.lostfilmnewtv.updates.AppUpdateRepository
-import com.kraat.lostfilmnewtv.updates.AppUpdateBackgroundScheduler
 import com.kraat.lostfilmnewtv.updates.GitHubReleaseClient
 import com.kraat.lostfilmnewtv.updates.UpdateCheckMode
 import com.kraat.lostfilmnewtv.updates.UpdateHttpClientFactory
-import com.kraat.lostfilmnewtv.data.repository.LostFilmRepository
-import com.kraat.lostfilmnewtv.data.repository.FavoritesRepository
-
-import kotlinx.coroutines.flow.last
-import com.kraat.lostfilmnewtv.ui.settings.OkHttpTorrServeEndpointChecker
-import com.kraat.lostfilmnewtv.ui.settings.TorrServeEndpointChecker
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -38,6 +36,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Qualifier
 import javax.inject.Singleton
+import kotlinx.coroutines.flow.last
 import okhttp3.OkHttpClient
 
 @Qualifier
@@ -57,13 +56,15 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun providePlaybackPreferencesStore(@ApplicationContext context: Context): PlaybackPreferencesStore =
-        PlaybackPreferencesStore(context)
+    fun providePlaybackPreferencesStore(
+        @ApplicationContext context: Context,
+    ): PlaybackPreferencesStore = PlaybackPreferencesStore(context)
 
     @Provides
     @Singleton
-    fun provideAppUpdateAvailabilityStore(@ApplicationContext context: Context): AppUpdateAvailabilityStore =
-        AppUpdateAvailabilityStore(context)
+    fun provideAppUpdateAvailabilityStore(
+        @ApplicationContext context: Context,
+    ): AppUpdateAvailabilityStore = AppUpdateAvailabilityStore(context)
 
     // endregion
 
@@ -80,13 +81,13 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideTorrServeLinkBuilder(): TorrServeLinkBuilder =
-        TorrServeLinkBuilder()
+    fun provideTorrServeLinkBuilder(): TorrServeLinkBuilder = TorrServeLinkBuilder()
 
     @Provides
     @Singleton
-    fun provideTorrServeAvailabilityProbe(@ApplicationContext context: Context): TorrServeAvailabilityProbe =
-        TorrServeAvailabilityProbe(context)
+    fun provideTorrServeAvailabilityProbe(
+        @ApplicationContext context: Context,
+    ): TorrServeAvailabilityProbe = TorrServeAvailabilityProbe(context)
 
     @Provides
     @Singleton
@@ -101,8 +102,10 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideTorrServeTorrentDownloader(okHttpClient: OkHttpClient, mirror: LostFilmBaseUrl): TorrServeTorrentDownloader =
-        TorrServeTorrentDownloader(okHttpClient, mirror::get)
+    fun provideTorrServeTorrentDownloader(
+        okHttpClient: OkHttpClient,
+        mirror: LostFilmBaseUrl,
+    ): TorrServeTorrentDownloader = TorrServeTorrentDownloader(okHttpClient, mirror::get)
 
     @Provides
     @Singleton

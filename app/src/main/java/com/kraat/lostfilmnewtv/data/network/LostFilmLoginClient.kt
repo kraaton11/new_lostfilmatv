@@ -110,9 +110,16 @@ class LostFilmLoginClient(
                 (ok && success) || hasSessionCookie -> {
                     captchaRequired = false
                     LoginResult.Success(
-                        LostFilmSession(cookies = cookies.map {
-                            LostFilmCookie(name = it.name, value = it.value, domain = it.domain, path = it.path)
-                        }),
+                        LostFilmSession(
+                            cookies = cookies.map {
+                                LostFilmCookie(
+                                    name = it.name,
+                                    value = it.value,
+                                    domain = it.domain,
+                                    path = it.path,
+                                )
+                            },
+                        ),
                     )
                 }
                 ok && payload["need_captcha"].asBoolean() -> {

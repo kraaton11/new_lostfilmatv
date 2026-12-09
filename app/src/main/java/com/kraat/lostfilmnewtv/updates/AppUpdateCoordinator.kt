@@ -13,8 +13,8 @@ class AppUpdateCoordinator(
     private val _savedUpdateState = MutableStateFlow(seedSavedUpdate())
     val savedUpdateState: StateFlow<SavedAppUpdate?> = _savedUpdateState.asStateFlow()
 
-    suspend fun refreshSavedUpdateState(): AppUpdateRefreshResult {
-        return when (val updateInfo = checkForUpdates()) {
+    suspend fun refreshSavedUpdateState(): AppUpdateRefreshResult =
+        when (val updateInfo = checkForUpdates()) {
             is AppUpdateInfo.UpToDate -> {
                 store.clearSavedUpdate()
                 _savedUpdateState.value = null
@@ -46,11 +46,12 @@ class AppUpdateCoordinator(
                 }
             }
         }
-    }
 
     private fun seedSavedUpdate(): SavedAppUpdate? {
         val savedUpdate = store.readSavedUpdate() ?: return null
-        if (!remindersEnabled || !VersionComparator.isNewerThan(savedUpdate.latestVersion, installedVersion)) {
+        if (!remindersEnabled ||
+            !VersionComparator.isNewerThan(savedUpdate.latestVersion, installedVersion)
+        ) {
             store.clearSavedUpdate()
             return null
         }

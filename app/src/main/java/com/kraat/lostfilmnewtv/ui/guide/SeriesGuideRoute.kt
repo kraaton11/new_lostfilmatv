@@ -6,10 +6,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
-fun SeriesGuideRoute(
-    onOpenDetails: (String) -> Unit,
-    viewModel: SeriesGuideViewModel? = null,
-) {
+fun SeriesGuideRoute(onOpenDetails: (String) -> Unit, viewModel: SeriesGuideViewModel? = null) {
     val routeViewModel: SeriesGuideViewModel = viewModel ?: hiltViewModel()
     val state = routeViewModel.uiState.collectAsStateWithLifecycle()
 

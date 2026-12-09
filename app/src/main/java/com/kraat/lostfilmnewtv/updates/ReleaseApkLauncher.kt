@@ -81,10 +81,7 @@ open class ReleaseApkLauncher @Inject constructor(
         }
     }
 
-    private fun downloadApkToCache(
-        apkUrl: String,
-        onProgress: (Int) -> Unit,
-    ): File {
+    private fun downloadApkToCache(apkUrl: String, onProgress: (Int) -> Unit): File {
         val url = apkUrl.toHttpUrlOrNull() ?: throw IOException("Invalid APK URL")
         val expectedHash = downloadChecksum(url)
         val dir = File(appContext.cacheDir, CACHE_SUBDIR).apply { mkdirs() }
@@ -120,7 +117,8 @@ open class ReleaseApkLauncher @Inject constructor(
                     throw IOException("Unexpected APK length")
                 }
             }
-            if (expectedHash != null && !digest.digest().joinToString("") { "%02x".format(it) }
+            if (expectedHash != null &&
+                !digest.digest().joinToString("") { "%02x".format(it) }
                     .equals(expectedHash, ignoreCase = true)
             ) {
                 throw IOException("APK checksum mismatch")
@@ -152,7 +150,12 @@ open class ReleaseApkLauncher @Inject constructor(
             val source = response.body?.source() ?: throw IOException("Empty checksum")
             if (source.request(1025)) throw IOException("Checksum file is too large")
             val hash = source.readUtf8().trim().split(Regex("\\s+"), limit = 2).first()
-            if (!hash.matches(Regex("[a-fA-F0-9]{64}"))) throw IOException("Invalid SHA-256 checksum")
+            if (!hash.matches(
+                    Regex("[a-fA-F0-9]{64}"),
+                )
+            ) {
+                throw IOException("Invalid SHA-256 checksum")
+            }
             return hash
         }
     }
@@ -163,9 +166,8 @@ open class ReleaseApkLauncher @Inject constructor(
         .header("Accept-Encoding", "identity")
         .build()
 
-    protected open fun isAllowedDirectDownloadUrl(url: HttpUrl): Boolean {
-        return AppUpdateUrlPolicy.isAllowedReleaseApkUrl(url)
-    }
+    protected open fun isAllowedDirectDownloadUrl(url: HttpUrl): Boolean =
+        AppUpdateUrlPolicy.isAllowedReleaseApkUrl(url)
 
     protected open fun startPackageInstaller(apkFile: File): Boolean {
         val authority = "${appContext.packageName}.fileprovider"

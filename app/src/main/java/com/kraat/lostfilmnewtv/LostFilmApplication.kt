@@ -6,29 +6,35 @@ import coil.ImageLoader
 import coil.ImageLoaderFactory
 import coil.disk.DiskCache
 import coil.memory.MemoryCache
-import dagger.hilt.android.HiltAndroidApp
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Deferred
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.async
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import okhttp3.OkHttpClient
 import com.kraat.lostfilmnewtv.data.db.LostFilmDatabase
 import com.kraat.lostfilmnewtv.data.network.LostFilmPortraitInterceptor
-import javax.inject.Inject
-import com.kraat.lostfilmnewtv.playback.PlaybackPreferencesStore
 import com.kraat.lostfilmnewtv.data.parser.LostFilmBaseUrl
+import com.kraat.lostfilmnewtv.playback.PlaybackPreferencesStore
+import dagger.hilt.android.HiltAndroidApp
+import javax.inject.Inject
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
+import okhttp3.OkHttpClient
 
 @HiltAndroidApp
-class LostFilmApplication : Application(), Configuration.Provider, ImageLoaderFactory {
+class LostFilmApplication :
+    Application(),
+    Configuration.Provider,
+    ImageLoaderFactory {
 
     @Inject
     lateinit var workerConfiguration: Configuration
+
     @Inject
     lateinit var playbackPreferencesStore: PlaybackPreferencesStore
+
     @Inject
     lateinit var okHttpClient: dagger.Lazy<OkHttpClient>
+
     @Inject
     lateinit var database: dagger.Lazy<LostFilmDatabase>
 
@@ -64,22 +70,20 @@ class LostFilmApplication : Application(), Configuration.Provider, ImageLoaderFa
         }
     }
 
-    override fun newImageLoader(): ImageLoader {
-        return ImageLoader.Builder(this)
-            .callFactory { okHttpClient.get() }
-            .memoryCache {
-                MemoryCache.Builder(this)
-                    .maxSizePercent(0.25)
-                    .build()
-            }
-            .diskCache {
-                DiskCache.Builder()
-                    .directory(cacheDir.resolve("coil_image_cache"))
-                    .maxSizePercent(0.05)
-                    .build()
-            }
-            .components { add(LostFilmPortraitInterceptor { lostFilmMirror.get() }) }
-            .crossfade(false)
-            .build()
-    }
+    override fun newImageLoader(): ImageLoader = ImageLoader.Builder(this)
+        .callFactory { okHttpClient.get() }
+        .memoryCache {
+            MemoryCache.Builder(this)
+                .maxSizePercent(0.25)
+                .build()
+        }
+        .diskCache {
+            DiskCache.Builder()
+                .directory(cacheDir.resolve("coil_image_cache"))
+                .maxSizePercent(0.05)
+                .build()
+        }
+        .components { add(LostFilmPortraitInterceptor { lostFilmMirror.get() }) }
+        .crossfade(false)
+        .build()
 }

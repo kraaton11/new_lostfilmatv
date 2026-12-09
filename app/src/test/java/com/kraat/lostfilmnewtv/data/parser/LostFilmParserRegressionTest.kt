@@ -16,10 +16,26 @@ class LostFilmParserRegressionTest {
             """.trimIndent()
             assertEquals(false, parser.parseWatchedState(html))
         }
-        assertEquals(false, parser.parseWatchedState("""<div class="isawthat-btn" title="Серия не просмотрена"></div>"""))
-        assertEquals(false, parser.parseWatchedState("""<div class="isawthat-btn">Непросмотрен</div>"""))
-        assertNull(parser.parseWatchedState("""<div class="haveseen-btn checked"></div><div class="haveseen-btn"></div>"""))
-        assertNull(parser.parseWatchedState("""<div class="haveseen-btn checked" data-episode="10"></div><div class="external-btn" onclick="PlayEpisode('20')"></div>"""))
+        assertEquals(
+            false,
+            parser.parseWatchedState(
+                """<div class="isawthat-btn" title="Серия не просмотрена"></div>""",
+            ),
+        )
+        assertEquals(
+            false,
+            parser.parseWatchedState("""<div class="isawthat-btn">Непросмотрен</div>"""),
+        )
+        assertNull(
+            parser.parseWatchedState(
+                """<div class="haveseen-btn checked"></div><div class="haveseen-btn"></div>""",
+            ),
+        )
+        assertNull(
+            parser.parseWatchedState(
+                """<div class="haveseen-btn checked" data-episode="10"></div><div class="external-btn" onclick="PlayEpisode('20')"></div>""",
+            ),
+        )
     }
 
     @Test
@@ -57,9 +73,18 @@ class LostFilmParserRegressionTest {
         val parser = LostFilmSeasonEpisodesParser()
         val guide = parser.parseGuide(html)
         assertEquals(listOf(2, 0), guide.map { it.seasonNumber })
-        assertEquals(listOf("", "01.02.2026"), guide.flatMap { it.episodes }.map { it.releaseDateRu })
+        assertEquals(
+            listOf("", "01.02.2026"),
+            guide.flatMap {
+                it.episodes
+            }.map { it.releaseDateRu },
+        )
 
-        val favorites = parser.parse(html, FavoriteSeriesRef("Тест", "", "$BASE_URL/series/Test"), 0)
+        val favorites = parser.parse(
+            html,
+            FavoriteSeriesRef("Тест", "", "$BASE_URL/series/Test"),
+            0,
+        )
         assertEquals(listOf(2, null), favorites.map { it.seasonNumber })
         assertEquals(listOf(4, 3), favorites.map { it.episodeNumber })
         assertEquals(listOf("", "01.02.2026"), favorites.map { it.releaseDateRu })

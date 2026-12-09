@@ -76,15 +76,18 @@ internal fun TorrServeSettingsSection(
         WatchedMarkingMode.entries.last(),
     )
 
-    fun fieldFocus(target: SettingsFocusTarget, previous: SettingsFocusTarget, next: SettingsFocusTarget) =
-        Modifier.focusRequester(requester(target)).onPreviewKeyEvent { event ->
-            if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-            when (event.key) {
-                Key.DirectionUp -> requester(previous).requestFocus()
-                Key.DirectionDown -> requester(next).requestFocus()
-                else -> false
-            }
+    fun fieldFocus(
+        target: SettingsFocusTarget,
+        previous: SettingsFocusTarget,
+        next: SettingsFocusTarget,
+    ) = Modifier.focusRequester(requester(target)).onPreviewKeyEvent { event ->
+        if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+        when (event.key) {
+            Key.DirectionUp -> requester(previous).requestFocus()
+            Key.DirectionDown -> requester(next).requestFocus()
+            else -> false
         }
+    }
 
     SettingsOptionsSection {
         SettingsGroupLabel("TorrServe", HomeAccentGold)
@@ -125,7 +128,9 @@ internal fun TorrServeSettingsSection(
                     onClick = onCheckTorrServeClick,
                     tag = check.toTag(),
                     onFocused = { onActionFocused(check) },
-                    modifier = Modifier.weight(1f).focusRequester(requester(check)).focusProperties {
+                    modifier = Modifier.weight(
+                        1f,
+                    ).focusRequester(requester(check)).focusProperties {
                         up = requester(watched)
                         down = if (expanded) requester(address) else FocusRequester.Cancel
                         left = railRequester
@@ -138,7 +143,9 @@ internal fun TorrServeSettingsSection(
                     onClick = onStartPhoneAddressInput,
                     tag = phone.toTag(),
                     onFocused = { onActionFocused(phone) },
-                    modifier = Modifier.weight(1f).focusRequester(requester(phone)).focusProperties {
+                    modifier = Modifier.weight(
+                        1f,
+                    ).focusRequester(requester(phone)).focusProperties {
                         up = requester(watched)
                         down = if (expanded) requester(address) else FocusRequester.Cancel
                         left = requester(check)
@@ -154,7 +161,9 @@ internal fun TorrServeSettingsSection(
                     },
                     tag = configure.toTag(),
                     onFocused = { onActionFocused(configure) },
-                    modifier = Modifier.weight(1f).focusRequester(requester(configure)).focusProperties {
+                    modifier = Modifier.weight(
+                        1f,
+                    ).focusRequester(requester(configure)).focusProperties {
                         up = requester(watched)
                         down = if (expanded) requester(address) else FocusRequester.Cancel
                         left = requester(phone)
@@ -178,14 +187,21 @@ internal fun TorrServeSettingsSection(
             LaunchedEffect(addressVisibility) {
                 if (!focusSaveAfterPhoneInput) addressVisibility.bringIntoView()
             }
-            Column(modifier = Modifier.focusGroup(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(
+                modifier = Modifier.focusGroup(),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 SettingsTextField(
                     value = torrServeBaseUrl,
                     onValueChange = onTorrServeBaseUrlChanged,
                     label = "Адрес TorrServe",
                     tag = address.toTag(),
                     onFocused = { onActionFocused(address) },
-                    modifier = fieldFocus(address, configure, login).bringIntoViewRequester(addressVisibility),
+                    modifier = fieldFocus(
+                        address,
+                        configure,
+                        login,
+                    ).bringIntoViewRequester(addressVisibility),
                 )
                 SettingsTextField(
                     value = torrServeLogin,
@@ -235,10 +251,10 @@ internal fun TorrServeSettingsSection(
                         onFocused = { onActionFocused(save) },
                         modifier = Modifier.weight(1f).bringIntoViewRequester(saveVisibility)
                             .focusRequester(requester(save)).focusProperties {
-                            up = requester(visibility)
-                            left = railRequester
-                            right = requester(reset)
-                        },
+                                up = requester(visibility)
+                                left = railRequester
+                                right = requester(reset)
+                            },
                     )
                     SettingsRowButton(
                         title = "Сбросить",
@@ -250,7 +266,9 @@ internal fun TorrServeSettingsSection(
                         },
                         tag = reset.toTag(),
                         onFocused = { onActionFocused(reset) },
-                        modifier = Modifier.weight(1f).focusRequester(requester(reset)).focusProperties {
+                        modifier = Modifier.weight(
+                            1f,
+                        ).focusRequester(requester(reset)).focusProperties {
                             up = requester(visibility)
                             left = requester(save)
                         },

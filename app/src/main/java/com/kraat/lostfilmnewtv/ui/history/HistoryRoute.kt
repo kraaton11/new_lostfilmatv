@@ -95,7 +95,8 @@ internal fun HistoryRoute(
     val state = if (isAuthenticated) loadedState else HistoryState.SignIn
     val focusRequester = remember { FocusRequester() }
     val filtersRequester = remember { FocusRequester() }
-    val focusFilters = state == HistoryState.Loading || state is HistoryState.Loaded && state.entries.isEmpty()
+    val focusFilters =
+        state == HistoryState.Loading || state is HistoryState.Loaded && state.entries.isEmpty()
     val listState = rememberLazyListState()
     var lastOpenedSeries by rememberSaveable { mutableStateOf<String?>(null) }
 
@@ -140,7 +141,13 @@ internal fun HistoryRoute(
         Text("История", color = TextPrimary, style = LostFilmTypography.ScreenTitle)
         if (isAuthenticated) {
             Row(
-                modifier = if (focusFilters) Modifier.focusRequester(filtersRequester).focusable() else Modifier,
+                modifier = if (focusFilters) {
+                    Modifier.focusRequester(
+                        filtersRequester,
+                    ).focusable()
+                } else {
+                    Modifier
+                },
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 HistoryFilterOptions.forEach { option ->
@@ -151,10 +158,15 @@ internal fun HistoryRoute(
             }
         }
         when (state) {
-            HistoryState.SignIn -> HistoryStatePanel("Войдите в LostFilm, чтобы увидеть историю просмотра") {
+            HistoryState.SignIn -> HistoryStatePanel(
+                "Войдите в LostFilm, чтобы увидеть историю просмотра",
+            ) {
                 HistoryAction("Войти", onSignIn, Modifier.focusRequester(focusRequester))
             }
-            HistoryState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            HistoryState.Loading -> Box(
+                Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center,
+            ) {
                 CircularProgressIndicator(color = DetailsAccentGold)
             }
             HistoryState.Error -> HistoryStatePanel("Не удалось загрузить историю просмотра") {
@@ -166,7 +178,9 @@ internal fun HistoryRoute(
                     HistoryStatePanel("История просмотра пока пуста")
                 } else {
                     LaunchedEffect(entries) {
-                        val index = entries.indexOfFirst { it.seriesUrl == lastOpenedSeries }.coerceAtLeast(0)
+                        val index = entries.indexOfFirst {
+                            it.seriesUrl == lastOpenedSeries
+                        }.coerceAtLeast(0)
                         if (listState.layoutInfo.visibleItemsInfo.none { it.index == index }) {
                             listState.scrollToItem(index)
                         }
@@ -201,14 +215,22 @@ internal fun HistoryRoute(
 }
 
 @Composable
-private fun HistoryRow(entry: WatchHistoryEntry, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun HistoryRow(
+    entry: WatchHistoryEntry,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Button(
         onClick = onClick,
         modifier = modifier.fillMaxWidth().height(74.dp),
         shape = ButtonDefaults.shape(shape = HistoryRowShape),
         colors = ButtonDefaults.colors(
             containerColor = DetailsSurfaceReadable,
-            focusedContainerColor = lerp(DetailsSurfaceReadable, LocalLostFilmColors.current.highlight, 0.08f),
+            focusedContainerColor = lerp(
+                DetailsSurfaceReadable,
+                LocalLostFilmColors.current.highlight,
+                0.08f,
+            ),
             contentColor = TextPrimary,
             focusedContentColor = TextPrimary,
         ),
@@ -259,7 +281,10 @@ private fun HistoryRow(entry: WatchHistoryEntry, onClick: () -> Unit, modifier: 
 }
 
 @Composable
-private fun ColumnScope.HistoryStatePanel(message: String, action: (@Composable () -> Unit)? = null) {
+private fun ColumnScope.HistoryStatePanel(
+    message: String,
+    action: (@Composable () -> Unit)? = null,
+) {
     Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
         TvStatePanel(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(message, color = DetailsTextSecondary, style = LostFilmTypography.StateMessage)

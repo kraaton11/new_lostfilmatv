@@ -22,8 +22,8 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.kraat.lostfilmnewtv.ui.components.tvTextFieldColors
 import com.kraat.lostfilmnewtv.ui.components.tvPanelSurface
+import com.kraat.lostfilmnewtv.ui.components.tvTextFieldColors
 import com.kraat.lostfilmnewtv.ui.theme.LocalLostFilmColors
 import com.kraat.lostfilmnewtv.ui.theme.ScreenPadding
 
@@ -32,7 +32,7 @@ fun AuthScreen(
     viewModel: AuthViewModel,
     autoStart: Boolean = false,
     onAuthComplete: () -> Unit,
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     DisposableEffect(viewModel) {
@@ -55,7 +55,11 @@ fun AuthScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(colors.detailsBackgroundTop, colors.backgroundPrimary)))
+            .background(
+                Brush.verticalGradient(
+                    listOf(colors.detailsBackgroundTop, colors.backgroundPrimary),
+                ),
+            )
             .padding(ScreenPadding),
         contentAlignment = Alignment.Center,
     ) {
@@ -79,7 +83,7 @@ private fun AuthPanel(uiState: AuthUiState, viewModel: AuthViewModel, onNavigate
             AuthUiState.CreatingCode -> {
                 Text(
                     text = "Вход в LostFilm",
-                    style = MaterialTheme.typography.headlineMedium
+                    style = MaterialTheme.typography.headlineMedium,
                 )
                 Spacer(modifier = Modifier.height(24.dp))
                 CircularProgressIndicator()
@@ -100,7 +104,7 @@ private fun AuthPanel(uiState: AuthUiState, viewModel: AuthViewModel, onNavigate
             is AuthUiState.Expired -> {
                 Text(
                     text = "Вход в LostFilm",
-                    style = MaterialTheme.typography.headlineMedium
+                    style = MaterialTheme.typography.headlineMedium,
                 )
                 Spacer(modifier = Modifier.height(24.dp))
                 Text(
@@ -121,7 +125,7 @@ private fun AuthPanel(uiState: AuthUiState, viewModel: AuthViewModel, onNavigate
             is AuthUiState.RecoverableError -> {
                 Text(
                     text = "Вход в LostFilm",
-                    style = MaterialTheme.typography.headlineMedium
+                    style = MaterialTheme.typography.headlineMedium,
                 )
                 Spacer(modifier = Modifier.height(24.dp))
                 Text(
@@ -140,7 +144,8 @@ private fun AuthPanel(uiState: AuthUiState, viewModel: AuthViewModel, onNavigate
             }
 
             is AuthUiState.WaitingForPhoneLan -> {
-                val qrBitmap = remember(state.url) { QrCodeGenerator.generateImageBitmap(state.url, 360) }
+                val qrBitmap =
+                    remember(state.url) { QrCodeGenerator.generateImageBitmap(state.url, 360) }
 
                 Text("Вход с телефона", style = MaterialTheme.typography.headlineMedium)
                 Spacer(modifier = Modifier.height(12.dp))
@@ -199,7 +204,10 @@ private fun AuthPanel(uiState: AuthUiState, viewModel: AuthViewModel, onNavigate
                     label = { Text("E-mail") },
                     singleLine = true,
                     enabled = !state.submitting,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Email,
+                        imeAction = ImeAction.Next,
+                    ),
                     keyboardActions = KeyboardActions(onNext = { passwordFocus.requestFocus() }),
                     modifier = Modifier.width(420.dp),
                 )
@@ -259,7 +267,7 @@ private fun AuthPanel(uiState: AuthUiState, viewModel: AuthViewModel, onNavigate
             AuthUiState.Idle -> {
                 Text(
                     text = "Вход в LostFilm",
-                    style = MaterialTheme.typography.headlineMedium
+                    style = MaterialTheme.typography.headlineMedium,
                 )
                 Spacer(modifier = Modifier.height(32.dp))
                 Button(onClick = { viewModel.startPhoneLoginLan() }) {

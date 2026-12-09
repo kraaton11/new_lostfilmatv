@@ -21,7 +21,19 @@ object QrCodeGenerator {
         val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.RGB_565)
         for (x in 0 until size) {
             for (y in 0 until size) {
-                bitmap.setPixel(x, y, if (matrix.get(x, y)) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
+                bitmap.setPixel(
+                    x,
+                    y,
+                    if (matrix.get(
+                            x,
+                            y,
+                        )
+                    ) {
+                        android.graphics.Color.BLACK
+                    } else {
+                        android.graphics.Color.WHITE
+                    },
+                )
             }
         }
         return bitmap.asImageBitmap()

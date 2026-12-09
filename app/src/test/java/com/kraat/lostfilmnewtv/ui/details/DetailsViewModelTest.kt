@@ -1,26 +1,26 @@
 package com.kraat.lostfilmnewtv.ui.details
 
-import com.kraat.lostfilmnewtv.data.repository.RepositoryFake
-import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
 import androidx.lifecycle.SavedStateHandle
 import com.kraat.lostfilmnewtv.data.auth.AuthRepositoryContract
 import com.kraat.lostfilmnewtv.data.model.AuthState
-import kotlinx.coroutines.flow.MutableStateFlow
 import com.kraat.lostfilmnewtv.data.model.FavoriteMutationResult
 import com.kraat.lostfilmnewtv.data.model.FavoriteReleasesResult
 import com.kraat.lostfilmnewtv.data.model.PageState
 import com.kraat.lostfilmnewtv.data.model.ReleaseDetails
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
+import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
 import com.kraat.lostfilmnewtv.data.repository.DetailsResult
+import com.kraat.lostfilmnewtv.data.repository.RepositoryFake
+import com.kraat.lostfilmnewtv.navigation.AppDestination
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
-import com.kraat.lostfilmnewtv.navigation.AppDestination
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -51,7 +51,10 @@ class DetailsViewModelTest {
                 override fun observeAuthState(): Flow<AuthState> = emptyFlow()
             },
             savedStateHandle = SavedStateHandle(
-                mapOf(AppDestination.Details.detailsUrlArg to "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/"),
+                mapOf(
+                    AppDestination.Details.detailsUrlArg to
+                        "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/",
+                ),
             ),
             ioDispatcher = dispatcher,
         )
@@ -84,7 +87,10 @@ class DetailsViewModelTest {
             favoritesRepository = repository,
             authRepository = DetailsTestAuthRepository(),
             savedStateHandle = SavedStateHandle(
-                mapOf(AppDestination.Details.detailsUrlArg to "https://www.lostfilm.today/movies/Irreversible"),
+                mapOf(
+                    AppDestination.Details.detailsUrlArg to
+                        "https://www.lostfilm.today/movies/Irreversible",
+                ),
             ),
             ioDispatcher = dispatcher,
         )
@@ -116,7 +122,10 @@ class DetailsViewModelTest {
             favoritesRepository = repository,
             authRepository = DetailsTestAuthRepository(),
             savedStateHandle = SavedStateHandle(
-                mapOf(AppDestination.Details.detailsUrlArg to "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/"),
+                mapOf(
+                    AppDestination.Details.detailsUrlArg to
+                        "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/",
+                ),
             ),
             ioDispatcher = dispatcher,
         )
@@ -141,7 +150,10 @@ class DetailsViewModelTest {
             favoritesRepository = repository,
             authRepository = DetailsTestAuthRepository(),
             savedStateHandle = SavedStateHandle(
-                mapOf(AppDestination.Details.detailsUrlArg to "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/"),
+                mapOf(
+                    AppDestination.Details.detailsUrlArg to
+                        "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/",
+                ),
             ),
             ioDispatcher = dispatcher,
         )
@@ -198,7 +210,10 @@ class DetailsViewModelTest {
             favoritesRepository = repository,
             authRepository = DetailsTestAuthRepository(),
             savedStateHandle = SavedStateHandle(
-                mapOf(AppDestination.Details.detailsUrlArg to "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/"),
+                mapOf(
+                    AppDestination.Details.detailsUrlArg to
+                        "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/",
+                ),
             ),
             ioDispatcher = dispatcher,
         )
@@ -250,7 +265,10 @@ class DetailsViewModelTest {
             favoritesRepository = repository,
             authRepository = DetailsTestAuthRepository(),
             savedStateHandle = SavedStateHandle(
-                mapOf(AppDestination.Details.detailsUrlArg to "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/"),
+                mapOf(
+                    AppDestination.Details.detailsUrlArg to
+                        "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/",
+                ),
             ),
             ioDispatcher = dispatcher,
         )
@@ -295,7 +313,10 @@ class DetailsViewModelTest {
             favoritesRepository = repository,
             authRepository = DetailsTestAuthRepository(),
             savedStateHandle = SavedStateHandle(
-                mapOf(AppDestination.Details.detailsUrlArg to "https://www.lostfilm.today/movies/Irreversible"),
+                mapOf(
+                    AppDestination.Details.detailsUrlArg to
+                        "https://www.lostfilm.today/movies/Irreversible",
+                ),
             ),
             ioDispatcher = dispatcher,
         )
@@ -330,7 +351,10 @@ class DetailsViewModelTest {
             favoritesRepository = repository,
             authRepository = DetailsTestAuthRepository(),
             savedStateHandle = SavedStateHandle(
-                mapOf(AppDestination.Details.detailsUrlArg to "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/"),
+                mapOf(
+                    AppDestination.Details.detailsUrlArg to
+                        "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/",
+                ),
             ),
             ioDispatcher = dispatcher,
         )
@@ -363,7 +387,10 @@ class DetailsViewModelTest {
             favoritesRepository = repository,
             authRepository = DetailsTestAuthRepository(),
             savedStateHandle = SavedStateHandle(
-                mapOf(AppDestination.Details.detailsUrlArg to "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/"),
+                mapOf(
+                    AppDestination.Details.detailsUrlArg to
+                        "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/",
+                ),
             ),
             ioDispatcher = dispatcher,
         )
@@ -401,7 +428,10 @@ class DetailsViewModelTest {
             favoritesRepository = repository,
             authRepository = DetailsTestAuthRepository(),
             savedStateHandle = SavedStateHandle(
-                mapOf(AppDestination.Details.detailsUrlArg to "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/"),
+                mapOf(
+                    AppDestination.Details.detailsUrlArg to
+                        "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/",
+                ),
             ),
             ioDispatcher = dispatcher,
         )
@@ -439,7 +469,10 @@ class DetailsViewModelTest {
             favoritesRepository = repository,
             authRepository = DetailsTestAuthRepository(),
             savedStateHandle = SavedStateHandle(
-                mapOf(AppDestination.Details.detailsUrlArg to "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/"),
+                mapOf(
+                    AppDestination.Details.detailsUrlArg to
+                        "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/",
+                ),
             ),
             ioDispatcher = dispatcher,
         )
@@ -455,106 +488,112 @@ class DetailsViewModelTest {
     }
 
     @Test
-    fun anonymousDetails_withoutFavoriteMetadata_stillExposeLoginFavoriteAction() = runTest(dispatcher) {
-        val repository = FakeDetailsRepository(
-            detailsResult = DetailsResult.Success(
-                details = details(
-                    kind = ReleaseKind.SERIES,
-                    titleRu = "9-1-1",
-                    seasonNumber = 9,
-                    episodeNumber = 13,
-                    releaseDateRu = "14 марта 2026",
+    fun anonymousDetails_withoutFavoriteMetadata_stillExposeLoginFavoriteAction() =
+        runTest(dispatcher) {
+            val repository = FakeDetailsRepository(
+                detailsResult = DetailsResult.Success(
+                    details = details(
+                        kind = ReleaseKind.SERIES,
+                        titleRu = "9-1-1",
+                        seasonNumber = 9,
+                        episodeNumber = 13,
+                        releaseDateRu = "14 марта 2026",
+                    ),
+                    isStale = false,
                 ),
-                isStale = false,
-            ),
-        )
-        val viewModel = DetailsViewModel(
-            repository = repository,
-            favoritesRepository = repository,
-            authRepository = DetailsTestAuthRepository(false),
-            savedStateHandle = SavedStateHandle(
-                mapOf(
-                    AppDestination.Details.detailsUrlArg to "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/",
+            )
+            val viewModel = DetailsViewModel(
+                repository = repository,
+                favoritesRepository = repository,
+                authRepository = DetailsTestAuthRepository(false),
+                savedStateHandle = SavedStateHandle(
+                    mapOf(
+                        AppDestination.Details.detailsUrlArg to
+                            "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/",
+                    ),
                 ),
-            ),
-            ioDispatcher = dispatcher,
-        )
+                ioDispatcher = dispatcher,
+            )
 
-        viewModel.onStart()
-        advanceUntilIdle()
+            viewModel.onStart()
+            advanceUntilIdle()
 
-        assertEquals("Войдите в LostFilm", viewModel.uiState.value.favoriteActionLabel)
-        assertEquals(false, viewModel.uiState.value.isFavoriteActionEnabled)
-    }
+            assertEquals("Войдите в LostFilm", viewModel.uiState.value.favoriteActionLabel)
+            assertEquals(false, viewModel.uiState.value.isFavoriteActionEnabled)
+        }
 
     @Test
-    fun onAuthenticationChanged_reloadsDetailsWhenFavoriteMetadataBecomesAvailable() = runTest(dispatcher) {
-        val detailsUrl = "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/"
-        val repository = ReloadingDetailsRepository(
-            results = listOf(
-                DetailsResult.Success(
-                    details = details(
-                        kind = ReleaseKind.SERIES,
-                        titleRu = "9-1-1",
-                        seasonNumber = 9,
-                        episodeNumber = 13,
-                        releaseDateRu = "14 марта 2026",
+    fun onAuthenticationChanged_reloadsDetailsWhenFavoriteMetadataBecomesAvailable() =
+        runTest(dispatcher) {
+            val detailsUrl = "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/"
+            val repository = ReloadingDetailsRepository(
+                results = listOf(
+                    DetailsResult.Success(
+                        details = details(
+                            kind = ReleaseKind.SERIES,
+                            titleRu = "9-1-1",
+                            seasonNumber = 9,
+                            episodeNumber = 13,
+                            releaseDateRu = "14 марта 2026",
+                        ),
+                        isStale = false,
                     ),
-                    isStale = false,
-                ),
-                DetailsResult.Success(
-                    details = details(
-                        kind = ReleaseKind.SERIES,
-                        titleRu = "9-1-1",
-                        seasonNumber = 9,
-                        episodeNumber = 13,
-                        releaseDateRu = "14 марта 2026",
-                    ).copy(
-                        favoriteTargetId = 915,
-                        isFavorite = false,
+                    DetailsResult.Success(
+                        details = details(
+                            kind = ReleaseKind.SERIES,
+                            titleRu = "9-1-1",
+                            seasonNumber = 9,
+                            episodeNumber = 13,
+                            releaseDateRu = "14 марта 2026",
+                        ).copy(
+                            favoriteTargetId = 915,
+                            isFavorite = false,
+                        ),
+                        isStale = false,
                     ),
-                    isStale = false,
                 ),
-            ),
-        )
-        val authRepository = DetailsTestAuthRepository(false)
-        val viewModel = DetailsViewModel(
-            repository = repository,
-            favoritesRepository = repository,
-            authRepository = authRepository,
-            savedStateHandle = SavedStateHandle(
-                mapOf(
-                    AppDestination.Details.detailsUrlArg to detailsUrl,
+            )
+            val authRepository = DetailsTestAuthRepository(false)
+            val viewModel = DetailsViewModel(
+                repository = repository,
+                favoritesRepository = repository,
+                authRepository = authRepository,
+                savedStateHandle = SavedStateHandle(
+                    mapOf(
+                        AppDestination.Details.detailsUrlArg to detailsUrl,
+                    ),
                 ),
-            ),
-            ioDispatcher = dispatcher,
-        )
+                ioDispatcher = dispatcher,
+            )
 
-        viewModel.onStart()
-        advanceUntilIdle()
-        assertEquals("Войдите в LostFilm", viewModel.uiState.value.favoriteActionLabel)
+            viewModel.onStart()
+            advanceUntilIdle()
+            assertEquals("Войдите в LostFilm", viewModel.uiState.value.favoriteActionLabel)
 
-        authRepository.setAuthenticated(true)
-        advanceUntilIdle()
+            authRepository.setAuthenticated(true)
+            advanceUntilIdle()
 
-        assertEquals(listOf(detailsUrl, detailsUrl), repository.loadedDetailsUrls)
-        assertEquals("Добавить в избранное", viewModel.uiState.value.favoriteActionLabel)
-        assertEquals(true, viewModel.uiState.value.isFavoriteActionEnabled)
+            assertEquals(listOf(detailsUrl, detailsUrl), repository.loadedDetailsUrls)
+            assertEquals("Добавить в избранное", viewModel.uiState.value.favoriteActionLabel)
+            assertEquals(true, viewModel.uiState.value.isFavoriteActionEnabled)
 
-        authRepository.logout()
-        advanceUntilIdle()
+            authRepository.logout()
+            advanceUntilIdle()
 
-        assertEquals(false, viewModel.uiState.value.isAuthenticated)
-        assertEquals(false, viewModel.uiState.value.isFavoriteActionEnabled)
-        assertEquals(false, viewModel.uiState.value.isWatchedActionEnabled)
-    }
+            assertEquals(false, viewModel.uiState.value.isAuthenticated)
+            assertEquals(false, viewModel.uiState.value.isFavoriteActionEnabled)
+            assertEquals(false, viewModel.uiState.value.isWatchedActionEnabled)
+        }
 }
 
 private class PreviewThenExtrasRepository(
     private val previewResult: DetailsResult,
     private val extrasResult: CompletableDeferred<DetailsResult>,
 ) : RepositoryFake() {
-    override fun observeFavoriteReleases(pageNumber: Int, filter: ReleaseWatchFilter): Flow<FavoriteReleasesResult> = flow { emit(FavoriteReleasesResult.Unavailable()) }
+    override fun observeFavoriteReleases(
+        pageNumber: Int,
+        filter: ReleaseWatchFilter,
+    ): Flow<FavoriteReleasesResult> = flow { emit(FavoriteReleasesResult.Unavailable()) }
     override suspend fun invalidateCache() {}
     override suspend fun loadPage(pageNumber: Int): PageState {
         error("Page loading is not used in details tests")
@@ -564,27 +603,38 @@ private class PreviewThenExtrasRepository(
 
     override suspend fun loadDetailsPreview(detailsUrl: String): DetailsResult = previewResult
 
-    override suspend fun refreshDetailsExtras(details: ReleaseDetails): DetailsResult = extrasResult.await()
+    override suspend fun refreshDetailsExtras(details: ReleaseDetails): DetailsResult =
+        extrasResult.await()
 
-    override suspend fun loadSeriesGuide(detailsUrl: String): com.kraat.lostfilmnewtv.data.repository.SeriesGuideResult {
-        return com.kraat.lostfilmnewtv.data.repository.SeriesGuideResult.Error("not needed")
-    }
+    override suspend fun loadSeriesGuide(
+        detailsUrl: String,
+    ): com.kraat.lostfilmnewtv.data.repository.SeriesGuideResult =
+        com.kraat.lostfilmnewtv.data.repository.SeriesGuideResult.Error("not needed")
 
     override suspend fun loadWatchedState(detailsUrl: String): Boolean? = false
 
-    override suspend fun setEpisodeWatched(detailsUrl: String, playEpisodeId: String, targetWatched: Boolean): Boolean? = targetWatched
+    override suspend fun setEpisodeWatched(
+        detailsUrl: String,
+        playEpisodeId: String,
+        targetWatched: Boolean,
+    ): Boolean? = targetWatched
 
-    override suspend fun setFavorite(detailsUrl: String, targetFavorite: Boolean): FavoriteMutationResult {
-        return FavoriteMutationResult.RequiresLogin()
-    }
+    override suspend fun setFavorite(
+        detailsUrl: String,
+        targetFavorite: Boolean,
+    ): FavoriteMutationResult = FavoriteMutationResult.RequiresLogin()
 }
 
 private class FakeDetailsRepository(
     private val detailsResult: DetailsResult,
     private val watchedStateResult: Boolean? = false,
-    private val favoriteResult: CompletableDeferred<FavoriteMutationResult> = CompletableDeferred(FavoriteMutationResult.RequiresLogin()),
+    private val favoriteResult: CompletableDeferred<FavoriteMutationResult> =
+        CompletableDeferred(FavoriteMutationResult.RequiresLogin()),
 ) : RepositoryFake() {
-    override fun observeFavoriteReleases(pageNumber: Int, filter: ReleaseWatchFilter): Flow<FavoriteReleasesResult> = flow { emit(FavoriteReleasesResult.Unavailable()) }
+    override fun observeFavoriteReleases(
+        pageNumber: Int,
+        filter: ReleaseWatchFilter,
+    ): Flow<FavoriteReleasesResult> = flow { emit(FavoriteReleasesResult.Unavailable()) }
     override suspend fun invalidateCache() {}
     override suspend fun loadPage(pageNumber: Int): PageState {
         error("Page loading is not used in details tests")
@@ -592,49 +642,65 @@ private class FakeDetailsRepository(
 
     override suspend fun loadDetails(detailsUrl: String): DetailsResult = detailsResult
 
-    override suspend fun loadSeriesGuide(detailsUrl: String): com.kraat.lostfilmnewtv.data.repository.SeriesGuideResult {
-        return com.kraat.lostfilmnewtv.data.repository.SeriesGuideResult.Error("not needed")
-    }
+    override suspend fun loadSeriesGuide(
+        detailsUrl: String,
+    ): com.kraat.lostfilmnewtv.data.repository.SeriesGuideResult =
+        com.kraat.lostfilmnewtv.data.repository.SeriesGuideResult.Error("not needed")
 
     override suspend fun loadWatchedState(detailsUrl: String): Boolean? = watchedStateResult
 
-    override suspend fun setEpisodeWatched(detailsUrl: String, playEpisodeId: String, targetWatched: Boolean): Boolean? =
-        targetWatched
+    override suspend fun setEpisodeWatched(
+        detailsUrl: String,
+        playEpisodeId: String,
+        targetWatched: Boolean,
+    ): Boolean? = targetWatched
 
-    override suspend fun setFavorite(detailsUrl: String, targetFavorite: Boolean): FavoriteMutationResult = favoriteResult.await()
+    override suspend fun setFavorite(
+        detailsUrl: String,
+        targetFavorite: Boolean,
+    ): FavoriteMutationResult = favoriteResult.await()
 }
 
 private class SequencedDetailsRepository(
     private val results: List<CompletableDeferred<DetailsResult>>,
 ) : RepositoryFake() {
-    override fun observeFavoriteReleases(pageNumber: Int, filter: ReleaseWatchFilter): Flow<FavoriteReleasesResult> = flow { emit(FavoriteReleasesResult.Unavailable()) }
+    override fun observeFavoriteReleases(
+        pageNumber: Int,
+        filter: ReleaseWatchFilter,
+    ): Flow<FavoriteReleasesResult> = flow { emit(FavoriteReleasesResult.Unavailable()) }
     override suspend fun invalidateCache() {}
     private var index = 0
     override suspend fun loadPage(pageNumber: Int): PageState {
         error("Page loading is not used in details tests")
     }
 
-    override suspend fun loadDetails(detailsUrl: String): DetailsResult {
-        return results[index++].await()
-    }
+    override suspend fun loadDetails(detailsUrl: String): DetailsResult = results[index++].await()
 
-    override suspend fun loadSeriesGuide(detailsUrl: String): com.kraat.lostfilmnewtv.data.repository.SeriesGuideResult {
-        return com.kraat.lostfilmnewtv.data.repository.SeriesGuideResult.Error("not needed")
-    }
+    override suspend fun loadSeriesGuide(
+        detailsUrl: String,
+    ): com.kraat.lostfilmnewtv.data.repository.SeriesGuideResult =
+        com.kraat.lostfilmnewtv.data.repository.SeriesGuideResult.Error("not needed")
 
     override suspend fun loadWatchedState(detailsUrl: String): Boolean? = false
 
-    override suspend fun setEpisodeWatched(detailsUrl: String, playEpisodeId: String, targetWatched: Boolean): Boolean? = targetWatched
+    override suspend fun setEpisodeWatched(
+        detailsUrl: String,
+        playEpisodeId: String,
+        targetWatched: Boolean,
+    ): Boolean? = targetWatched
 
-    override suspend fun setFavorite(detailsUrl: String, targetFavorite: Boolean): FavoriteMutationResult {
-        return FavoriteMutationResult.RequiresLogin()
-    }
+    override suspend fun setFavorite(
+        detailsUrl: String,
+        targetFavorite: Boolean,
+    ): FavoriteMutationResult = FavoriteMutationResult.RequiresLogin()
 }
 
-private class ReloadingDetailsRepository(
-    private val results: List<DetailsResult>,
-) : RepositoryFake() {
-    override fun observeFavoriteReleases(pageNumber: Int, filter: ReleaseWatchFilter): Flow<FavoriteReleasesResult> = flow { emit(FavoriteReleasesResult.Unavailable()) }
+private class ReloadingDetailsRepository(private val results: List<DetailsResult>) :
+    RepositoryFake() {
+    override fun observeFavoriteReleases(
+        pageNumber: Int,
+        filter: ReleaseWatchFilter,
+    ): Flow<FavoriteReleasesResult> = flow { emit(FavoriteReleasesResult.Unavailable()) }
     override suspend fun invalidateCache() {}
     val loadedDetailsUrls = mutableListOf<String>()
     private var index = 0
@@ -648,17 +714,23 @@ private class ReloadingDetailsRepository(
         return results[index++]
     }
 
-    override suspend fun loadSeriesGuide(detailsUrl: String): com.kraat.lostfilmnewtv.data.repository.SeriesGuideResult {
-        return com.kraat.lostfilmnewtv.data.repository.SeriesGuideResult.Error("not needed")
-    }
+    override suspend fun loadSeriesGuide(
+        detailsUrl: String,
+    ): com.kraat.lostfilmnewtv.data.repository.SeriesGuideResult =
+        com.kraat.lostfilmnewtv.data.repository.SeriesGuideResult.Error("not needed")
 
     override suspend fun loadWatchedState(detailsUrl: String): Boolean? = false
 
-    override suspend fun setEpisodeWatched(detailsUrl: String, playEpisodeId: String, targetWatched: Boolean): Boolean? = targetWatched
+    override suspend fun setEpisodeWatched(
+        detailsUrl: String,
+        playEpisodeId: String,
+        targetWatched: Boolean,
+    ): Boolean? = targetWatched
 
-    override suspend fun setFavorite(detailsUrl: String, targetFavorite: Boolean): FavoriteMutationResult {
-        return FavoriteMutationResult.RequiresLogin()
-    }
+    override suspend fun setFavorite(
+        detailsUrl: String,
+        targetFavorite: Boolean,
+    ): FavoriteMutationResult = FavoriteMutationResult.RequiresLogin()
 }
 
 private fun details(
@@ -677,7 +749,6 @@ private fun details(
     posterUrl = "https://www.lostfilm.today/poster.jpg",
     fetchedAt = 0L,
 )
-
 
 internal class DetailsTestAuthRepository(isAuthenticated: Boolean = true) : AuthRepositoryContract {
     private val state = MutableStateFlow(AuthState(isAuthenticated = isAuthenticated))

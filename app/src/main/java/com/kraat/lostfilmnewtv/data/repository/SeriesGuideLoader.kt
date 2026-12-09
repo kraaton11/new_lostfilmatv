@@ -18,7 +18,8 @@ import org.jsoup.Jsoup
 
 private const val TAG = "LostFilmRepository"
 
-private fun seriesRootUrlRegex(baseUrl: String) = Regex("""${Regex.escape(baseUrl)}/series/([^/]+)(?:/.*)?/?""")
+private fun seriesRootUrlRegex(baseUrl: String) =
+    Regex("""${Regex.escape(baseUrl)}/series/([^/]+)(?:/.*)?/?""")
 
 internal fun seriesRootUrl(detailsUrl: String, mirror: LostFilmBaseUrl): String? {
     val normalizedDetailsUrl = resolveUrl(detailsUrl, mirror.get()).trimEnd('/')
@@ -43,7 +44,9 @@ internal class SeriesGuideLoader(
         return try {
             val seriesRootHtml = httpClient.fetchDetails(seriesRootUrl)
             val seasonsHtml = httpClient.fetchDetails(seasonsUrl)
-            val watchedEpisodeIdsFromSeriesRoot = seasonEpisodesParser.parseWatchedEpisodeIdsFromPage(seriesRootHtml)
+            val watchedEpisodeIdsFromSeriesRoot = seasonEpisodesParser.parseWatchedEpisodeIdsFromPage(
+                seriesRootHtml,
+            )
             val watchedEpisodeIdsFromMarks = if (hasAuthenticatedSession()) {
                 seasonEpisodesParser.parseSerialId(seasonsHtml)
                     ?.let { serialId ->
@@ -69,7 +72,10 @@ internal class SeriesGuideLoader(
                 .ifBlank { fallbackSeriesTitle(seriesRootUrl) }
 
             val posterUrl = guideDocument.lostFilmImagePath(".main_poster img", mirror.get())
-                ?: Jsoup.parse(seriesRootHtml, mirror.get()).lostFilmImagePath(".main_poster img", mirror.get())
+                ?: Jsoup.parse(
+                    seriesRootHtml,
+                    mirror.get(),
+                ).lostFilmImagePath(".main_poster img", mirror.get())
 
             SeriesGuideResult.Success(
                 guide = SeriesGuide(
@@ -78,7 +84,8 @@ internal class SeriesGuideLoader(
                     selectedEpisodeDetailsUrl = normalizedDetailsUrl,
                     seasons = seasonEpisodesParser.parseGuide(
                         html = seasonsHtml,
-                        watchedEpisodeIds = watchedEpisodeIdsFromSeriesRoot + watchedEpisodeIdsFromMarks,
+                        watchedEpisodeIds =
+                        watchedEpisodeIdsFromSeriesRoot + watchedEpisodeIdsFromMarks,
                     ),
                 ),
             )
@@ -110,11 +117,9 @@ internal class SeriesGuideLoader(
         }
     }
 
-    private fun fallbackSeriesTitle(seriesRootUrl: String): String {
-        return seriesRootUrl
-            .removePrefix("${mirror.get()}/series/")
-            .trim('/')
-            .replace('_', ' ')
-            .normalizeText()
-    }
+    private fun fallbackSeriesTitle(seriesRootUrl: String): String = seriesRootUrl
+        .removePrefix("${mirror.get()}/series/")
+        .trim('/')
+        .replace('_', ' ')
+        .normalizeText()
 }

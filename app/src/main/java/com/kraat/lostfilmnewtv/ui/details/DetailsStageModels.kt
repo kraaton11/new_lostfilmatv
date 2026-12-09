@@ -4,7 +4,8 @@ import com.kraat.lostfilmnewtv.data.model.ReleaseDetails
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
 
 private val stageWhitespaceRegex = Regex("""\s+""")
-private val stageNextEpisodeRegex = Regex("""\s*\.?\s*Следующая серия:\s*(.*)$""", RegexOption.IGNORE_CASE)
+private val stageNextEpisodeRegex =
+    Regex("""\s*\.?\s*Следующая серия:\s*(.*)$""", RegexOption.IGNORE_CASE)
 
 data class DetailsStageUiModel(
     val activeRowId: String?,
@@ -69,7 +70,10 @@ fun buildDetailsStageUi(
     val heroStatusLine = buildHeroStatusLine(details = details)
     val showAccountActions = isAuthenticated && details?.kind == ReleaseKind.SERIES
     val favoriteAction = details
-        ?.takeIf { showAccountActions && (it.favoriteTargetId != null || state.favoriteActionLabel.isNotBlank()) }
+        ?.takeIf {
+            showAccountActions &&
+                (it.favoriteTargetId != null || state.favoriteActionLabel.isNotBlank())
+        }
         ?.let {
             DetailsStageActionUiModel(
                 actionId = "favorite",
@@ -81,7 +85,10 @@ fun buildDetailsStageUi(
             )
         }
     val watchedAction = details
-        ?.takeIf { showAccountActions && (it.playEpisodeId != null || state.watchedActionLabel.isNotBlank()) }
+        ?.takeIf {
+            showAccountActions &&
+                (it.playEpisodeId != null || state.watchedActionLabel.isNotBlank())
+        }
         ?.let {
             DetailsStageActionUiModel(
                 actionId = "watched",
@@ -145,8 +152,17 @@ fun buildDetailsStageUi(
         heroMetaLine = heroMetaLine,
         heroStatusLine = heroStatusLine,
         primaryAction = primaryAction,
-        secondaryActions = listOfNotNull(movieDescriptionAction, overviewAction, guideAction, favoriteAction, watchedAction),
-        overflowActions = if (isAuthenticated && availableTorrentRowsCount > 1 && torrentRows.size > 1) {
+        secondaryActions = listOfNotNull(
+            movieDescriptionAction,
+            overviewAction,
+            guideAction,
+            favoriteAction,
+            watchedAction,
+        ),
+        overflowActions = if (isAuthenticated &&
+            availableTorrentRowsCount > 1 &&
+            torrentRows.size > 1
+        ) {
             torrentRows.map { row ->
                 row.toPrimaryAction(isBusy = isTorrServeBusy, isAuthenticated = true).copy(
                     label = row.label,
@@ -160,13 +176,11 @@ fun buildDetailsStageUi(
     )
 }
 
-private fun favoriteActionLabel(label: String, isFavorite: Boolean?): String {
-    return when (label) {
-        "Добавить в избранное" -> "В избранное"
-        "Убрать из избранного" -> "Из избранного"
-        else -> label.ifBlank {
-            if (isFavorite == true) "Из избранного" else "В избранное"
-        }
+private fun favoriteActionLabel(label: String, isFavorite: Boolean?): String = when (label) {
+    "Добавить в избранное" -> "В избранное"
+    "Убрать из избранного" -> "Из избранного"
+    else -> label.ifBlank {
+        if (isFavorite == true) "Из избранного" else "В избранное"
     }
 }
 
@@ -201,21 +215,19 @@ private fun buildHeroStatusLine(details: ReleaseDetails?): String {
 private fun DetailsTorrentRowUiModel.toPrimaryAction(
     isBusy: Boolean,
     isAuthenticated: Boolean,
-): DetailsStageActionUiModel {
-    return DetailsStageActionUiModel(
-        actionId = "playback-$rowId",
-        rowId = rowId,
-        label = "Смотреть",
-        subtitle = if (isAuthenticated) label else "Войдите в LostFilm",
-        qualityLabel = label,
-        actionType = if (isAuthenticated) {
-            DetailsStageActionType.OPEN_TORRSERVE
-        } else {
-            DetailsStageActionType.OPEN_AUTH
-        },
-        enabled = !isBusy,
-    )
-}
+): DetailsStageActionUiModel = DetailsStageActionUiModel(
+    actionId = "playback-$rowId",
+    rowId = rowId,
+    label = "Смотреть",
+    subtitle = if (isAuthenticated) label else "Войдите в LostFilm",
+    qualityLabel = label,
+    actionType = if (isAuthenticated) {
+        DetailsStageActionType.OPEN_TORRSERVE
+    } else {
+        DetailsStageActionType.OPEN_AUTH
+    },
+    enabled = !isBusy,
+)
 
 enum class DetailsStageActionType {
     OPEN_TORRSERVE,

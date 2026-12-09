@@ -44,7 +44,13 @@ internal fun DetailsStatusPanel(
 ) {
     val shape = LostFilmShapes.ExtraLarge
     val background = if (isError) LocalLostFilmColors.current.errorSurface else DetailsSurfaceReadable
-    val borderColor = if (isError) DetailsStatusError.copy(alpha = 0.42f) else DetailsAccentBlue.copy(alpha = 0.35f)
+    val borderColor = if (isError) {
+        DetailsStatusError.copy(
+            alpha = 0.42f,
+        )
+    } else {
+        DetailsAccentBlue.copy(alpha = 0.35f)
+    }
 
     Text(
         text = text,

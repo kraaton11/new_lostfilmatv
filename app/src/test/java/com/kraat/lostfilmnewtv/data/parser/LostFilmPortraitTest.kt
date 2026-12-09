@@ -25,7 +25,13 @@ class LostFilmPortraitTest {
             "$mirror/Static/Images/362/Posters/shmoster_s1.jpg",
             lostFilmPortraitUrl(catalogCover, mirror, preferSeriesPortrait = true),
         )
-        assertNull(lostFilmPortraitUrl("/Static/Images/1080/Posters/poster.jpg", mirror, preferSeriesPortrait = true))
+        assertNull(
+            lostFilmPortraitUrl(
+                "/Static/Images/1080/Posters/poster.jpg",
+                mirror,
+                preferSeriesPortrait = true,
+            ),
+        )
     }
 
     @Test
@@ -36,12 +42,19 @@ class LostFilmPortraitTest {
             lostFilmPortraitUrl(icon, mirror, episodeSeason = 3),
         )
         assertNull(lostFilmPortraitUrl(icon, mirror, episodeSeason = 0))
-        assertNull(lostFilmPortraitUrl("/Static/Images/462/Posters/e_1_3.jpg", mirror, episodeSeason = 1))
+        assertNull(
+            lostFilmPortraitUrl("/Static/Images/462/Posters/e_1_3.jpg", mirror, episodeSeason = 1),
+        )
     }
 
     @Test
     fun ignoresFilmImagesAndUnrelatedHosts() {
         assertNull(lostFilmPortraitUrl("$mirror/Static/Images/1080/Posters/poster.jpg", mirror))
-        assertNull(lostFilmPortraitUrl("https://example.com/Static/Images/362/Posters/image_s10.jpg", mirror))
+        assertNull(
+            lostFilmPortraitUrl(
+                "https://example.com/Static/Images/362/Posters/image_s10.jpg",
+                mirror,
+            ),
+        )
     }
 }

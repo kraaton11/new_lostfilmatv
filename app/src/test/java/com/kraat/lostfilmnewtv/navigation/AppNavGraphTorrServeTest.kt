@@ -1,7 +1,7 @@
 package com.kraat.lostfilmnewtv.navigation
 
-import android.content.Context
 import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.pm.ResolveInfo
@@ -22,7 +22,6 @@ import androidx.test.core.app.ApplicationProvider
 import com.kraat.lostfilmnewtv.TestHiltActivity
 import com.kraat.lostfilmnewtv.data.auth.AuthRepositoryContract
 import com.kraat.lostfilmnewtv.data.model.AuthState
-import com.kraat.lostfilmnewtv.data.model.FavoriteMutationResult
 import com.kraat.lostfilmnewtv.data.model.FavoriteReleasesResult
 import com.kraat.lostfilmnewtv.data.model.PageState
 import com.kraat.lostfilmnewtv.data.model.ReleaseDetails
@@ -38,12 +37,12 @@ import com.kraat.lostfilmnewtv.data.repository.SeriesGuideResult
 import com.kraat.lostfilmnewtv.di.UnitTestAppOverrides
 import com.kraat.lostfilmnewtv.di.UnitTestFakeAuthRepository
 import com.kraat.lostfilmnewtv.di.UnitTestFakeRepository
-import com.kraat.lostfilmnewtv.playback.PlaybackPreferencesStore
-import com.kraat.lostfilmnewtv.playback.PlaybackQualityPreference
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeActionHandler
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeAvailabilityChecker
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeSourceBuilder
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeUrlLauncher
+import com.kraat.lostfilmnewtv.playback.PlaybackPreferencesStore
+import com.kraat.lostfilmnewtv.playback.PlaybackQualityPreference
 import com.kraat.lostfilmnewtv.tvchannel.AndroidTvChannelMode
 import com.kraat.lostfilmnewtv.tvchannel.HomeChannelBackgroundScheduler
 import com.kraat.lostfilmnewtv.tvchannel.HomeChannelPreferences
@@ -97,6 +96,7 @@ class AppNavGraphTorrServeTest {
 
     // Hilt инжектирует те же синглтоны, что зарегистрированы в UnitTestDataModule
     @Inject lateinit var fakeRepository: LostFilmRepository
+
     @Inject lateinit var fakeAuthRepository: AuthRepositoryContract
 
     // Перекрываемые зависимости — тест задаёт их явно через поля
@@ -110,12 +110,14 @@ class AppNavGraphTorrServeTest {
             field = value
             UnitTestAppOverrides.homeChannelSyncManager = value
         }
-    private var homeChannelBackgroundScheduler: HomeChannelBackgroundScheduler = testHomeChannelBackgroundScheduler()
+    private var homeChannelBackgroundScheduler: HomeChannelBackgroundScheduler =
+        testHomeChannelBackgroundScheduler()
         set(value) {
             field = value
             UnitTestAppOverrides.homeChannelBackgroundScheduler = value
         }
-    private var appUpdateBackgroundScheduler: QuietAppUpdateBackgroundScheduler = testAppUpdateBackgroundScheduler()
+    private var appUpdateBackgroundScheduler: QuietAppUpdateBackgroundScheduler =
+        testAppUpdateBackgroundScheduler()
         set(value) {
             field = value
             UnitTestAppOverrides.appUpdateBackgroundScheduler = value
@@ -147,12 +149,19 @@ class AppNavGraphTorrServeTest {
         torrServeOpenCalls.set(0)
         UnitTestAppOverrides.reset()
         (fakeRepository as UnitTestFakeRepository).apply {
-            pageState = PageState.Content(pageNumber = 1, items = listOf(TEST_SUMMARY), hasNextPage = false, isStale = false)
+            pageState =
+                PageState.Content(
+                    pageNumber = 1,
+                    items = listOf(TEST_SUMMARY),
+                    hasNextPage = false,
+                    isStale = false,
+                )
             detailsResult = DetailsResult.Success(TEST_DETAILS, false)
             seriesGuideResult = SeriesGuideResult.Error("not needed")
             favoriteReleasesResult = FavoriteReleasesResult.Unavailable()
         }
-        (fakeAuthRepository as UnitTestFakeAuthRepository).authState = AuthState(isAuthenticated = false, session = null)
+        (fakeAuthRepository as UnitTestFakeAuthRepository).authState =
+            AuthState(isAuthenticated = false, session = null)
         torrServeActionHandler = unavailableTorrServeActionHandler()
         homeChannelSyncManager = testHomeChannelSyncManager()
         homeChannelBackgroundScheduler = testHomeChannelBackgroundScheduler()
@@ -164,7 +173,11 @@ class AppNavGraphTorrServeTest {
 
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         val resolveInfo = ResolveInfo().apply {
-            activityInfo = ActivityInfo().apply { packageName = "com.example.torrserver"; name = "MainActivity" }
+            activityInfo =
+                ActivityInfo().apply {
+                    packageName = "com.example.torrserver"
+                    name = "MainActivity"
+                }
         }
         shadowOf(context.packageManager).apply {
             addResolveInfoForIntent(
@@ -189,12 +202,19 @@ class AppNavGraphTorrServeTest {
     fun tearDown() {
         // фейки — синглтоны из Hilt, сбрасываем состояние вручную
         (fakeRepository as UnitTestFakeRepository).apply {
-            pageState = PageState.Content(pageNumber = 1, items = listOf(TEST_SUMMARY), hasNextPage = false, isStale = false)
+            pageState =
+                PageState.Content(
+                    pageNumber = 1,
+                    items = listOf(TEST_SUMMARY),
+                    hasNextPage = false,
+                    isStale = false,
+                )
             detailsResult = DetailsResult.Success(TEST_DETAILS, false)
             seriesGuideResult = SeriesGuideResult.Error("not needed")
             favoriteReleasesResult = FavoriteReleasesResult.Unavailable()
         }
-        (fakeAuthRepository as UnitTestFakeAuthRepository).authState = AuthState(isAuthenticated = false, session = null)
+        (fakeAuthRepository as UnitTestFakeAuthRepository).authState =
+            AuthState(isAuthenticated = false, session = null)
         UnitTestAppOverrides.reset()
     }
 
@@ -212,7 +232,8 @@ class AppNavGraphTorrServeTest {
 
     @Test
     fun details_quality_pill_shows_torrserve_feedback_when_opened_from_real_nav_graph() {
-        (fakeAuthRepository as UnitTestFakeAuthRepository).authState = AuthState(isAuthenticated = true, session = null)
+        (fakeAuthRepository as UnitTestFakeAuthRepository).authState =
+            AuthState(isAuthenticated = true, session = null)
         setContentWithNavGraph()
 
         composeRule.waitForTag(posterTag(TEST_SUMMARY.detailsUrl))
@@ -234,7 +255,10 @@ class AppNavGraphTorrServeTest {
         setContentWithNavGraph(initialDetailsUrl = TEST_SUMMARY.detailsUrl)
 
         composeRule.waitForText(TEST_DETAILS.titleRu)
-        assertEquals(1, composeRule.onAllNodesWithText(TEST_DETAILS.titleRu).fetchSemanticsNodes().size)
+        assertEquals(
+            1,
+            composeRule.onAllNodesWithText(TEST_DETAILS.titleRu).fetchSemanticsNodes().size,
+        )
     }
 
     @Test
@@ -250,7 +274,8 @@ class AppNavGraphTorrServeTest {
 
     @Test
     fun detailsGuideAction_opensGuide_andGuideRowNavigatesToEpisodeDetails() {
-        (fakeAuthRepository as UnitTestFakeAuthRepository).authState = AuthState(isAuthenticated = true, session = null)
+        (fakeAuthRepository as UnitTestFakeAuthRepository).authState =
+            AuthState(isAuthenticated = true, session = null)
         val targetEpisodeUrl = "https://www.lostfilm.today/series/Ted/season_2/episode_7/"
         val targetDetails = TEST_DETAILS.copy(
             detailsUrl = targetEpisodeUrl,
@@ -260,7 +285,10 @@ class AppNavGraphTorrServeTest {
             episodeTitleRu = "Сьюзен мотает срок",
         )
         (fakeRepository as UnitTestFakeRepository).apply {
-            seriesGuideResult = SeriesGuideResult.Success(testSeriesGuide(selectedEpisodeUrl = TEST_SUMMARY.detailsUrl))
+            seriesGuideResult =
+                SeriesGuideResult.Success(
+                    testSeriesGuide(selectedEpisodeUrl = TEST_SUMMARY.detailsUrl),
+                )
             detailsResult = DetailsResult.Success(targetDetails, false)
         }
 
@@ -296,7 +324,8 @@ class AppNavGraphTorrServeTest {
     fun startup_composition_does_not_schedule_background_update_work() {
         val workManager = mock(androidx.work.WorkManager::class.java)
         appUpdateBackgroundScheduler = QuietAppUpdateBackgroundScheduler(
-            readMode = { UpdateCheckMode.QUIET_CHECK }, workManager = workManager,
+            readMode = { UpdateCheckMode.QUIET_CHECK },
+            workManager = workManager,
         )
 
         setContentWithNavGraph()
@@ -304,7 +333,10 @@ class AppNavGraphTorrServeTest {
         composeRule.waitForHomeScreen()
         assertEquals(
             0,
-            mockingDetails(workManager).invocations.count { it.method.name == "enqueueUniquePeriodicWork" },
+            mockingDetails(workManager).invocations.count {
+                it.method.name ==
+                    "enqueueUniquePeriodicWork"
+            },
         )
     }
 
@@ -352,7 +384,9 @@ class AppNavGraphTorrServeTest {
         setContentWithNavGraph()
         composeRule.waitForTag("home-action-update")
 
-        composeRule.onNodeWithTag("home-action-update").performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.onNodeWithTag(
+            "home-action-update",
+        ).performSemanticsAction(SemanticsActions.OnClick)
 
         composeRule.waitUntil(timeoutMillis = 5_000) { launcher.launchedUrls.isNotEmpty() }
         assertEquals(listOf(latestApkUrl), launcher.launchedUrls)
@@ -368,7 +402,9 @@ class AppNavGraphTorrServeTest {
         setContentWithNavGraph()
         composeRule.waitForTag("home-action-update")
 
-        composeRule.onNodeWithTag("home-action-update").performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.onNodeWithTag(
+            "home-action-update",
+        ).performSemanticsAction(SemanticsActions.OnClick)
 
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithTag("home-action-update").fetchSemanticsNodes().isEmpty()
@@ -377,7 +413,8 @@ class AppNavGraphTorrServeTest {
 
     @Test
     fun settings_playback_quality_persists_and_applies_to_details_via_nav_graph() {
-        (fakeAuthRepository as UnitTestFakeAuthRepository).authState = AuthState(isAuthenticated = true, session = null)
+        (fakeAuthRepository as UnitTestFakeAuthRepository).authState =
+            AuthState(isAuthenticated = true, session = null)
         val context = ApplicationProvider.getApplicationContext<Context>()
         val prefsName = "app-nav-playback-quality-settings"
         context.deleteSharedPreferences(prefsName)
@@ -392,18 +429,29 @@ class AppNavGraphTorrServeTest {
         }
 
         composeRule.waitForHomeScreen()
-        composeRule.onNodeWithTag("home-action-settings").performSemanticsAction(SemanticsActions.OnClick)
-        composeRule.onNodeWithTag("settings-section-playback").performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.onNodeWithTag(
+            "home-action-settings",
+        ).performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.onNodeWithTag(
+            "settings-section-playback",
+        ).performSemanticsAction(SemanticsActions.OnClick)
         composeRule.waitForTag("settings-quality-1080")
         composeRule.onNodeWithTag("settings-quality-1080").assertIsSelected()
-        composeRule.onNodeWithTag("settings-quality-720").performSemanticsAction(SemanticsActions.OnClick)
-        composeRule.waitUntil(timeoutMillis = 5_000) { store.readDefaultQuality() == PlaybackQualityPreference.Q720 }
+        composeRule.onNodeWithTag(
+            "settings-quality-720",
+        ).performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            store.readDefaultQuality() ==
+                PlaybackQualityPreference.Q720
+        }
         assertEquals(PlaybackQualityPreference.Q720, store.readDefaultQuality())
 
         composeRule.runOnIdle { graphInstance += 1 }
 
         composeRule.waitForTag(posterTag(TEST_SUMMARY.detailsUrl))
-        composeRule.onNodeWithTag(posterTag(TEST_SUMMARY.detailsUrl)).performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.onNodeWithTag(
+            posterTag(TEST_SUMMARY.detailsUrl),
+        ).performSemanticsAction(SemanticsActions.OnClick)
         composeRule.waitForText(TEST_DETAILS_WITH_MULTIPLE_QUALITIES.titleRu)
         val clickedTag = composeRule.clickExistingTorrServeButton(
             preferredTag = routeTorrServeTag(TEST_SUMMARY.detailsUrl, 1),
@@ -424,13 +472,24 @@ class AppNavGraphTorrServeTest {
         setContentWithNavGraph()
 
         composeRule.openSettingsSection("settings-section-updates", "Проверить обновления")
-        composeRule.onNodeWithTag("settings-action-check-updates").performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.onNodeWithTag(
+            "settings-action-check-updates",
+        ).performSemanticsAction(SemanticsActions.OnClick)
         composeRule.waitUntil(timeoutMillis = 5_000) {
-            composeRule.onAllNodesWithText("Последняя версия: 0.2.0").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithText(
+                "Последняя версия: 0.2.0",
+            ).fetchSemanticsNodes().isNotEmpty()
         }
-        assertEquals(1, composeRule.onAllNodesWithText("Последняя версия: 0.2.0").fetchSemanticsNodes().size)
-        composeRule.onNodeWithTag("settings-install-update").performSemanticsAction(SemanticsActions.OnClick)
-        composeRule.waitUntil(timeoutMillis = 5_000) { launcher.launchedUrls == listOf(TEST_APK_URL) }
+        assertEquals(
+            1,
+            composeRule.onAllNodesWithText("Последняя версия: 0.2.0").fetchSemanticsNodes().size,
+        )
+        composeRule.onNodeWithTag(
+            "settings-install-update",
+        ).performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            launcher.launchedUrls == listOf(TEST_APK_URL)
+        }
         assertEquals(listOf(TEST_APK_URL), launcher.launchedUrls)
     }
 
@@ -446,9 +505,13 @@ class AppNavGraphTorrServeTest {
         setContentWithNavGraph()
 
         composeRule.openSettingsSection("settings-section-updates", "Проверить обновления")
-        composeRule.onNodeWithTag("settings-action-check-updates").performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.onNodeWithTag(
+            "settings-action-check-updates",
+        ).performSemanticsAction(SemanticsActions.OnClick)
         composeRule.waitForText("Скачать и установить")
-        composeRule.onNodeWithTag("settings-install-update").performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.onNodeWithTag(
+            "settings-install-update",
+        ).performSemanticsAction(SemanticsActions.OnClick)
         composeRule.waitForText("Не удалось открыть обновление.")
         assertEquals(listOf(TEST_APK_URL), launcher.launchedUrls)
     }
@@ -467,18 +530,31 @@ class AppNavGraphTorrServeTest {
         }
 
         composeRule.waitForHomeScreen()
-        composeRule.onNodeWithTag("home-action-settings").performSemanticsAction(SemanticsActions.OnClick)
-        composeRule.onNodeWithTag("settings-section-channel").performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.onNodeWithTag(
+            "home-action-settings",
+        ).performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.onNodeWithTag(
+            "settings-section-channel",
+        ).performSemanticsAction(SemanticsActions.OnClick)
         composeRule.waitForText("Android TV")
-        composeRule.onNodeWithTag("settings-tv-channel-unwatched").performSemanticsAction(SemanticsActions.OnClick)
-        composeRule.waitUntil(timeoutMillis = 5_000) { store.readAndroidTvChannelMode() == AndroidTvChannelMode.UNWATCHED }
+        composeRule.onNodeWithTag(
+            "settings-tv-channel-unwatched",
+        ).performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            store.readAndroidTvChannelMode() ==
+                AndroidTvChannelMode.UNWATCHED
+        }
         assertEquals(AndroidTvChannelMode.UNWATCHED, store.readAndroidTvChannelMode())
 
         composeRule.runOnIdle { graphInstance += 1 }
 
         composeRule.waitForHomeScreen()
-        composeRule.onNodeWithTag("home-action-settings").performSemanticsAction(SemanticsActions.OnClick)
-        composeRule.onNodeWithTag("settings-section-channel").performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.onNodeWithTag(
+            "home-action-settings",
+        ).performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.onNodeWithTag(
+            "settings-section-channel",
+        ).performSemanticsAction(SemanticsActions.OnClick)
         composeRule.waitForText("Android TV")
         composeRule.onNodeWithTag("settings-tv-channel-unwatched").assertIsSelected()
     }
@@ -513,12 +589,20 @@ private fun ComposeContentTestRule.clickExistingTorrServeButton(
         onAllNodesWithTag(preferredTag).fetchSemanticsNodes().isNotEmpty() ||
             onAllNodesWithTag(fallbackTag).fetchSemanticsNodes().isNotEmpty()
     }
-    val tag = if (onAllNodesWithTag(preferredTag).fetchSemanticsNodes().isNotEmpty()) preferredTag else fallbackTag
+    val tag = if (onAllNodesWithTag(
+            preferredTag,
+        ).fetchSemanticsNodes().isNotEmpty()
+    ) {
+        preferredTag
+    } else {
+        fallbackTag
+    }
     onNodeWithTag(tag).performSemanticsAction(SemanticsActions.OnClick)
     return tag
 }
 
-private fun routeTorrServeTag(detailsUrl: String, index: Int) = "torrent-torrserve-$detailsUrl-$index"
+private fun routeTorrServeTag(detailsUrl: String, index: Int) =
+    "torrent-torrserve-$detailsUrl-$index"
 private fun legacyTorrServeTag(index: Int) = "torrent-torrserve-torrent-row-$index"
 
 // ── Фейки ─────────────────────────────────────────────────────────────────
@@ -529,10 +613,11 @@ private class FakeAuthRepository : AuthRepositoryContract {
     override suspend fun logout() = Unit
 }
 
-private class RecordingReleaseApkLauncher(private val launchResult: Boolean = true) : ReleaseApkLauncher(
-    appContext = ApplicationProvider.getApplicationContext(),
-    httpClient = OkHttpClient(),
-) {
+private class RecordingReleaseApkLauncher(private val launchResult: Boolean = true) :
+    ReleaseApkLauncher(
+        appContext = ApplicationProvider.getApplicationContext(),
+        httpClient = OkHttpClient(),
+    ) {
     val launchedUrls = CopyOnWriteArrayList<String>()
     override suspend fun launch(
         apkUrl: String,
@@ -557,7 +642,9 @@ private fun testAppUpdateCoordinator(
     context: Context,
     prefsName: String,
     savedUpdate: SavedAppUpdate?,
-    checkForUpdates: suspend () -> AppUpdateInfo = { AppUpdateInfo.UpToDate(installedVersion = "0.1.0") },
+    checkForUpdates: suspend () -> AppUpdateInfo = {
+        AppUpdateInfo.UpToDate(installedVersion = "0.1.0")
+    },
 ): AppUpdateCoordinator {
     context.deleteSharedPreferences(prefsName)
     val store = AppUpdateAvailabilityStore(context, prefsName = prefsName)
@@ -576,12 +663,15 @@ private fun fakeAppUpdateRepository(
 ): AppUpdateRepository = AppUpdateRepository(
     installedVersion = installedVersion,
     releaseClient = object : GitHubReleaseClient(OkHttpClient()) {
-        override suspend fun fetchLatestRelease() = GitHubRelease(version = latestVersion, apkUrl = apkUrl)
+        override suspend fun fetchLatestRelease() =
+            GitHubRelease(version = latestVersion, apkUrl = apkUrl)
     },
 )
 
 private fun unavailableTorrServeActionHandler(): TorrServeActionHandler = TorrServeActionHandler(
-    builder = object : TorrServeSourceBuilder { override fun build(rawUrl: String) = rawUrl },
+    builder = object : TorrServeSourceBuilder {
+        override fun build(rawUrl: String) = rawUrl
+    },
     probe = object : TorrServeAvailabilityChecker {
         override suspend fun isAvailable(): Boolean {
             torrServeOpenCalls.incrementAndGet()
@@ -614,48 +704,60 @@ private fun testHomeChannelSyncManager(): HomeChannelSyncManager = HomeChannelSy
         private var storedChannelId: Long? = null
         override fun readMode() = AndroidTvChannelMode.ALL_NEW
         override fun readChannelId() = storedChannelId
-        override fun writeChannelId(channelId: Long) { storedChannelId = channelId }
-        override fun clearChannelId() { storedChannelId = null }
-    },
-    publisher = object : HomeChannelPublisher {
-        override suspend fun reconcile(mode: AndroidTvChannelMode, existingChannelId: Long?, programs: List<HomeChannelProgram>) =
-            HomeChannelPublisherResult(channelId = existingChannelId ?: 1L)
-        override suspend fun deleteChannel(channelId: Long) = Unit
-    },
-)
-
-private fun countingHomeChannelSyncManager(syncCalls: AtomicInteger): HomeChannelSyncManager = HomeChannelSyncManager(
-    programSource = object : HomeChannelProgramSource {
-        override suspend fun loadPrograms(mode: AndroidTvChannelMode, limit: Int) = listOf(
-            HomeChannelProgram(
-                detailsUrl = TEST_SUMMARY.detailsUrl,
-                title = TEST_SUMMARY.titleRu,
-                description = TEST_SUMMARY.episodeTitleRu.orEmpty(),
-                posterUrl = TEST_SUMMARY.posterUrl,
-                internalProviderId = TEST_SUMMARY.detailsUrl,
-            ),
-        )
-    },
-    preferences = object : HomeChannelPreferences {
-        private var storedChannelId: Long? = null
-        override fun readMode() = AndroidTvChannelMode.ALL_NEW
-        override fun readChannelId() = storedChannelId
-        override fun writeChannelId(channelId: Long) { storedChannelId = channelId }
-        override fun clearChannelId() { storedChannelId = null }
+        override fun writeChannelId(channelId: Long) {
+            storedChannelId = channelId
+        }
+        override fun clearChannelId() {
+            storedChannelId = null
+        }
     },
     publisher = object : HomeChannelPublisher {
         override suspend fun reconcile(
             mode: AndroidTvChannelMode,
             existingChannelId: Long?,
             programs: List<HomeChannelProgram>,
-        ): HomeChannelPublisherResult {
-            syncCalls.incrementAndGet()
-            return HomeChannelPublisherResult(channelId = existingChannelId ?: 1L)
-        }
-
+        ) = HomeChannelPublisherResult(channelId = existingChannelId ?: 1L)
         override suspend fun deleteChannel(channelId: Long) = Unit
     },
 )
+
+private fun countingHomeChannelSyncManager(syncCalls: AtomicInteger): HomeChannelSyncManager =
+    HomeChannelSyncManager(
+        programSource = object : HomeChannelProgramSource {
+            override suspend fun loadPrograms(mode: AndroidTvChannelMode, limit: Int) = listOf(
+                HomeChannelProgram(
+                    detailsUrl = TEST_SUMMARY.detailsUrl,
+                    title = TEST_SUMMARY.titleRu,
+                    description = TEST_SUMMARY.episodeTitleRu.orEmpty(),
+                    posterUrl = TEST_SUMMARY.posterUrl,
+                    internalProviderId = TEST_SUMMARY.detailsUrl,
+                ),
+            )
+        },
+        preferences = object : HomeChannelPreferences {
+            private var storedChannelId: Long? = null
+            override fun readMode() = AndroidTvChannelMode.ALL_NEW
+            override fun readChannelId() = storedChannelId
+            override fun writeChannelId(channelId: Long) {
+                storedChannelId = channelId
+            }
+            override fun clearChannelId() {
+                storedChannelId = null
+            }
+        },
+        publisher = object : HomeChannelPublisher {
+            override suspend fun reconcile(
+                mode: AndroidTvChannelMode,
+                existingChannelId: Long?,
+                programs: List<HomeChannelProgram>,
+            ): HomeChannelPublisherResult {
+                syncCalls.incrementAndGet()
+                return HomeChannelPublisherResult(channelId = existingChannelId ?: 1L)
+            }
+
+            override suspend fun deleteChannel(channelId: Long) = Unit
+        },
+    )
 
 private fun testHomeChannelBackgroundScheduler(): HomeChannelBackgroundScheduler =
     HomeChannelBackgroundScheduler(

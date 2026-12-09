@@ -1,12 +1,12 @@
 package com.kraat.lostfilmnewtv.ui.details
 
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.semantics.SemanticsProperties
 import com.kraat.lostfilmnewtv.data.model.MovieMetadata
 import com.kraat.lostfilmnewtv.data.model.ReleaseDetails
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
@@ -101,8 +101,16 @@ class DetailsScreenStateTest {
             }
         }
 
-        assertEquals(1, composeRule.onAllNodesWithTag("details-stale-banner").fetchSemanticsNodes().size)
-        assertEquals(1, composeRule.onAllNodesWithText("Данные показаны из кэша и могут быть устаревшими").fetchSemanticsNodes().size)
+        assertEquals(
+            1,
+            composeRule.onAllNodesWithTag("details-stale-banner").fetchSemanticsNodes().size,
+        )
+        assertEquals(
+            1,
+            composeRule.onAllNodesWithText(
+                "Данные показаны из кэша и могут быть устаревшими",
+            ).fetchSemanticsNodes().size,
+        )
         assertEquals(1, composeRule.onAllNodesWithText("9-1-1").fetchSemanticsNodes().size)
     }
 
@@ -227,7 +235,9 @@ class DetailsScreenStateTest {
         }
 
         composeRule.onNodeWithTag("details-hero-status").assertExists()
-        composeRule.onNodeWithText("Идет 1 сезон · следующая серия 12 апреля 2026 года").assertExists()
+        composeRule.onNodeWithText(
+            "Идет 1 сезон · следующая серия 12 апреля 2026 года",
+        ).assertExists()
     }
 
     @Test
@@ -255,8 +265,18 @@ class DetailsScreenStateTest {
             }
         }
 
-        assertEquals(1, composeRule.onAllNodesWithTag("details-movie-description-action").fetchSemanticsNodes().size)
-        assertEquals(0, composeRule.onAllNodesWithTag("details-series-overview-action").fetchSemanticsNodes().size)
+        assertEquals(
+            1,
+            composeRule.onAllNodesWithTag(
+                "details-movie-description-action",
+            ).fetchSemanticsNodes().size,
+        )
+        assertEquals(
+            0,
+            composeRule.onAllNodesWithTag(
+                "details-series-overview-action",
+            ).fetchSemanticsNodes().size,
+        )
     }
 
     @Test
@@ -284,8 +304,18 @@ class DetailsScreenStateTest {
             }
         }
 
-        assertEquals(0, composeRule.onAllNodesWithTag("details-movie-description-action").fetchSemanticsNodes().size)
-        assertEquals(1, composeRule.onAllNodesWithTag("details-series-overview-action").fetchSemanticsNodes().size)
+        assertEquals(
+            0,
+            composeRule.onAllNodesWithTag(
+                "details-movie-description-action",
+            ).fetchSemanticsNodes().size,
+        )
+        assertEquals(
+            1,
+            composeRule.onAllNodesWithTag(
+                "details-series-overview-action",
+            ).fetchSemanticsNodes().size,
+        )
     }
 
     @Test
@@ -347,7 +377,6 @@ class DetailsScreenStateTest {
         assertEquals(1, composeRule.onAllNodesWithText("Повторить").fetchSemanticsNodes().size)
         assertEquals(0, composeRule.onAllNodesWithText("9-1-1").fetchSemanticsNodes().size)
     }
-
 }
 
 private fun seriesDetails(): ReleaseDetails = ReleaseDetails(

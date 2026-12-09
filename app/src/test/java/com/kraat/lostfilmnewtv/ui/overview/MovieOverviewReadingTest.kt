@@ -6,7 +6,8 @@ import org.junit.Test
 class MovieOverviewReadingTest {
     @Test
     fun separatesPlotFromCachedMovieDescription() {
-        val blocks = movieOverviewReadingBlocks("Новая экранизация. Сюжет Действие стартует в 1987 году.")
+        val blocks =
+            movieOverviewReadingBlocks("Новая экранизация. Сюжет Действие стартует в 1987 году.")
 
         assertEquals(listOf("Описание", "Сюжет"), blocks.map { it.title })
         assertEquals("Действие стартует в 1987 году.", blocks.last().body)

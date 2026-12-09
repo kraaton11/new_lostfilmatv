@@ -9,13 +9,13 @@ import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.withContext
 
 class AuthRepository(
     private val sessionStore: SessionStore,
@@ -61,16 +61,12 @@ class AuthRepository(
         }
     }
 
-    override fun observeAuthState(): Flow<AuthState> {
-        return sessionStore.changes()
-            .onStart { emit(Unit) }
-            .map { getAuthState() }
-            .distinctUntilChanged()
-    }
+    override fun observeAuthState(): Flow<AuthState> = sessionStore.changes()
+        .onStart { emit(Unit) }
+        .map { getAuthState() }
+        .distinctUntilChanged()
 
-    private suspend fun verifySessionWithRetries(
-        session: LostFilmSession,
-    ): VerificationResult {
+    private suspend fun verifySessionWithRetries(session: LostFilmSession): VerificationResult {
         val attempts = verificationMaxAttempts.coerceAtLeast(1)
         repeat(attempts) { attempt ->
             try {
@@ -110,8 +106,7 @@ class AuthRepository(
         }
     }
 
-    override suspend fun loadCaptcha(): ByteArray =
-        loginClient.fetchCaptcha()
+    override suspend fun loadCaptcha(): ByteArray = loginClient.fetchCaptcha()
 
     override suspend fun loginWithPassword(
         email: String,
@@ -130,7 +125,11 @@ class AuthRepository(
             LostFilmLoginClient.LoginResult.NeedCaptcha -> PasswordLoginResult.NeedCaptcha
             LostFilmLoginClient.LoginResult.WrongCaptcha -> PasswordLoginResult.WrongCaptcha
             LostFilmLoginClient.LoginResult.InvalidCredentials -> PasswordLoginResult.InvalidCredentials
-            is LostFilmLoginClient.LoginResult.Success -> when (verifySessionWithRetries(result.session)) {
+            is LostFilmLoginClient.LoginResult.Success -> when (
+                verifySessionWithRetries(
+                    result.session,
+                )
+            ) {
                 VerificationResult.AUTHENTICATED -> {
                     currentCoroutineContext().ensureActive()
                     try {
@@ -160,5 +159,4 @@ class AuthRepository(
         UNAUTHENTICATED,
         NETWORK_ERROR,
     }
-
 }

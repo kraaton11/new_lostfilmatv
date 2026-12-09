@@ -17,7 +17,9 @@ internal class ScheduleLoader(
         return try {
             val html = if (favoritesOnly) {
                 if (!hasAuthenticatedSession()) {
-                    return ScheduleResult.Error("Войдите в LostFilm, чтобы увидеть расписание избранных сериалов")
+                    return ScheduleResult.Error(
+                        "Войдите в LostFilm, чтобы увидеть расписание избранных сериалов",
+                    )
                 }
                 httpClient.fetchAccountPage("/schedule/my_1/type_0")
             } else {

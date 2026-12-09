@@ -22,10 +22,7 @@ import com.kraat.lostfilmnewtv.ui.theme.LostFilmTypography
 import com.kraat.lostfilmnewtv.ui.theme.TextPrimary
 
 @Composable
-internal fun WatchedPromptDialog(
-    onDismiss: () -> Unit,
-    onConfirm: () -> Unit,
-) {
+internal fun WatchedPromptDialog(onDismiss: () -> Unit, onConfirm: () -> Unit) {
     TvDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),

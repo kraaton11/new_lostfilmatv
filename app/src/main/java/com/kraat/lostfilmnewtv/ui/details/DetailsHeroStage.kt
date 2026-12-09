@@ -1,9 +1,5 @@
 package com.kraat.lostfilmnewtv.ui.details
 
-import androidx.compose.ui.res.stringResource
-import com.kraat.lostfilmnewtv.R
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -23,8 +19,10 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,12 +40,14 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.request.ImageRequest
+import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.data.model.ReleaseDetails
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
 import com.kraat.lostfilmnewtv.data.network.EPISODE_POSTER_SEASON
@@ -64,6 +64,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.withTimeoutOrNull
 
 private val detailsWhitespaceRegex = Regex("""\s+""")
+
 @Composable
 internal fun DetailsHeroStage(
     details: ReleaseDetails?,
@@ -92,8 +93,15 @@ internal fun DetailsHeroStage(
         }
     }
     val secondaryActions = stageUi.secondaryActions + listOfNotNull(moreAction)
-    var isPrimaryActionFocused by remember(stageUi.primaryAction.actionId, stageUi.title) { mutableStateOf(false) }
-    var isOverflowPanelVisible by remember(stageUi.title, overflowActions.map { it.actionId }) { mutableStateOf(false) }
+    var isPrimaryActionFocused by remember(stageUi.primaryAction.actionId, stageUi.title) {
+        mutableStateOf(false)
+    }
+    var isOverflowPanelVisible by remember(
+        stageUi.title,
+        overflowActions.map {
+            it.actionId
+        },
+    ) { mutableStateOf(false) }
     val moreActionRequester = remember { FocusRequester() }
 
     LaunchedEffect(stageUi.primaryAction.actionId, stageUi.title) {
@@ -147,16 +155,18 @@ internal fun DetailsHeroStage(
                             onSeriesGuideClick = onSeriesGuideClick,
                             onMoreClick = { isOverflowPanelVisible = true },
                         ),
-                        modifier = (if (action == moreAction) {
-                            Modifier.width(48.dp).focusRequester(moreActionRequester)
-                        } else {
-                            val minWidth = Modifier.widthIn(min = 80.dp)
-                            if (action.actionType == DetailsStageActionType.TOGGLE_WATCHED) {
-                                minWidth.weight(1f, fill = false)
+                        modifier = (
+                            if (action == moreAction) {
+                                Modifier.width(48.dp).focusRequester(moreActionRequester)
                             } else {
-                                minWidth
+                                val minWidth = Modifier.widthIn(min = 80.dp)
+                                if (action.actionType == DetailsStageActionType.TOGGLE_WATCHED) {
+                                    minWidth.weight(1f, fill = false)
+                                } else {
+                                    minWidth
+                                }
                             }
-                        }).keepDetailsActionRowFocus().testTag(secondaryActionTag(action)),
+                            ).keepDetailsActionRowFocus().testTag(secondaryActionTag(action)),
                         enabled = action.enabled,
                         isHighlighted = action.isHighlighted,
                         isSecondary = true,
@@ -217,7 +227,10 @@ internal fun DetailsHeroStage(
                         )
                     }
                     val metaChips = remember(details, stageUi.heroMetaLine) {
-                        buildDetailsMetaChips(details = details, heroMetaLine = stageUi.heroMetaLine)
+                        buildDetailsMetaChips(
+                            details = details,
+                            heroMetaLine = stageUi.heroMetaLine,
+                        )
                     }
                     if (metaChips.isNotEmpty()) {
                         Row(
@@ -270,7 +283,10 @@ internal fun DetailsHeroStage(
 @Composable
 private fun MovieDetailsInfo(details: ReleaseDetails) {
     val metadata = details.movieMetadata
-    val title = listOfNotNull(details.titleRu, details.originalReleaseYear?.toString()).joinToString("  ·  ")
+    val title = listOfNotNull(
+        details.titleRu,
+        details.originalReleaseYear?.toString(),
+    ).joinToString("  ·  ")
     val facts = listOfNotNull(
         metadata?.genres?.joinToString(", ")?.takeIf { it.isNotBlank() },
         metadata?.durationMinutes?.let { stringResource(R.string.release_duration_minutes, it) },
@@ -324,21 +340,14 @@ private fun DetailsMetaChip(text: String) {
     }
 }
 
-private fun buildDetailsMetaChips(
-    details: ReleaseDetails?,
-    heroMetaLine: String,
-): List<String> {
-    return listOfNotNull(
+private fun buildDetailsMetaChips(details: ReleaseDetails?, heroMetaLine: String): List<String> =
+    listOfNotNull(
         heroMetaLine.takeIf { it.isNotBlank() },
         details?.releaseDateRu?.takeIf { it.isNotBlank() },
     )
-}
 
 @Composable
-private fun DetailsInfoRow(
-    text: String,
-    modifier: Modifier = Modifier,
-) {
+private fun DetailsInfoRow(text: String, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -419,12 +428,10 @@ private fun DetailsDescription(details: ReleaseDetails?) {
     )
 }
 
-private fun buildDetailsDescription(details: ReleaseDetails?): String {
-    return details?.episodeOverviewRu
-        ?.replace(detailsWhitespaceRegex, " ")
-        ?.trim()
-        .orEmpty()
-}
+private fun buildDetailsDescription(details: ReleaseDetails?): String = details?.episodeOverviewRu
+    ?.replace(detailsWhitespaceRegex, " ")
+    ?.trim()
+    .orEmpty()
 
 @Composable
 private fun PosterCard(details: ReleaseDetails?) {
@@ -439,20 +446,31 @@ private fun PosterCard(details: ReleaseDetails?) {
             .clip(LostFilmShapes.ExtraLarge)
             .background(
                 Brush.verticalGradient(
-                    listOf(LocalLostFilmColors.current.posterPlaceholderTop, LocalLostFilmColors.current.posterPlaceholderMid, LocalLostFilmColors.current.posterPlaceholderEnd),
+                    listOf(
+                        LocalLostFilmColors.current.posterPlaceholderTop,
+                        LocalLostFilmColors.current.posterPlaceholderMid,
+                        LocalLostFilmColors.current.posterPlaceholderEnd,
+                    ),
                 ),
             )
             .border(1.dp, DetailsBorderDefault.copy(alpha = 0.74f), LostFilmShapes.ExtraLarge),
     ) {
         if (details != null) {
-            val episodeSeason = details.seasonNumber?.takeIf { details.kind == ReleaseKind.SERIES && it > 0 }
+            val episodeSeason = details.seasonNumber?.takeIf {
+                details.kind == ReleaseKind.SERIES &&
+                    it > 0
+            }
             val posterModel = resolveArtworkForDisplay(details.posterUrl)?.let { url ->
                 remember(context, url, posterWidthPx, posterHeightPx, episodeSeason) {
                     ImageRequest.Builder(context)
                         .data(url)
                         .size(posterWidthPx, posterHeightPx)
                         .apply {
-                            if (episodeSeason != null) setParameter(EPISODE_POSTER_SEASON, episodeSeason)
+                            if (episodeSeason !=
+                                null
+                            ) {
+                                setParameter(EPISODE_POSTER_SEASON, episodeSeason)
+                            }
                         }
                         .build()
                 }
@@ -500,8 +518,8 @@ private fun primaryActionTag(action: DetailsStageActionUiModel): String {
     }
 }
 
-private fun secondaryActionTag(action: DetailsStageActionUiModel): String {
-    return when (action.actionType) {
+private fun secondaryActionTag(action: DetailsStageActionUiModel): String =
+    when (action.actionType) {
         DetailsStageActionType.TOGGLE_WATCHED -> "details-watched-action"
         DetailsStageActionType.TOGGLE_FAVORITE -> "details-favorite-action"
         DetailsStageActionType.OPEN_MOVIE_OVERVIEW -> "details-movie-description-action"
@@ -512,18 +530,15 @@ private fun secondaryActionTag(action: DetailsStageActionUiModel): String {
         DetailsStageActionType.OPEN_AUTH -> "details-secondary-${action.actionId}"
         DetailsStageActionType.NONE -> "details-secondary-${action.actionId}"
     }
-}
 
 private fun primaryActionClickHandler(
     action: DetailsStageActionUiModel,
     onAuthClick: () -> Unit,
     onOpenTorrServe: () -> Unit,
-): () -> Unit {
-    return when (action.actionType) {
-        DetailsStageActionType.OPEN_AUTH -> onAuthClick
-        DetailsStageActionType.OPEN_TORRSERVE -> onOpenTorrServe
-        else -> ({})
-    }
+): () -> Unit = when (action.actionType) {
+    DetailsStageActionType.OPEN_AUTH -> onAuthClick
+    DetailsStageActionType.OPEN_TORRSERVE -> onOpenTorrServe
+    else -> ({})
 }
 
 private fun detailsActionClickHandler(
@@ -534,19 +549,17 @@ private fun detailsActionClickHandler(
     onSeriesOverviewClick: () -> Unit,
     onSeriesGuideClick: () -> Unit,
     onMoreClick: () -> Unit,
-): () -> Unit {
-    return when (action.actionType) {
-        DetailsStageActionType.TOGGLE_WATCHED -> onWatchedClick
-        DetailsStageActionType.TOGGLE_FAVORITE -> onFavoriteClick
-        DetailsStageActionType.OPEN_MOVIE_OVERVIEW -> onMovieOverviewClick
-        DetailsStageActionType.OPEN_SERIES_OVERVIEW -> onSeriesOverviewClick
-        DetailsStageActionType.OPEN_SERIES_GUIDE -> onSeriesGuideClick
-        DetailsStageActionType.OPEN_MORE_ACTIONS -> onMoreClick
-        DetailsStageActionType.OPEN_TORRSERVE,
-        DetailsStageActionType.OPEN_AUTH,
-        DetailsStageActionType.NONE,
-        -> ({})
-    }
+): () -> Unit = when (action.actionType) {
+    DetailsStageActionType.TOGGLE_WATCHED -> onWatchedClick
+    DetailsStageActionType.TOGGLE_FAVORITE -> onFavoriteClick
+    DetailsStageActionType.OPEN_MOVIE_OVERVIEW -> onMovieOverviewClick
+    DetailsStageActionType.OPEN_SERIES_OVERVIEW -> onSeriesOverviewClick
+    DetailsStageActionType.OPEN_SERIES_GUIDE -> onSeriesGuideClick
+    DetailsStageActionType.OPEN_MORE_ACTIONS -> onMoreClick
+    DetailsStageActionType.OPEN_TORRSERVE,
+    DetailsStageActionType.OPEN_AUTH,
+    DetailsStageActionType.NONE,
+    -> ({})
 }
 
 private suspend fun requestDetailsFocusWhenReady(
@@ -561,7 +574,10 @@ private suspend fun requestDetailsFocusWhenReady(
     withTimeoutOrNull(1_000L) {
         while (!isFocused()) {
             withFrameNanos { }
-            focusMoved = runCatching { requester.requestFocus(); true }.getOrDefault(false)
+            focusMoved = runCatching {
+                requester.requestFocus()
+                true
+            }.getOrDefault(false)
         }
     }
     return focusMoved || isFocused()

@@ -81,95 +81,126 @@ internal val ClassicColors = LostFilmColors(
     posterPlaceholderMid = Color(0xFF172734),
     posterPlaceholderEnd = Color(0xFF0A131B),
     remoteKeyColors = listOf(
-        Color(0xFFFF636B), Color(0xFF69DD93), Color(0xFFFFD46E), Color(0xFF71B2FF),
+        Color(0xFFFF636B),
+        Color(0xFF69DD93),
+        Color(0xFFFFD46E),
+        Color(0xFF71B2FF),
     ),
 )
 
 val LocalLostFilmColors = staticCompositionLocalOf { ClassicColors }
 
 val BackgroundPrimary: Color
-    @Composable @ReadOnlyComposable get() = LocalLostFilmColors.current.backgroundPrimary
+    @Composable @ReadOnlyComposable
+    get() = LocalLostFilmColors.current.backgroundPrimary
 
 val BackgroundSurface: Color
-    @Composable @ReadOnlyComposable get() = LocalLostFilmColors.current.backgroundSurface
+    @Composable @ReadOnlyComposable
+    get() = LocalLostFilmColors.current.backgroundSurface
 
 val TextPrimary: Color
-    @Composable @ReadOnlyComposable get() = LocalLostFilmColors.current.textPrimary
+    @Composable @ReadOnlyComposable
+    get() = LocalLostFilmColors.current.textPrimary
 
 val HomePanelSurface: Color
-    @Composable @ReadOnlyComposable get() = LocalLostFilmColors.current.panelSurface
+    @Composable @ReadOnlyComposable
+    get() = LocalLostFilmColors.current.panelSurface
 
 val HomePanelSurfaceStrong: Color
-    @Composable @ReadOnlyComposable get() = LocalLostFilmColors.current.panelSurfaceStrong
+    @Composable @ReadOnlyComposable
+    get() = LocalLostFilmColors.current.panelSurfaceStrong
 
 val HomePanelBorder: Color
-    @Composable @ReadOnlyComposable get() = LocalLostFilmColors.current.panelBorder
+    @Composable @ReadOnlyComposable
+    get() = LocalLostFilmColors.current.panelBorder
 
 val HomePanelBorderFocus: Color
-    @Composable @ReadOnlyComposable get() = LocalLostFilmColors.current.panelBorderFocus
+    @Composable @ReadOnlyComposable
+    get() = LocalLostFilmColors.current.panelBorderFocus
 
 val FocusBorder: Color
-    @Composable @ReadOnlyComposable get() = LocalLostFilmColors.current.focusBorder
+    @Composable @ReadOnlyComposable
+    get() = LocalLostFilmColors.current.focusBorder
 
 val FocusBackground: Color
-    @Composable @ReadOnlyComposable get() = LocalLostFilmColors.current.focusBackground
+    @Composable @ReadOnlyComposable
+    get() = LocalLostFilmColors.current.focusBackground
 
 val HomeAccentGold: Color
-    @Composable @ReadOnlyComposable get() = LocalLostFilmColors.current.accent
+    @Composable @ReadOnlyComposable
+    get() = LocalLostFilmColors.current.accent
 
 val HomeAccentGoldGlow: Color
-    @Composable @ReadOnlyComposable get() = LocalLostFilmColors.current.accentGlow
+    @Composable @ReadOnlyComposable
+    get() = LocalLostFilmColors.current.accentGlow
 
 val HomeAccentBlue: Color
-    @Composable @ReadOnlyComposable get() = LocalLostFilmColors.current.accentSecondary
+    @Composable @ReadOnlyComposable
+    get() = LocalLostFilmColors.current.accentSecondary
 
 val HomeTextSecondary: Color
-    @Composable @ReadOnlyComposable get() = LocalLostFilmColors.current.textSecondary
+    @Composable @ReadOnlyComposable
+    get() = LocalLostFilmColors.current.textSecondary
 
 val HomeTextMuted: Color
-    @Composable @ReadOnlyComposable get() = LocalLostFilmColors.current.textMuted
+    @Composable @ReadOnlyComposable
+    get() = LocalLostFilmColors.current.textMuted
 
 val HomeStatusError: Color
-    @Composable @ReadOnlyComposable get() = LocalLostFilmColors.current.statusError
+    @Composable @ReadOnlyComposable
+    get() = LocalLostFilmColors.current.statusError
 
 internal val DetailsBackgroundTop: Color
-    @Composable @ReadOnlyComposable get() = LocalLostFilmColors.current.detailsBackgroundTop
+    @Composable @ReadOnlyComposable
+    get() = LocalLostFilmColors.current.detailsBackgroundTop
 
 internal val DetailsBackgroundMid: Color
-    @Composable @ReadOnlyComposable get() = LocalLostFilmColors.current.detailsBackgroundMid
+    @Composable @ReadOnlyComposable
+    get() = LocalLostFilmColors.current.detailsBackgroundMid
 
 internal val DetailsAccentGold: Color
-    @Composable @ReadOnlyComposable get() = LocalLostFilmColors.current.accent
+    @Composable @ReadOnlyComposable
+    get() = LocalLostFilmColors.current.accent
 
 internal val DetailsAccentGoldFocus: Color
-    @Composable @ReadOnlyComposable get() = LocalLostFilmColors.current.accentGlow
+    @Composable @ReadOnlyComposable
+    get() = LocalLostFilmColors.current.accentGlow
 
 internal val DetailsAccentBlue: Color
-    @Composable @ReadOnlyComposable get() = LocalLostFilmColors.current.accentSecondary
+    @Composable @ReadOnlyComposable
+    get() = LocalLostFilmColors.current.accentSecondary
 
 internal val DetailsSurfaceCard: Color
-    @Composable @ReadOnlyComposable get() = LocalLostFilmColors.current.panelSurface
+    @Composable @ReadOnlyComposable
+    get() = LocalLostFilmColors.current.panelSurface
 
 internal val DetailsSurfaceSoft: Color
-    @Composable @ReadOnlyComposable get() = LocalLostFilmColors.current.panelSurface
+    @Composable @ReadOnlyComposable
+    get() = LocalLostFilmColors.current.panelSurface
 
 internal val DetailsSurfaceFocused: Color
-    @Composable @ReadOnlyComposable get() = LocalLostFilmColors.current.panelSurfaceStrong
+    @Composable @ReadOnlyComposable
+    get() = LocalLostFilmColors.current.panelSurfaceStrong
 
 internal val DetailsSurfaceReadable: Color
-    @Composable @ReadOnlyComposable get() = LocalLostFilmColors.current.panelSurfaceStrong
+    @Composable @ReadOnlyComposable
+    get() = LocalLostFilmColors.current.panelSurfaceStrong
 
 internal val DetailsBorderDefault: Color
-    @Composable @ReadOnlyComposable get() = LocalLostFilmColors.current.panelBorder
+    @Composable @ReadOnlyComposable
+    get() = LocalLostFilmColors.current.panelBorder
 
 internal val DetailsTextSecondary: Color
-    @Composable @ReadOnlyComposable get() = LocalLostFilmColors.current.textSecondary
+    @Composable @ReadOnlyComposable
+    get() = LocalLostFilmColors.current.textSecondary
 
 internal val DetailsTextMuted: Color
-    @Composable @ReadOnlyComposable get() = LocalLostFilmColors.current.textMuted
+    @Composable @ReadOnlyComposable
+    get() = LocalLostFilmColors.current.textMuted
 
 internal val DetailsStatusError: Color
-    @Composable @ReadOnlyComposable get() = LocalLostFilmColors.current.statusError
+    @Composable @ReadOnlyComposable
+    get() = LocalLostFilmColors.current.statusError
 
 internal val PosterTextScrim = Color.Black.copy(alpha = 0.88f)
 internal val PosterTextColor = Color.White

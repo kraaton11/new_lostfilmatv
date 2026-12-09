@@ -19,13 +19,20 @@ internal fun HomeUiState.withResolvedHomeSelection(
             isSeriesVisible = isSeriesModeVisible,
         )
     }
-    val normalizedSelectedMode = if (selectedMode in availableModes) selectedMode else HomeFeedMode.AllNew
+    val normalizedSelectedMode = if (selectedMode in
+        availableModes
+    ) {
+        selectedMode
+    } else {
+        HomeFeedMode.AllNew
+    }
     val activeItems = itemsForMode(normalizedSelectedMode)
     val preferredKey = focusState.rememberedItemKeyByMode[normalizedSelectedMode]
         ?: preferredDetailsUrl(focusState.selectedItemKey)
         ?: rememberedItemKeyByMode[normalizedSelectedMode]
         ?: preferredDetailsUrl(selectedItemKey)
-    val selectedItem = activeItems.firstOrNull { it.detailsUrl == preferredKey } ?: activeItems.firstOrNull()
+    val selectedItem =
+        activeItems.firstOrNull { it.detailsUrl == preferredKey } ?: activeItems.firstOrNull()
     return copy(
         selectedMode = normalizedSelectedMode,
         availableModes = availableModes(

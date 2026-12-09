@@ -11,7 +11,8 @@ import org.jsoup.nodes.Document
 
 private val playEpisodeRegex = Regex("""PlayEpisode\('?(\d+)'?\)""")
 private val torrentRedirectRegex = Regex("""/V/\?[^"'\s<]+""")
-private val followSerialRegex = Regex("""FollowSerial\((\d+),\s*(true|false)\)""", RegexOption.IGNORE_CASE)
+private val followSerialRegex =
+    Regex("""FollowSerial\((\d+),\s*(true|false)\)""", RegexOption.IGNORE_CASE)
 private val userDataOpenRegex = Regex("""UserData\s*=\s*\{""")
 private val userDataSessionRegex = Regex("""["']session["']\s*:\s*["']([^"']+)["']""")
 private val userDataSessionAssignmentRegex = Regex("""UserData\.session\s*=\s*["']([^"']+)["']""")
@@ -23,21 +24,16 @@ private val qualityInTitleRegex = Regex("""\b(\d{3,4}p)\b""", RegexOption.IGNORE
 internal const val LOSTFILM_OVERVIEW_SOURCE = "LOSTFILM"
 
 class LostFilmDetailsParser(private val baseUrl: () -> String = { BASE_URL }) {
-    fun parseSeries(
-        html: String,
-        detailsUrl: String,
-        fetchedAt: Long = 0L,
-    ): ReleaseDetails = parseSeries(Jsoup.parse(html, baseUrl()), detailsUrl, fetchedAt)
+    fun parseSeries(html: String, detailsUrl: String, fetchedAt: Long = 0L): ReleaseDetails =
+        parseSeries(Jsoup.parse(html, baseUrl()), detailsUrl, fetchedAt)
 
     /** Вариант для вызова, когда документ уже разобран: не парсим тяжёлую страницу повторно. */
-    fun parseSeries(
-        document: Document,
-        detailsUrl: String,
-        fetchedAt: Long = 0L,
-    ): ReleaseDetails {
+    fun parseSeries(document: Document, detailsUrl: String, fetchedAt: Long = 0L): ReleaseDetails {
         val favoriteMetadata = parseFavoriteMetadata(document)
         val absoluteDetailsUrl = resolveUrl(detailsUrl, baseUrl())
-        val (seasonNumber, episodeNumber) = checkNotNull(episodeNumbersFromUrl(absoluteDetailsUrl)) {
+        val (seasonNumber, episodeNumber) = checkNotNull(
+            episodeNumbersFromUrl(absoluteDetailsUrl),
+        ) {
             "Cannot parse season/episode from '$detailsUrl'"
         }
 
@@ -61,17 +57,10 @@ class LostFilmDetailsParser(private val baseUrl: () -> String = { BASE_URL }) {
         )
     }
 
-    fun parseMovie(
-        html: String,
-        detailsUrl: String,
-        fetchedAt: Long = 0L,
-    ): ReleaseDetails = parseMovie(Jsoup.parse(html, baseUrl()), detailsUrl, fetchedAt)
+    fun parseMovie(html: String, detailsUrl: String, fetchedAt: Long = 0L): ReleaseDetails =
+        parseMovie(Jsoup.parse(html, baseUrl()), detailsUrl, fetchedAt)
 
-    fun parseMovie(
-        document: Document,
-        detailsUrl: String,
-        fetchedAt: Long = 0L,
-    ): ReleaseDetails {
+    fun parseMovie(document: Document, detailsUrl: String, fetchedAt: Long = 0L): ReleaseDetails {
         val favoriteMetadata = parseFavoriteMetadata(document)
 
         val facts = document.selectFirst(".details-pane .left-box")?.text().orEmpty()
@@ -155,7 +144,9 @@ class LostFilmDetailsParser(private val baseUrl: () -> String = { BASE_URL }) {
         val linksFromAnchors = document
             .select("a[href*=/V/?]")
             .mapIndexedNotNull { index, element ->
-                val href = element.absUrl("href").ifBlank { resolveUrl(element.attr("href"), baseUrl()) }
+                val href = element.absUrl("href").ifBlank {
+                    resolveUrl(element.attr("href"), baseUrl())
+                }
                 if (href.isBlank()) {
                     return@mapIndexedNotNull null
                 }
@@ -176,9 +167,7 @@ class LostFilmDetailsParser(private val baseUrl: () -> String = { BASE_URL }) {
         }.orEmpty()
     }
 
-    fun parsePlayEpisodeId(html: String): String? {
-        return Jsoup.parse(html, baseUrl()).playEpisodeId()
-    }
+    fun parsePlayEpisodeId(html: String): String? = Jsoup.parse(html, baseUrl()).playEpisodeId()
 
     fun parseAjaxSessionToken(html: String): String? {
         userDataSessionAssignmentRegex.find(html)?.groupValues?.getOrNull(1)?.let { return it }
@@ -196,8 +185,13 @@ class LostFilmDetailsParser(private val baseUrl: () -> String = { BASE_URL }) {
         val titleButtons = buttons.filter { it.closest(".title-block") != null }
         val watchedElement = matchingButtons.filter { it in titleButtons }.singleOrNull()
             ?: matchingButtons.singleOrNull()
-            ?: titleButtons.singleOrNull()?.takeIf { episodeId == null || it.attr("data-episode").isBlank() }
-            ?: buttons.singleOrNull()?.takeIf { episodeId == null && it.closest("tr, .row") == null }
+            ?: titleButtons.singleOrNull()?.takeIf {
+                episodeId == null ||
+                    it.attr("data-episode").isBlank()
+            }
+            ?: buttons.singleOrNull()?.takeIf {
+                episodeId == null && it.closest("tr, .row") == null
+            }
             ?: return null
 
         if (watchedElement.hasClass("checked")) return true
@@ -205,8 +199,14 @@ class LostFilmDetailsParser(private val baseUrl: () -> String = { BASE_URL }) {
         val cues = listOf(watchedElement.attr("title"), watchedElement.text())
             .map { it.normalizeText().lowercase() }
         return when {
-            cues.any { "не просмотрен" in it || "непросмотрен" in it || "not watched" in it } -> false
-            cues.any { ("просмотрен" in it || "watched" in it) && "пометить" !in it && "отметить" !in it } -> true
+            cues.any {
+                "не просмотрен" in it || "непросмотрен" in it || "not watched" in it
+            } -> false
+            cues.any {
+                ("просмотрен" in it || "watched" in it) &&
+                    "пометить" !in it &&
+                    "отметить" !in it
+            } -> true
             cues.any { "просмотрен" in it && ("пометить" in it || "отметить" in it) } -> false
             else -> null
         }
@@ -237,7 +237,9 @@ class LostFilmDetailsParser(private val baseUrl: () -> String = { BASE_URL }) {
             }
         } else {
             when {
-                classNames.contains("favorites-btn") && !classNames.contains("favorites-btn2") -> cues += true
+                classNames.contains("favorites-btn") && !classNames.contains("favorites-btn2") ->
+                    cues +=
+                        true
                 classNames.contains("favorites-btn2") -> cues += false
             }
         }
@@ -265,24 +267,21 @@ class LostFilmDetailsParser(private val baseUrl: () -> String = { BASE_URL }) {
     }
 }
 
-private fun Document.releaseDateRu(): String =
-    select(".details-pane span[data-released]")
-        .firstOrNull()
-        ?.attr("data-released")
-        ?.normalizeText()
-        .orEmpty()
+private fun Document.releaseDateRu(): String = select(".details-pane span[data-released]")
+    .firstOrNull()
+    ?.attr("data-released")
+    ?.normalizeText()
+    .orEmpty()
 
-private fun Document.originalReleaseYear(): Int? =
-    selectFirst(".details-pane .left-box")
-        .textOrEmpty()
-        .substringAfterIgnoreCase("Дата выхода eng:")
-        .extractYear()
+private fun Document.originalReleaseYear(): Int? = selectFirst(".details-pane .left-box")
+    .textOrEmpty()
+    .substringAfterIgnoreCase("Дата выхода eng:")
+    .extractYear()
 
-private fun Document.releaseDescriptionRu(): String? =
-    select(".text-block.description .body .body")
-        .map { it.text().normalizeText().replace(Regex("""\s+"""), " ") }
-        .maxByOrNull { it.length }
-        ?.takeIf { it.isNotBlank() }
+private fun Document.releaseDescriptionRu(): String? = select(".text-block.description .body .body")
+    .map { it.text().normalizeText().replace(Regex("""\s+"""), " ") }
+    .maxByOrNull { it.length }
+    ?.takeIf { it.isNotBlank() }
 
 private fun String.substringAfterIgnoreCase(delimiter: String): String {
     val index = indexOf(delimiter, ignoreCase = true)

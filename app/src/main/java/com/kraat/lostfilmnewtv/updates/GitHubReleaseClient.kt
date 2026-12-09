@@ -6,9 +6,9 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 class RateLimitException(val statusCode: Int, message: String) : IOException(message)
 
@@ -80,7 +80,4 @@ open class GitHubReleaseClient(
     }
 }
 
-data class GitHubRelease(
-    val version: String,
-    val apkUrl: String?,
-)
+data class GitHubRelease(val version: String, val apkUrl: String?)

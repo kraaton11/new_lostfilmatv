@@ -3,7 +3,6 @@ package com.kraat.lostfilmnewtv.ui.settings
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -90,8 +89,12 @@ class SettingsServerSectionTest {
         )
 
         composeRule.onNodeWithTag("settings-lostfilm-host-check").performScrollTo().performClick()
-        composeRule.onNodeWithTag("settings-lostfilm-mirror-www.lostfilm.download").performScrollTo().performClick()
-        composeRule.onNodeWithTag("settings-lostfilm-automatic-mirror").performScrollTo().performClick()
+        composeRule.onNodeWithTag(
+            "settings-lostfilm-mirror-www.lostfilm.download",
+        ).performScrollTo().performClick()
+        composeRule.onNodeWithTag(
+            "settings-lostfilm-automatic-mirror",
+        ).performScrollTo().performClick()
 
         assertEquals(listOf("check", "https://www.lostfilm.download", "toggle"), actions)
     }
@@ -106,7 +109,11 @@ class SettingsServerSectionTest {
 
     @Test
     fun sourceSummary_reflectsActiveHostAfterSave() {
-        setServerSection(host = "https://www.lostfilm.download", status = "Адрес сохранен", activeHost = "https://www.lostfilm.download")
+        setServerSection(
+            host = "https://www.lostfilm.download",
+            status = "Адрес сохранен",
+            activeHost = "https://www.lostfilm.download",
+        )
 
         composeRule.onNodeWithTag("settings-section-source-summary", useUnmergedTree = true)
             .assertTextEquals("lostfilm.download · Без входа")
@@ -126,7 +133,9 @@ class SettingsServerSectionTest {
     fun normalizedHostEquivalentToAppliedHost_hasNoUnsavedStatus() {
         setServerSection(host = "  www.lostfilm.today/  ")
 
-        composeRule.onNodeWithText("Адрес изменён. Сохраните, чтобы применить.").assertDoesNotExist()
+        composeRule.onNodeWithText(
+            "Адрес изменён. Сохраните, чтобы применить.",
+        ).assertDoesNotExist()
     }
 
     @Test

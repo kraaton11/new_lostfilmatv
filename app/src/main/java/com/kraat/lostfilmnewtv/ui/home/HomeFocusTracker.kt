@@ -27,7 +27,13 @@ internal class HomeFocusTracker(
         current.update { focus ->
             focus.copy(
                 rememberedItemKeyByMode = focus.rememberedItemKeyByMode + (mode to normalizedKey),
-                selectedItemKey = if (mode == selectedMode) normalizedKey else focus.selectedItemKey,
+                selectedItemKey = if (mode ==
+                    selectedMode
+                ) {
+                    normalizedKey
+                } else {
+                    focus.selectedItemKey
+                },
             )
         }
 

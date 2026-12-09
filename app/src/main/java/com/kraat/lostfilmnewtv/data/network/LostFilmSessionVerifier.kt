@@ -1,7 +1,7 @@
 package com.kraat.lostfilmnewtv.data.network
 
-import com.kraat.lostfilmnewtv.data.parser.LostFilmBaseUrl
 import com.kraat.lostfilmnewtv.data.model.LostFilmSession
+import com.kraat.lostfilmnewtv.data.parser.LostFilmBaseUrl
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull

@@ -52,7 +52,11 @@ class ReleaseDaoReplacePageTest {
 
     @Test
     fun replacePage_dropsRowsThatLeftThePage() = runTest {
-        dao.replacePage(pageNumber = 1, summaries = listOf(parsed("a"), parsed("b")), metadata = metadata(1))
+        dao.replacePage(
+            pageNumber = 1,
+            summaries = listOf(parsed("a"), parsed("b")),
+            metadata = metadata(1),
+        )
 
         dao.replacePage(pageNumber = 1, summaries = listOf(parsed("a")), metadata = metadata(1))
 

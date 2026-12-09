@@ -1,7 +1,5 @@
 package com.kraat.lostfilmnewtv.ui.details
 
-import androidx.compose.ui.res.stringResource
-import com.kraat.lostfilmnewtv.R
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
@@ -22,11 +20,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.data.model.ReleaseDetails
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
 import com.kraat.lostfilmnewtv.ui.components.resolveArtworkForDisplay
@@ -116,7 +116,10 @@ fun DetailsScreen(
     torrentRows: List<DetailsTorrentRowUiModel> = emptyList(),
 ) {
     when {
-        state.errorMessage != null -> DetailsErrorState(message = state.errorMessage, onRetry = onRetry)
+        state.errorMessage != null -> DetailsErrorState(
+            message = state.errorMessage,
+            onRetry = onRetry,
+        )
         state.isLoading && state.details == null -> DetailsLoadingState()
         else -> ContentState(
             state = state,
@@ -288,10 +291,8 @@ private fun BackgroundPoster(details: ReleaseDetails?) {
 }
 
 @Composable
-internal fun detailsBackgroundBrush(): Brush {
-    return Brush.verticalGradient(
-        0f to DetailsBackgroundTop,
-        0.35f to DetailsBackgroundMid,
-        1f to BackgroundPrimary,
-    )
-}
+internal fun detailsBackgroundBrush(): Brush = Brush.verticalGradient(
+    0f to DetailsBackgroundTop,
+    0.35f to DetailsBackgroundMid,
+    1f to BackgroundPrimary,
+)

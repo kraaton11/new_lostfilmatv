@@ -59,11 +59,13 @@ interface ReleaseDao {
     @Upsert
     suspend fun upsertSummaries(summaries: List<ReleaseSummaryEntity>)
 
-    @Query("""
+    @Query(
+        """
         UPDATE release_details
         SET episodeOverviewRu = :overview, episodeOverviewSource = :source
         WHERE detailsUrl = :detailsUrl
-    """)
+    """,
+    )
     suspend fun updateDetailsOverview(detailsUrl: String, overview: String?, source: String)
 
     @Upsert

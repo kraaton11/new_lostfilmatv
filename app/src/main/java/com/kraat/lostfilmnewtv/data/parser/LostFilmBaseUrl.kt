@@ -1,7 +1,7 @@
 package com.kraat.lostfilmnewtv.data.parser
 
-import javax.inject.Singleton
 import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -21,11 +21,16 @@ internal fun String.isKnownLostFilmMirror(): Boolean =
 class LostFilmBaseUrl @Inject constructor() {
     companion object {
         const val DEFAULT = "https://www.lostfilm.today"
-        internal val failoverMirrors = listOf("https://www.lostfilm.download", "https://www.lostfilm.tv")
+        internal val failoverMirrors =
+            listOf("https://www.lostfilm.download", "https://www.lostfilm.tv")
         val selectableMirrors = listOf(DEFAULT) + failoverMirrors
     }
 
-    internal data class Selection(val activeUrl: String, val automatic: Boolean, val revision: Long = 0)
+    internal data class Selection(
+        val activeUrl: String,
+        val automatic: Boolean,
+        val revision: Long = 0,
+    )
 
     internal val failoverMutex = Mutex()
 
@@ -48,7 +53,11 @@ class LostFilmBaseUrl @Inject constructor() {
     @Synchronized
     fun setAutomatic(enabled: Boolean) {
         publish(
-            Selection(if (enabled) selection.activeUrl else preferredUrl, enabled, selection.revision + 1),
+            Selection(
+                if (enabled) selection.activeUrl else preferredUrl,
+                enabled,
+                selection.revision + 1,
+            ),
         )
     }
 

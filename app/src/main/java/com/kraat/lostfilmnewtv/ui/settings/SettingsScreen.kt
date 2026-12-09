@@ -99,9 +99,23 @@ fun SettingsScreen(
     var selectedSectionName by rememberSaveable { mutableStateOf(currentSection.name) }
     val selectedSection = SettingsSection.fromName(selectedSectionName) ?: SettingsSection.PLAYBACK
     var torrServeExpanded by rememberSaveable { mutableStateOf(false) }
-    val qualityOptions = remember { listOf(PlaybackQualityPreference.Q1080, PlaybackQualityPreference.Q720, PlaybackQualityPreference.Q480) }
+    val qualityOptions =
+        remember {
+            listOf(
+                PlaybackQualityPreference.Q1080,
+                PlaybackQualityPreference.Q720,
+                PlaybackQualityPreference.Q480,
+            )
+        }
     val updateModes = remember { listOf(UpdateCheckMode.QUIET_CHECK, UpdateCheckMode.MANUAL) }
-    val channelModes = remember { listOf(AndroidTvChannelMode.ALL_NEW, AndroidTvChannelMode.UNWATCHED, AndroidTvChannelMode.DISABLED) }
+    val channelModes =
+        remember {
+            listOf(
+                AndroidTvChannelMode.ALL_NEW,
+                AndroidTvChannelMode.UNWATCHED,
+                AndroidTvChannelMode.DISABLED,
+            )
+        }
     val contentScrollState = rememberScrollState()
     val railRequesters = remember(visibleSections) {
         visibleSections.associateWith { FocusRequester() }
@@ -112,7 +126,9 @@ fun SettingsScreen(
             updateModes.forEach { put(it.buttonTag(), FocusRequester()) }
             put(SettingsFocusTarget.ThemePicker.toTag(), FocusRequester())
             channelModes.forEach { put(it.buttonTag(), FocusRequester()) }
-            WatchedMarkingMode.entries.forEach { put(SettingsFocusTarget.WatchedMarking(it).toTag(), FocusRequester()) }
+            WatchedMarkingMode.entries.forEach {
+                put(SettingsFocusTarget.WatchedMarking(it).toTag(), FocusRequester())
+            }
             put(SettingsFocusTarget.HomeFavoritesToggle.toTag(), FocusRequester())
             put(SettingsFocusTarget.HomeFavoritesView.toTag(), FocusRequester())
             put(SettingsFocusTarget.HomeMoviesToggle.toTag(), FocusRequester())
@@ -284,7 +300,8 @@ fun SettingsScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     val rememberAction: (SettingsFocusTarget) -> Unit = { target ->
-                        rememberedActionBySection = rememberedActionBySection + (selectedSection.name to target)
+                        rememberedActionBySection =
+                            rememberedActionBySection + (selectedSection.name to target)
                     }
                     when (selectedSection) {
                         SettingsSection.PLAYBACK -> {
@@ -303,7 +320,8 @@ fun SettingsScreen(
                                 expanded = torrServeExpanded,
                                 onExpandedChange = { torrServeExpanded = it },
                                 onStartPhoneAddressInput = actions.onStartPhoneAddressInput,
-                                focusSaveAfterPhoneInput = phoneAddressSection == SettingsSection.PLAYBACK &&
+                                focusSaveAfterPhoneInput =
+                                phoneAddressSection == SettingsSection.PLAYBACK &&
                                     phoneAddressInput == PhoneAddressInput.Received,
                                 onPhoneAddressHandled = actions.onClosePhoneAddressInput,
                                 railRequester = railRequesters.getValue(SettingsSection.PLAYBACK),
@@ -356,7 +374,8 @@ fun SettingsScreen(
                             LostFilmServerSettingsSection(
                                 appliedLostFilmHost = appliedLostFilmHost,
                                 onStartPhoneAddressInput = actions.onStartPhoneMirrorAddressInput,
-                                focusSaveAfterPhoneInput = phoneAddressSection == SettingsSection.SOURCE &&
+                                focusSaveAfterPhoneInput =
+                                phoneAddressSection == SettingsSection.SOURCE &&
                                     phoneAddressInput == PhoneAddressInput.Received,
                                 onPhoneAddressHandled = actions.onClosePhoneAddressInput,
                                 railRequester = railRequesters.getValue(SettingsSection.SOURCE),
@@ -409,7 +428,9 @@ fun SettingsScreen(
                                     onUpdateModeSelected = actions.onUpdateModeSelected,
                                     onCheckForUpdatesClick = actions.onCheckForUpdatesClick,
                                     onInstallUpdateClick = actions.onInstallUpdateClick,
-                                    railRequester = railRequesters.getValue(SettingsSection.UPDATES),
+                                    railRequester = railRequesters.getValue(
+                                        SettingsSection.UPDATES,
+                                    ),
                                     contentRequesters = contentRequesters,
                                     onActionFocused = rememberAction,
                                 )
@@ -435,10 +456,7 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun SettingsRemoteHints(
-    contentHasFocus: Boolean,
-    focusedAction: SettingsFocusTarget?,
-) {
+private fun SettingsRemoteHints(contentHasFocus: Boolean, focusedAction: SettingsFocusTarget?) {
     val hints = when {
         !contentHasFocus -> listOf(
             "↑ ↓" to "Перейти к разделу",
@@ -454,9 +472,9 @@ private fun SettingsRemoteHints(
             focusedAction == SettingsFocusTarget.TorrServeLogin ||
             focusedAction == SettingsFocusTarget.TorrServePassword ||
             focusedAction == SettingsFocusTarget.LostFilmHost -> listOf(
-                "↑ ↓" to "По настройкам",
-                "Назад" to "Закрыть клавиатуру или вернуться к разделам",
-            )
+            "↑ ↓" to "По настройкам",
+            "Назад" to "Закрыть клавиатуру или вернуться к разделам",
+        )
         else -> listOf(
             "OK" to "Выбрать",
             "Назад" to "К разделам",
@@ -481,17 +499,14 @@ private fun SettingsRemoteHints(
     }
 }
 
-enum class SettingsSection(
-    val railTitle: String,
-    val tag: String,
-    val summaryTag: String,
-) {
+enum class SettingsSection(val railTitle: String, val tag: String, val summaryTag: String) {
     PLAYBACK("Воспроизведение", "settings-section-playback", "settings-section-playback-summary"),
     INTERFACE("Интерфейс", "settings-section-interface", "settings-section-interface-summary"),
     SOURCE("Источник и аккаунт", "settings-section-source", "settings-section-source-summary"),
     CHANNEL("Канал Android TV", "settings-section-channel", "settings-section-channel-summary"),
     UPDATES("Обновления", "settings-section-updates", "settings-section-updates-summary"),
-    ABOUT("О приложении", "settings-section-about", "settings-section-about-summary");
+    ABOUT("О приложении", "settings-section-about", "settings-section-about-summary"),
+    ;
 
     companion object {
         fun fromName(name: String): SettingsSection? = when (name) {
@@ -562,7 +577,11 @@ private fun SettingsSectionRail(
                                 Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> true
                                 else -> false
                             }
-                            if (!isConfirmButton || section != selectedSection) return@onPreviewKeyEvent false
+                            if (!isConfirmButton ||
+                                section != selectedSection
+                            ) {
+                                return@onPreviewKeyEvent false
+                            }
                             if (event.type == KeyEventType.KeyUp) {
                                 contentRequesterForSection(section).requestFocus()
                             }
@@ -570,8 +589,22 @@ private fun SettingsSectionRail(
                         }
                         .focusProperties {
                             right = contentRequesterForSection(section)
-                            up = if (index > 0) focusRequesterForSection(sections[index - 1]) else FocusRequester.Cancel
-                            down = if (index < sections.lastIndex) focusRequesterForSection(sections[index + 1]) else FocusRequester.Cancel
+                            up =
+                                if (index >
+                                    0
+                                ) {
+                                    focusRequesterForSection(sections[index - 1])
+                                } else {
+                                    FocusRequester.Cancel
+                                }
+                            down =
+                                if (index <
+                                    sections.lastIndex
+                                ) {
+                                    focusRequesterForSection(sections[index + 1])
+                                } else {
+                                    FocusRequester.Cancel
+                                }
                         },
                 )
             }
@@ -602,9 +635,7 @@ internal fun SettingsGroupLabel(text: String, color: Color = HomeTextMuted) {
 }
 
 @Composable
-internal fun SettingsOptionsSection(
-    content: @Composable ColumnScope.() -> Unit,
-) {
+internal fun SettingsOptionsSection(content: @Composable ColumnScope.() -> Unit) {
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -631,7 +662,8 @@ private fun targetContentTag(
         SettingsFocusTarget.TorrServeBaseUrl, SettingsFocusTarget.TorrServeLogin,
         SettingsFocusTarget.TorrServePassword, SettingsFocusTarget.TorrServePasswordVisibility,
         SettingsFocusTarget.TorrServeSave,
-        SettingsFocusTarget.TorrServeReset -> {
+        SettingsFocusTarget.TorrServeReset,
+        -> {
             if (!torrServeExpanded) return SettingsFocusTarget.TorrServeConfigure
             true
         }
@@ -658,12 +690,10 @@ private fun updateSummary(
     isDownloadingUpdate: Boolean,
     installDownloadProgress: Int?,
     installUrl: String?,
-): String {
-    return when {
-        isDownloadingUpdate -> installDownloadProgress?.let { "Скачивание $it%" } ?: "Скачивание"
-        isCheckingForUpdates -> "Проверяем..."
-        !statusText.isNullOrBlank() -> statusText
-        !installUrl.isNullOrBlank() -> "Доступно обновление"
-        else -> selectedUpdateMode.shortSummary()
-    }
+): String = when {
+    isDownloadingUpdate -> installDownloadProgress?.let { "Скачивание $it%" } ?: "Скачивание"
+    isCheckingForUpdates -> "Проверяем..."
+    !statusText.isNullOrBlank() -> statusText
+    !installUrl.isNullOrBlank() -> "Доступно обновление"
+    else -> selectedUpdateMode.shortSummary()
 }

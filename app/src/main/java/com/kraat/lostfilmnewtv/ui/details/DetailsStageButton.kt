@@ -1,7 +1,5 @@
 package com.kraat.lostfilmnewtv.ui.details
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -22,8 +20,10 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
@@ -172,7 +172,13 @@ internal fun StageButton(
                     if (isPrimary && qualityLabel == null && subtitle.isNotBlank()) {
                         Text(
                             text = subtitle,
-                            color = if (enabled) subtitleColor else DetailsTextMuted.copy(alpha = 0.8f),
+                            color = if (enabled) {
+                                subtitleColor
+                            } else {
+                                DetailsTextMuted.copy(
+                                    alpha = 0.8f,
+                                )
+                            },
                             fontSize = DetailsTypography.action,
                             fontWeight = FontWeight.Medium,
                             maxLines = 1,
@@ -191,7 +197,10 @@ internal fun StageButton(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
                         .widthIn(max = 92.dp)
-                        .background(LocalLostFilmColors.current.onAccent.copy(alpha = 0.12f), LostFilmShapes.Small)
+                        .background(
+                            LocalLostFilmColors.current.onAccent.copy(alpha = 0.12f),
+                            LostFilmShapes.Small,
+                        )
                         .padding(horizontal = 8.dp, vertical = 4.dp),
                 )
             }
@@ -213,12 +222,21 @@ private fun StageButtonIcon(
         PrimaryPlayIcon(tint = DetailsAccentGold, modifier = modifier)
     } else {
         when (actionType) {
-            DetailsStageActionType.OPEN_SERIES_OVERVIEW -> InfoIcon(tint = tint, modifier = modifier)
+            DetailsStageActionType.OPEN_SERIES_OVERVIEW -> InfoIcon(
+                tint = tint,
+                modifier = modifier,
+            )
             DetailsStageActionType.OPEN_MOVIE_OVERVIEW -> InfoIcon(tint = tint, modifier = modifier)
-            DetailsStageActionType.OPEN_SERIES_GUIDE -> EpisodeListIcon(tint = tint, modifier = modifier)
+            DetailsStageActionType.OPEN_SERIES_GUIDE -> EpisodeListIcon(
+                tint = tint,
+                modifier = modifier,
+            )
             DetailsStageActionType.TOGGLE_FAVORITE -> HeartIcon(tint = tint, modifier = modifier)
             DetailsStageActionType.TOGGLE_WATCHED -> WatchedIcon(tint = tint, modifier = modifier)
-            DetailsStageActionType.OPEN_TORRSERVE -> PrimaryPlayIcon(tint = tint, modifier = modifier)
+            DetailsStageActionType.OPEN_TORRSERVE -> PrimaryPlayIcon(
+                tint = tint,
+                modifier = modifier,
+            )
             DetailsStageActionType.OPEN_MORE_ACTIONS -> MoreIcon(tint = tint, modifier = modifier)
             else -> InfoIcon(tint = tint, modifier = modifier)
         }
@@ -301,10 +319,38 @@ private fun HeartIcon(tint: Color, modifier: Modifier) {
         val strokeWidth = 1.65.dp.toPx()
         val path = Path().apply {
             moveTo(size.width * 0.50f, size.height * 0.76f)
-            cubicTo(size.width * 0.19f, size.height * 0.54f, size.width * 0.15f, size.height * 0.37f, size.width * 0.26f, size.height * 0.27f)
-            cubicTo(size.width * 0.36f, size.height * 0.18f, size.width * 0.47f, size.height * 0.24f, size.width * 0.50f, size.height * 0.34f)
-            cubicTo(size.width * 0.53f, size.height * 0.24f, size.width * 0.64f, size.height * 0.18f, size.width * 0.74f, size.height * 0.27f)
-            cubicTo(size.width * 0.85f, size.height * 0.37f, size.width * 0.81f, size.height * 0.54f, size.width * 0.50f, size.height * 0.76f)
+            cubicTo(
+                size.width * 0.19f,
+                size.height * 0.54f,
+                size.width * 0.15f,
+                size.height * 0.37f,
+                size.width * 0.26f,
+                size.height * 0.27f,
+            )
+            cubicTo(
+                size.width * 0.36f,
+                size.height * 0.18f,
+                size.width * 0.47f,
+                size.height * 0.24f,
+                size.width * 0.50f,
+                size.height * 0.34f,
+            )
+            cubicTo(
+                size.width * 0.53f,
+                size.height * 0.24f,
+                size.width * 0.64f,
+                size.height * 0.18f,
+                size.width * 0.74f,
+                size.height * 0.27f,
+            )
+            cubicTo(
+                size.width * 0.85f,
+                size.height * 0.37f,
+                size.width * 0.81f,
+                size.height * 0.54f,
+                size.width * 0.50f,
+                size.height * 0.76f,
+            )
         }
         drawPath(
             path = path,
@@ -342,7 +388,11 @@ private fun MoreIcon(tint: Color, modifier: Modifier) {
         val radius = size.minDimension * 0.09f
         val centerY = size.height * 0.5f
         listOf(0.28f, 0.5f, 0.72f).forEach { centerX ->
-            drawCircle(color = tint, radius = radius, center = Offset(size.width * centerX, centerY))
+            drawCircle(
+                color = tint,
+                radius = radius,
+                center = Offset(size.width * centerX, centerY),
+            )
         }
     }
 }

@@ -20,7 +20,10 @@ internal fun Modifier.tvPanelSurface(gradient: Boolean = false): Modifier {
     val colors = LocalLostFilmColors.current
     val shape = LostFilmShapes.Panel
     val surface = if (gradient) {
-        background(Brush.verticalGradient(listOf(colors.panelSurfaceStrong, colors.backgroundSurface)), shape)
+        background(
+            Brush.verticalGradient(listOf(colors.panelSurfaceStrong, colors.backgroundSurface)),
+            shape,
+        )
     } else {
         background(colors.panelSurfaceStrong, shape)
     }

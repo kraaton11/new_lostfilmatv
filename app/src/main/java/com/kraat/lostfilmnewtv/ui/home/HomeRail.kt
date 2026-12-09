@@ -50,6 +50,7 @@ import com.kraat.lostfilmnewtv.ui.theme.LostFilmShapes
 private const val HOME_PAGING_SKELETON_COUNT = 4
 private val HOME_RAIL_CARD_SPACING = 8.dp
 internal val HOME_RAIL_HORIZONTAL_PADDING = 12.dp
+
 @OptIn(ExperimentalFoundationApi::class)
 private val carouselCentering = object : BringIntoViewSpec {
     override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float =
@@ -97,24 +98,25 @@ fun HomeRail(
     var handledReturnFocusRequestVersion by remember(railId) {
         mutableStateOf(returnFocusRequestVersion)
     }
-    fun handleVerticalNavigation(key: Key): Boolean {
-        return when {
-            key == Key.DirectionUp && onMoveToPreviousMode != null -> {
-                onMoveToPreviousMode()
-                true
-            }
-            key == Key.DirectionDown && onMoveToNextMode != null -> {
-                onMoveToNextMode()
-                true
-            }
-            key == Key.DirectionUp || key == Key.DirectionDown -> true
-            else -> false
+    fun handleVerticalNavigation(key: Key): Boolean = when {
+        key == Key.DirectionUp && onMoveToPreviousMode != null -> {
+            onMoveToPreviousMode()
+            true
         }
+        key == Key.DirectionDown && onMoveToNextMode != null -> {
+            onMoveToNextMode()
+            true
+        }
+        key == Key.DirectionUp || key == Key.DirectionDown -> true
+        else -> false
     }
 
     LaunchedEffect(shouldRequestFocus, returnFocusRequestVersion, targetIndex, targetRequester) {
         val hasReturnFocusRequest = returnFocusRequestVersion != handledReturnFocusRequestVersion
-        if ((!shouldRequestFocus && !hasReturnFocusRequest) || targetRequester == null || targetIndex < 0) {
+        if ((!shouldRequestFocus && !hasReturnFocusRequest) ||
+            targetRequester == null ||
+            targetIndex < 0
+        ) {
             return@LaunchedEffect
         }
 
@@ -124,7 +126,13 @@ fun HomeRail(
     }
 
     val isCarousel = railId == HOME_RAIL_MOVIES || railId == HOME_RAIL_SERIES
-    val carouselTag = if (railId == HOME_RAIL_SERIES) "home-series-carousel" else "home-movie-carousel"
+    val carouselTag = if (railId ==
+        HOME_RAIL_SERIES
+    ) {
+        "home-series-carousel"
+    } else {
+        "home-movie-carousel"
+    }
     BoxWithConstraints(
         modifier = modifier.fillMaxWidth(),
         contentAlignment = if (isCarousel) Alignment.BottomCenter else Alignment.Center,
@@ -134,7 +142,8 @@ fun HomeRail(
         val spacing = if (isCarousel) carouselCardWidth * -0.15f else HOME_RAIL_CARD_SPACING
         val carouselEndPadding = (maxWidth - carouselCardWidth) / 2
         CompositionLocalProvider(
-            LocalBringIntoViewSpec provides if (isCarousel) carouselCentering else LocalBringIntoViewSpec.current,
+            LocalBringIntoViewSpec provides
+                if (isCarousel) carouselCentering else LocalBringIntoViewSpec.current,
         ) {
             LazyRow(
                 state = listState,
@@ -152,15 +161,19 @@ fun HomeRail(
                     .then(if (isCarousel) Modifier.testTag(carouselTag) else Modifier),
                 horizontalArrangement = Arrangement.spacedBy(spacing),
                 verticalAlignment = if (isCarousel) Alignment.CenterVertically else Alignment.Top,
-                contentPadding = if (isCarousel) PaddingValues(
-                    start = HOME_RAIL_HORIZONTAL_PADDING,
-                    end = carouselEndPadding,
-                ) else PaddingValues(
-                    start = HOME_RAIL_HORIZONTAL_PADDING,
-                    top = 12.dp,
-                    end = 10.dp,
-                    bottom = 20.dp,
-                ),
+                contentPadding = if (isCarousel) {
+                    PaddingValues(
+                        start = HOME_RAIL_HORIZONTAL_PADDING,
+                        end = carouselEndPadding,
+                    )
+                } else {
+                    PaddingValues(
+                        start = HOME_RAIL_HORIZONTAL_PADDING,
+                        top = 12.dp,
+                        end = 10.dp,
+                        bottom = 20.dp,
+                    )
+                },
             ) {
                 itemsIndexed(items = items, key = { _, item -> item.detailsUrl }) { index, item ->
                     val itemKey = homeItemKey(railId, item.detailsUrl)
@@ -238,7 +251,14 @@ fun HomeRail(
                             exit = fadeOut(),
                         ) {
                             HomePagingPosterSkeleton(
-                                size = if (isCarousel) carouselCardSize * 0.82f else DpSize(112.dp, 172.dp),
+                                size = if (isCarousel) {
+                                    carouselCardSize * 0.82f
+                                } else {
+                                    DpSize(
+                                        112.dp,
+                                        172.dp,
+                                    )
+                                },
                                 modifier = Modifier
                                     .focusable(false)
                                     .testTag("home-paging-skeleton-$skeletonIndex"),

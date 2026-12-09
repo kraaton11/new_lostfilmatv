@@ -33,7 +33,4 @@ data class MovieMetadata(
 )
 
 @Serializable
-data class TorrentLink(
-    val label: String,
-    val url: String,
-)
+data class TorrentLink(val label: String, val url: String)

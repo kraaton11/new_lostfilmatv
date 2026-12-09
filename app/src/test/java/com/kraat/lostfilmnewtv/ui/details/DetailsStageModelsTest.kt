@@ -36,23 +36,32 @@ class DetailsStageModelsTest {
     fun buildStageUi_offersTorrentChoicesOnlyToAuthenticatedUsersWithMultipleRows() {
         val preferred = DetailsTorrentRowUiModel("preferred", "1080p", "https://example.com/1080")
         val alternative = DetailsTorrentRowUiModel("alternative", "720p", "https://example.com/720")
-        fun buildUi(isAuthenticated: Boolean, rows: List<DetailsTorrentRowUiModel>) = buildDetailsStageUi(
-            state = DetailsUiState(details = seriesDetails()),
-            isAuthenticated = isAuthenticated,
-            availableTorrentRowsCount = rows.size,
-            playbackRow = preferred,
-            activeTorrServeRowId = null,
-            isTorrServeBusy = false,
-            torrentRows = rows,
-        )
+        fun buildUi(isAuthenticated: Boolean, rows: List<DetailsTorrentRowUiModel>) =
+            buildDetailsStageUi(
+                state = DetailsUiState(details = seriesDetails()),
+                isAuthenticated = isAuthenticated,
+                availableTorrentRowsCount = rows.size,
+                playbackRow = preferred,
+                activeTorrServeRowId = null,
+                isTorrServeBusy = false,
+                torrentRows = rows,
+            )
 
         val rows = listOf(preferred, alternative)
         val ui = buildUi(isAuthenticated = true, rows = rows)
         assertEquals(preferred.rowId, ui.primaryAction.rowId)
-        assertEquals(listOf(preferred.rowId, alternative.rowId), ui.overflowActions.map { it.rowId })
+        assertEquals(
+            listOf(preferred.rowId, alternative.rowId),
+            ui.overflowActions.map {
+                it.rowId
+            },
+        )
         assertEquals(listOf("1080p", "720p"), ui.overflowActions.map { it.label })
         assertEquals(emptyList<DetailsStageActionUiModel>(), buildUi(false, rows).overflowActions)
-        assertEquals(emptyList<DetailsStageActionUiModel>(), buildUi(true, listOf(preferred)).overflowActions)
+        assertEquals(
+            emptyList<DetailsStageActionUiModel>(),
+            buildUi(true, listOf(preferred)).overflowActions,
+        )
     }
 
     @Test
@@ -78,7 +87,10 @@ class DetailsStageModelsTest {
         assertEquals(DetailsStageActionType.OPEN_AUTH, ui.primaryAction.actionType)
         assertEquals(true, ui.primaryAction.enabled)
         assertEquals(
-            listOf(DetailsStageActionType.OPEN_SERIES_OVERVIEW, DetailsStageActionType.OPEN_SERIES_GUIDE),
+            listOf(
+                DetailsStageActionType.OPEN_SERIES_OVERVIEW,
+                DetailsStageActionType.OPEN_SERIES_GUIDE,
+            ),
             ui.secondaryActions.map { it.actionType },
         )
     }
@@ -100,7 +112,10 @@ class DetailsStageModelsTest {
         assertEquals(DetailsStageActionType.OPEN_AUTH, ui.primaryAction.actionType)
         assertEquals(true, ui.primaryAction.enabled)
         assertEquals(
-            listOf(DetailsStageActionType.OPEN_SERIES_OVERVIEW, DetailsStageActionType.OPEN_SERIES_GUIDE),
+            listOf(
+                DetailsStageActionType.OPEN_SERIES_OVERVIEW,
+                DetailsStageActionType.OPEN_SERIES_GUIDE,
+            ),
             ui.secondaryActions.map { it.actionType },
         )
     }
@@ -108,7 +123,12 @@ class DetailsStageModelsTest {
     @Test
     fun buildStageUi_addsGuideAction_forSeriesDetails() {
         val ui = buildDetailsStageUi(
-            state = DetailsUiState(details = seriesDetails(), isWatched = false, isWatchedActionEnabled = true, watchedActionLabel = "Не просмотрено"),
+            state = DetailsUiState(
+                details = seriesDetails(),
+                isWatched = false,
+                isWatchedActionEnabled = true,
+                watchedActionLabel = "Не просмотрено",
+            ),
             isAuthenticated = true,
             availableTorrentRowsCount = 1,
             playbackRow = DetailsTorrentRowUiModel("row-0", "1080p", "https://example.com/1080"),
@@ -122,7 +142,9 @@ class DetailsStageModelsTest {
         )
         assertEquals(
             true,
-            ui.secondaryActions.any { it.actionType == DetailsStageActionType.OPEN_SERIES_OVERVIEW },
+            ui.secondaryActions.any {
+                it.actionType == DetailsStageActionType.OPEN_SERIES_OVERVIEW
+            },
         )
         assertEquals(
             DetailsStageActionType.OPEN_SERIES_OVERVIEW,
@@ -134,14 +156,21 @@ class DetailsStageModelsTest {
         )
         assertEquals(
             false,
-            ui.secondaryActions.first { it.actionType == DetailsStageActionType.TOGGLE_WATCHED }.isHighlighted,
+            ui.secondaryActions.first {
+                it.actionType == DetailsStageActionType.TOGGLE_WATCHED
+            }.isHighlighted,
         )
     }
 
     @Test
     fun buildStageUi_highlightsWatchedAction_whenEpisodeAlreadyWatched() {
         val ui = buildDetailsStageUi(
-            state = DetailsUiState(details = seriesDetails(), isWatched = true, isWatchedActionEnabled = true, watchedActionLabel = "Просмотрено"),
+            state = DetailsUiState(
+                details = seriesDetails(),
+                isWatched = true,
+                isWatchedActionEnabled = true,
+                watchedActionLabel = "Просмотрено",
+            ),
             isAuthenticated = true,
             availableTorrentRowsCount = 1,
             playbackRow = DetailsTorrentRowUiModel("row-0", "1080p", "https://example.com/1080"),
@@ -151,7 +180,9 @@ class DetailsStageModelsTest {
 
         assertEquals(
             true,
-            ui.secondaryActions.first { it.actionType == DetailsStageActionType.TOGGLE_WATCHED }.isHighlighted,
+            ui.secondaryActions.first {
+                it.actionType == DetailsStageActionType.TOGGLE_WATCHED
+            }.isHighlighted,
         )
     }
 
@@ -173,7 +204,10 @@ class DetailsStageModelsTest {
             isTorrServeBusy = false,
         )
 
-        val action = ui.secondaryActions.first { it.actionType == DetailsStageActionType.TOGGLE_FAVORITE }
+        val action = ui.secondaryActions.first {
+            it.actionType ==
+                DetailsStageActionType.TOGGLE_FAVORITE
+        }
         assertEquals("В избранное", action.label)
         assertEquals(
             false,
@@ -231,7 +265,9 @@ class DetailsStageModelsTest {
         )
         assertEquals(
             false,
-            ui.secondaryActions.any { it.actionType == DetailsStageActionType.OPEN_SERIES_OVERVIEW },
+            ui.secondaryActions.any {
+                it.actionType == DetailsStageActionType.OPEN_SERIES_OVERVIEW
+            },
         )
     }
 
@@ -268,7 +304,12 @@ class DetailsStageModelsTest {
             state = DetailsUiState(details = seriesDetails()),
             isAuthenticated = true,
             availableTorrentRowsCount = 2,
-            playbackRow = DetailsTorrentRowUiModel("row-0", "1080p", "https://example.com/1080", isTorrServeSupported = true),
+            playbackRow = DetailsTorrentRowUiModel(
+                "row-0",
+                "1080p",
+                "https://example.com/1080",
+                isTorrServeSupported = true,
+            ),
             activeTorrServeRowId = "row-0",
             isTorrServeBusy = true,
         )
@@ -306,7 +347,9 @@ class DetailsStageModelsTest {
     @Test
     fun buildStageUi_showsStatusWithoutNextEpisode() {
         val ui = buildDetailsStageUi(
-            state = DetailsUiState(details = seriesDetails().copy(seriesStatusRu = "Статус: Завершён")),
+            state = DetailsUiState(
+                details = seriesDetails().copy(seriesStatusRu = "Статус: Завершён"),
+            ),
             isAuthenticated = true,
             availableTorrentRowsCount = 1,
             playbackRow = DetailsTorrentRowUiModel(
@@ -321,7 +364,6 @@ class DetailsStageModelsTest {
 
         assertEquals("Завершён", ui.heroStatusLine)
     }
-
 }
 
 private fun seriesDetails(): ReleaseDetails = ReleaseDetails(

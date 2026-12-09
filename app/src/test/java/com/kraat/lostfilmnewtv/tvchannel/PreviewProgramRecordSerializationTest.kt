@@ -36,27 +36,46 @@ class PreviewProgramRecordSerializationTest {
 
         val values = record.toContentValues()
 
-        assertEquals(42L, values.getAsLong(TvContractCompat.PreviewPrograms.COLUMN_CHANNEL_ID)?.toLong())
-        assertEquals(9, values.getAsInteger(TvContractCompat.PreviewPrograms.COLUMN_WEIGHT)?.toInt())
+        assertEquals(
+            42L,
+            values.getAsLong(TvContractCompat.PreviewPrograms.COLUMN_CHANNEL_ID)?.toLong(),
+        )
+        assertEquals(
+            9,
+            values.getAsInteger(TvContractCompat.PreviewPrograms.COLUMN_WEIGHT)?.toInt(),
+        )
         assertEquals(
             TvContractCompat.PreviewProgramColumns.TYPE_CLIP,
             values.getAsInteger(TvContractCompat.PreviewProgramColumns.COLUMN_TYPE)?.toInt(),
         )
-        assertEquals("provider-id", values.getAsString(TvContractCompat.PreviewProgramColumns.COLUMN_INTERNAL_PROVIDER_ID))
+        assertEquals(
+            "provider-id",
+            values.getAsString(TvContractCompat.PreviewProgramColumns.COLUMN_INTERNAL_PROVIDER_ID),
+        )
         assertEquals("Title", values.getAsString("title"))
         assertEquals("Description", values.getAsString("short_description"))
         assertEquals("https://example.com/poster.jpg", values.getAsString("poster_art_uri"))
         assertEquals("https://example.com/thumb.jpg", values.getAsString("thumbnail_uri"))
         assertEquals(
             TvContractCompat.PreviewProgramColumns.ASPECT_RATIO_2_3,
-            values.getAsInteger(TvContractCompat.PreviewProgramColumns.COLUMN_POSTER_ART_ASPECT_RATIO)?.toInt(),
+            values.getAsInteger(
+                TvContractCompat.PreviewProgramColumns.COLUMN_POSTER_ART_ASPECT_RATIO,
+            )?.toInt(),
         )
         assertEquals(
             TvContractCompat.PreviewProgramColumns.ASPECT_RATIO_16_9,
-            values.getAsInteger(TvContractCompat.PreviewProgramColumns.COLUMN_THUMBNAIL_ASPECT_RATIO)?.toInt(),
+            values.getAsInteger(
+                TvContractCompat.PreviewProgramColumns.COLUMN_THUMBNAIL_ASPECT_RATIO,
+            )?.toInt(),
         )
-        assertEquals(launchIntent.toUri(Intent.URI_INTENT_SCHEME), values.getAsString(TvContractCompat.PreviewProgramColumns.COLUMN_INTENT_URI))
-        assertEquals(false, values.containsKey(TvContractCompat.PreviewProgramColumns.COLUMN_BROWSABLE))
+        assertEquals(
+            launchIntent.toUri(Intent.URI_INTENT_SCHEME),
+            values.getAsString(TvContractCompat.PreviewProgramColumns.COLUMN_INTENT_URI),
+        )
+        assertEquals(
+            false,
+            values.containsKey(TvContractCompat.PreviewProgramColumns.COLUMN_BROWSABLE),
+        )
     }
 
     @Test

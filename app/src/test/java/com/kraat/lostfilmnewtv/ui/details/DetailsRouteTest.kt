@@ -1,15 +1,13 @@
 package com.kraat.lostfilmnewtv.ui.details
 
-import com.kraat.lostfilmnewtv.data.repository.RepositoryFake
-import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -17,45 +15,45 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.semantics.SemanticsActions
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.kraat.lostfilmnewtv.data.model.FavoriteMutationResult
 import com.kraat.lostfilmnewtv.data.model.FavoriteReleasesResult
-import com.kraat.lostfilmnewtv.data.model.PageState
 import com.kraat.lostfilmnewtv.data.model.MovieMetadata
+import com.kraat.lostfilmnewtv.data.model.PageState
 import com.kraat.lostfilmnewtv.data.model.ReleaseDetails
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
+import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
 import com.kraat.lostfilmnewtv.data.model.TorrentLink
 import com.kraat.lostfilmnewtv.data.repository.DetailsResult
-import com.kraat.lostfilmnewtv.data.repository.LostFilmRepository
 import com.kraat.lostfilmnewtv.data.repository.FavoritesRepository
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
+import com.kraat.lostfilmnewtv.data.repository.LostFilmRepository
+import com.kraat.lostfilmnewtv.data.repository.RepositoryFake
 import com.kraat.lostfilmnewtv.navigation.AppDestination
-import com.kraat.lostfilmnewtv.playback.PlaybackQualityPreference
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeActionHandler
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeAvailabilityChecker
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeLinkBuilder
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeOpenResult
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeSourceBuilder
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeUrlLauncher
+import com.kraat.lostfilmnewtv.playback.PlaybackQualityPreference
+import com.kraat.lostfilmnewtv.playback.WatchedMarkingMode
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleOwner
-import androidx.lifecycle.LifecycleRegistry
-import androidx.lifecycle.SavedStateHandle
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.kraat.lostfilmnewtv.playback.WatchedMarkingMode
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.robolectric.shadows.ShadowApplication
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -73,7 +71,10 @@ class DetailsRouteTest {
                         details = details(
                             detailsUrl = detailsUrl,
                             torrentLinks = listOf(
-                                TorrentLink(label = "HTTP", url = "https://example.com/file.torrent"),
+                                TorrentLink(
+                                    label = "HTTP",
+                                    url = "https://example.com/file.torrent",
+                                ),
                                 TorrentLink(label = "FTP", url = "ftp://example.com/file.torrent"),
                             ),
                         ),
@@ -95,7 +96,9 @@ class DetailsRouteTest {
         composeRule.waitForNodeWithTag(torrServeButtonTag(routeRowId(detailsUrl, 0)))
 
         composeRule.onNodeWithTag(torrServeButtonTag(routeRowId(detailsUrl, 0))).assertIsEnabled()
-        composeRule.onNodeWithTag(torrServeButtonTag(routeRowId(detailsUrl, 1))).assertDoesNotExist()
+        composeRule.onNodeWithTag(
+            torrServeButtonTag(routeRowId(detailsUrl, 1)),
+        ).assertDoesNotExist()
     }
 
     @Test
@@ -108,8 +111,14 @@ class DetailsRouteTest {
                         details = details(
                             detailsUrl = detailsUrl,
                             torrentLinks = listOf(
-                                TorrentLink(label = "1080p", url = "https://example.com/file-1080.torrent"),
-                                TorrentLink(label = "720p", url = "https://example.com/file-720.torrent"),
+                                TorrentLink(
+                                    label = "1080p",
+                                    url = "https://example.com/file-1080.torrent",
+                                ),
+                                TorrentLink(
+                                    label = "720p",
+                                    url = "https://example.com/file-720.torrent",
+                                ),
                             ),
                         ),
                         isStale = false,
@@ -130,7 +139,9 @@ class DetailsRouteTest {
 
         composeRule.waitForNodeWithTag(torrServeButtonTag(routeRowId(detailsUrl, 1)))
         composeRule.onNodeWithTag(torrServeButtonTag(routeRowId(detailsUrl, 1))).assertExists()
-        composeRule.onNodeWithTag(torrServeButtonTag(routeRowId(detailsUrl, 0))).assertDoesNotExist()
+        composeRule.onNodeWithTag(
+            torrServeButtonTag(routeRowId(detailsUrl, 0)),
+        ).assertDoesNotExist()
     }
 
     @Test
@@ -143,7 +154,10 @@ class DetailsRouteTest {
                         details = details(
                             detailsUrl = detailsUrl,
                             torrentLinks = listOf(
-                                TorrentLink(label = "1080p", url = "ftp://example.com/file.torrent"),
+                                TorrentLink(
+                                    label = "1080p",
+                                    url = "ftp://example.com/file.torrent",
+                                ),
                             ),
                         ),
                         isStale = false,
@@ -163,7 +177,9 @@ class DetailsRouteTest {
         }
 
         composeRule.waitForNodeWithTag("details-primary-action")
-        composeRule.onNodeWithTag(torrServeButtonTag(routeRowId(detailsUrl, 0))).assertDoesNotExist()
+        composeRule.onNodeWithTag(
+            torrServeButtonTag(routeRowId(detailsUrl, 0)),
+        ).assertDoesNotExist()
         composeRule.onNodeWithTag("details-primary-action").assertExists()
         composeRule.onNodeWithText("Недоступно").assertExists()
     }
@@ -171,8 +187,11 @@ class DetailsRouteTest {
     @Test
     fun route_passesFullSizeSeasonPosterToTorrServe() {
         val detailsUrl = "https://www.lostfilm.today/series/poster"
-        val details = details(detailsUrl).copy(posterUrl = "/Static/Images/362/Posters/image_s9.jpg")
-        val viewModel = routeViewModel(detailsUrl, RouteFakeDetailsRepository.success(detailsUrl, details))
+        val details = details(
+            detailsUrl,
+        ).copy(posterUrl = "/Static/Images/362/Posters/image_s9.jpg")
+        val viewModel =
+            routeViewModel(detailsUrl, RouteFakeDetailsRepository.success(detailsUrl, details))
         val posters = CopyOnWriteArrayList<String>()
 
         composeRule.setContent {
@@ -193,7 +212,10 @@ class DetailsRouteTest {
         composeRule.onNodeWithTag(buttonTag).performSemanticsAction(SemanticsActions.OnClick)
         composeRule.waitForIdle()
 
-        assertEquals(listOf("https://www.lostfilm.today/Static/Images/362/Posters/shmoster_s9.jpg"), posters)
+        assertEquals(
+            listOf("https://www.lostfilm.today/Static/Images/362/Posters/shmoster_s9.jpg"),
+            posters,
+        )
     }
 
     @Test
@@ -206,7 +228,10 @@ class DetailsRouteTest {
         composeRule.setContent {
             DetailsRoute(
                 detailsUrl = detailsUrl,
-                viewModel = routeViewModel(detailsUrl, RouteFakeDetailsRepository.success(detailsUrl)),
+                viewModel = routeViewModel(
+                    detailsUrl,
+                    RouteFakeDetailsRepository.success(detailsUrl),
+                ),
                 actionHandler = succeedingActionHandler(),
                 linkBuilder = TorrServeLinkBuilder(),
                 openTorrServe = { _, _, _, _ ->
@@ -223,11 +248,15 @@ class DetailsRouteTest {
 
         composeRule.waitForNodeWithTag(torrServeButtonTag(routeRowId(detailsUrl, 0)))
 
-        composeRule.onNodeWithTag(torrServeButtonTag(routeRowId(detailsUrl, 0))).performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.onNodeWithTag(
+            torrServeButtonTag(routeRowId(detailsUrl, 0)),
+        ).performSemanticsAction(SemanticsActions.OnClick)
         composeRule.waitUntil(timeoutMillis = 5_000) { launchCount.get() == 1 }
         composeRule.waitUntil(timeoutMillis = 5_000) { activeLaunches.get() == 1 }
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag(torrServeButtonTag(routeRowId(detailsUrl, 0))).performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.onNodeWithTag(
+            torrServeButtonTag(routeRowId(detailsUrl, 0)),
+        ).performSemanticsAction(SemanticsActions.OnClick)
 
         assertEquals(1, launchCount.get())
 
@@ -319,7 +348,10 @@ class DetailsRouteTest {
             if (showRoute) {
                 DetailsRoute(
                     detailsUrl = detailsUrl,
-                    viewModel = routeViewModel(detailsUrl, RouteFakeDetailsRepository.success(detailsUrl)),
+                    viewModel = routeViewModel(
+                        detailsUrl,
+                        RouteFakeDetailsRepository.success(detailsUrl),
+                    ),
                     actionHandler = succeedingActionHandler(),
                     linkBuilder = TorrServeLinkBuilder(),
                     openTorrServe = { _, _, _, _ ->
@@ -332,7 +364,9 @@ class DetailsRouteTest {
 
         composeRule.waitForNodeWithTag(torrServeButtonTag(routeRowId(detailsUrl, 0)))
 
-        composeRule.onNodeWithTag(torrServeButtonTag(routeRowId(detailsUrl, 0))).performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.onNodeWithTag(
+            torrServeButtonTag(routeRowId(detailsUrl, 0)),
+        ).performSemanticsAction(SemanticsActions.OnClick)
 
         composeRule.runOnIdle {
             showRoute = false
@@ -354,7 +388,10 @@ class DetailsRouteTest {
         restorationTester.setContent {
             DetailsRoute(
                 detailsUrl = detailsUrl,
-                viewModel = routeViewModel(detailsUrl, RouteFakeDetailsRepository.success(detailsUrl)),
+                viewModel = routeViewModel(
+                    detailsUrl,
+                    RouteFakeDetailsRepository.success(detailsUrl),
+                ),
                 actionHandler = succeedingActionHandler(),
                 linkBuilder = TorrServeLinkBuilder(),
                 openTorrServe = { _, _, _, _ -> TorrServeOpenResult.Unavailable },
@@ -362,7 +399,9 @@ class DetailsRouteTest {
         }
 
         composeRule.waitForNodeWithTag(torrServeButtonTag(routeRowId(detailsUrl, 0)))
-        composeRule.onNodeWithTag(torrServeButtonTag(routeRowId(detailsUrl, 0))).performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.onNodeWithTag(
+            torrServeButtonTag(routeRowId(detailsUrl, 0)),
+        ).performSemanticsAction(SemanticsActions.OnClick)
 
         restorationTester.emulateSavedInstanceStateRestore()
 
@@ -375,8 +414,14 @@ class DetailsRouteTest {
         val secondUrl = "https://www.lostfilm.today/series/second"
         val repository = RouteFakeDetailsRepository(
             detailsResults = mapOf(
-                firstUrl to mutableListOf(DetailsResult.Success(details(firstUrl, titleRu = "First"), false)),
-                secondUrl to mutableListOf(DetailsResult.Success(details(secondUrl, titleRu = "Second"), false)),
+                firstUrl to
+                    mutableListOf(
+                        DetailsResult.Success(details(firstUrl, titleRu = "First"), false),
+                    ),
+                secondUrl to
+                    mutableListOf(
+                        DetailsResult.Success(details(secondUrl, titleRu = "Second"), false),
+                    ),
             ),
         )
         var currentUrl by mutableStateOf(firstUrl)
@@ -553,7 +598,9 @@ class DetailsRouteTest {
             )
         }
 
-        composeRule.waitUntil(timeoutMillis = 5_000) { watchedChanges == listOf(detailsUrl to true) }
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            watchedChanges == listOf(detailsUrl to true)
+        }
         assertEquals(emptyList<Pair<String, String>>(), repository.markedEpisodes)
         assertEquals(0, channelSyncCalls.get())
         composeRule.waitForNodeWithTag("details-watched-action")
@@ -661,7 +708,10 @@ class DetailsRouteTest {
         composeRule.setContent {
             DetailsRoute(
                 detailsUrl = detailsUrl,
-                viewModel = routeViewModel(detailsUrl, RouteFakeDetailsRepository.success(detailsUrl)),
+                viewModel = routeViewModel(
+                    detailsUrl,
+                    RouteFakeDetailsRepository.success(detailsUrl),
+                ),
                 actionHandler = succeedingActionHandler(),
                 linkBuilder = TorrServeLinkBuilder(),
                 onOpenSeriesGuide = { openedGuideUrl = it },
@@ -721,17 +771,13 @@ private class AlwaysAvailableChecker : TorrServeAvailabilityChecker {
     override suspend fun isAvailable(): Boolean = true
 }
 
-private class ImmediateLauncher(
-    private val result: TorrServeOpenResult,
-) : TorrServeUrlLauncher {
+private class ImmediateLauncher(private val result: TorrServeOpenResult) : TorrServeUrlLauncher {
     override suspend fun launch(
         context: android.content.Context,
         torrServeUrl: String,
         title: String,
         poster: String,
-    ): Boolean {
-        return result == TorrServeOpenResult.Success
-    }
+    ): Boolean = result == TorrServeOpenResult.Success
 }
 
 private class RouteFakeDetailsRepository(
@@ -755,21 +801,29 @@ private class RouteFakeDetailsRepository(
             ?: error("No scripted details result for $detailsUrl")
     }
 
-    override suspend fun loadSeriesGuide(detailsUrl: String): com.kraat.lostfilmnewtv.data.repository.SeriesGuideResult {
-        return com.kraat.lostfilmnewtv.data.repository.SeriesGuideResult.Error("not needed")
-    }
+    override suspend fun loadSeriesGuide(
+        detailsUrl: String,
+    ): com.kraat.lostfilmnewtv.data.repository.SeriesGuideResult =
+        com.kraat.lostfilmnewtv.data.repository.SeriesGuideResult.Error("not needed")
 
     override suspend fun loadWatchedState(detailsUrl: String): Boolean? {
         loadedWatchedUrls += detailsUrl
         return watchedStateResult
     }
 
-    override suspend fun setEpisodeWatched(detailsUrl: String, playEpisodeId: String, targetWatched: Boolean): Boolean? {
+    override suspend fun setEpisodeWatched(
+        detailsUrl: String,
+        playEpisodeId: String,
+        targetWatched: Boolean,
+    ): Boolean? {
         markedEpisodes += detailsUrl to playEpisodeId
         return targetWatched
     }
 
-    override suspend fun setFavorite(detailsUrl: String, targetFavorite: Boolean): FavoriteMutationResult {
+    override suspend fun setFavorite(
+        detailsUrl: String,
+        targetFavorite: Boolean,
+    ): FavoriteMutationResult {
         favoriteRequests += detailsUrl to targetFavorite
         return if (favoriteResults.isEmpty()) {
             FavoriteMutationResult.RequiresLogin()
@@ -778,10 +832,12 @@ private class RouteFakeDetailsRepository(
         }
     }
 
-    override fun observeFavoriteReleases(pageNumber: Int, filter: ReleaseWatchFilter): Flow<FavoriteReleasesResult> = flow {
+    override fun observeFavoriteReleases(
+        pageNumber: Int,
+        filter: ReleaseWatchFilter,
+    ): Flow<FavoriteReleasesResult> = flow {
         emit(FavoriteReleasesResult.Unavailable())
     }
-
 
     override suspend fun invalidateCache() {}
 

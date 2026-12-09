@@ -12,11 +12,18 @@ internal fun applyOptimisticFavoriteChange(
     isFavorite: Boolean,
 ): List<ReleaseSummary> {
     val favoriteSeriesSlug = favoriteSeriesSlug(detailsUrl) ?: return currentFavoriteItems
-    val favoriteItemsWithoutSeries = currentFavoriteItems.filterNot { favoriteSeriesSlug(it.detailsUrl) == favoriteSeriesSlug }
+    val favoriteItemsWithoutSeries = currentFavoriteItems.filterNot {
+        favoriteSeriesSlug(it.detailsUrl) ==
+            favoriteSeriesSlug
+    }
     if (!isFavorite) return favoriteItemsWithoutSeries
-    val matchingAllNewItem = allNewItems.firstOrNull { favoriteSeriesSlug(it.detailsUrl) == favoriteSeriesSlug }
-        ?: return currentFavoriteItems
-    val matchingAllNewIndex = allNewItems.indexOfFirst { it.detailsUrl == matchingAllNewItem.detailsUrl }
+    val matchingAllNewItem =
+        allNewItems.firstOrNull { favoriteSeriesSlug(it.detailsUrl) == favoriteSeriesSlug }
+            ?: return currentFavoriteItems
+    val matchingAllNewIndex = allNewItems.indexOfFirst {
+        it.detailsUrl ==
+            matchingAllNewItem.detailsUrl
+    }
     val insertIndex = favoriteItemsWithoutSeries.indexOfFirst { existing ->
         val idx = allNewItems.indexOfFirst { it.detailsUrl == existing.detailsUrl }
         idx == -1 || idx > matchingAllNewIndex
@@ -24,9 +31,14 @@ internal fun applyOptimisticFavoriteChange(
     return favoriteItemsWithoutSeries.toMutableList().apply { add(insertIndex, matchingAllNewItem) }
 }
 
-internal fun List<ReleaseSummary>.updateWatched(detailsUrl: String, isWatched: Boolean): List<ReleaseSummary> =
-    if (none { it.detailsUrl == detailsUrl }) this
-    else map { if (it.detailsUrl == detailsUrl) it.copy(isWatched = isWatched) else it }
+internal fun List<ReleaseSummary>.updateWatched(
+    detailsUrl: String,
+    isWatched: Boolean,
+): List<ReleaseSummary> = if (none { it.detailsUrl == detailsUrl }) {
+    this
+} else {
+    map { if (it.detailsUrl == detailsUrl) it.copy(isWatched = isWatched) else it }
+}
 
 internal fun List<HomeContentRail>.matchesHomeRailInputs(state: HomeUiState): Boolean {
     var index = 0
@@ -52,7 +64,11 @@ internal fun List<HomeContentRail>.matchesHomeRailInputs(state: HomeUiState): Bo
     return index == size
 }
 
-private fun List<HomeContentRail>.matchesRail(index: Int, railId: String, items: List<ReleaseSummary>): Boolean {
+private fun List<HomeContentRail>.matchesRail(
+    index: Int,
+    railId: String,
+    items: List<ReleaseSummary>,
+): Boolean {
     if (items.isEmpty()) return true
     val rail = getOrNull(index) ?: return false
     return rail.id == railId && rail.items === items
@@ -61,7 +77,9 @@ private fun List<HomeContentRail>.matchesRail(index: Int, railId: String, items:
 internal fun HomeModeContentState.updateItems(items: List<ReleaseSummary>): HomeModeContentState =
     if (this is HomeModeContentState.Content) HomeModeContentState.Content(items) else this
 
-internal fun HomeModeContentState.optimisticallyUpdateFavoriteItems(items: List<ReleaseSummary>): HomeModeContentState {
+internal fun HomeModeContentState.optimisticallyUpdateFavoriteItems(
+    items: List<ReleaseSummary>,
+): HomeModeContentState {
     if (items.isNotEmpty()) return HomeModeContentState.Content(items)
     return when (this) {
         HomeModeContentState.Loading -> HomeModeContentState.Loading
@@ -88,26 +106,25 @@ internal fun resolvedInitialMode(
     isFavoritesVisible: Boolean,
     isMoviesVisible: Boolean,
     isSeriesVisible: Boolean,
-): HomeFeedMode {
-    return if (initialSelectedMode in availableModes(
-            isFavoritesVisible = isFavoritesVisible,
-            isMoviesVisible = isMoviesVisible,
-            isSeriesVisible = isSeriesVisible,
-        )
-    ) {
-        initialSelectedMode
-    } else {
-        HomeFeedMode.AllNew
-    }
+): HomeFeedMode = if (initialSelectedMode in availableModes(
+        isFavoritesVisible = isFavoritesVisible,
+        isMoviesVisible = isMoviesVisible,
+        isSeriesVisible = isSeriesVisible,
+    )
+) {
+    initialSelectedMode
+} else {
+    HomeFeedMode.AllNew
 }
 
-internal fun itemMode(state: HomeUiState, itemKey: String): HomeFeedMode = when (railIdFromItemKey(itemKey)) {
-    HOME_RAIL_FAVORITES -> HomeFeedMode.Favorites
-    HOME_RAIL_MOVIES -> HomeFeedMode.Movies
-    HOME_RAIL_SERIES -> HomeFeedMode.Series
-    HOME_RAIL_ALL_NEW -> HomeFeedMode.AllNew
-    else -> state.selectedMode
-}
+internal fun itemMode(state: HomeUiState, itemKey: String): HomeFeedMode =
+    when (railIdFromItemKey(itemKey)) {
+        HOME_RAIL_FAVORITES -> HomeFeedMode.Favorites
+        HOME_RAIL_MOVIES -> HomeFeedMode.Movies
+        HOME_RAIL_SERIES -> HomeFeedMode.Series
+        HOME_RAIL_ALL_NEW -> HomeFeedMode.AllNew
+        else -> state.selectedMode
+    }
 
 internal fun preferredDetailsUrl(itemKey: String?): String? {
     if (itemKey.isNullOrBlank()) return null
@@ -128,7 +145,6 @@ internal fun Map<HomeFeedMode, String>.withDefaultRememberedKeys(
     }
     return current
 }
-
 
 internal fun HomeModeData.applyCatalogPage(
     page: PageState,

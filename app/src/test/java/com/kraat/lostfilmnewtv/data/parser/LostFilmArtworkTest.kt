@@ -32,7 +32,9 @@ class LostFilmArtworkTest {
     @Test
     fun rejectsLegacyAndUnrelatedImageUrls() {
         assertNull(lostFilmArtworkUrl("https://image.tmdb.org/t/p/w500/poster.jpg"))
-        assertNull(lostFilmArtworkUrl("https://proxy.example.org/api/tmdb/image/t/p/w500/poster.jpg"))
+        assertNull(
+            lostFilmArtworkUrl("https://proxy.example.org/api/tmdb/image/t/p/w500/poster.jpg"),
+        )
         assertNull(lostFilmArtworkUrl("https://lostfilm.today.other.example$posterPath"))
         assertNull(lostFilmArtworkUrl("/Static/Images/../../api/tmdb/poster.jpg"))
     }

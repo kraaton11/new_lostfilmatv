@@ -22,7 +22,9 @@ class LostFilmArtworkDisplayTest {
         val path = "/Static/Images/362/Posters/image_s9.jpg"
         mirror.set("https://www.lostfilm.tv")
         composeRule.setContent {
-            CompositionLocalProvider(LocalLostFilmBaseUrl provides mirror.url.collectAsState().value) {
+            CompositionLocalProvider(
+                LocalLostFilmBaseUrl provides mirror.url.collectAsState().value,
+            ) {
                 Text(resolveArtworkForDisplay(path).orEmpty())
             }
         }

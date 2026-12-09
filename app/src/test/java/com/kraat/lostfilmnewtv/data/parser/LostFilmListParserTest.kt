@@ -65,7 +65,10 @@ class LostFilmListParserTest {
 
         val results = LostFilmListParser().parse(html, pageNumber = 1)
         val watchedSeries = results.first { it.kind == ReleaseKind.SERIES && it.titleRu == "9-1-1" }
-        val unwatchedMovie = results.first { it.kind == ReleaseKind.MOVIE && it.titleRu == "Необратимость" }
+        val unwatchedMovie = results.first {
+            it.kind == ReleaseKind.MOVIE &&
+                it.titleRu == "Необратимость"
+        }
 
         assertTrue(watchedSeries.isWatched)
         assertFalse(unwatchedMovie.isWatched)
@@ -76,7 +79,9 @@ class LostFilmListParserTest {
         val html = fixture("new-page-1.html")
 
         val markers = LostFilmListParser().parseWatchMarkers(html)
-        val seriesMarker = markers.first { it.detailsUrl.endsWith("/series/9-1-1/season_9/episode_13/") }
+        val seriesMarker = markers.first {
+            it.detailsUrl.endsWith("/series/9-1-1/season_9/episode_13/")
+        }
         val movieMarker = markers.first { it.detailsUrl.endsWith("/movies/Irreversible") }
 
         assertEquals("362009013", seriesMarker.episodeId)
@@ -149,6 +154,9 @@ class LostFilmListParserTest {
         assertNull(item.seasonNumber)
         assertEquals(1, item.episodeNumber)
         assertEquals("Факты", item.episodeTitleRu)
-        assertEquals("https://www.lostfilm.today/series/The_Bear/additional/episode_1/", item.detailsUrl)
+        assertEquals(
+            "https://www.lostfilm.today/series/The_Bear/additional/episode_1/",
+            item.detailsUrl,
+        )
     }
 }

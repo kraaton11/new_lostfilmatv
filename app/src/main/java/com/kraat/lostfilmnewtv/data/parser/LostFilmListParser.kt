@@ -15,18 +15,10 @@ private val episodePathRegex = Regex(
 )
 private val yearRegex = Regex("""\b(19|20)\d{2}\b""")
 
-data class ReleaseWatchMarker(
-    val detailsUrl: String,
-    val episodeId: String,
-    val serialId: String,
-)
+data class ReleaseWatchMarker(val detailsUrl: String, val episodeId: String, val serialId: String)
 
 class LostFilmListParser(private val baseUrl: () -> String = { BASE_URL }) {
-    fun parse(
-        html: String,
-        pageNumber: Int,
-        fetchedAt: Long = 0L,
-    ): List<ReleaseSummary> {
+    fun parse(html: String, pageNumber: Int, fetchedAt: Long = 0L): List<ReleaseSummary> {
         val document = Jsoup.parse(html, baseUrl())
 
         val rows = document.select(".serials-list .row")
@@ -92,7 +84,8 @@ class LostFilmListParser(private val baseUrl: () -> String = { BASE_URL }) {
             ?: return null
         val overlayLabel = contentLink.selectFirst(".overlay .left-part").textOrEmpty()
         val detailsUrl = contentLink.absoluteUrl("href", baseUrl())
-        val isMovie = overlayLabel.contains("Фильм", ignoreCase = true) || detailsUrl.contains("/movies/")
+        val isMovie =
+            overlayLabel.contains("Фильм", ignoreCase = true) || detailsUrl.contains("/movies/")
         val availabilityLabel = contentLink.selectFirst(".picture-box .small-block")
             .textOrEmpty()
             .takeIf { it.isNotBlank() }
@@ -101,7 +94,10 @@ class LostFilmListParser(private val baseUrl: () -> String = { BASE_URL }) {
             .map { it.text().normalizeText() }
             .ifEmpty { listOfNotNull(detailsPane?.text()?.normalizeText()) }
 
-        val posterUrl = contentLink.lostFilmImagePath("img.thumb, .picture-box img", baseUrl()).orEmpty()
+        val posterUrl = contentLink.lostFilmImagePath(
+            "img.thumb, .picture-box img",
+            baseUrl(),
+        ).orEmpty()
         val isWatched = row.selectFirst(".haveseen-btn.checked") != null
         val releaseDateRu = detailsPaneValues
             .firstOrNull { it.startsWith("Дата выхода Ru:", ignoreCase = true) }
@@ -152,10 +148,7 @@ class LostFilmListParser(private val baseUrl: () -> String = { BASE_URL }) {
         )
     }
 
-    private fun parseSeriesNumbers(
-        overlayLabel: String,
-        detailsUrl: String,
-    ): Pair<Int?, Int?> {
+    private fun parseSeriesNumbers(overlayLabel: String, detailsUrl: String): Pair<Int?, Int?> {
         seasonEpisodeRegex.find(overlayLabel)?.let { match ->
             val seasonNumber = match.groupValues[1].toIntOrNull()
             val episodeNumber = match.groupValues[2].toIntOrNull()
@@ -184,10 +177,9 @@ internal fun episodeNumbersFromUrl(detailsUrl: String): Pair<Int?, Int>? {
     return season to episode
 }
 
-fun String.extractYear(): Int? =
-    yearRegex.find(this)
-        ?.value
-        ?.toIntOrNull()
+fun String.extractYear(): Int? = yearRegex.find(this)
+    ?.value
+    ?.toIntOrNull()
 
 fun Element?.absoluteUrl(attributeName: String, baseUrl: String = BASE_URL): String {
     val value = this?.attr("abs:$attributeName").orEmpty()
@@ -201,19 +193,25 @@ fun String.normalizeText(): String = trim().replace('\u00A0', ' ')
 
 fun resolveUrl(url: String): String = resolveUrl(url, BASE_URL)
 
-internal fun resolveUrl(url: String, baseUrl: String): String =
-    when {
-        url.startsWith("http://") || url.startsWith("https://") -> url.onSelectedLostFilmMirror(baseUrl)
-        url.startsWith("//") -> "https:$url".onSelectedLostFilmMirror(baseUrl)
-        url.startsWith("/") -> "$baseUrl$url"
-        url.isBlank() -> ""
-        else -> "$baseUrl/$url"
-    }
+internal fun resolveUrl(url: String, baseUrl: String): String = when {
+    url.startsWith(
+        "http://",
+    ) ||
+        url.startsWith("https://") -> url.onSelectedLostFilmMirror(baseUrl)
+    url.startsWith("//") -> "https:$url".onSelectedLostFilmMirror(baseUrl)
+    url.startsWith("/") -> "$baseUrl$url"
+    url.isBlank() -> ""
+    else -> "$baseUrl/$url"
+}
 
 private fun String.onSelectedLostFilmMirror(baseUrl: String): String {
     val link = toHttpUrlOrNull() ?: return this
     if (!link.host.isKnownLostFilmMirror()) return this
-    if (!link.encodedPath.startsWith("/series/") && !link.encodedPath.startsWith("/movies/")) return this
+    if (!link.encodedPath.startsWith("/series/") &&
+        !link.encodedPath.startsWith("/movies/")
+    ) {
+        return this
+    }
     val selected = baseUrl.toHttpUrlOrNull() ?: return this
     return selected.newBuilder()
         .encodedPath(link.encodedPath)

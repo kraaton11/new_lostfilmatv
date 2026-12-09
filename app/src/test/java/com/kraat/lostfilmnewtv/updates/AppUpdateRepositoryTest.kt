@@ -99,9 +99,8 @@ class AppUpdateRepositoryTest {
         val repository = AppUpdateRepository(
             installedVersion = "1.0.0",
             releaseClient = object : GitHubReleaseClient(httpClient = okhttp3.OkHttpClient()) {
-                override suspend fun fetchLatestRelease(): GitHubRelease {
+                override suspend fun fetchLatestRelease(): GitHubRelease =
                     throw java.io.IOException("HTTP 500 from releases API")
-                }
             },
         )
 
@@ -117,9 +116,8 @@ class AppUpdateRepositoryTest {
         val repository = AppUpdateRepository(
             installedVersion = "1.0.0",
             releaseClient = object : GitHubReleaseClient(httpClient = okhttp3.OkHttpClient()) {
-                override suspend fun fetchLatestRelease(): GitHubRelease {
+                override suspend fun fetchLatestRelease(): GitHubRelease =
                     throw CancellationException("cancelled")
-                }
             },
         )
 

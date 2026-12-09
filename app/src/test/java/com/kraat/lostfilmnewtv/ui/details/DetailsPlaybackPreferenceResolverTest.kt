@@ -49,11 +49,10 @@ class DetailsPlaybackPreferenceResolverTest {
         assertNull(result)
     }
 
-    private fun row(rowId: String, label: String, url: String): DetailsTorrentRowUiModel {
-        return DetailsTorrentRowUiModel(
+    private fun row(rowId: String, label: String, url: String): DetailsTorrentRowUiModel =
+        DetailsTorrentRowUiModel(
             rowId = rowId,
             label = label,
             url = url,
         )
-    }
 }

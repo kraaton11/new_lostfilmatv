@@ -37,10 +37,15 @@ class Migration21To22Test {
     @Test
     fun migrate_addsSourceColumn_defaultingExistingRowsToTmdb() {
         migrated { db ->
-            assertTrue("Колонка source обязана появиться", db.hasColumn("tmdb_poster_mappings", "source"))
+            assertTrue(
+                "Колонка source обязана появиться",
+                db.hasColumn("tmdb_poster_mappings", "source"),
+            )
             assertEquals(
                 "TMDB",
-                db.stringOf("SELECT `source` FROM `tmdb_poster_mappings` WHERE `detailsUrl` = '$TMDB_ROW'"),
+                db.stringOf(
+                    "SELECT `source` FROM `tmdb_poster_mappings` WHERE `detailsUrl` = '$TMDB_ROW'",
+                ),
             )
         }
     }
@@ -52,7 +57,9 @@ class Migration21To22Test {
                 "Маппинг Кинопоиска держит свой id в колонке tmdbId, поэтому TMDB больше не " +
                     "получит шанс найти настоящий матч (615 у Futurama вместо 79920)",
                 "0",
-                db.stringOf("SELECT COUNT(*) FROM `tmdb_poster_mappings` WHERE `detailsUrl` = '$KP_ROW'"),
+                db.stringOf(
+                    "SELECT COUNT(*) FROM `tmdb_poster_mappings` WHERE `detailsUrl` = '$KP_ROW'",
+                ),
             )
         }
     }
@@ -93,7 +100,12 @@ class Migration21To22Test {
         db.insertRow(KP_ROW, 79_920, KP_POSTER, "8.2")
     }
 
-    private fun SupportSQLiteDatabase.insertRow(detailsUrl: String, id: Int, poster: String, rating: String) {
+    private fun SupportSQLiteDatabase.insertRow(
+        detailsUrl: String,
+        id: Int,
+        poster: String,
+        rating: String,
+    ) {
         execSQL(
             "INSERT INTO `tmdb_poster_mappings` (`detailsUrl`, `tmdbId`, `tmdbType`, `posterUrl`, " +
                 "`backdropUrl`, `fetchedAt`, `isNegative`, `rating`) VALUES " +
@@ -108,11 +120,10 @@ class Migration21To22Test {
                 .any { it == column }
         }
 
-    private fun SupportSQLiteDatabase.stringOf(sql: String): String =
-        query(sql).use { cursor ->
-            check(cursor.moveToFirst()) { "Запрос не вернул строк: $sql" }
-            cursor.getString(0)
-        }
+    private fun SupportSQLiteDatabase.stringOf(sql: String): String = query(sql).use { cursor ->
+        check(cursor.moveToFirst()) { "Запрос не вернул строк: $sql" }
+        cursor.getString(0)
+    }
 }
 
 private fun openRawDatabase(name: String): Pair<SupportSQLiteOpenHelper, SupportSQLiteDatabase> {

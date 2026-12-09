@@ -139,10 +139,14 @@ class LostFilmScheduleParser(private val baseUrl: () -> String = { BASE_URL }) {
                 ScheduleListSectionBuilder(
                     date = date,
                     label = currentSection.toScheduleSectionLabel().ifBlank { dateLabel },
-                    isToday = currentSection == "сегодня" || delta.text().contains("сегодня", ignoreCase = true),
+                    isToday =
+                    currentSection == "сегодня" ||
+                        delta.text().contains("сегодня", ignoreCase = true),
                 )
             }
-            if (currentSection == "сегодня" || delta.text().contains("сегодня", ignoreCase = true)) {
+            if (currentSection == "сегодня" ||
+                delta.text().contains("сегодня", ignoreCase = true)
+            ) {
                 builder.isToday = true
             }
             builder.items += ScheduleItem(
@@ -168,7 +172,7 @@ class LostFilmScheduleParser(private val baseUrl: () -> String = { BASE_URL }) {
                         items = builder.items,
                     )
                 }
-                .filter { it.items.isNotEmpty() }
+                .filter { it.items.isNotEmpty() },
         )
     }
 
@@ -232,19 +236,17 @@ class LostFilmScheduleParser(private val baseUrl: () -> String = { BASE_URL }) {
 }
 
 /** Страница может содержать «31.02» или месяц 13 — такую ячейку пропускаем, а не роняем весь месяц. */
-private fun safeLocalDate(year: Int, month: Int, day: Int): LocalDate? =
-    try {
-        LocalDate.of(year, month, day)
-    } catch (_: DateTimeException) {
-        null
-    }
+private fun safeLocalDate(year: Int, month: Int, day: Int): LocalDate? = try {
+    LocalDate.of(year, month, day)
+} catch (_: DateTimeException) {
+    null
+}
 
-private fun Element.onclickGoToUrl(): String =
-    goToUrlRegex.find(attr("onclick"))
-        ?.groupValues
-        ?.getOrNull(1)
-        ?.let(::resolveUrl)
-        .orEmpty()
+private fun Element.onclickGoToUrl(): String = goToUrlRegex.find(attr("onclick"))
+    ?.groupValues
+    ?.getOrNull(1)
+    ?.let(::resolveUrl)
+    .orEmpty()
 
 private fun String.toCompactEpisodeLabel(): String {
     val normalized = normalizeText()
@@ -254,19 +256,15 @@ private fun String.toCompactEpisodeLabel(): String {
     return "${season}х${episode.toString().padStart(2, '0')}"
 }
 
-private fun String.toScheduleSectionLabel(): String =
-    when (normalizeText().lowercase()) {
-        "сегодня" -> "Сегодня"
-        "на этой неделе" -> "На этой неделе"
-        "на следующей неделе" -> "На следующей неделе"
-        "позже" -> "Позже"
-        else -> normalizeText()
-    }
+private fun String.toScheduleSectionLabel(): String = when (normalizeText().lowercase()) {
+    "сегодня" -> "Сегодня"
+    "на этой неделе" -> "На этой неделе"
+    "на следующей неделе" -> "На следующей неделе"
+    "позже" -> "Позже"
+    else -> normalizeText()
+}
 
-private data class ActiveMonth(
-    val month: Int,
-    val year: Int,
-) {
+private data class ActiveMonth(val month: Int, val year: Int) {
     fun yearFor(itemMonth: Int): Int = when {
         month == 1 && itemMonth == 12 -> year - 1
         month == 12 && itemMonth == 1 -> year + 1

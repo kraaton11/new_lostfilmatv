@@ -2,11 +2,7 @@ package com.kraat.lostfilmnewtv.data.parser
 
 import org.jsoup.Jsoup
 
-data class FavoriteSeriesRef(
-    val titleRu: String,
-    val posterUrl: String,
-    val seriesUrl: String,
-)
+data class FavoriteSeriesRef(val titleRu: String, val posterUrl: String, val seriesUrl: String)
 
 class LostFilmFavoriteSeriesParser(private val baseUrl: () -> String = { BASE_URL }) {
     fun parse(html: String): List<FavoriteSeriesRef> {

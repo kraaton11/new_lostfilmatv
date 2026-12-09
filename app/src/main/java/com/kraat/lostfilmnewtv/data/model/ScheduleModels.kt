@@ -2,10 +2,7 @@ package com.kraat.lostfilmnewtv.data.model
 
 import java.time.LocalDate
 
-data class ScheduleMonth(
-    val title: String,
-    val days: List<ScheduleDay>,
-)
+data class ScheduleMonth(val title: String, val days: List<ScheduleDay>)
 
 data class ScheduleDay(
     val date: LocalDate,

@@ -1,7 +1,5 @@
 package com.kraat.lostfilmnewtv.ui.home
 
-import androidx.compose.ui.res.stringResource
-import com.kraat.lostfilmnewtv.R
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -26,6 +24,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -34,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
 import com.kraat.lostfilmnewtv.data.model.ReleaseSummary
 import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
@@ -88,7 +88,10 @@ internal fun HomeHeroStage(
             key(targetItem?.detailsUrl) {
                 Text(
                     modifier = textWidth.loopingTitle(),
-                    text = listOfNotNull(targetItem?.titleRu, movieYear?.toString()).joinToString("  ·  "),
+                    text = listOfNotNull(
+                        targetItem?.titleRu,
+                        movieYear?.toString(),
+                    ).joinToString("  ·  "),
                     color = TextPrimary,
                     fontSize = 30.sp,
                     lineHeight = 40.sp,
@@ -97,7 +100,6 @@ internal fun HomeHeroStage(
                     overflow = TextOverflow.Clip,
                 )
             }
-
 
             val episodeTitle = targetItem
                 ?.takeIf { it.kind == ReleaseKind.SERIES }
@@ -187,10 +189,7 @@ private fun ReleaseHeroDetails(
 }
 
 @Composable
-internal fun HeroMetaPill(
-    label: String,
-    highlighted: Boolean = false,
-) {
+internal fun HeroMetaPill(label: String, highlighted: Boolean = false) {
     val shape = LostFilmShapes.Pill
     Text(
         text = label,
@@ -207,7 +206,13 @@ internal fun HeroMetaPill(
             )
             .border(
                 width = 1.dp,
-                color = if (highlighted) HomeAccentGold.copy(alpha = 0.62f) else HomePanelBorder.copy(alpha = 0.46f),
+                color = if (highlighted) {
+                    HomeAccentGold.copy(
+                        alpha = 0.62f,
+                    )
+                } else {
+                    HomePanelBorder.copy(alpha = 0.46f)
+                },
                 shape = shape,
             )
             .padding(horizontal = 11.dp, vertical = 4.dp),

@@ -10,31 +10,31 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import dagger.hilt.android.EntryPointAccessors
 import com.kraat.lostfilmnewtv.di.AppGraphEntryPoint
 import com.kraat.lostfilmnewtv.ui.auth.AuthScreen
 import com.kraat.lostfilmnewtv.ui.auth.AuthUiState
 import com.kraat.lostfilmnewtv.ui.auth.AuthViewModel
 import com.kraat.lostfilmnewtv.ui.details.DetailsRoute
 import com.kraat.lostfilmnewtv.ui.guide.SeriesGuideRoute
+import com.kraat.lostfilmnewtv.ui.history.HistoryRoute
 import com.kraat.lostfilmnewtv.ui.home.HomeScreen
-import com.kraat.lostfilmnewtv.ui.overview.MovieOverviewRoute
-import com.kraat.lostfilmnewtv.ui.overview.SeriesOverviewRoute
-import com.kraat.lostfilmnewtv.ui.search.SearchRoute
 import com.kraat.lostfilmnewtv.ui.home.HomeViewModel
 import com.kraat.lostfilmnewtv.ui.home.NavItem
-import com.kraat.lostfilmnewtv.ui.history.HistoryRoute
+import com.kraat.lostfilmnewtv.ui.overview.MovieOverviewRoute
+import com.kraat.lostfilmnewtv.ui.overview.SeriesOverviewRoute
 import com.kraat.lostfilmnewtv.ui.schedule.ScheduleRoute
+import com.kraat.lostfilmnewtv.ui.search.SearchRoute
 import com.kraat.lostfilmnewtv.ui.settings.SettingsRoute
 import com.kraat.lostfilmnewtv.ui.settings.SettingsViewModel
 import com.kraat.lostfilmnewtv.updates.AppUpdateRefreshResult
+import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
@@ -67,7 +67,6 @@ fun AppNavGraph(initialDetailsUrl: String? = null) {
     }
 
     NavHost(navController = navController, startDestination = AppDestination.Home.route) {
-
         // ── Home ──────────────────────────────────────────────────────────────
         composable(AppDestination.Home.route) { backStackEntry ->
             val homeViewModel: HomeViewModel = hiltViewModel()
@@ -134,9 +133,15 @@ fun AppNavGraph(initialDetailsUrl: String? = null) {
                 onReleaseFilterSelected = homeViewModel::onReleaseFilterSelected,
                 onFavoriteSeriesSelected = homeViewModel::onFavoriteSeriesSelected,
                 onSeriesStatusSelected = homeViewModel::onSeriesStatusSelected,
-                onOpenDetails = { url -> navController.navigate(AppDestination.Details.createRoute(url)) },
-                onOpenSeriesOverview = { url -> navController.navigate(AppDestination.SeriesOverview.createRoute(url)) },
-                onOpenSeriesGuide = { url -> navController.navigate(AppDestination.SeriesGuide.createRoute(url)) },
+                onOpenDetails = { url ->
+                    navController.navigate(AppDestination.Details.createRoute(url))
+                },
+                onOpenSeriesOverview = { url ->
+                    navController.navigate(AppDestination.SeriesOverview.createRoute(url))
+                },
+                onOpenSeriesGuide = { url ->
+                    navController.navigate(AppDestination.SeriesGuide.createRoute(url))
+                },
                 onEndReached = homeViewModel::onEndReached,
                 onRetry = homeViewModel::onRetry,
                 onPagingRetry = homeViewModel::onPagingRetry,
@@ -148,13 +153,18 @@ fun AppNavGraph(initialDetailsUrl: String? = null) {
                         NavItem.SEARCH -> navController.navigate(AppDestination.Search.route)
                         NavItem.SCHEDULE -> navController.navigate(AppDestination.Schedule.route)
                         NavItem.HISTORY -> navController.navigate(AppDestination.History.route)
-                        NavItem.SETTINGS -> navController.navigate(AppDestination.Settings.createRoute())
+                        NavItem.SETTINGS -> navController.navigate(
+                            AppDestination.Settings.createRoute(),
+                        )
                         else -> Unit
                     }
                 },
                 onAuthClick = {
-                    if (isAuthenticated) authViewModel.logout()
-                    else navController.navigate(AppDestination.Auth.createRoute())
+                    if (isAuthenticated) {
+                        authViewModel.logout()
+                    } else {
+                        navController.navigate(AppDestination.Auth.createRoute())
+                    }
                 },
                 onSearchClick = { navController.navigate(AppDestination.Search.route) },
                 onHistoryClick = { navController.navigate(AppDestination.History.route) },
@@ -170,11 +180,19 @@ fun AppNavGraph(initialDetailsUrl: String? = null) {
                                     is AppUpdateRefreshResult.UpdateSaved -> result.savedUpdate.apkUrl
                                     is AppUpdateRefreshResult.UpToDate -> return@launch
                                     is AppUpdateRefreshResult.FailedKeptPrevious -> {
-                                        Toast.makeText(context, result.message, Toast.LENGTH_LONG).show()
+                                        Toast.makeText(
+                                            context,
+                                            result.message,
+                                            Toast.LENGTH_LONG,
+                                        ).show()
                                         return@launch
                                     }
                                     is AppUpdateRefreshResult.FailedEmpty -> {
-                                        Toast.makeText(context, result.message, Toast.LENGTH_LONG).show()
+                                        Toast.makeText(
+                                            context,
+                                            result.message,
+                                            Toast.LENGTH_LONG,
+                                        ).show()
                                         return@launch
                                     }
                                 }
@@ -221,17 +239,37 @@ fun AppNavGraph(initialDetailsUrl: String? = null) {
                 actionHandler = appGraphEntryPoint.torrServeActionHandler(),
                 linkBuilder = appGraphEntryPoint.torrServeLinkBuilder(),
                 onWatchedStateChanged = { url, isWatched ->
-                    navController.previousBackStackEntry?.savedStateHandle?.set(HOME_WATCHED_DETAILS_URL_KEY, url)
-                    navController.previousBackStackEntry?.savedStateHandle?.set(HOME_WATCHED_CHANGED_STATE_KEY, isWatched)
+                    navController.previousBackStackEntry?.savedStateHandle?.set(
+                        HOME_WATCHED_DETAILS_URL_KEY,
+                        url,
+                    )
+                    navController.previousBackStackEntry?.savedStateHandle?.set(
+                        HOME_WATCHED_CHANGED_STATE_KEY,
+                        isWatched,
+                    )
                 },
                 onFavoriteContentChanged = { url, isFav ->
-                    navController.previousBackStackEntry?.savedStateHandle?.set(HOME_FAVORITE_CHANGED_DETAILS_URL_KEY, url)
-                    navController.previousBackStackEntry?.savedStateHandle?.set(HOME_FAVORITE_CHANGED_STATE_KEY, isFav)
+                    navController.previousBackStackEntry?.savedStateHandle?.set(
+                        HOME_FAVORITE_CHANGED_DETAILS_URL_KEY,
+                        url,
+                    )
+                    navController.previousBackStackEntry?.savedStateHandle?.set(
+                        HOME_FAVORITE_CHANGED_STATE_KEY,
+                        isFav,
+                    )
                 },
-                onOpenMovieOverview = { url -> navController.navigate(AppDestination.MovieOverview.createRoute(url)) },
-                onOpenSeriesOverview = { url -> navController.navigate(AppDestination.SeriesOverview.createRoute(url)) },
-                onOpenSeriesGuide = { url -> navController.navigate(AppDestination.SeriesGuide.createRoute(url)) },
-                onAuthClick = { navController.navigate(AppDestination.Auth.createRoute(autoStart = true)) },
+                onOpenMovieOverview = { url ->
+                    navController.navigate(AppDestination.MovieOverview.createRoute(url))
+                },
+                onOpenSeriesOverview = { url ->
+                    navController.navigate(AppDestination.SeriesOverview.createRoute(url))
+                },
+                onOpenSeriesGuide = { url ->
+                    navController.navigate(AppDestination.SeriesGuide.createRoute(url))
+                },
+                onAuthClick = {
+                    navController.navigate(AppDestination.Auth.createRoute(autoStart = true))
+                },
                 onChannelContentChanged = appGraphEntryPoint.homeChannelSyncManager()::syncNow,
             )
         }
@@ -240,7 +278,9 @@ fun AppNavGraph(initialDetailsUrl: String? = null) {
         composable(
             route = AppDestination.SeriesOverview.route,
             arguments = listOf(
-                navArgument(AppDestination.SeriesOverview.detailsUrlArg) { type = NavType.StringType },
+                navArgument(AppDestination.SeriesOverview.detailsUrlArg) {
+                    type = NavType.StringType
+                },
             ),
         ) {
             SeriesOverviewRoute()
@@ -250,7 +290,9 @@ fun AppNavGraph(initialDetailsUrl: String? = null) {
         composable(
             route = AppDestination.MovieOverview.route,
             arguments = listOf(
-                navArgument(AppDestination.MovieOverview.detailsUrlArg) { type = NavType.StringType },
+                navArgument(AppDestination.MovieOverview.detailsUrlArg) {
+                    type = NavType.StringType
+                },
             ),
         ) {
             MovieOverviewRoute()
@@ -264,7 +306,9 @@ fun AppNavGraph(initialDetailsUrl: String? = null) {
             ),
         ) {
             SeriesGuideRoute(
-                onOpenDetails = { url -> navController.navigate(AppDestination.Details.createRoute(url)) },
+                onOpenDetails = { url ->
+                    navController.navigate(AppDestination.Details.createRoute(url))
+                },
             )
         }
 
@@ -274,10 +318,14 @@ fun AppNavGraph(initialDetailsUrl: String? = null) {
                 onOpenItem = { item ->
                     when (item.kind) {
                         com.kraat.lostfilmnewtv.data.model.ReleaseKind.SERIES -> {
-                            navController.navigate(AppDestination.SeriesGuide.createRoute(item.targetUrl))
+                            navController.navigate(
+                                AppDestination.SeriesGuide.createRoute(item.targetUrl),
+                            )
                         }
                         com.kraat.lostfilmnewtv.data.model.ReleaseKind.MOVIE -> {
-                            navController.navigate(AppDestination.Details.createRoute(item.targetUrl))
+                            navController.navigate(
+                                AppDestination.Details.createRoute(item.targetUrl),
+                            )
                         }
                     }
                 },
@@ -287,8 +335,12 @@ fun AppNavGraph(initialDetailsUrl: String? = null) {
         composable(AppDestination.History.route) {
             HistoryRoute(
                 isAuthenticated = isAuthenticated,
-                onSignIn = { navController.navigate(AppDestination.Auth.createRoute(autoStart = true)) },
-                onOpenSeries = { url -> navController.navigate(AppDestination.SeriesGuide.createRoute(url)) },
+                onSignIn = {
+                    navController.navigate(AppDestination.Auth.createRoute(autoStart = true))
+                },
+                onOpenSeries = { url ->
+                    navController.navigate(AppDestination.SeriesGuide.createRoute(url))
+                },
             )
         }
 
@@ -298,10 +350,14 @@ fun AppNavGraph(initialDetailsUrl: String? = null) {
                 onOpenItem = { item ->
                     when (item.kind) {
                         com.kraat.lostfilmnewtv.data.model.ReleaseKind.SERIES -> {
-                            navController.navigate(AppDestination.SeriesGuide.createRoute(item.targetUrl))
+                            navController.navigate(
+                                AppDestination.SeriesGuide.createRoute(item.targetUrl),
+                            )
                         }
                         com.kraat.lostfilmnewtv.data.model.ReleaseKind.MOVIE -> {
-                            navController.navigate(AppDestination.Details.createRoute(item.targetUrl))
+                            navController.navigate(
+                                AppDestination.Details.createRoute(item.targetUrl),
+                            )
                         }
                     }
                 },
@@ -353,8 +409,11 @@ fun AppNavGraph(initialDetailsUrl: String? = null) {
                 isAuthenticated = isAuthenticated,
                 onNavigateBack = { navController.popBackStack() },
                 onAuthClick = {
-                    if (isAuthenticated) authViewModel.logout()
-                    else navController.navigate(AppDestination.Auth.createRoute())
+                    if (isAuthenticated) {
+                        authViewModel.logout()
+                    } else {
+                        navController.navigate(AppDestination.Auth.createRoute())
+                    }
                 },
             )
         }
@@ -369,7 +428,8 @@ fun AppNavGraph(initialDetailsUrl: String? = null) {
                 },
             ),
         ) { backStackEntry ->
-            val autoStart = backStackEntry.arguments?.getBoolean(AppDestination.Auth.autoStartArg) ?: false
+            val autoStart =
+                backStackEntry.arguments?.getBoolean(AppDestination.Auth.autoStartArg) ?: false
             AuthScreen(
                 viewModel = authViewModel,
                 autoStart = autoStart,

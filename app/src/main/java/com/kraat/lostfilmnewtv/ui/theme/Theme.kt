@@ -64,7 +64,11 @@ fun LostFilmTheme(theme: AppTheme = AppTheme.CLASSIC, content: @Composable () ->
         )
     }
     CompositionLocalProvider(LocalLostFilmColors provides colors) {
-        TvMaterialTheme(colorScheme = tvScheme, shapes = TelevisionShapes, typography = TelevisionTypography) {
+        TvMaterialTheme(
+            colorScheme = tvScheme,
+            shapes = TelevisionShapes,
+            typography = TelevisionTypography,
+        ) {
             MaterialTheme(
                 colorScheme = materialScheme,
                 shapes = MaterialShapes,

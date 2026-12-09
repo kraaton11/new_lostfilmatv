@@ -23,11 +23,23 @@ class LostFilmLoginClientTest {
             val client = LostFilmLoginClient(OkHttpClient()) { server.url("/").toString() }
 
             client.warmUp()
-            assertEquals(LostFilmLoginClient.LoginResult.NeedCaptcha, client.login("tv@example.test", "p&ss", null))
+            assertEquals(
+                LostFilmLoginClient.LoginResult.NeedCaptcha,
+                client.login("tv@example.test", "p&ss", null),
+            )
             assertArrayEquals("captcha".toByteArray(), client.fetchCaptcha())
-            val result = client.login("tv@example.test", "p&ss", "1234") as LostFilmLoginClient.LoginResult.Success
+            val result = client.login(
+                "tv@example.test",
+                "p&ss",
+                "1234",
+            ) as LostFilmLoginClient.LoginResult.Success
 
-            assertEquals("session-token", result.session.cookies.single { it.name == "lf_session" }.value)
+            assertEquals(
+                "session-token",
+                result.session.cookies.single {
+                    it.name == "lf_session"
+                }.value,
+            )
             assertEquals("/", server.takeRequest().path)
             val firstLogin = server.takeRequest()
             assertEquals("/ajaxik.users.php", firstLogin.path)
@@ -50,12 +62,18 @@ class LostFilmLoginClientTest {
             var baseUrl = server.url("/").toString()
             val transport = OkHttpClient.Builder()
                 .addInterceptor { chain ->
-                    chain.proceed(chain.request()).also { baseUrl = "https://www.lostfilm.download" }
+                    chain.proceed(chain.request()).also {
+                        baseUrl = "https://www.lostfilm.download"
+                    }
                 }
                 .build()
             val client = LostFilmLoginClient(transport) { baseUrl }
 
-            val result = client.login("tv@example.test", "password", null) as LostFilmLoginClient.LoginResult.Success
+            val result = client.login(
+                "tv@example.test",
+                "password",
+                null,
+            ) as LostFilmLoginClient.LoginResult.Success
 
             assertEquals("session-token", result.session.cookies.single().value)
         }

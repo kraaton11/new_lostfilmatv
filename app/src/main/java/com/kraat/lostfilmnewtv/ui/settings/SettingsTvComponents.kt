@@ -166,7 +166,13 @@ fun SettingsTvButton(
                         lineHeight = 17.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = if (summaryTag != null) Modifier.testTag(summaryTag) else Modifier,
+                        modifier = if (summaryTag !=
+                            null
+                        ) {
+                            Modifier.testTag(summaryTag)
+                        } else {
+                            Modifier
+                        },
                     )
                 }
             }
@@ -335,7 +341,14 @@ fun SettingsRowButton(
                         cornerRadius = CornerRadius(size.height / 2),
                     )
                     val thumbX = if (isSelected) size.width - size.height / 2 else size.height / 2
-                    drawCircle(thumbColor, radius = 9.dp.toPx(), center = Offset(thumbX, size.height / 2))
+                    drawCircle(
+                        thumbColor,
+                        radius = 9.dp.toPx(),
+                        center = Offset(
+                            thumbX,
+                            size.height / 2,
+                        ),
+                    )
                 }
             } else if (value.isNotBlank()) {
                 Spacer(Modifier.width(18.dp))
@@ -367,8 +380,20 @@ fun SettingsTextField(
         value = value,
         onValueChange = onValueChange,
         singleLine = true,
-        visualTransformation = if (isPassword && !showPassword) PasswordVisualTransformation() else VisualTransformation.None,
-        keyboardOptions = if (isPassword) KeyboardOptions(keyboardType = KeyboardType.Password) else KeyboardOptions.Default,
+        visualTransformation = if (isPassword &&
+            !showPassword
+        ) {
+            PasswordVisualTransformation()
+        } else {
+            VisualTransformation.None
+        },
+        keyboardOptions = if (isPassword) {
+            KeyboardOptions(
+                keyboardType = KeyboardType.Password,
+            )
+        } else {
+            KeyboardOptions.Default
+        },
         label = { Text(text = label) },
         colors = tvTextFieldColors(),
         modifier = modifier

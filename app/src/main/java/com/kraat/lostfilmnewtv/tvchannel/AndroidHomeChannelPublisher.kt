@@ -17,31 +17,28 @@ internal fun isUsableChannelImage(url: String): Boolean {
 
 class AndroidHomeChannelPublisher(
     private val appContext: Context,
-    private val helperFacade: PreviewChannelHelperFacade = AndroidXPreviewChannelHelperFacade(appContext),
+    private val helperFacade: PreviewChannelHelperFacade =
+        AndroidXPreviewChannelHelperFacade(appContext),
     private val channelLogoProvider: (() -> Bitmap)? = null,
 ) : HomeChannelPublisher {
     override suspend fun reconcile(
         mode: AndroidTvChannelMode,
         existingChannelId: Long?,
         programs: List<HomeChannelProgram>,
-    ): HomeChannelPublisherResult {
-        return reconcileChannel(
-            channel = buildPrimaryChannelRecord(mode),
-            existingChannelId = existingChannelId,
-            programs = programs,
-        )
-    }
+    ): HomeChannelPublisherResult = reconcileChannel(
+        channel = buildPrimaryChannelRecord(mode),
+        existingChannelId = existingChannelId,
+        programs = programs,
+    )
 
     override suspend fun reconcileFavorites(
         existingChannelId: Long?,
         programs: List<HomeChannelProgram>,
-    ): HomeChannelPublisherResult {
-        return reconcileChannel(
-            channel = buildFavoritesChannelRecord(),
-            existingChannelId = existingChannelId,
-            programs = programs,
-        )
-    }
+    ): HomeChannelPublisherResult = reconcileChannel(
+        channel = buildFavoritesChannelRecord(),
+        existingChannelId = existingChannelId,
+        programs = programs,
+    )
 
     private suspend fun reconcileChannel(
         channel: PreviewChannelRecord,
@@ -71,7 +68,10 @@ class AndroidHomeChannelPublisher(
                     description = program.description,
                     posterUrl = posterImage.asUriOrNull()?.toString().orEmpty(),
                     thumbnailUrl = thumbnailImage.asUriOrNull()?.toString().orEmpty(),
-                    launchIntent = AppLaunchTarget.createDetailsIntent(appContext, program.detailsUrl),
+                    launchIntent = AppLaunchTarget.createDetailsIntent(
+                        appContext,
+                        program.detailsUrl,
+                    ),
                     weight = eligiblePrograms.size - index,
                 ),
             )
@@ -90,7 +90,9 @@ class AndroidHomeChannelPublisher(
     ): Long {
         val validExistingChannelId = existingChannelId
             ?.takeIf { helperFacade.channelExists(it) }
-        val matchingChannelIds = helperFacade.findChannelIdsByInternalProviderId(channel.internalProviderId)
+        val matchingChannelIds = helperFacade.findChannelIdsByInternalProviderId(
+            channel.internalProviderId,
+        )
         val channelIdToReuse = validExistingChannelId ?: matchingChannelIds.firstOrNull()
 
         matchingChannelIds
@@ -107,40 +109,35 @@ class AndroidHomeChannelPublisher(
         return helperFacade.publishDefaultChannel(channel)
     }
 
-    private fun buildPrimaryChannelRecord(mode: AndroidTvChannelMode): PreviewChannelRecord {
-        return PreviewChannelRecord(
+    private fun buildPrimaryChannelRecord(mode: AndroidTvChannelMode): PreviewChannelRecord =
+        PreviewChannelRecord(
             displayName = mode.channelDisplayName(),
             description = mode.channelDescription(),
             appLinkIntent = Intent(appContext, MainActivity::class.java),
             internalProviderId = PRIMARY_CHANNEL_INTERNAL_PROVIDER_ID,
             logoBitmap = channelLogoProvider?.invoke() ?: loadChannelLogoBitmap(),
         )
-    }
 
-    private fun buildFavoritesChannelRecord(): PreviewChannelRecord {
-        return PreviewChannelRecord(
-            displayName = "Избранное",
-            description = "Избранные релизы LostFilm",
-            appLinkIntent = Intent(appContext, MainActivity::class.java),
-            internalProviderId = FAVORITES_CHANNEL_INTERNAL_PROVIDER_ID,
-            logoBitmap = channelLogoProvider?.invoke() ?: loadChannelLogoBitmap(),
-        )
-    }
+    private fun buildFavoritesChannelRecord(): PreviewChannelRecord = PreviewChannelRecord(
+        displayName = "Избранное",
+        description = "Избранные релизы LostFilm",
+        appLinkIntent = Intent(appContext, MainActivity::class.java),
+        internalProviderId = FAVORITES_CHANNEL_INTERNAL_PROVIDER_ID,
+        logoBitmap = channelLogoProvider?.invoke() ?: loadChannelLogoBitmap(),
+    )
 
-    private fun channelPosterImageFor(program: HomeChannelProgram): String {
-        return program.posterUrl.takeIf(::isUsableChannelImage).orEmpty()
-    }
+    private fun channelPosterImageFor(program: HomeChannelProgram): String =
+        program.posterUrl.takeIf(::isUsableChannelImage).orEmpty()
 
-    private fun channelThumbnailImageFor(program: HomeChannelProgram, posterImage: String): String {
-        return program.backdropUrl
+    private fun channelThumbnailImageFor(program: HomeChannelProgram, posterImage: String): String =
+        program.backdropUrl
             .takeIf(::isUsableChannelImage)
             .orEmpty()
             .ifBlank { posterImage }
-    }
 
-    private fun isChannelEligible(program: HomeChannelProgram): Boolean {
-        return channelPosterImageFor(program).isNotBlank() || channelThumbnailImageFor(program, "").isNotBlank()
-    }
+    private fun isChannelEligible(program: HomeChannelProgram): Boolean =
+        channelPosterImageFor(program).isNotBlank() ||
+            channelThumbnailImageFor(program, "").isNotBlank()
 
     private fun loadChannelLogoBitmap(): Bitmap {
         val drawable = checkNotNull(ContextCompat.getDrawable(appContext, R.drawable.ic_lf_logo)) {
@@ -157,20 +154,18 @@ class AndroidHomeChannelPublisher(
 
     private fun String.asUriOrNull(): Uri? = takeIf { it.isNotBlank() }?.let(Uri::parse)
 
-    private fun AndroidTvChannelMode.channelDisplayName(): String {
-        return when (this) {
-            AndroidTvChannelMode.ALL_NEW -> "Новые релизы"
-            AndroidTvChannelMode.UNWATCHED -> "Непросмотренные"
-            AndroidTvChannelMode.DISABLED -> appContext.applicationInfo.loadLabel(appContext.packageManager).toString()
-        }
+    private fun AndroidTvChannelMode.channelDisplayName(): String = when (this) {
+        AndroidTvChannelMode.ALL_NEW -> "Новые релизы"
+        AndroidTvChannelMode.UNWATCHED -> "Непросмотренные"
+        AndroidTvChannelMode.DISABLED -> appContext.applicationInfo.loadLabel(
+            appContext.packageManager,
+        ).toString()
     }
 
-    private fun AndroidTvChannelMode.channelDescription(): String {
-        return when (this) {
-            AndroidTvChannelMode.ALL_NEW -> "Все новые релизы LostFilm"
-            AndroidTvChannelMode.UNWATCHED -> "Непросмотренные релизы LostFilm"
-            AndroidTvChannelMode.DISABLED -> CHANNEL_DESCRIPTION
-        }
+    private fun AndroidTvChannelMode.channelDescription(): String = when (this) {
+        AndroidTvChannelMode.ALL_NEW -> "Все новые релизы LostFilm"
+        AndroidTvChannelMode.UNWATCHED -> "Непросмотренные релизы LostFilm"
+        AndroidTvChannelMode.DISABLED -> CHANNEL_DESCRIPTION
     }
 
     private companion object {

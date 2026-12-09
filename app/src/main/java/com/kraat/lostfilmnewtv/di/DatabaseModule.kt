@@ -28,6 +28,5 @@ object DatabaseModule {
             .build()
 
     @Provides
-    fun provideReleaseDao(database: LostFilmDatabase): ReleaseDao =
-        database.releaseDao()
+    fun provideReleaseDao(database: LostFilmDatabase): ReleaseDao = database.releaseDao()
 }

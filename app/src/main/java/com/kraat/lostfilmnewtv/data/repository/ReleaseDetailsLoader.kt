@@ -27,7 +27,8 @@ private const val TAG = "LostFilmRepository"
 
 private const val FRESH_WINDOW_MS = 6 * 60 * 60 * 1000L
 
-private fun seriesFavoritePageRegex(baseUrl: String) = Regex("""${Regex.escape(baseUrl)}/series/([^/]+)/season_\d+/episode_\d+/?""")
+private fun seriesFavoritePageRegex(baseUrl: String) =
+    Regex("""${Regex.escape(baseUrl)}/series/([^/]+)/season_\d+/episode_\d+/?""")
 
 internal class ReleaseDetailsLoader(
     private val httpClient: LostFilmHttpClient,
@@ -56,7 +57,11 @@ internal class ReleaseDetailsLoader(
             currentCachedDetails != null &&
             now - currentCachedDetails.fetchedAt <= FRESH_WINDOW_MS &&
             !currentCachedDetails.needsEpisodeOverviewRefresh() &&
-            !hasLegacyArtwork(currentCachedDetails.posterUrl, currentCachedDetails.backdropUrl, mirror.get())
+            !hasLegacyArtwork(
+                currentCachedDetails.posterUrl,
+                currentCachedDetails.backdropUrl,
+                mirror.get(),
+            )
         ) {
             val cachedModel = enrichWithSummaryEpisodeTitle(
                 refreshFavoriteMetadataIfNeeded(
@@ -106,7 +111,10 @@ internal class ReleaseDetailsLoader(
     suspend fun loadMovieDetailsPreview(detailsUrl: String): DetailsResult =
         loadDetailsPreview(detailsUrl, includeMovieMetadata = true)
 
-    private suspend fun loadDetailsPreview(detailsUrl: String, includeMovieMetadata: Boolean): DetailsResult {
+    private suspend fun loadDetailsPreview(
+        detailsUrl: String,
+        includeMovieMetadata: Boolean,
+    ): DetailsResult {
         val normalizedDetailsUrl = resolveUrl(detailsUrl, mirror.get())
         cleanupExpiredDataIfNeeded()
         val currentCachedDetails = releaseDao.getReleaseDetails(normalizedDetailsUrl)
@@ -115,7 +123,10 @@ internal class ReleaseDetailsLoader(
             ?.let { releaseDao.getReleaseDetails(it) }
         val now = clock()
         val metadata = moviePreviewMetadata.get(normalizedDetailsUrl)
-        val needsMovieMetadata = includeMovieMetadata && currentCachedDetails?.kind == ReleaseKind.MOVIE.name && metadata == null
+        val needsMovieMetadata =
+            includeMovieMetadata &&
+                currentCachedDetails?.kind == ReleaseKind.MOVIE.name &&
+                metadata == null
 
         val reusableDetails = currentCachedDetails?.takeIf {
             now - it.fetchedAt < RETENTION_WINDOW_MS &&
@@ -124,14 +135,17 @@ internal class ReleaseDetailsLoader(
         }
         if (reusableDetails != null && !needsMovieMetadata) {
             return DetailsResult.Success(
-                details = enrichWithSummaryEpisodeTitle(reusableDetails.toModel()).copy(movieMetadata = metadata),
+                details = enrichWithSummaryEpisodeTitle(
+                    reusableDetails.toModel(),
+                ).copy(movieMetadata = metadata),
                 isStale = now - reusableDetails.fetchedAt > FRESH_WINDOW_MS,
             )
         }
 
         return try {
             val html = httpClient.fetchDetails(normalizedDetailsUrl)
-            val parsed = enrichWithSummaryEpisodeTitle(parseDetails(html, normalizedDetailsUrl, now))
+            val parsed =
+                enrichWithSummaryEpisodeTitle(parseDetails(html, normalizedDetailsUrl, now))
             parsed.movieMetadata?.let { moviePreviewMetadata.put(normalizedDetailsUrl, it) }
             if (reusableDetails != null) {
                 return DetailsResult.Success(
@@ -144,9 +158,17 @@ internal class ReleaseDetailsLoader(
                 currentCachedDetails != null &&
                 now - currentCachedDetails.fetchedAt < RETENTION_WINDOW_MS &&
                 currentCachedDetails.needsEpisodeOverviewRefresh() &&
-                !hasLegacyArtwork(currentCachedDetails.posterUrl, currentCachedDetails.backdropUrl, mirror.get())
+                !hasLegacyArtwork(
+                    currentCachedDetails.posterUrl,
+                    currentCachedDetails.backdropUrl,
+                    mirror.get(),
+                )
             ) {
-                releaseDao.updateDetailsOverview(normalizedDetailsUrl, parsed.episodeOverviewRu, LOSTFILM_OVERVIEW_SOURCE)
+                releaseDao.updateDetailsOverview(
+                    normalizedDetailsUrl,
+                    parsed.episodeOverviewRu,
+                    LOSTFILM_OVERVIEW_SOURCE,
+                )
                 currentCachedDetails.toModel().copy(
                     episodeOverviewRu = parsed.episodeOverviewRu,
                     episodeOverviewSource = LOSTFILM_OVERVIEW_SOURCE,
@@ -259,7 +281,9 @@ internal class ReleaseDetailsLoader(
         return try {
             val redirectHtml = httpClient.fetchTorrentRedirect(playEpisodeId)
             val torrentLinks = detailsParser.parseTorrentLinks(redirectHtml)
-            val expandedLinks = if (torrentLinks.size == 1 && torrentLinks.first().label == "Вариант 1") {
+            val expandedLinks = if (torrentLinks.size == 1 &&
+                torrentLinks.first().label == "Вариант 1"
+            ) {
                 try {
                     val torrentPageHtml = httpClient.fetchTorrentPage(torrentLinks.first().url)
                     detailsParser.parseTorrentLinks(torrentPageHtml).ifEmpty { torrentLinks }
@@ -292,7 +316,10 @@ internal class ReleaseDetailsLoader(
                 val html = httpClient.fetchDetails(resolveUrl(details.detailsUrl, mirror.get()))
                 val pid = detailsParser.parsePlayEpisodeId(html)
                 if (pid != null) details.copy(playEpisodeId = pid) else null
-            } catch (e: Exception) { Log.w(TAG, "Failed to re-fetch playEpisodeId", e); null }
+            } catch (e: Exception) {
+                Log.w(TAG, "Failed to re-fetch playEpisodeId", e)
+                null
+            }
             if (refreshed == null) {
                 return details
             }
@@ -304,7 +331,9 @@ internal class ReleaseDetailsLoader(
             return enriched
         }
 
-        if (details.torrentLinks.isNotEmpty() && details.torrentLinks.none { it.label == "Вариант 1" }) {
+        if (details.torrentLinks.isNotEmpty() &&
+            details.torrentLinks.none { it.label == "Вариант 1" }
+        ) {
             return details
         }
 
@@ -341,7 +370,11 @@ internal class ReleaseDetailsLoader(
     private suspend fun enrichWithSummaryEpisodeTitle(details: ReleaseDetails): ReleaseDetails {
         if (
             details.kind != ReleaseKind.SERIES ||
-            (details.posterUrl.isNotBlank() && !details.episodeTitleRu.isNullOrBlank() && !details.episodeOverviewRu.isNullOrBlank())
+            (
+                details.posterUrl.isNotBlank() &&
+                    !details.episodeTitleRu.isNullOrBlank() &&
+                    !details.episodeOverviewRu.isNullOrBlank()
+                )
         ) {
             return details
         }
@@ -351,16 +384,22 @@ internal class ReleaseDetailsLoader(
         return details.copy(
             episodeTitleRu = details.episodeTitleRu
                 ?: summary.episodeTitleRu?.takeIf { it.isNotBlank() },
-            posterUrl = details.posterUrl.ifBlank { lostFilmArtworkPath(summary.posterUrl, mirror.get()).orEmpty() },
+            posterUrl = details.posterUrl.ifBlank {
+                lostFilmArtworkPath(summary.posterUrl, mirror.get()).orEmpty()
+            },
             episodeOverviewRu = details.episodeOverviewRu
-                ?: summary.episodeOverviewRu?.takeIf { summary.episodeOverviewSource == null && it.isNotBlank() },
+                ?: summary.episodeOverviewRu?.takeIf {
+                    summary.episodeOverviewSource == null &&
+                        it.isNotBlank()
+                },
         )
     }
 
     private suspend fun refreshFavoriteMetadataIfNeeded(details: ReleaseDetails): ReleaseDetails {
         val needsFavoriteMetadata = hasAuthenticatedSession() &&
             (details.favoriteTargetId == null || details.isFavorite == null)
-        val needsSeriesStatus = details.kind == ReleaseKind.SERIES && details.seriesStatusRu.isNullOrBlank()
+        val needsSeriesStatus =
+            details.kind == ReleaseKind.SERIES && details.seriesStatusRu.isNullOrBlank()
 
         if (!needsFavoriteMetadata && !needsSeriesStatus) {
             return details
@@ -412,7 +451,6 @@ internal class ReleaseDetailsLoader(
         }
     }
 
-
     private fun favoriteMetadataPageUrl(detailsUrl: String): String {
         val normalizedDetailsUrl = resolveUrl(detailsUrl, mirror.get())
         val seriesMatch = seriesFavoritePageRegex(mirror.get()).matchEntire(normalizedDetailsUrl)
@@ -429,31 +467,28 @@ internal class ReleaseDetailsLoader(
     ): List<String> {
         val normalizedDetailsUrl = resolveUrl(detailsUrl, mirror.get())
         val primaryUrl = when (kind) {
-            ReleaseKind.SERIES -> seriesRootUrl(normalizedDetailsUrl, mirror) ?: favoriteMetadataPageUrl(normalizedDetailsUrl)
+            ReleaseKind.SERIES -> seriesRootUrl(normalizedDetailsUrl, mirror)
+                ?: favoriteMetadataPageUrl(normalizedDetailsUrl)
             ReleaseKind.MOVIE -> favoriteMetadataPageUrl(normalizedDetailsUrl)
             null -> favoriteMetadataPageUrl(normalizedDetailsUrl)
         }
         return listOf(primaryUrl, normalizedDetailsUrl).distinct()
     }
 
-
     private fun ReleaseDetails.withFavoriteMetadata(
         favoriteMetadata: FavoriteMetadata,
-    ): ReleaseDetails {
-        return copy(
-            favoriteTargetId = favoriteMetadata.targetId,
-            favoriteTargetKind = favoriteMetadata.targetKind,
-            isFavorite = favoriteMetadata.isFavorite,
-        )
-    }
+    ): ReleaseDetails = copy(
+        favoriteTargetId = favoriteMetadata.targetId,
+        favoriteTargetKind = favoriteMetadata.targetKind,
+        isFavorite = favoriteMetadata.isFavorite,
+    )
 
-    private fun ReleaseDetails.withSeriesStatus(seriesStatusRu: String?): ReleaseDetails {
-        return if (seriesStatusRu.isNullOrBlank()) {
+    private fun ReleaseDetails.withSeriesStatus(seriesStatusRu: String?): ReleaseDetails =
+        if (seriesStatusRu.isNullOrBlank()) {
             this
         } else {
             copy(seriesStatusRu = seriesStatusRu)
         }
-    }
 }
 
 private fun ReleaseDetailsEntity.needsEpisodeOverviewRefresh(): Boolean =

@@ -1,6 +1,5 @@
 package com.kraat.lostfilmnewtv.ui.details
 
-import com.kraat.lostfilmnewtv.ui.components.LocalLostFilmBaseUrl
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -19,11 +18,12 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kraat.lostfilmnewtv.data.parser.lostFilmArtworkUrl
 import com.kraat.lostfilmnewtv.data.parser.lostFilmPortraitUrl
-import com.kraat.lostfilmnewtv.playback.PlaybackQualityPreference
-import com.kraat.lostfilmnewtv.playback.WatchedMarkingMode
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeActionHandler
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeLinkBuilder
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeOpenResult
+import com.kraat.lostfilmnewtv.playback.PlaybackQualityPreference
+import com.kraat.lostfilmnewtv.playback.WatchedMarkingMode
+import com.kraat.lostfilmnewtv.ui.components.LocalLostFilmBaseUrl
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -44,7 +44,12 @@ fun DetailsRoute(
     onAuthClick: () -> Unit = {},
     onFavoriteContentChanged: (String, Boolean) -> Unit = { _, _ -> },
     onChannelContentChanged: suspend () -> Unit = {},
-    openTorrServe: suspend (Context, String, String, String) -> TorrServeOpenResult = actionHandler::open,
+    openTorrServe: suspend (
+        Context,
+        String,
+        String,
+        String,
+    ) -> TorrServeOpenResult = actionHandler::open,
 ) {
     val detailsViewModel: DetailsViewModel = viewModel ?: hiltViewModel()
     val state by detailsViewModel.uiState.collectAsStateWithLifecycle()
@@ -54,7 +59,9 @@ fun DetailsRoute(
     val scope = rememberCoroutineScope()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var resumeCount by remember(lifecycle) { mutableIntStateOf(0) }
-    var pendingWatchedPrompt by remember(detailsUrl, lifecycle) { mutableStateOf<PendingWatchedPrompt?>(null) }
+    var pendingWatchedPrompt by remember(detailsUrl, lifecycle) {
+        mutableStateOf<PendingWatchedPrompt?>(null)
+    }
 
     DisposableEffect(lifecycle) {
         val observer = LifecycleEventObserver { _, event ->
@@ -64,16 +71,17 @@ fun DetailsRoute(
         onDispose { lifecycle.removeObserver(observer) }
     }
 
-    val supportedTorrentRows = remember(state.details?.torrentLinks, detailsUrl, linkBuilder, preferredPlaybackQuality) {
-        state.details?.torrentLinks.orEmpty().mapIndexed { index, link ->
-            DetailsTorrentRowUiModel(
-                rowId = "$detailsUrl-$index",
-                label = link.label,
-                url = link.url,
-                isTorrServeSupported = linkBuilder.supportsSource(link.url),
-            )
-        }.filter { it.isTorrServeSupported }
-    }
+    val supportedTorrentRows =
+        remember(state.details?.torrentLinks, detailsUrl, linkBuilder, preferredPlaybackQuality) {
+            state.details?.torrentLinks.orEmpty().mapIndexed { index, link ->
+                DetailsTorrentRowUiModel(
+                    rowId = "$detailsUrl-$index",
+                    label = link.label,
+                    url = link.url,
+                    isTorrServeSupported = linkBuilder.supportsSource(link.url),
+                )
+            }.filter { it.isTorrServeSupported }
+        }
     val playbackRow = remember(supportedTorrentRows, preferredPlaybackQuality) {
         resolvePreferredTorrentRow(preferredPlaybackQuality, supportedTorrentRows)
     }
@@ -150,7 +158,10 @@ fun DetailsRoute(
                         context,
                         url,
                         currentDetails?.titleRu.orEmpty(),
-                        currentDetails?.posterUrl?.let { lostFilmPortraitUrl(it, baseUrl) ?: lostFilmArtworkUrl(it, baseUrl) }.orEmpty(),
+                        currentDetails?.posterUrl?.let {
+                            lostFilmPortraitUrl(it, baseUrl)
+                                ?: lostFilmArtworkUrl(it, baseUrl)
+                        }.orEmpty(),
                     )
                 ) {
                     TorrServeOpenResult.Success -> {
@@ -174,8 +185,14 @@ fun DetailsRoute(
                         }
                         null
                     }
-                    TorrServeOpenResult.Unavailable -> TorrServeMessage(rowId, "Не удалось подключиться к TorrServe")
-                    TorrServeOpenResult.LaunchError -> TorrServeMessage(rowId, "Не удалось открыть TorrServe")
+                    TorrServeOpenResult.Unavailable -> TorrServeMessage(
+                        rowId,
+                        "Не удалось подключиться к TorrServe",
+                    )
+                    TorrServeOpenResult.LaunchError -> TorrServeMessage(
+                        rowId,
+                        "Не удалось открыть TorrServe",
+                    )
                 }
                 if (requestToken == token) torrServeMessage = message
             } finally {
@@ -208,8 +225,10 @@ fun DetailsRoute(
     )
 
     val prompt = pendingWatchedPrompt
-    if (prompt != null && resumeCount > prompt.resumeCountAtLaunch &&
-        isAuthenticated && state.isWatched != true
+    if (prompt != null &&
+        resumeCount > prompt.resumeCountAtLaunch &&
+        isAuthenticated &&
+        state.isWatched != true
     ) {
         WatchedPromptDialog(
             onDismiss = { pendingWatchedPrompt = null },
@@ -222,7 +241,6 @@ fun DetailsRoute(
         )
     }
 }
-
 
 private data class PendingWatchedPrompt(
     val detailsUrl: String,

@@ -60,7 +60,12 @@ class ReleaseDaoChannelQueryTest {
 
         val results = dao.getLatestSummariesForChannel(limit = 2)
 
-        assertEquals(listOf("https://example.com/1", "https://example.com/2"), results.map { it.detailsUrl })
+        assertEquals(
+            listOf("https://example.com/1", "https://example.com/2"),
+            results.map {
+                it.detailsUrl
+            },
+        )
     }
 
     @Test
@@ -83,19 +88,17 @@ private fun summary(
     pageNumber: Int = 1,
     positionInPage: Int = 0,
     isWatched: Boolean = false,
-): ReleaseSummaryEntity {
-    return ReleaseSummaryEntity(
-        detailsUrl = detailsUrl,
-        kind = ReleaseKind.SERIES.name,
-        titleRu = "Title $detailsUrl",
-        episodeTitleRu = "Episode",
-        seasonNumber = 1,
-        episodeNumber = 1,
-        releaseDateRu = "21.03.2026",
-        posterUrl = "https://example.com/poster.jpg",
-        pageNumber = pageNumber,
-        positionInPage = positionInPage,
-        fetchedAt = 1L,
-        isWatched = isWatched,
-    )
-}
+): ReleaseSummaryEntity = ReleaseSummaryEntity(
+    detailsUrl = detailsUrl,
+    kind = ReleaseKind.SERIES.name,
+    titleRu = "Title $detailsUrl",
+    episodeTitleRu = "Episode",
+    seasonNumber = 1,
+    episodeNumber = 1,
+    releaseDateRu = "21.03.2026",
+    posterUrl = "https://example.com/poster.jpg",
+    pageNumber = pageNumber,
+    positionInPage = positionInPage,
+    fetchedAt = 1L,
+    isWatched = isWatched,
+)

@@ -9,8 +9,8 @@ import androidx.test.core.app.ApplicationProvider
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
-import okhttp3.OkHttpClient
 import okhttp3.HttpUrl
+import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.Assert.assertEquals
@@ -18,9 +18,9 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.Mockito.mock
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.mockito.Mockito.mock
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -73,11 +73,13 @@ class ReleaseApkLauncherTest {
     @Test
     fun launch_downloadsApkAndStartsInstallIntent() = runBlocking {
         val server = MockWebServer()
-        server.enqueue(MockResponse().setBody(
-            java.security.MessageDigest.getInstance("SHA-256")
-                .digest("fake-apk-payload".encodeToByteArray())
-                .joinToString("") { "%02x".format(it) } + "  app.apk\n",
-        ))
+        server.enqueue(
+            MockResponse().setBody(
+                java.security.MessageDigest.getInstance("SHA-256")
+                    .digest("fake-apk-payload".encodeToByteArray())
+                    .joinToString("") { "%02x".format(it) } + "  app.apk\n",
+            ),
+        )
         server.enqueue(MockResponse().setBody("fake-apk-payload"))
         server.start()
         val base = ApplicationProvider.getApplicationContext<Context>()
@@ -199,10 +201,8 @@ class ReleaseApkLauncherTest {
 /**
  * Robolectric не подставляет meta-data FileProvider; проверяем скачивание и intent без реального FileProvider.
  */
-private class TestReleaseApkLauncher(
-    private val context: Context,
-    httpClient: OkHttpClient,
-) : ReleaseApkLauncher(context, httpClient, Dispatchers.Unconfined, Dispatchers.Unconfined) {
+private class TestReleaseApkLauncher(private val context: Context, httpClient: OkHttpClient) :
+    ReleaseApkLauncher(context, httpClient, Dispatchers.Unconfined, Dispatchers.Unconfined) {
     override fun hasEnoughDiskSpace(): Boolean = true
 
     override fun isAllowedDirectDownloadUrl(url: HttpUrl): Boolean = true
@@ -234,13 +234,12 @@ private class RecordingContext(base: Context) : ContextWrapper(base) {
     }
 }
 
-private class DiskSpaceCheckReleaseApkLauncher(
-    context: Context,
-) : ReleaseApkLauncher(
-    appContext = context,
-    httpClient = OkHttpClient(),
-    ioDispatcher = Dispatchers.Unconfined,
-    mainDispatcher = Dispatchers.Unconfined,
-) {
+private class DiskSpaceCheckReleaseApkLauncher(context: Context) :
+    ReleaseApkLauncher(
+        appContext = context,
+        httpClient = OkHttpClient(),
+        ioDispatcher = Dispatchers.Unconfined,
+        mainDispatcher = Dispatchers.Unconfined,
+    ) {
     fun canDownload(): Boolean = hasEnoughDiskSpace()
 }

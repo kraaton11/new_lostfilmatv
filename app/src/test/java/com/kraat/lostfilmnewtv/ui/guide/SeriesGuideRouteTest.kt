@@ -1,10 +1,9 @@
 package com.kraat.lostfilmnewtv.ui.guide
 
-import com.kraat.lostfilmnewtv.data.repository.RepositoryFake
-import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
-import androidx.lifecycle.SavedStateHandle
-import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -12,23 +11,24 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.lifecycle.SavedStateHandle
 import com.kraat.lostfilmnewtv.data.model.FavoriteMutationResult
 import com.kraat.lostfilmnewtv.data.model.FavoriteReleasesResult
 import com.kraat.lostfilmnewtv.data.model.PageState
+import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
 import com.kraat.lostfilmnewtv.data.model.SeriesGuide
 import com.kraat.lostfilmnewtv.data.model.SeriesGuideEpisode
 import com.kraat.lostfilmnewtv.data.model.SeriesGuideSeason
 import com.kraat.lostfilmnewtv.data.repository.DetailsResult
 import com.kraat.lostfilmnewtv.data.repository.LostFilmRepository
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
+import com.kraat.lostfilmnewtv.data.repository.RepositoryFake
 import com.kraat.lostfilmnewtv.data.repository.SeriesGuideResult
 import com.kraat.lostfilmnewtv.navigation.AppDestination
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -153,7 +153,10 @@ private fun routeViewModel(
 private class FakeSeriesGuideRepository(
     private val scriptedGuideResults: ConcurrentHashMap<String, MutableList<SeriesGuideResult>>,
 ) : RepositoryFake() {
-    override fun observeFavoriteReleases(pageNumber: Int, filter: ReleaseWatchFilter): Flow<FavoriteReleasesResult> = flow { emit(FavoriteReleasesResult.Unavailable()) }
+    override fun observeFavoriteReleases(
+        pageNumber: Int,
+        filter: ReleaseWatchFilter,
+    ): Flow<FavoriteReleasesResult> = flow { emit(FavoriteReleasesResult.Unavailable()) }
     override suspend fun invalidateCache() {}
     val loadedGuideUrls = CopyOnWriteArrayList<String>()
 
@@ -173,15 +176,20 @@ private class FakeSeriesGuideRepository(
 
     override suspend fun loadWatchedState(detailsUrl: String): Boolean? = null
 
-    override suspend fun setEpisodeWatched(detailsUrl: String, playEpisodeId: String, targetWatched: Boolean): Boolean? = targetWatched
+    override suspend fun setEpisodeWatched(
+        detailsUrl: String,
+        playEpisodeId: String,
+        targetWatched: Boolean,
+    ): Boolean? = targetWatched
 
-    override suspend fun setFavorite(detailsUrl: String, targetFavorite: Boolean): FavoriteMutationResult {
-        return FavoriteMutationResult.RequiresLogin()
-    }
+    override suspend fun setFavorite(
+        detailsUrl: String,
+        targetFavorite: Boolean,
+    ): FavoriteMutationResult = FavoriteMutationResult.RequiresLogin()
 
     companion object {
-        fun success(selectedEpisodeUrl: String): FakeSeriesGuideRepository {
-            return FakeSeriesGuideRepository(
+        fun success(selectedEpisodeUrl: String): FakeSeriesGuideRepository =
+            FakeSeriesGuideRepository(
                 scriptedGuideResults = ConcurrentHashMap(
                     mapOf(
                         selectedEpisodeUrl to mutableListOf(
@@ -190,10 +198,9 @@ private class FakeSeriesGuideRepository(
                     ),
                 ),
             )
-        }
 
-        fun error(detailsUrl: String, message: String): FakeSeriesGuideRepository {
-            return FakeSeriesGuideRepository(
+        fun error(detailsUrl: String, message: String): FakeSeriesGuideRepository =
+            FakeSeriesGuideRepository(
                 scriptedGuideResults = ConcurrentHashMap(
                     mapOf(
                         detailsUrl to mutableListOf(
@@ -202,39 +209,36 @@ private class FakeSeriesGuideRepository(
                     ),
                 ),
             )
-        }
     }
 }
 
-private fun testGuide(selectedEpisodeUrl: String): SeriesGuide {
-    return SeriesGuide(
-        seriesTitleRu = "Третий лишний",
-        posterUrl = "https://www.lostfilm.today/Static/Images/810/Posters/image.jpg",
-        selectedEpisodeDetailsUrl = selectedEpisodeUrl,
-        seasons = listOf(
-            SeriesGuideSeason(
-                seasonNumber = 2,
-                episodes = listOf(
-                    SeriesGuideEpisode(
-                        detailsUrl = "https://www.lostfilm.today/series/Ted/season_2/episode_8/",
-                        episodeId = "810002008",
-                        seasonNumber = 2,
-                        episodeNumber = 8,
-                        episodeTitleRu = "Левые новости",
-                        releaseDateRu = "24.03.2026",
-                        isWatched = false,
-                    ),
-                    SeriesGuideEpisode(
-                        detailsUrl = "https://www.lostfilm.today/series/Ted/season_2/episode_7/",
-                        episodeId = "810002007",
-                        seasonNumber = 2,
-                        episodeNumber = 7,
-                        episodeTitleRu = "Сьюзен мотает срок",
-                        releaseDateRu = "21.03.2026",
-                        isWatched = true,
-                    ),
+private fun testGuide(selectedEpisodeUrl: String): SeriesGuide = SeriesGuide(
+    seriesTitleRu = "Третий лишний",
+    posterUrl = "https://www.lostfilm.today/Static/Images/810/Posters/image.jpg",
+    selectedEpisodeDetailsUrl = selectedEpisodeUrl,
+    seasons = listOf(
+        SeriesGuideSeason(
+            seasonNumber = 2,
+            episodes = listOf(
+                SeriesGuideEpisode(
+                    detailsUrl = "https://www.lostfilm.today/series/Ted/season_2/episode_8/",
+                    episodeId = "810002008",
+                    seasonNumber = 2,
+                    episodeNumber = 8,
+                    episodeTitleRu = "Левые новости",
+                    releaseDateRu = "24.03.2026",
+                    isWatched = false,
+                ),
+                SeriesGuideEpisode(
+                    detailsUrl = "https://www.lostfilm.today/series/Ted/season_2/episode_7/",
+                    episodeId = "810002007",
+                    seasonNumber = 2,
+                    episodeNumber = 7,
+                    episodeTitleRu = "Сьюзен мотает срок",
+                    releaseDateRu = "21.03.2026",
+                    isWatched = true,
                 ),
             ),
         ),
-    )
-}
+    ),
+)

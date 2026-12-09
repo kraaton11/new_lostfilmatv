@@ -24,12 +24,18 @@ fun lostFilmArtworkUrl(raw: String?, baseUrl: String = BASE_URL): String? {
 internal fun Element.lostFilmImagePath(selector: String, baseUrl: String = BASE_URL): String? =
     select(selector).firstNotNullOfOrNull { lostFilmArtworkPath(it.attr("src"), baseUrl) }
 
-internal fun hasLegacyArtwork(poster: String, backdrop: String?, baseUrl: String = BASE_URL): Boolean =
-    (poster.isNotBlank() && lostFilmArtworkPath(poster, baseUrl) == null) ||
-        (!backdrop.isNullOrBlank() && lostFilmArtworkPath(backdrop, baseUrl) == null)
+internal fun hasLegacyArtwork(
+    poster: String,
+    backdrop: String?,
+    baseUrl: String = BASE_URL,
+): Boolean = (poster.isNotBlank() && lostFilmArtworkPath(poster, baseUrl) == null) ||
+    (!backdrop.isNullOrBlank() && lostFilmArtworkPath(backdrop, baseUrl) == null)
 
 private val lostFilmSeasonThumbnail =
-    Regex("""(/Static/Images/\d+/Posters/)(?:image|icon|t_shmoster)(_s\d+\.jpg)""", RegexOption.IGNORE_CASE)
+    Regex(
+        """(/Static/Images/\d+/Posters/)(?:image|icon|t_shmoster)(_s\d+\.jpg)""",
+        RegexOption.IGNORE_CASE,
+    )
 
 private val lostFilmSeriesThumbnail =
     Regex("""(/Static/Images/\d+/Posters/)(?:image|icon)\.jpg""", RegexOption.IGNORE_CASE)
@@ -51,7 +57,10 @@ internal fun lostFilmPortraitUrl(
     }
     if (episodeSeason != null && episodeSeason > 0) {
         lostFilmSeriesIcon.matchEntire(path)?.let { match ->
-            return lostFilmArtworkUrl("${match.groupValues[1]}shmoster_s$episodeSeason.jpg", baseUrl)
+            return lostFilmArtworkUrl(
+                "${match.groupValues[1]}shmoster_s$episodeSeason.jpg",
+                baseUrl,
+            )
         }
     }
     if (!preferSeriesPortrait) return null

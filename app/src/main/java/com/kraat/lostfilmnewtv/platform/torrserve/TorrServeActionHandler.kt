@@ -14,9 +14,14 @@ class TorrServeActionHandler(
     private val mainDispatcher: CoroutineDispatcher = Dispatchers.Main,
     private val torrentDownloader: TorrServeTorrentDownloader? = null,
 ) {
-    suspend fun open(context: Context, rawUrl: String, title: String, poster: String): TorrServeOpenResult {
+    suspend fun open(
+        context: Context,
+        rawUrl: String,
+        title: String,
+        poster: String,
+    ): TorrServeOpenResult {
         val builtUrl = builder.build(rawUrl) ?: return TorrServeOpenResult.LaunchError
-        
+
         val available = withContext(ioDispatcher) { probe.isAvailable() }
         if (!available) return TorrServeOpenResult.Unavailable
 
@@ -30,7 +35,10 @@ class TorrServeActionHandler(
         }
 
         val taggedTitle = if (title.isNotBlank()) "[LF] $title" else ""
-        val launched = withContext(mainDispatcher) { launcher.launch(context, preparedUrl, taggedTitle, poster) }
+        val launched =
+            withContext(mainDispatcher) {
+                launcher.launch(context, preparedUrl, taggedTitle, poster)
+            }
         return if (launched) TorrServeOpenResult.Success else TorrServeOpenResult.LaunchError
     }
 

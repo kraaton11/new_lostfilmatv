@@ -42,7 +42,9 @@ class MovieOverviewViewModel @Inject constructor(
     fun onRetry() = loadOverview()
 
     private fun loadOverview() {
-        val detailsUrl = savedStateHandle.get<String>(AppDestination.MovieOverview.detailsUrlArg).orEmpty()
+        val detailsUrl = savedStateHandle.get<String>(
+            AppDestination.MovieOverview.detailsUrlArg,
+        ).orEmpty()
         val requestToken = ++loadRequestToken
         loadJob?.cancel()
         _uiState.update { it.copy(isLoading = true, errorMessage = null) }
@@ -52,7 +54,9 @@ class MovieOverviewViewModel @Inject constructor(
                 is DetailsResult.Success -> {
                     if (loadRequestToken != requestToken) return@launch
                     if (result.details.kind != ReleaseKind.MOVIE) {
-                        _uiState.update { it.copy(isLoading = false, errorMessage = "Описание фильма недоступно") }
+                        _uiState.update {
+                            it.copy(isLoading = false, errorMessage = "Описание фильма недоступно")
+                        }
                         return@launch
                     }
                     _uiState.value = MovieOverviewUiState(

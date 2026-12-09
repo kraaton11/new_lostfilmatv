@@ -53,8 +53,14 @@ class HomeChannelContentRepositoryTest {
             loadFavoriteReleases = {
                 FavoriteReleasesResult.Success(
                     listOf(
-                        favoriteSummary(detailsUrl = "https://example.com/favorites/1", titleRu = "Favorite 1"),
-                        favoriteSummary(detailsUrl = "https://example.com/favorites/2", titleRu = "Favorite 2"),
+                        favoriteSummary(
+                            detailsUrl = "https://example.com/favorites/1",
+                            titleRu = "Favorite 1",
+                        ),
+                        favoriteSummary(
+                            detailsUrl = "https://example.com/favorites/2",
+                            titleRu = "Favorite 2",
+                        ),
                     ),
                 )
             },
@@ -160,7 +166,6 @@ class HomeChannelContentRepositoryTest {
 
         assertEquals("${mirror.get()}$backdropPath", result.backdropUrl)
     }
-
 }
 
 private class FakeSummaryReader(
@@ -191,60 +196,48 @@ private fun summary(
     titleRu: String = "Title",
     episodeTitleRu: String? = "Episode",
     posterUrl: String = "https://example.com/poster.jpg",
-): ReleaseSummaryEntity {
-    return ReleaseSummaryEntity(
-        detailsUrl = detailsUrl,
-        kind = ReleaseKind.SERIES.name,
-        titleRu = titleRu,
-        episodeTitleRu = episodeTitleRu,
-        seasonNumber = 1,
-        episodeNumber = 2,
-        releaseDateRu = "21.03.2026",
-        posterUrl = posterUrl,
-        pageNumber = 1,
-        positionInPage = 0,
-        fetchedAt = 1L,
-        isWatched = false,
-    )
-}
+): ReleaseSummaryEntity = ReleaseSummaryEntity(
+    detailsUrl = detailsUrl,
+    kind = ReleaseKind.SERIES.name,
+    titleRu = titleRu,
+    episodeTitleRu = episodeTitleRu,
+    seasonNumber = 1,
+    episodeNumber = 2,
+    releaseDateRu = "21.03.2026",
+    posterUrl = posterUrl,
+    pageNumber = 1,
+    positionInPage = 0,
+    fetchedAt = 1L,
+    isWatched = false,
+)
 
-private fun movie(
-    detailsUrl: String,
-    titleRu: String,
-): ReleaseSummaryEntity {
-    return ReleaseSummaryEntity(
-        detailsUrl = detailsUrl,
-        kind = ReleaseKind.MOVIE.name,
-        titleRu = titleRu,
-        episodeTitleRu = null,
-        seasonNumber = null,
-        episodeNumber = null,
-        releaseDateRu = "21.03.2026",
-        posterUrl = "https://example.com/movie.jpg",
-        pageNumber = 1,
-        positionInPage = 1,
-        fetchedAt = 1L,
-        isWatched = false,
-    )
-}
+private fun movie(detailsUrl: String, titleRu: String): ReleaseSummaryEntity = ReleaseSummaryEntity(
+    detailsUrl = detailsUrl,
+    kind = ReleaseKind.MOVIE.name,
+    titleRu = titleRu,
+    episodeTitleRu = null,
+    seasonNumber = null,
+    episodeNumber = null,
+    releaseDateRu = "21.03.2026",
+    posterUrl = "https://example.com/movie.jpg",
+    pageNumber = 1,
+    positionInPage = 1,
+    fetchedAt = 1L,
+    isWatched = false,
+)
 
-private fun favoriteSummary(
-    detailsUrl: String,
-    titleRu: String,
-): ReleaseSummary {
-    return ReleaseSummary(
-        id = detailsUrl,
-        kind = ReleaseKind.SERIES,
-        titleRu = titleRu,
-        episodeTitleRu = "Favorite episode",
-        seasonNumber = 1,
-        episodeNumber = 2,
-        releaseDateRu = "21.03.2026",
-        posterUrl = "/Static/Images/362/Posters/image_s9.jpg",
-        detailsUrl = detailsUrl,
-        pageNumber = 1,
-        positionInPage = 0,
-        fetchedAt = 1L,
-        isWatched = false,
-    )
-}
+private fun favoriteSummary(detailsUrl: String, titleRu: String): ReleaseSummary = ReleaseSummary(
+    id = detailsUrl,
+    kind = ReleaseKind.SERIES,
+    titleRu = titleRu,
+    episodeTitleRu = "Favorite episode",
+    seasonNumber = 1,
+    episodeNumber = 2,
+    releaseDateRu = "21.03.2026",
+    posterUrl = "/Static/Images/362/Posters/image_s9.jpg",
+    detailsUrl = detailsUrl,
+    pageNumber = 1,
+    positionInPage = 0,
+    fetchedAt = 1L,
+    isWatched = false,
+)

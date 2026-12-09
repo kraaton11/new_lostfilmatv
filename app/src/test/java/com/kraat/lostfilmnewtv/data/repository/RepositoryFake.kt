@@ -9,7 +9,9 @@ import com.kraat.lostfilmnewtv.data.model.WatchHistoryFilter
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 
-internal abstract class RepositoryFake : LostFilmRepository, FavoritesRepository {
+internal abstract class RepositoryFake :
+    LostFilmRepository,
+    FavoritesRepository {
     override suspend fun clearCache() = Unit
 
     override fun observePage(pageNumber: Int): Flow<PageState> = flow { emit(loadPage(pageNumber)) }
@@ -17,12 +19,17 @@ internal abstract class RepositoryFake : LostFilmRepository, FavoritesRepository
     override suspend fun loadMovies(pageNumber: Int, sort: CatalogSort): PageState =
         error("Unexpected loadMovies call")
 
-    override suspend fun loadSeriesCatalog(pageNumber: Int, sort: CatalogSort, status: SeriesStatus): PageState =
-        error("Unexpected loadSeriesCatalog call")
+    override suspend fun loadSeriesCatalog(
+        pageNumber: Int,
+        sort: CatalogSort,
+        status: SeriesStatus,
+    ): PageState = error("Unexpected loadSeriesCatalog call")
 
-    override suspend fun loadDetailsPreview(detailsUrl: String): DetailsResult = loadDetails(detailsUrl)
+    override suspend fun loadDetailsPreview(detailsUrl: String): DetailsResult =
+        loadDetails(detailsUrl)
 
-    override suspend fun loadMovieDetailsPreview(detailsUrl: String): DetailsResult = loadDetailsPreview(detailsUrl)
+    override suspend fun loadMovieDetailsPreview(detailsUrl: String): DetailsResult =
+        loadDetailsPreview(detailsUrl)
 
     override suspend fun refreshDetailsExtras(details: ReleaseDetails): DetailsResult =
         DetailsResult.Success(details, isStale = false)
@@ -30,7 +37,8 @@ internal abstract class RepositoryFake : LostFilmRepository, FavoritesRepository
     override suspend fun loadSeriesOverview(detailsUrl: String): SeriesOverviewResult =
         error("Unexpected loadSeriesOverview call")
 
-    override suspend fun search(query: String): SearchResultsResult = error("Unexpected search call")
+    override suspend fun search(query: String): SearchResultsResult =
+        error("Unexpected search call")
 
     override suspend fun loadSchedule(favoritesOnly: Boolean): ScheduleResult =
         error("Unexpected loadSchedule call")

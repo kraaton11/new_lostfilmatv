@@ -1,7 +1,6 @@
 package com.kraat.lostfilmnewtv.ui.overview
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,6 +32,7 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.kraat.lostfilmnewtv.data.model.SeriesOverview
+import com.kraat.lostfilmnewtv.ui.components.TvStatePanel
 import com.kraat.lostfilmnewtv.ui.components.resolveArtworkForDisplay
 import com.kraat.lostfilmnewtv.ui.theme.BackgroundPrimary
 import com.kraat.lostfilmnewtv.ui.theme.DetailsAccentGold
@@ -40,7 +40,6 @@ import com.kraat.lostfilmnewtv.ui.theme.DetailsBackgroundMid
 import com.kraat.lostfilmnewtv.ui.theme.DetailsBackgroundTop
 import com.kraat.lostfilmnewtv.ui.theme.DetailsTextSecondary
 import com.kraat.lostfilmnewtv.ui.theme.LocalLostFilmColors
-import com.kraat.lostfilmnewtv.ui.components.TvStatePanel
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmTypography
 import com.kraat.lostfilmnewtv.ui.theme.ScreenHorizontalPadding
 import com.kraat.lostfilmnewtv.ui.theme.TextPrimary
@@ -64,10 +63,7 @@ private data class OverviewSectionBlock(
 )
 
 @Composable
-fun SeriesOverviewScreen(
-    state: SeriesOverviewUiState,
-    onRetry: () -> Unit,
-) {
+fun SeriesOverviewScreen(state: SeriesOverviewUiState, onRetry: () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -127,10 +123,7 @@ private fun OverviewLoadingState() {
 }
 
 @Composable
-private fun OverviewErrorState(
-    message: String,
-    onRetry: () -> Unit,
-) {
+private fun OverviewErrorState(message: String, onRetry: () -> Unit) {
     OverviewCenteredStatePanel {
         Text(
             text = message,
@@ -157,9 +150,7 @@ private fun OverviewEmptyState() {
 }
 
 @Composable
-private fun OverviewCenteredStatePanel(
-    content: @Composable ColumnScope.() -> Unit,
-) {
+private fun OverviewCenteredStatePanel(content: @Composable ColumnScope.() -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -226,7 +217,12 @@ private fun OverviewContent(overview: SeriesOverview?) {
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .padding(start = ScreenHorizontalPadding, top = 22.dp, end = ScreenHorizontalPadding, bottom = 22.dp),
+            .padding(
+                start = ScreenHorizontalPadding,
+                top = 22.dp,
+                end = ScreenHorizontalPadding,
+                bottom = 22.dp,
+            ),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item(key = "hero") {
@@ -311,11 +307,7 @@ private fun String.splitByWords(maxChars: Int): List<String> {
 }
 
 @Composable
-private fun OverviewActionButton(
-    label: String,
-    subtitle: String,
-    onClick: () -> Unit,
-) {
+private fun OverviewActionButton(label: String, subtitle: String, onClick: () -> Unit) {
     Button(
         onClick = onClick,
         colors = ButtonDefaults.buttonColors(
@@ -331,10 +323,8 @@ private fun OverviewActionButton(
 }
 
 @Composable
-private fun overviewBackgroundBrush(): Brush {
-    return Brush.verticalGradient(
-        0f to DetailsBackgroundTop,
-        0.35f to DetailsBackgroundMid,
-        1f to BackgroundPrimary,
-    )
-}
+private fun overviewBackgroundBrush(): Brush = Brush.verticalGradient(
+    0f to DetailsBackgroundTop,
+    0.35f to DetailsBackgroundMid,
+    1f to BackgroundPrimary,
+)

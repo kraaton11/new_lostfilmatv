@@ -300,38 +300,34 @@ private data class RefreshRunnerCalls(
     var syncChannelCalls: Int = 0,
 )
 
-private fun testSession(): LostFilmSession {
-    return LostFilmSession(
-        cookies = listOf(
-            LostFilmCookie(
-                name = "lf_session",
-                value = "cookie",
-                domain = "www.lostfilm.tv",
-            ),
+private fun testSession(): LostFilmSession = LostFilmSession(
+    cookies = listOf(
+        LostFilmCookie(
+            name = "lf_session",
+            value = "cookie",
+            domain = "www.lostfilm.tv",
         ),
-    )
-}
+    ),
+)
 
-private fun contentPageState(): PageState.Content {
-    return PageState.Content(
-        pageNumber = 1,
-        items = listOf(
-            ReleaseSummary(
-                id = "summary-1",
-                kind = ReleaseKind.SERIES,
-                titleRu = "Захват",
-                episodeTitleRu = "Пилот",
-                seasonNumber = 1,
-                episodeNumber = 1,
-                releaseDateRu = "21.03.2026",
-                posterUrl = "https://example.test/poster.jpg",
-                detailsUrl = "https://example.test/details/1",
-                pageNumber = 1,
-                positionInPage = 0,
-                fetchedAt = 0L,
-            ),
+private fun contentPageState(): PageState.Content = PageState.Content(
+    pageNumber = 1,
+    items = listOf(
+        ReleaseSummary(
+            id = "summary-1",
+            kind = ReleaseKind.SERIES,
+            titleRu = "Захват",
+            episodeTitleRu = "Пилот",
+            seasonNumber = 1,
+            episodeNumber = 1,
+            releaseDateRu = "21.03.2026",
+            posterUrl = "https://example.test/poster.jpg",
+            detailsUrl = "https://example.test/details/1",
+            pageNumber = 1,
+            positionInPage = 0,
+            fetchedAt = 0L,
         ),
-        hasNextPage = false,
-        isStale = false,
-    )
-}
+    ),
+    hasNextPage = false,
+    isStale = false,
+)

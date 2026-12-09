@@ -57,10 +57,10 @@ import androidx.compose.ui.unit.sp
 import coil.request.ImageRequest
 import com.kraat.lostfilmnewtv.data.model.LostFilmSearchItem
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
-import com.kraat.lostfilmnewtv.ui.components.tvTextFieldColors
 import com.kraat.lostfilmnewtv.ui.components.PosterImage
 import com.kraat.lostfilmnewtv.ui.components.TvStatePanel
 import com.kraat.lostfilmnewtv.ui.components.resolveArtworkForDisplay
+import com.kraat.lostfilmnewtv.ui.components.tvTextFieldColors
 import com.kraat.lostfilmnewtv.ui.theme.BackgroundPrimary
 import com.kraat.lostfilmnewtv.ui.theme.DetailsAccentGold
 import com.kraat.lostfilmnewtv.ui.theme.DetailsBackgroundMid
@@ -147,7 +147,8 @@ fun SearchScreen(
                             }
                         }
                         .onPreviewKeyEvent { event ->
-                            event.type == KeyEventType.KeyDown && event.key == Key.DirectionDown &&
+                            event.type == KeyEventType.KeyDown &&
+                                event.key == Key.DirectionDown &&
                                 downTarget?.requestFocus(FocusDirection.Enter) == true
                         }
                         .testTag("search-query-input"),
@@ -206,7 +207,9 @@ fun SearchScreen(
                             modifier = Modifier
                                 .focusRequester(retryRequester)
                                 .testTag("search-retry"),
-                            colors = ButtonDefaults.buttonColors(containerColor = DetailsAccentGold),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = DetailsAccentGold,
+                            ),
                         ) {
                             Text("Повторить", color = LocalLostFilmColors.current.onAccent)
                         }
@@ -395,9 +398,7 @@ private fun SearchResultCard(
 }
 
 @Composable
-private fun ColumnScope.SearchCenteredStatePanel(
-    content: @Composable ColumnScope.() -> Unit,
-) {
+private fun ColumnScope.SearchCenteredStatePanel(content: @Composable ColumnScope.() -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()

@@ -62,9 +62,11 @@ class DetailsViewModel @Inject constructor(
             ).withFavoritePresentation().withWatchedPresentation()
         }
 
-        val needsFavoriteRefresh = isAuthenticated && _uiState.value.details?.let { details ->
-            details.kind == ReleaseKind.SERIES && (details.favoriteTargetId == null || details.isFavorite == null)
-        } == true
+        val needsFavoriteRefresh = isAuthenticated &&
+            _uiState.value.details?.let { details ->
+                details.kind == ReleaseKind.SERIES &&
+                    (details.favoriteTargetId == null || details.isFavorite == null)
+            } == true
         val needsWatchedRefresh = isAuthenticated && _uiState.value.details?.playEpisodeId != null
 
         if (needsFavoriteRefresh) {
@@ -151,13 +153,27 @@ class DetailsViewModel @Inject constructor(
         if (!currentState.isAuthenticated) return
         val currentDetails = currentState.details ?: return
         val currentFavorite = currentDetails.isFavorite ?: return
-        if (currentState.isFavoriteMutationInFlight || currentDetails.favoriteTargetId == null) return
+        if (currentState.isFavoriteMutationInFlight ||
+            currentDetails.favoriteTargetId == null
+        ) {
+            return
+        }
 
-        _uiState.update { it.copy(isFavoriteMutationInFlight = true, favoriteStatusMessage = null).withFavoritePresentation() }
+        _uiState.update {
+            it.copy(
+                isFavoriteMutationInFlight = true,
+                favoriteStatusMessage = null,
+            ).withFavoritePresentation()
+        }
 
         viewModelScope.launch(ioDispatcher) {
             val targetFavorite = !currentFavorite
-            when (val result = favoritesRepository.setFavorite(currentDetails.detailsUrl, targetFavorite)) {
+            when (
+                val result = favoritesRepository.setFavorite(
+                    currentDetails.detailsUrl,
+                    targetFavorite,
+                )
+            ) {
                 FavoriteMutationResult.Updated -> _uiState.update { state ->
                     state.copy(
                         details = state.details?.copy(isFavorite = targetFavorite),
@@ -183,14 +199,19 @@ class DetailsViewModel @Inject constructor(
                     }
                 }
                 is FavoriteMutationResult.Error -> _uiState.update { state ->
-                    state.copy(isFavoriteMutationInFlight = false, favoriteStatusMessage = "Не удалось обновить избранное").withFavoritePresentation()
+                    state.copy(
+                        isFavoriteMutationInFlight = false,
+                        favoriteStatusMessage = "Не удалось обновить избранное",
+                    ).withFavoritePresentation()
                 }
             }
         }
     }
 
     private fun loadDetails() {
-        val detailsUrl = savedStateHandle.get<String>(AppDestination.Details.detailsUrlArg).orEmpty()
+        val detailsUrl = savedStateHandle.get<String>(
+            AppDestination.Details.detailsUrlArg,
+        ).orEmpty()
         val requestToken = ++loadRequestToken
         loadJob?.cancel()
         watchedStateJob?.cancel()
@@ -235,8 +256,12 @@ class DetailsViewModel @Inject constructor(
                         }
                         is DetailsResult.Error -> Unit
                     }
-                    if (result.details.kind == ReleaseKind.MOVIE && _uiState.value.details?.movieMetadata == null) {
-                        val preview = repository.loadMovieDetailsPreview(detailsUrl) as? DetailsResult.Success
+                    if (result.details.kind == ReleaseKind.MOVIE &&
+                        _uiState.value.details?.movieMetadata == null
+                    ) {
+                        val preview = repository.loadMovieDetailsPreview(
+                            detailsUrl,
+                        ) as? DetailsResult.Success
                         if (loadRequestToken != requestToken) return@launch
                         preview?.details?.movieMetadata?.let { metadata ->
                             _uiState.update { state ->
@@ -292,23 +317,73 @@ class DetailsViewModel @Inject constructor(
     }
 
     private fun DetailsUiState.withFavoritePresentation(): DetailsUiState {
-        val currentDetails = details ?: return copy(favoriteActionLabel = "", isFavoriteActionEnabled = false)
-        if (isFavoriteMutationInFlight) return copy(favoriteActionLabel = "Сохраняем...", isFavoriteActionEnabled = false)
-        if (!isAuthenticated) return copy(favoriteActionLabel = "Войдите в LostFilm", isFavoriteActionEnabled = false)
-        if (currentDetails.favoriteTargetId == null) return copy(favoriteActionLabel = "Избранное недоступно", isFavoriteActionEnabled = false)
+        val currentDetails =
+            details ?: return copy(favoriteActionLabel = "", isFavoriteActionEnabled = false)
+        if (isFavoriteMutationInFlight) {
+            return copy(
+                favoriteActionLabel = "Сохраняем...",
+                isFavoriteActionEnabled = false,
+            )
+        }
+        if (!isAuthenticated) {
+            return copy(
+                favoriteActionLabel = "Войдите в LostFilm",
+                isFavoriteActionEnabled = false,
+            )
+        }
+        if (currentDetails.favoriteTargetId ==
+            null
+        ) {
+            return copy(
+                favoriteActionLabel = "Избранное недоступно",
+                isFavoriteActionEnabled = false,
+            )
+        }
         return when (currentDetails.isFavorite) {
-            true -> copy(favoriteActionLabel = "Убрать из избранного", isFavoriteActionEnabled = true)
-            false -> copy(favoriteActionLabel = "Добавить в избранное", isFavoriteActionEnabled = true)
-            null -> copy(favoriteActionLabel = "Избранное недоступно", isFavoriteActionEnabled = false)
+            true -> copy(
+                favoriteActionLabel = "Убрать из избранного",
+                isFavoriteActionEnabled = true,
+            )
+            false -> copy(
+                favoriteActionLabel = "Добавить в избранное",
+                isFavoriteActionEnabled = true,
+            )
+            null -> copy(
+                favoriteActionLabel = "Избранное недоступно",
+                isFavoriteActionEnabled = false,
+            )
         }
     }
 
     private fun DetailsUiState.withWatchedPresentation(): DetailsUiState {
-        val currentDetails = details ?: return copy(watchedActionLabel = "", isWatchedActionEnabled = false)
-        if (!isAuthenticated) return copy(watchedActionLabel = "Войдите в LostFilm", isWatchedActionEnabled = false)
-        if (currentDetails.playEpisodeId == null) return copy(watchedActionLabel = "Статус недоступен", isWatchedActionEnabled = false)
-        if (isWatchedMutationInFlight) return copy(watchedActionLabel = "Сохраняем...", isWatchedActionEnabled = false)
-        if (isWatchedStateLoading) return copy(watchedActionLabel = "Проверяем статус...", isWatchedActionEnabled = false)
+        val currentDetails =
+            details ?: return copy(watchedActionLabel = "", isWatchedActionEnabled = false)
+        if (!isAuthenticated) {
+            return copy(
+                watchedActionLabel = "Войдите в LostFilm",
+                isWatchedActionEnabled = false,
+            )
+        }
+        if (currentDetails.playEpisodeId ==
+            null
+        ) {
+            return copy(
+                watchedActionLabel = "Статус недоступен",
+                isWatchedActionEnabled = false,
+            )
+        }
+        if (isWatchedMutationInFlight) {
+            return copy(
+                watchedActionLabel = "Сохраняем...",
+                isWatchedActionEnabled = false,
+            )
+        }
+        if (isWatchedStateLoading) {
+            return copy(
+                watchedActionLabel = "Проверяем статус...",
+                isWatchedActionEnabled = false,
+            )
+        }
         return when (isWatched) {
             true -> copy(watchedActionLabel = "Просмотрено", isWatchedActionEnabled = true)
             false -> copy(watchedActionLabel = "Не просмотрено", isWatchedActionEnabled = true)

@@ -26,7 +26,9 @@ class EncryptedSessionStore internal constructor(
     @Serializable
     private data class State(val session: LostFilmSession, val expired: Boolean = false)
 
-    private val file by lazy { AtomicFile(context.noBackupFilesDir.resolve("lostfilm_session.enc")) }
+    private val file by lazy {
+        AtomicFile(context.noBackupFilesDir.resolve("lostfilm_session.enc"))
+    }
     private val mutex = Mutex()
     private val changesFlow = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     private val json = Json { ignoreUnknownKeys = true }

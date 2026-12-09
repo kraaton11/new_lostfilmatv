@@ -28,7 +28,9 @@ internal fun AboutSettingsSection(
             title = "О приложении",
             subtitle = "Неофициальный клиент LostFilm для Android TV.",
         ) {
-            SettingsOverviewValue(text = "Версия: ${BuildConfig.VERSION_NAME} (сборка ${BuildConfig.VERSION_CODE})")
+            SettingsOverviewValue(
+                text = "Версия: ${BuildConfig.VERSION_NAME} (сборка ${BuildConfig.VERSION_CODE})",
+            )
         }
         Column(modifier = Modifier.focusGroup(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             val clearCacheTag = SettingsFocusTarget.ClearCache.toTag()
@@ -60,7 +62,10 @@ internal fun AboutSettingsSection(
                 value = "Открыть",
                 onClick = {
                     context.startActivity(
-                        Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/kraaton11/new_lostfilmatv")).apply {
+                        Intent(
+                            Intent.ACTION_VIEW,
+                            Uri.parse("https://github.com/kraaton11/new_lostfilmatv"),
+                        ).apply {
                             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                         },
                     )
@@ -81,7 +86,10 @@ internal fun AboutSettingsSection(
                 value = "Открыть",
                 onClick = {
                     context.startActivity(
-                        Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/lostfilmatv_new")).apply {
+                        Intent(
+                            Intent.ACTION_VIEW,
+                            Uri.parse("https://t.me/lostfilmatv_new"),
+                        ).apply {
                             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                         },
                     )

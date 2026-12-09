@@ -1,7 +1,7 @@
 package com.kraat.lostfilmnewtv.data.settings
 
-import com.kraat.lostfilmnewtv.data.network.findLanIpv4
 import com.kraat.lostfilmnewtv.data.network.LanHttpServer
+import com.kraat.lostfilmnewtv.data.network.findLanIpv4
 import java.io.IOException
 import java.security.MessageDigest
 import java.security.SecureRandom
@@ -24,7 +24,9 @@ class PhoneAddressServer internal constructor(private val lanAddress: () -> Stri
         onReady: suspend (String) -> Unit,
     ): String {
         val ip = lanAddress() ?: throw IOException("No LAN address")
-        val token = ByteArray(16).also(SecureRandom()::nextBytes).joinToString("") { "%02x".format(it) }
+        val token = ByteArray(16).also(SecureRandom()::nextBytes).joinToString("") {
+            "%02x".format(it)
+        }
         val server = Session(ip, token, form, normalize)
         try {
             server.start()
@@ -60,9 +62,19 @@ class PhoneAddressServer internal constructor(private val lanAddress: () -> Stri
             if (!MessageDigest.isEqual(token.toByteArray(), supplied.toByteArray())) {
                 return text(Status.UNAUTHORIZED, "Unauthorized")
             }
-            val normalized = params["address"]?.singleOrNull()?.takeIf { it.length <= 512 }?.let(normalize)
-                ?: return text(Status.BAD_REQUEST, "Введите корректный адрес, например ${form.example}.")
-            if (!accepted.compareAndSet(false, true)) return text(Status.GONE, "QR-код уже использован.")
+            val normalized =
+                params["address"]?.singleOrNull()?.takeIf { it.length <= 512 }?.let(normalize)
+                    ?: return text(
+                        Status.BAD_REQUEST,
+                        "Введите корректный адрес, например ${form.example}.",
+                    )
+            if (!accepted.compareAndSet(
+                    false,
+                    true,
+                )
+            ) {
+                return text(Status.GONE, "QR-код уже использован.")
+            }
 
             val body = "Адрес отправлен. Проверьте адрес и нажмите «Сохранить» на телевизоре.".toByteArray()
             return Response(Status.OK, "text/plain; charset=utf-8", body) {
@@ -74,7 +86,8 @@ class PhoneAddressServer internal constructor(private val lanAddress: () -> Stri
             response(status, "text/plain; charset=utf-8", body).withHeaders()
 
         private fun Response.withHeaders() = apply {
-            headers["Content-Security-Policy"] = "default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
+            headers["Content-Security-Policy"] =
+                "default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
         }
 
         private fun form() = """<!doctype html><html lang="ru"><head><meta charset="utf-8">

@@ -1,6 +1,5 @@
 package com.kraat.lostfilmnewtv.data.repository
 
-import com.kraat.lostfilmnewtv.data.parser.LostFilmBaseUrl
 import android.util.Log
 import com.kraat.lostfilmnewtv.data.db.ReleaseDao
 import com.kraat.lostfilmnewtv.data.model.FavoriteMetadata
@@ -8,6 +7,7 @@ import com.kraat.lostfilmnewtv.data.model.FavoriteMutationResult
 import com.kraat.lostfilmnewtv.data.model.FavoriteToggleNetworkResult
 import com.kraat.lostfilmnewtv.data.model.ReleaseDetails
 import com.kraat.lostfilmnewtv.data.network.LostFilmHttpClient
+import com.kraat.lostfilmnewtv.data.parser.LostFilmBaseUrl
 import com.kraat.lostfilmnewtv.data.parser.LostFilmDetailsParser
 import com.kraat.lostfilmnewtv.data.parser.resolveUrl
 import com.kraat.lostfilmnewtv.data.parser.toEntity
@@ -22,7 +22,8 @@ internal class FavoriteMutation(
     private val hasAuthenticatedSession: suspend () -> Boolean,
     private val mirror: LostFilmBaseUrl,
 ) {
-    private fun seriesFavoritePageRegex() = Regex("""${Regex.escape(mirror.get())}/series/([^/]+)/season_\d+/episode_\d+/?""")
+    private fun seriesFavoritePageRegex() =
+        Regex("""${Regex.escape(mirror.get())}/series/([^/]+)/season_\d+/episode_\d+/?""")
 
     private data class FavoriteMetadataPage(
         val url: String,
@@ -30,10 +31,7 @@ internal class FavoriteMutation(
         val metadata: FavoriteMetadata,
     )
 
-    suspend fun setFavorite(
-        detailsUrl: String,
-        targetFavorite: Boolean,
-    ): FavoriteMutationResult {
+    suspend fun setFavorite(detailsUrl: String, targetFavorite: Boolean): FavoriteMutationResult {
         if (!hasAuthenticatedSession()) {
             return FavoriteMutationResult.RequiresLogin()
         }
@@ -66,7 +64,10 @@ internal class FavoriteMutation(
                 }
             }
             effectiveFavoriteState?.let { state ->
-                persistFavoriteMetadata(normalizedDetailsUrl, favoriteMetadata.copy(isFavorite = state))
+                persistFavoriteMetadata(
+                    normalizedDetailsUrl,
+                    favoriteMetadata.copy(isFavorite = state),
+                )
             }
 
             if (effectiveFavoriteState == targetFavorite) {
@@ -121,11 +122,9 @@ internal class FavoriteMutation(
 
     private fun ReleaseDetails.withFavoriteMetadata(
         favoriteMetadata: FavoriteMetadata,
-    ): ReleaseDetails {
-        return copy(
-            favoriteTargetId = favoriteMetadata.targetId,
-            favoriteTargetKind = favoriteMetadata.targetKind,
-            isFavorite = favoriteMetadata.isFavorite,
-        )
-    }
+    ): ReleaseDetails = copy(
+        favoriteTargetId = favoriteMetadata.targetId,
+        favoriteTargetKind = favoriteMetadata.targetKind,
+        isFavorite = favoriteMetadata.isFavorite,
+    )
 }

@@ -39,17 +39,24 @@ internal fun HomeScreenSettingsSection(
                 toggle = true,
                 onClick = {
                     onHomeFavoritesRailVisibilitySelected(!isHomeFavoritesRailEnabled)
-                    contentRequesters.getValue(SettingsFocusTarget.HomeFavoritesToggle.toTag()).requestFocus()
+                    contentRequesters.getValue(
+                        SettingsFocusTarget.HomeFavoritesToggle.toTag(),
+                    ).requestFocus()
                 },
                 isSelected = isHomeFavoritesRailEnabled,
                 tag = SettingsFocusTarget.HomeFavoritesToggle.toTag(),
                 onFocused = { onActionFocused(SettingsFocusTarget.HomeFavoritesToggle) },
                 modifier = Modifier
-                    .focusRequester(contentRequesters.getValue(SettingsFocusTarget.HomeFavoritesToggle.toTag()))
+                    .focusRequester(
+                        contentRequesters.getValue(SettingsFocusTarget.HomeFavoritesToggle.toTag()),
+                    )
                     .focusProperties {
                         left = railRequester
                         up = contentRequesters.getValue(SettingsFocusTarget.ThemePicker.toTag())
-                        down = contentRequesters.getValue(SettingsFocusTarget.HomeFavoritesView.toTag())
+                        down =
+                            contentRequesters.getValue(
+                                SettingsFocusTarget.HomeFavoritesView.toTag(),
+                            )
                     },
             )
             SettingsRowButton(
@@ -60,11 +67,17 @@ internal fun HomeScreenSettingsSection(
                 tag = SettingsFocusTarget.HomeFavoritesView.toTag(),
                 onFocused = { onActionFocused(SettingsFocusTarget.HomeFavoritesView) },
                 modifier = Modifier
-                    .focusRequester(contentRequesters.getValue(SettingsFocusTarget.HomeFavoritesView.toTag()))
+                    .focusRequester(
+                        contentRequesters.getValue(SettingsFocusTarget.HomeFavoritesView.toTag()),
+                    )
                     .focusProperties {
                         left = railRequester
-                        up = contentRequesters.getValue(SettingsFocusTarget.HomeFavoritesToggle.toTag())
-                        down = contentRequesters.getValue(SettingsFocusTarget.HomeMoviesToggle.toTag())
+                        up =
+                            contentRequesters.getValue(
+                                SettingsFocusTarget.HomeFavoritesToggle.toTag(),
+                            )
+                        down =
+                            contentRequesters.getValue(SettingsFocusTarget.HomeMoviesToggle.toTag())
                     },
             )
             SettingsRowButton(
@@ -74,17 +87,25 @@ internal fun HomeScreenSettingsSection(
                 toggle = true,
                 onClick = {
                     onHomeMoviesVisibilitySelected(!isHomeMoviesEnabled)
-                    contentRequesters.getValue(SettingsFocusTarget.HomeMoviesToggle.toTag()).requestFocus()
+                    contentRequesters.getValue(
+                        SettingsFocusTarget.HomeMoviesToggle.toTag(),
+                    ).requestFocus()
                 },
                 isSelected = isHomeMoviesEnabled,
                 tag = SettingsFocusTarget.HomeMoviesToggle.toTag(),
                 onFocused = { onActionFocused(SettingsFocusTarget.HomeMoviesToggle) },
                 modifier = Modifier
-                    .focusRequester(contentRequesters.getValue(SettingsFocusTarget.HomeMoviesToggle.toTag()))
+                    .focusRequester(
+                        contentRequesters.getValue(SettingsFocusTarget.HomeMoviesToggle.toTag()),
+                    )
                     .focusProperties {
                         left = railRequester
-                        up = contentRequesters.getValue(SettingsFocusTarget.HomeFavoritesView.toTag())
-                        down = contentRequesters.getValue(SettingsFocusTarget.HomeSeriesToggle.toTag())
+                        up =
+                            contentRequesters.getValue(
+                                SettingsFocusTarget.HomeFavoritesView.toTag(),
+                            )
+                        down =
+                            contentRequesters.getValue(SettingsFocusTarget.HomeSeriesToggle.toTag())
                     },
             )
             SettingsRowButton(
@@ -94,17 +115,25 @@ internal fun HomeScreenSettingsSection(
                 toggle = true,
                 onClick = {
                     onHomeSeriesVisibilitySelected(!isHomeSeriesEnabled)
-                    contentRequesters.getValue(SettingsFocusTarget.HomeSeriesToggle.toTag()).requestFocus()
+                    contentRequesters.getValue(
+                        SettingsFocusTarget.HomeSeriesToggle.toTag(),
+                    ).requestFocus()
                 },
                 isSelected = isHomeSeriesEnabled,
                 tag = SettingsFocusTarget.HomeSeriesToggle.toTag(),
                 onFocused = { onActionFocused(SettingsFocusTarget.HomeSeriesToggle) },
                 modifier = Modifier
-                    .focusRequester(contentRequesters.getValue(SettingsFocusTarget.HomeSeriesToggle.toTag()))
+                    .focusRequester(
+                        contentRequesters.getValue(SettingsFocusTarget.HomeSeriesToggle.toTag()),
+                    )
                     .focusProperties {
                         left = railRequester
-                        up = contentRequesters.getValue(SettingsFocusTarget.HomeMoviesToggle.toTag())
-                        down = contentRequesters.getValue(SettingsFocusTarget.HomeMenuLabelsToggle.toTag())
+                        up =
+                            contentRequesters.getValue(SettingsFocusTarget.HomeMoviesToggle.toTag())
+                        down =
+                            contentRequesters.getValue(
+                                SettingsFocusTarget.HomeMenuLabelsToggle.toTag(),
+                            )
                     },
             )
             SettingsRowButton(
@@ -114,16 +143,23 @@ internal fun HomeScreenSettingsSection(
                 toggle = true,
                 onClick = {
                     onHomeMenuLabelsVisibilitySelected(!isHomeMenuLabelsEnabled)
-                    contentRequesters.getValue(SettingsFocusTarget.HomeMenuLabelsToggle.toTag()).requestFocus()
+                    contentRequesters.getValue(
+                        SettingsFocusTarget.HomeMenuLabelsToggle.toTag(),
+                    ).requestFocus()
                 },
                 isSelected = !isHomeMenuLabelsEnabled,
                 tag = SettingsFocusTarget.HomeMenuLabelsToggle.toTag(),
                 onFocused = { onActionFocused(SettingsFocusTarget.HomeMenuLabelsToggle) },
                 modifier = Modifier
-                    .focusRequester(contentRequesters.getValue(SettingsFocusTarget.HomeMenuLabelsToggle.toTag()))
+                    .focusRequester(
+                        contentRequesters.getValue(
+                            SettingsFocusTarget.HomeMenuLabelsToggle.toTag(),
+                        ),
+                    )
                     .focusProperties {
                         left = railRequester
-                        up = contentRequesters.getValue(SettingsFocusTarget.HomeSeriesToggle.toTag())
+                        up =
+                            contentRequesters.getValue(SettingsFocusTarget.HomeSeriesToggle.toTag())
                         down = FocusRequester.Default
                     },
             )

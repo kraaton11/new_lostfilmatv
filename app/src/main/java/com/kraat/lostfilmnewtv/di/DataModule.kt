@@ -1,18 +1,18 @@
 package com.kraat.lostfilmnewtv.di
 
-import com.kraat.lostfilmnewtv.data.parser.LostFilmBaseUrl
 import android.content.Context
 import com.kraat.lostfilmnewtv.data.auth.AuthRepository
 import com.kraat.lostfilmnewtv.data.auth.AuthRepositoryContract
 import com.kraat.lostfilmnewtv.data.auth.EncryptedSessionStore
 import com.kraat.lostfilmnewtv.data.db.ReleaseDao
+import com.kraat.lostfilmnewtv.data.network.LostFilmHttpClient
 import com.kraat.lostfilmnewtv.data.network.LostFilmLoginClient
 import com.kraat.lostfilmnewtv.data.network.LostFilmSessionVerifier
-import com.kraat.lostfilmnewtv.data.network.LostFilmHttpClient
+import com.kraat.lostfilmnewtv.data.parser.LostFilmBaseUrl
 import com.kraat.lostfilmnewtv.data.parser.LostFilmDetailsParser
 import com.kraat.lostfilmnewtv.data.parser.LostFilmListParser
-import com.kraat.lostfilmnewtv.data.parser.LostFilmSearchParser
 import com.kraat.lostfilmnewtv.data.parser.LostFilmScheduleParser
+import com.kraat.lostfilmnewtv.data.parser.LostFilmSearchParser
 import com.kraat.lostfilmnewtv.data.parser.LostFilmSeasonEpisodesParser
 import com.kraat.lostfilmnewtv.data.repository.FavoritesRepository
 import com.kraat.lostfilmnewtv.data.repository.FavoritesRepositoryImpl
@@ -22,8 +22,8 @@ import dagger.Lazy
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
-import dagger.hilt.components.SingletonComponent
 import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 import okhttp3.OkHttpClient
 
@@ -38,18 +38,19 @@ object DataModule {
         sessionVerifier: LostFilmSessionVerifier,
         loginClient: LostFilmLoginClient,
         favoritesRepository: FavoritesRepository,
-    ): AuthRepositoryContract =
-        AuthRepository(
-            sessionStore = sessionStore,
-            sessionVerifier = sessionVerifier,
-            loginClient = loginClient,
-            favoritesRepository = favoritesRepository,
-        )
+    ): AuthRepositoryContract = AuthRepository(
+        sessionStore = sessionStore,
+        sessionVerifier = sessionVerifier,
+        loginClient = loginClient,
+        favoritesRepository = favoritesRepository,
+    )
 
     @Provides
     @Singleton
-    fun provideLostFilmSessionVerifier(okHttpClient: OkHttpClient, mirror: LostFilmBaseUrl): LostFilmSessionVerifier =
-        LostFilmSessionVerifier(okHttpClient, baseUrl = mirror::get)
+    fun provideLostFilmSessionVerifier(
+        okHttpClient: OkHttpClient,
+        mirror: LostFilmBaseUrl,
+    ): LostFilmSessionVerifier = LostFilmSessionVerifier(okHttpClient, baseUrl = mirror::get)
 
     @Provides
     @Singleton
@@ -63,7 +64,10 @@ object DataModule {
         httpClient = httpClient,
         mirror = mirror,
         releaseDao = releaseDao,
-        cachePreferences = context.getSharedPreferences("lostfilm_favorite_cache", Context.MODE_PRIVATE),
+        cachePreferences = context.getSharedPreferences(
+            "lostfilm_favorite_cache",
+            Context.MODE_PRIVATE,
+        ),
         hasAuthenticatedSession = {
             val session = sessionStore.read()
             session != null && !sessionStore.isExpired()

@@ -1,7 +1,5 @@
 package com.kraat.lostfilmnewtv.data.repository
 
-import com.kraat.lostfilmnewtv.data.parser.LostFilmBaseUrl
-import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
 import android.content.SharedPreferences
 import android.util.Log
 import com.kraat.lostfilmnewtv.data.db.FavoriteReleaseCacheEntity
@@ -10,14 +8,25 @@ import com.kraat.lostfilmnewtv.data.db.ReleaseDao
 import com.kraat.lostfilmnewtv.data.model.FavoriteMutationResult
 import com.kraat.lostfilmnewtv.data.model.FavoriteReleasesResult
 import com.kraat.lostfilmnewtv.data.model.ReleaseSummary
+import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
 import com.kraat.lostfilmnewtv.data.network.LostFilmConcurrencyLimits.FAVORITE_SERIES_LOAD_CONCURRENCY
 import com.kraat.lostfilmnewtv.data.network.LostFilmHttpClient
+import com.kraat.lostfilmnewtv.data.parser.LostFilmBaseUrl
 import com.kraat.lostfilmnewtv.data.parser.LostFilmDetailsParser
 import com.kraat.lostfilmnewtv.data.parser.LostFilmFavoriteSeriesParser
 import com.kraat.lostfilmnewtv.data.parser.LostFilmSeasonEpisodesParser
 import com.kraat.lostfilmnewtv.data.parser.hasLegacyArtwork
 import com.kraat.lostfilmnewtv.data.parser.resolveUrl
+import java.io.IOException
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeParseException
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -29,15 +38,6 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.coroutines.Dispatchers
-import java.io.IOException
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.DateTimeParseException
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.atomic.AtomicReference
 
 private const val TAG = "FavoritesRepository"
 private const val FAVORITE_RELEASES_MAX_EPISODES_PER_SEASON = Int.MAX_VALUE
@@ -49,7 +49,10 @@ private const val FAVORITE_RELEASES_ROOM_FRESH_MS = 15 * 60 * 1000L
 
 interface FavoritesRepository {
     val sessionRevision: Long
-    fun observeFavoriteReleases(pageNumber: Int = 1, filter: ReleaseWatchFilter = ReleaseWatchFilter.All): Flow<FavoriteReleasesResult>
+    fun observeFavoriteReleases(
+        pageNumber: Int = 1,
+        filter: ReleaseWatchFilter = ReleaseWatchFilter.All,
+    ): Flow<FavoriteReleasesResult>
     suspend fun loadFavoriteSeriesPaths(): Set<String>?
     suspend fun setFavorite(detailsUrl: String, targetFavorite: Boolean): FavoriteMutationResult
     suspend fun invalidateCache()
@@ -69,26 +72,27 @@ class FavoritesRepositoryImpl(
     private val favoriteSeriesParser = LostFilmFavoriteSeriesParser(mirror::get)
     private val seasonEpisodesParser = LostFilmSeasonEpisodesParser(mirror::get)
     private val detailsParser = LostFilmDetailsParser(mirror::get)
-    private val favoriteMutation = FavoriteMutation(httpClient, releaseDao, detailsParser, hasAuthenticatedSession, mirror)
+    private val favoriteMutation =
+        FavoriteMutation(httpClient, releaseDao, detailsParser, hasAuthenticatedSession, mirror)
 
     private val favoriteReleasesCacheMutex = Mutex()
     private val favoriteRefreshRequests = Semaphore(FAVORITE_SERIES_LOAD_CONCURRENCY)
     private var favoriteReleasesCache: FavoriteReleasesCache? = null
+
     @Volatile
     private var sessionGeneration = 0L
     override val sessionRevision: Long get() = sessionGeneration
 
     private val favoriteSeriesRoute = "/my/type_1"
-    private val favoriteReleaseDateFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy")
+    private val favoriteReleaseDateFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern(
+        "dd.MM.yyyy",
+    )
 
     // Watched marks cache in memory to avoid repetitive AJAX network hits
 
     private val watchedMarksCache = ConcurrentHashMap<String, WatchedMarksCacheEntry>()
 
-    private data class WatchedMarksCacheEntry(
-        val watchedIds: Set<String>,
-        val fetchedAt: Long,
-    )
+    private data class WatchedMarksCacheEntry(val watchedIds: Set<String>, val fetchedAt: Long)
 
     private data class FavoriteReleasesCache(
         val allItems: List<ReleaseSummary>,
@@ -102,7 +106,10 @@ class FavoritesRepositoryImpl(
         val isComplete: Boolean = true,
     )
 
-    override fun observeFavoriteReleases(pageNumber: Int, filter: ReleaseWatchFilter): Flow<FavoriteReleasesResult> = channelFlow {
+    override fun observeFavoriteReleases(
+        pageNumber: Int,
+        filter: ReleaseWatchFilter,
+    ): Flow<FavoriteReleasesResult> = channelFlow {
         val generation = favoriteReleasesCacheMutex.withLock {
             discardLegacyCache()
             if (hasAuthenticatedSession()) sessionGeneration else null
@@ -129,10 +136,19 @@ class FavoritesRepositoryImpl(
                 val (roomMetadata, roomItems) = favoriteReleasesCacheMutex.withLock {
                     if (generation != sessionGeneration) return@channelFlow
                     val metadata = releaseDao.getFavoriteReleaseCacheMetadata()
-                    metadata to if (metadata == null) emptyList() else releaseDao.getFavoriteReleasesCache().map { it.toModel() }
+                    metadata to
+                        if (metadata ==
+                            null
+                        ) {
+                            emptyList()
+                        } else {
+                            releaseDao.getFavoriteReleasesCache().map { it.toModel() }
+                        }
                 }
                 if (roomMetadata != null) {
-                    val hasLegacyImages = roomItems.any { hasLegacyArtwork(it.posterUrl, it.backdropUrl, mirror.get()) }
+                    val hasLegacyImages = roomItems.any {
+                        hasLegacyArtwork(it.posterUrl, it.backdropUrl, mirror.get())
+                    }
                     val roomCacheFresh = !hasLegacyImages &&
                         (clock() - roomMetadata.fetchedAt) < FAVORITE_RELEASES_ROOM_FRESH_MS
                     val pageOffset = (normalizedPageNumber - 1) * FAVORITE_RELEASES_PAGE_SIZE
@@ -140,7 +156,9 @@ class FavoritesRepositoryImpl(
                     val pageItems = eligibleRoomItems
                         .drop(pageOffset)
                         .take(FAVORITE_RELEASES_PAGE_SIZE)
-                        .mapIndexed { index, item -> item.copy(positionInPage = pageOffset + index) }
+                        .mapIndexed { index, item ->
+                            item.copy(positionInPage = pageOffset + index)
+                        }
 
                     if (!hasLegacyImages) {
                         favoriteReleasesCacheMutex.withLock {
@@ -154,19 +172,24 @@ class FavoritesRepositoryImpl(
                     }
 
                     if (roomCacheFresh) {
-                        send(FavoriteReleasesResult.Success(
-                            items = pageItems,
-                            pageNumber = normalizedPageNumber,
-                            hasNextPage = eligibleRoomItems.size > pageOffset + FAVORITE_RELEASES_PAGE_SIZE,
-                            favoriteSeriesCount = roomMetadata.favoriteSeriesCount,
-                        ))
+                        send(
+                            FavoriteReleasesResult.Success(
+                                items = pageItems,
+                                pageNumber = normalizedPageNumber,
+                                hasNextPage =
+                                eligibleRoomItems.size > pageOffset + FAVORITE_RELEASES_PAGE_SIZE,
+                                favoriteSeriesCount = roomMetadata.favoriteSeriesCount,
+                            ),
+                        )
                         return@channelFlow
                     }
 
-                    send(FavoriteReleasesResult.Partial(
-                        items = pageItems,
-                        favoriteSeriesCount = roomMetadata.favoriteSeriesCount,
-                    ))
+                    send(
+                        FavoriteReleasesResult.Partial(
+                            items = pageItems,
+                            favoriteSeriesCount = roomMetadata.favoriteSeriesCount,
+                        ),
+                    )
                 }
 
                 val partialFetch = AtomicReference<AllFavoriteReleasesFetch?>(null)
@@ -229,15 +252,20 @@ class FavoritesRepositoryImpl(
 
             favoriteReleasesCacheMutex.withLock {
                 if (generation != sessionGeneration) return@channelFlow
-                persistFavoriteReleasesToRoom(allItems = allItems, favoriteSeriesCount = favoriteSeriesCount)
+                persistFavoriteReleasesToRoom(
+                    allItems = allItems,
+                    favoriteSeriesCount = favoriteSeriesCount,
+                )
             }
 
-            send(FavoriteReleasesResult.Success(
-                items = items,
-                pageNumber = normalizedPageNumber,
-                hasNextPage = eligibleItems.size > pageOffset + FAVORITE_RELEASES_PAGE_SIZE,
-                favoriteSeriesCount = favoriteSeriesCount,
-            ))
+            send(
+                FavoriteReleasesResult.Success(
+                    items = items,
+                    pageNumber = normalizedPageNumber,
+                    hasNextPage = eligibleItems.size > pageOffset + FAVORITE_RELEASES_PAGE_SIZE,
+                    favoriteSeriesCount = favoriteSeriesCount,
+                ),
+            )
         } catch (exception: CancellationException) {
             throw exception
         } catch (e: IOException) {
@@ -299,10 +327,7 @@ class FavoritesRepositoryImpl(
         val today = currentFavoriteReleaseDate()
         val totalSeriesCount = favoriteSeries.size
 
-        data class SeriesLoadResult(
-            val items: List<ReleaseSummary>,
-            val loaded: Boolean,
-        )
+        data class SeriesLoadResult(val items: List<ReleaseSummary>, val loaded: Boolean)
 
         val accumulatedMutex = Mutex()
         var accumulatedItems: List<ReleaseSummary> = emptyList()
@@ -332,8 +357,15 @@ class FavoritesRepositoryImpl(
                             )
                         }
 
-                        val watchedEpisodeIds = if (serialId != null && parsedUncheckedEpisodes.isNotEmpty()) {
-                            getOrFetchWatchedMarks(serialId, seasonsUrl, series.seriesUrl, generation)
+                        val watchedEpisodeIds = if (serialId != null &&
+                            parsedUncheckedEpisodes.isNotEmpty()
+                        ) {
+                            getOrFetchWatchedMarks(
+                                serialId,
+                                seasonsUrl,
+                                series.seriesUrl,
+                                generation,
+                            )
                         } else {
                             emptySet()
                         }
@@ -354,11 +386,14 @@ class FavoritesRepositoryImpl(
                         }
 
                         val confirmedItems = seriesItems.filter { item ->
-                            item.releaseDateRu.isBlank() || parseFavoriteReleaseDate(item.releaseDateRu)?.isBefore(today) == true
+                            item.releaseDateRu.isBlank() ||
+                                parseFavoriteReleaseDate(item.releaseDateRu)?.isBefore(today) ==
+                                true
                         }
                         if (confirmedItems.isNotEmpty()) {
                             accumulatedMutex.withLock {
-                                accumulatedItems = (accumulatedItems + confirmedItems).distinctBy { it.detailsUrl }
+                                accumulatedItems =
+                                    (accumulatedItems + confirmedItems).distinctBy { it.detailsUrl }
                                 onPartial(accumulatedItems, totalSeriesCount)
                             }
                         }
@@ -374,20 +409,31 @@ class FavoritesRepositoryImpl(
             .flatMap { it.items }
             .distinctBy { it.detailsUrl }
 
-        val datedItems = rawItems.map { item -> item to parseFavoriteReleaseDate(item.releaseDateRu) }
+        val datedItems = rawItems.map { item ->
+            item to parseFavoriteReleaseDate(item.releaseDateRu)
+        }
         val todaysItems = datedItems.filter { (_, date) -> date == today }
         val publishedToday = coroutineScope {
             todaysItems.map { (item, _) ->
                 async {
                     favoriteRefreshRequests.withPermit {
-                        if (isFavoriteReleasePublishedToday(item.detailsUrl)) item.detailsUrl else null
+                        if (isFavoriteReleasePublishedToday(
+                                item.detailsUrl,
+                            )
+                        ) {
+                            item.detailsUrl
+                        } else {
+                            null
+                        }
                     }
                 }
             }.awaitAll().filterNotNull().toSet()
         }
         val allItems = datedItems
             .filter { (item, date) ->
-                item.detailsUrl in publishedToday || item.releaseDateRu.isBlank() || date?.isBefore(today) == true
+                item.detailsUrl in publishedToday ||
+                    item.releaseDateRu.isBlank() ||
+                    date?.isBefore(today) == true
             }
             .sortedByDescending { (_, date) -> date ?: LocalDate.MIN }
             .mapIndexed { index, (item, _) -> item.copy(positionInPage = index) }
@@ -483,7 +529,10 @@ class FavoritesRepositoryImpl(
             .mapTo(mutableSetOf()) { java.net.URI(it.seriesUrl).path.trimEnd('/') }
     }
 
-    override suspend fun setFavorite(detailsUrl: String, targetFavorite: Boolean): FavoriteMutationResult {
+    override suspend fun setFavorite(
+        detailsUrl: String,
+        targetFavorite: Boolean,
+    ): FavoriteMutationResult {
         val result = favoriteMutation.setFavorite(detailsUrl, targetFavorite)
         if (result == FavoriteMutationResult.Updated) invalidateFavoriteReleasesCache()
         return result
@@ -499,19 +548,15 @@ class FavoritesRepositoryImpl(
         }
     }
 
-    private fun currentFavoriteReleaseDate(): LocalDate {
-        return Instant.ofEpochMilli(clock())
-            .atZone(ZoneId.of("Europe/Moscow"))
-            .toLocalDate()
-    }
+    private fun currentFavoriteReleaseDate(): LocalDate = Instant.ofEpochMilli(clock())
+        .atZone(ZoneId.of("Europe/Moscow"))
+        .toLocalDate()
 
-    private suspend fun isFavoriteReleasePublishedToday(detailsUrl: String): Boolean {
-        return try {
-            val detailsHtml = httpClient.fetchDetails(resolveUrl(detailsUrl, mirror.get()))
-            detailsParser.parsePlayEpisodeId(detailsHtml) != null
-        } catch (e: IOException) {
-            Log.w(TAG, "Failed to check if favorite release is published today", e)
-            false
-        }
+    private suspend fun isFavoriteReleasePublishedToday(detailsUrl: String): Boolean = try {
+        val detailsHtml = httpClient.fetchDetails(resolveUrl(detailsUrl, mirror.get()))
+        detailsParser.parsePlayEpisodeId(detailsHtml) != null
+    } catch (e: IOException) {
+        Log.w(TAG, "Failed to check if favorite release is published today", e)
+        false
     }
 }

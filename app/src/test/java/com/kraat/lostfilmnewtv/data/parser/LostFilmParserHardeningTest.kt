@@ -179,11 +179,15 @@ class LostFilmParserHardeningTest {
 
         assertEquals(
             "tok-123",
-            parser.parseAjaxSessionToken("""<script>let UserData = {"profile":{"id":1},"session":"tok-123"};</script>"""),
+            parser.parseAjaxSessionToken(
+                """<script>let UserData = {"profile":{"id":1},"session":"tok-123"};</script>""",
+            ),
         )
         assertEquals(
             "tok-456",
-            parser.parseAjaxSessionToken("""<script>UserData = {"note":"a}b","session":"tok-456"};</script>"""),
+            parser.parseAjaxSessionToken(
+                """<script>UserData = {"note":"a}b","session":"tok-456"};</script>""",
+            ),
         )
         assertNull(parser.parseAjaxSessionToken("<script>var other = {};</script>"))
     }

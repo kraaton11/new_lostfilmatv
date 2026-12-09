@@ -1,7 +1,7 @@
 package com.kraat.lostfilmnewtv.platform.torrserve
 
-import org.junit.Test
 import org.junit.Assert.*
+import org.junit.Test
 
 class TorrServeLinkBuilderTest {
     private val builder = TorrServeLinkBuilder()

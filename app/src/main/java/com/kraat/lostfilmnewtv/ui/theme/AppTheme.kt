@@ -10,7 +10,8 @@ enum class AppTheme(val storageValue: String) {
     GRAPHITE("graphite"),
     EMERALD("emerald"),
     RED_VELVET("red_velvet"),
-    PORCELAIN("porcelain");
+    PORCELAIN("porcelain"),
+    ;
 
     companion object {
         fun fromStorageValue(value: String?): AppTheme =
@@ -248,6 +249,9 @@ private val PorcelainColors = ClassicColors.copy(
     posterPlaceholderMid = Color(0xFFEBE0D1),
     posterPlaceholderEnd = Color(0xFFF4EDE3),
     remoteKeyColors = listOf(
-        Color(0xFFA12834), Color(0xFF216241), Color(0xFF785900), Color(0xFF205BA3),
+        Color(0xFFA12834),
+        Color(0xFF216241),
+        Color(0xFF785900),
+        Color(0xFF205BA3),
     ),
 )

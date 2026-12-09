@@ -1,7 +1,7 @@
 package com.kraat.lostfilmnewtv.data.network
 
-import kotlinx.coroutines.test.runTest
 import java.io.IOException
+import kotlinx.coroutines.test.runTest
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Response
@@ -13,9 +13,19 @@ import org.junit.Test
 class LostFilmMirrorCheckerTest {
     @Test
     fun acceptsOnlySuccessfulReleasePages() = runTest {
-        assertTrue(checker(200, """<div class="serials-list"><div class="row"></div></div>""").isAvailable(MIRROR))
+        assertTrue(
+            checker(
+                200,
+                """<div class="serials-list"><div class="row"></div></div>""",
+            ).isAvailable(MIRROR),
+        )
         assertFalse(checker(200, "<html>Provider block page</html>").isAvailable(MIRROR))
-        assertFalse(checker(503, """<div class="serials-list"><div class="row"></div></div>""").isAvailable(MIRROR))
+        assertFalse(
+            checker(
+                503,
+                """<div class="serials-list"><div class="row"></div></div>""",
+            ).isAvailable(MIRROR),
+        )
     }
 
     @Test

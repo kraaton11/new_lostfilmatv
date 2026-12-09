@@ -1,7 +1,5 @@
 package com.kraat.lostfilmnewtv.ui.details
 
-import androidx.compose.ui.res.stringResource
-import com.kraat.lostfilmnewtv.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,7 +21,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.ui.components.ShimmerSkeletonBox
 import com.kraat.lostfilmnewtv.ui.components.rememberShimmerSkeletonBrush
 import com.kraat.lostfilmnewtv.ui.theme.DetailsAccentGold
@@ -87,7 +87,10 @@ internal fun DetailsLoadingState() {
                         repeat(4) { index ->
                             ShimmerSkeletonBox(
                                 brush = shimmerBrush,
-                                modifier = Modifier.size(width = listOf(78.dp, 72.dp, 92.dp, 64.dp)[index], height = 27.dp),
+                                modifier = Modifier.size(
+                                    width = listOf(78.dp, 72.dp, 92.dp, 64.dp)[index],
+                                    height = 27.dp,
+                                ),
                                 shape = LostFilmShapes.Pill,
                                 borderColor = DetailsBorderDefault.copy(alpha = 0.58f),
                             )
@@ -106,7 +109,16 @@ internal fun DetailsLoadingState() {
                             )
                             ShimmerSkeletonBox(
                                 brush = shimmerBrush,
-                                modifier = Modifier.size(width = if (index == 0) 310.dp else 250.dp, height = 16.dp),
+                                modifier = Modifier.size(
+                                    width = if (index ==
+                                        0
+                                    ) {
+                                        310.dp
+                                    } else {
+                                        250.dp
+                                    },
+                                    height = 16.dp,
+                                ),
                                 shape = LostFilmShapes.Small,
                             )
                         }
@@ -119,7 +131,10 @@ internal fun DetailsLoadingState() {
                     repeat(4) { index ->
                         ShimmerSkeletonBox(
                             brush = shimmerBrush,
-                            modifier = Modifier.size(width = listOf(660.dp, 640.dp, 610.dp, 470.dp)[index], height = 16.dp),
+                            modifier = Modifier.size(
+                                width = listOf(660.dp, 640.dp, 610.dp, 470.dp)[index],
+                                height = 16.dp,
+                            ),
                             shape = LostFilmShapes.Small,
                         )
                     }
@@ -140,7 +155,10 @@ internal fun DetailsLoadingState() {
                 repeat(4) { index ->
                     ShimmerSkeletonBox(
                         brush = shimmerBrush,
-                        modifier = Modifier.size(width = listOf(118.dp, 104.dp, 128.dp, 152.dp)[index], height = 48.dp),
+                        modifier = Modifier.size(
+                            width = listOf(118.dp, 104.dp, 128.dp, 152.dp)[index],
+                            height = 48.dp,
+                        ),
                         shape = LostFilmShapes.Medium,
                         borderColor = DetailsBorderDefault,
                     )

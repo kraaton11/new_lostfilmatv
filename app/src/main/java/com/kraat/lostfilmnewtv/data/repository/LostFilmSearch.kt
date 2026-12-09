@@ -52,4 +52,5 @@ internal class LostFilmSearch(
     }
 }
 
-private fun String.normalizeSearchQuery(): String = normalizeText().replace(searchWhitespaceRegex, " ")
+private fun String.normalizeSearchQuery(): String =
+    normalizeText().replace(searchWhitespaceRegex, " ")

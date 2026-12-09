@@ -42,7 +42,9 @@ class PhoneLoginServerTest {
             val loginUrl = qrUrl.resolve("/login")!!
             val tokenInQuery = captchaUrl.newBuilder().addQueryParameter("t", token).build()
             val unexpectedBody = FormBody.Builder().add("unused", "ignored").build()
-            http.newCall(Request.Builder().url(tokenInQuery).post(unexpectedBody).build()).execute().use {
+            http.newCall(
+                Request.Builder().url(tokenInQuery).post(unexpectedBody).build(),
+            ).execute().use {
                 assertEquals(401, it.code)
             }
 

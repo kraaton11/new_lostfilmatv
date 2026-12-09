@@ -1,11 +1,6 @@
 package com.kraat.lostfilmnewtv.ui.settings
 
-import android.content.Context
-import com.kraat.lostfilmnewtv.data.db.ReleaseDao
-import com.kraat.lostfilmnewtv.data.repository.LostFilmRepository
-import com.kraat.lostfilmnewtv.data.model.PageState
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeAvailabilityChecker
-import java.io.File
 import java.io.IOException
 import java.net.Inet6Address
 import java.net.InetAddress
@@ -16,9 +11,9 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.ConnectionSpec
+import okhttp3.Credentials
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
-import okhttp3.Credentials
 import okhttp3.OkHttpClient
 import okhttp3.Request
 
@@ -31,7 +26,11 @@ data class TorrServeEndpointCheck(
 
 interface TorrServeEndpointChecker {
     suspend fun isClientAvailable(): Boolean
-    suspend fun check(baseUrl: String, login: String = "", password: String = ""): TorrServeEndpointCheck
+    suspend fun check(
+        baseUrl: String,
+        login: String = "",
+        password: String = "",
+    ): TorrServeEndpointCheck
 }
 
 class OkHttpTorrServeEndpointChecker(
@@ -41,7 +40,11 @@ class OkHttpTorrServeEndpointChecker(
 ) : TorrServeEndpointChecker {
     override suspend fun isClientAvailable(): Boolean = availabilityChecker.isAvailable()
 
-    override suspend fun check(baseUrl: String, login: String, password: String): TorrServeEndpointCheck = withContext(ioDispatcher) {
+    override suspend fun check(
+        baseUrl: String,
+        login: String,
+        password: String,
+    ): TorrServeEndpointCheck = withContext(ioDispatcher) {
         val normalized = normalizeTorrServeBaseUrl(baseUrl)
         val appInstalled = isClientAvailable()
         val status = normalized?.let { responseStatus(it, login, password) }
@@ -67,7 +70,9 @@ class OkHttpTorrServeEndpointChecker(
                 .proxy(Proxy.NO_PROXY)
                 .dns { host ->
                     okHttpClient.dns.lookup(host).filter(InetAddress::isLocalTorrServeAddress)
-                        .ifEmpty { throw UnknownHostException("TorrServe HTTP requires a local address") }
+                        .ifEmpty {
+                            throw UnknownHostException("TorrServe HTTP requires a local address")
+                        }
                 }
         }
         val client = clientBuilder.build()
@@ -88,9 +93,10 @@ class OkHttpTorrServeEndpointChecker(
     }
 }
 
-private fun InetAddress.isLocalTorrServeAddress(): Boolean =
-    isLoopbackAddress || isSiteLocalAddress || isLinkLocalAddress ||
-        (this is Inet6Address && (address[0].toInt() and 0xfe) == 0xfc)
+private fun InetAddress.isLocalTorrServeAddress(): Boolean = isLoopbackAddress ||
+    isSiteLocalAddress ||
+    isLinkLocalAddress ||
+    (this is Inet6Address && (address[0].toInt() and 0xfe) == 0xfc)
 
 fun normalizeTorrServeBaseUrl(raw: String): String? {
     val withScheme = raw.trim()

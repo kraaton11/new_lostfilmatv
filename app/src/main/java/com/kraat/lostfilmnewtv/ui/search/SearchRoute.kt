@@ -7,9 +7,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kraat.lostfilmnewtv.data.model.LostFilmSearchItem
 
 @Composable
-fun SearchRoute(
-    onOpenItem: (LostFilmSearchItem) -> Unit,
-) {
+fun SearchRoute(onOpenItem: (LostFilmSearchItem) -> Unit) {
     val viewModel: SearchViewModel = hiltViewModel()
     val state = viewModel.uiState.collectAsStateWithLifecycle()
 

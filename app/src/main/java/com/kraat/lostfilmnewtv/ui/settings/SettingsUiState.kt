@@ -45,7 +45,6 @@ data class SettingsUiState(
     val cacheClearState: CacheClearState = CacheClearState.IDLE,
 )
 
-
 sealed interface PhoneAddressInput {
     data object Idle : PhoneAddressInput
     data object Starting : PhoneAddressInput
@@ -53,7 +52,6 @@ sealed interface PhoneAddressInput {
     data class Error(val message: String) : PhoneAddressInput
     data object Received : PhoneAddressInput
 }
-
 
 enum class CacheClearState {
     IDLE,

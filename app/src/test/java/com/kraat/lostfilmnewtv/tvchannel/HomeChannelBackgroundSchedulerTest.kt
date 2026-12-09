@@ -1,7 +1,7 @@
 package com.kraat.lostfilmnewtv.tvchannel
 
-import androidx.work.ExistingWorkPolicy
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequest
 import androidx.work.PeriodicWorkRequest
@@ -24,7 +24,8 @@ class HomeChannelBackgroundSchedulerTest {
             .thenThrow(IllegalStateException("WorkManager unavailable"))
         `when`(workManager.cancelUniqueWork(HomeChannelBackgroundScheduler.IMMEDIATE_WORK_NAME))
             .thenThrow(IllegalStateException("WorkManager unavailable"))
-        val scheduler = HomeChannelBackgroundScheduler({ AndroidTvChannelMode.DISABLED }, workManager)
+        val scheduler =
+            HomeChannelBackgroundScheduler({ AndroidTvChannelMode.DISABLED }, workManager)
 
         scheduler.syncForCurrentMode()
         scheduler.requestImmediateRefresh()

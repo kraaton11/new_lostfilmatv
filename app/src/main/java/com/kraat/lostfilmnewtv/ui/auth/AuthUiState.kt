@@ -1,6 +1,5 @@
 package com.kraat.lostfilmnewtv.ui.auth
 
-
 sealed interface AuthUiState {
     data object Idle : AuthUiState
     data object CreatingCode : AuthUiState

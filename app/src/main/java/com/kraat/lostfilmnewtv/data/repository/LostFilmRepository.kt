@@ -1,69 +1,46 @@
 package com.kraat.lostfilmnewtv.data.repository
 
 import com.kraat.lostfilmnewtv.data.model.CatalogSort
-import com.kraat.lostfilmnewtv.data.model.SeriesStatus
 import com.kraat.lostfilmnewtv.data.model.LostFilmSearchItem
 import com.kraat.lostfilmnewtv.data.model.PageState
 import com.kraat.lostfilmnewtv.data.model.ReleaseDetails
 import com.kraat.lostfilmnewtv.data.model.ScheduleMonth
 import com.kraat.lostfilmnewtv.data.model.SeriesGuide
 import com.kraat.lostfilmnewtv.data.model.SeriesOverview
+import com.kraat.lostfilmnewtv.data.model.SeriesStatus
 import com.kraat.lostfilmnewtv.data.model.WatchHistoryEntry
 import com.kraat.lostfilmnewtv.data.model.WatchHistoryFilter
 import kotlinx.coroutines.flow.Flow
 
 sealed interface DetailsResult {
-    data class Success(
-        val details: ReleaseDetails,
-        val isStale: Boolean,
-    ) : DetailsResult
+    data class Success(val details: ReleaseDetails, val isStale: Boolean) : DetailsResult
 
-    data class Error(
-        val detailsUrl: String,
-        val message: String,
-    ) : DetailsResult
+    data class Error(val detailsUrl: String, val message: String) : DetailsResult
 }
 
 sealed interface SeriesGuideResult {
-    data class Success(
-        val guide: SeriesGuide,
-    ) : SeriesGuideResult
+    data class Success(val guide: SeriesGuide) : SeriesGuideResult
 
-    data class Error(
-        val message: String,
-    ) : SeriesGuideResult
+    data class Error(val message: String) : SeriesGuideResult
 }
 
 sealed interface SeriesOverviewResult {
-    data class Success(
-        val overview: SeriesOverview,
-    ) : SeriesOverviewResult
+    data class Success(val overview: SeriesOverview) : SeriesOverviewResult
 
-    data class Error(
-        val message: String,
-    ) : SeriesOverviewResult
+    data class Error(val message: String) : SeriesOverviewResult
 }
 
 sealed interface SearchResultsResult {
-    data class Success(
-        val query: String,
-        val items: List<LostFilmSearchItem>,
-    ) : SearchResultsResult
+    data class Success(val query: String, val items: List<LostFilmSearchItem>) :
+        SearchResultsResult
 
-    data class Error(
-        val query: String,
-        val message: String,
-    ) : SearchResultsResult
+    data class Error(val query: String, val message: String) : SearchResultsResult
 }
 
 sealed interface ScheduleResult {
-    data class Success(
-        val schedule: ScheduleMonth,
-    ) : ScheduleResult
+    data class Success(val schedule: ScheduleMonth) : ScheduleResult
 
-    data class Error(
-        val message: String,
-    ) : ScheduleResult
+    data class Error(val message: String) : ScheduleResult
 }
 
 interface LostFilmRepository {
@@ -105,5 +82,9 @@ interface LostFilmRepository {
 
     suspend fun loadWatchedState(detailsUrl: String): Boolean?
 
-    suspend fun setEpisodeWatched(detailsUrl: String, playEpisodeId: String, targetWatched: Boolean): Boolean?
+    suspend fun setEpisodeWatched(
+        detailsUrl: String,
+        playEpisodeId: String,
+        targetWatched: Boolean,
+    ): Boolean?
 }

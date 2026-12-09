@@ -38,10 +38,7 @@ private const val MOVIES_PAGE_SIZE = 20
 private const val SERIES_CATALOG_PAGE_SIZE = 20
 private val paginatorRegex = Regex("""/new/page_(\d+)""")
 
-private data class FetchedPage(
-    val items: List<ReleaseSummary>,
-    val hasNextPage: Boolean,
-)
+private data class FetchedPage(val items: List<ReleaseSummary>, val hasNextPage: Boolean)
 
 internal class ReleaseFeedLoader(
     private val httpClient: LostFilmHttpClient,
@@ -97,7 +94,8 @@ internal class ReleaseFeedLoader(
             val cacheFresh = metadata != null &&
                 (clock() - metadata.fetchedAt) < NEW_RELEASES_ROOM_FRESH_MS &&
                 cachedItems.none {
-                    it.pageNumber == pageNumber && hasLegacyArtwork(it.posterUrl, it.backdropUrl, mirror.get())
+                    it.pageNumber == pageNumber &&
+                        hasLegacyArtwork(it.posterUrl, it.backdropUrl, mirror.get())
                 }
             emit(
                 PageState.Content(
@@ -135,7 +133,6 @@ internal class ReleaseFeedLoader(
                 isStale = false,
             ),
         )
-
     }
 
     suspend fun loadMovies(pageNumber: Int, sort: CatalogSort): PageState {
@@ -251,10 +248,7 @@ internal class ReleaseFeedLoader(
         return FetchedPage(items = itemsToPersist, hasNextPage = pageHasNext)
     }
 
-    private suspend fun fallbackPageState(
-        pageNumber: Int,
-        exception: Exception,
-    ): PageState {
+    private suspend fun fallbackPageState(pageNumber: Int, exception: Exception): PageState {
         val now = clock()
         val cachedMetadata = releaseDao.getPageMetadata(pageNumber)
 
@@ -375,7 +369,9 @@ internal class ReleaseFeedLoader(
         val existingWatchedByUrl = releaseDao.getPageSummaries(pageNumber)
             .associate { entity -> entity.detailsUrl to entity.isWatched }
         return parsedItems.map { item ->
-            if (item.detailsUrl !in skipDetailsUrls && existingWatchedByUrl[item.detailsUrl] == true) {
+            if (item.detailsUrl !in skipDetailsUrls &&
+                existingWatchedByUrl[item.detailsUrl] == true
+            ) {
                 item.copy(isWatched = true)
             } else {
                 item
@@ -383,11 +379,7 @@ internal class ReleaseFeedLoader(
         }
     }
 
-    private fun hasNextPage(
-        html: String,
-        pageNumber: Int,
-        hasParsedItems: Boolean,
-    ): Boolean {
+    private fun hasNextPage(html: String, pageNumber: Int, hasParsedItems: Boolean): Boolean {
         if (!hasParsedItems) {
             return false
         }

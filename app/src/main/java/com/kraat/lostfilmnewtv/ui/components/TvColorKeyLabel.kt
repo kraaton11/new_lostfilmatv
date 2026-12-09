@@ -21,7 +21,12 @@ import com.kraat.lostfilmnewtv.ui.theme.LostFilmTypography
 import com.kraat.lostfilmnewtv.ui.theme.TextPrimary
 
 @Composable
-internal fun TvColorKeyLabel(label: String, key: RemoteColorKey, selected: Boolean, onClick: () -> Unit) {
+internal fun TvColorKeyLabel(
+    label: String,
+    key: RemoteColorKey,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
     val color = key.color
     Row(
         modifier = Modifier

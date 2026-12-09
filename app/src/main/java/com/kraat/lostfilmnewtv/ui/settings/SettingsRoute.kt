@@ -58,7 +58,8 @@ fun SettingsRoute(
         phoneAddressSection = state.value.phoneAddressSection,
         phoneAddressInput = state.value.phoneAddressInput,
         installedVersionText = state.value.installedVersionText,
-        latestVersionText = state.value.savedAppUpdate?.latestVersion ?: state.value.latestVersionText,
+        latestVersionText =
+        state.value.savedAppUpdate?.latestVersion ?: state.value.latestVersionText,
         statusText = state.value.statusText,
         isCheckingForUpdates = state.value.isCheckingForUpdates,
         isDownloadingUpdate = state.value.isDownloadingUpdate,

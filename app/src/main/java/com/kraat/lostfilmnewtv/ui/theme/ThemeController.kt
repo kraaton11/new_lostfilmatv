@@ -8,9 +8,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 @Singleton
-class ThemeController @Inject constructor(
-    private val preferencesStore: PlaybackPreferencesStore,
-) {
+class ThemeController @Inject constructor(private val preferencesStore: PlaybackPreferencesStore) {
     private val selectedTheme = MutableStateFlow(preferencesStore.readAppTheme())
     val theme: StateFlow<AppTheme> = selectedTheme.asStateFlow()
 

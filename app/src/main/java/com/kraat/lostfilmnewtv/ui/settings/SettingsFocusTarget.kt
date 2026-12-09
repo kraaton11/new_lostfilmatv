@@ -75,7 +75,10 @@ fun SettingsFocusTarget.toTag(): String = when (this) {
         AndroidTvChannelMode.UNWATCHED -> "settings-tv-channel-unwatched"
         AndroidTvChannelMode.DISABLED -> "settings-tv-channel-disabled"
     }
-    is SettingsFocusTarget.WatchedMarking -> "settings-watched-marking-${mode.storageValue.replace('_', '-')}"
+    is SettingsFocusTarget.WatchedMarking -> "settings-watched-marking-${mode.storageValue.replace(
+        '_',
+        '-',
+    )}"
     SettingsFocusTarget.AccountAuth -> "settings-account-auth-action"
     SettingsFocusTarget.ClearCache -> "settings-clear-cache"
     SettingsFocusTarget.AboutGitHubLink -> "settings-about-github-link"

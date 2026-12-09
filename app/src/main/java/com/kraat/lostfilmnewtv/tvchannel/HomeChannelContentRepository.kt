@@ -76,10 +76,7 @@ class HomeChannelContentRepository(
 }
 
 interface HomeChannelProgramSource {
-    suspend fun loadPrograms(
-        mode: AndroidTvChannelMode,
-        limit: Int,
-    ): List<HomeChannelProgram>
+    suspend fun loadPrograms(mode: AndroidTvChannelMode, limit: Int): List<HomeChannelProgram>
 
     suspend fun loadFavoritePrograms(limit: Int): List<HomeChannelProgram> = emptyList()
 }
@@ -92,26 +89,21 @@ interface HomeChannelSummaryReader {
     suspend fun cachedBackdrop(detailsUrl: String): String? = null
 }
 
-class DaoHomeChannelSummaryReader(
-    private val releaseDao: ReleaseDao,
-) : HomeChannelSummaryReader {
-    override suspend fun latest(limit: Int): List<ReleaseSummaryEntity> {
-        return releaseDao.getLatestSummariesForChannel(limit)
-    }
+class DaoHomeChannelSummaryReader(private val releaseDao: ReleaseDao) : HomeChannelSummaryReader {
+    override suspend fun latest(limit: Int): List<ReleaseSummaryEntity> =
+        releaseDao.getLatestSummariesForChannel(limit)
 
-    override suspend fun latestUnwatched(limit: Int): List<ReleaseSummaryEntity> {
-        return releaseDao.getLatestUnwatchedSummariesForChannel(limit)
-    }
+    override suspend fun latestUnwatched(limit: Int): List<ReleaseSummaryEntity> =
+        releaseDao.getLatestUnwatchedSummariesForChannel(limit)
 
-    override suspend fun cachedBackdrop(detailsUrl: String): String? {
-        return releaseDao.getReleaseDetails(detailsUrl)?.backdropUrl
-    }
+    override suspend fun cachedBackdrop(detailsUrl: String): String? =
+        releaseDao.getReleaseDetails(detailsUrl)?.backdropUrl
 }
 
-private fun ReleaseSummary.channelDescription(): String {
-    return when (kind) {
-        ReleaseKind.MOVIE -> releaseDateRu
-        ReleaseKind.SERIES -> episodeTitleRu
+private fun ReleaseSummary.channelDescription(): String = when (kind) {
+    ReleaseKind.MOVIE -> releaseDateRu
+    ReleaseKind.SERIES ->
+        episodeTitleRu
             ?.takeIf { it.isNotBlank() }
             ?: buildString {
                 append("S")
@@ -119,5 +111,4 @@ private fun ReleaseSummary.channelDescription(): String {
                 append("E")
                 append(episodeNumber ?: "?")
             }
-    }
 }

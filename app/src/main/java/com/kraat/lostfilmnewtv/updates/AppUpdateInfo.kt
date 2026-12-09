@@ -9,8 +9,5 @@ sealed interface AppUpdateInfo {
         val apkUrl: String,
     ) : AppUpdateInfo
 
-    data class Error(
-        val installedVersion: String,
-        val message: String,
-    ) : AppUpdateInfo
+    data class Error(val installedVersion: String, val message: String) : AppUpdateInfo
 }

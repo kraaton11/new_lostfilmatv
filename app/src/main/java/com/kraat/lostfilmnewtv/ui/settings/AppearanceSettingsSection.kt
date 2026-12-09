@@ -117,7 +117,9 @@ private fun ThemePickerDialog(
                         isSelected = theme == selectedTheme,
                         tag = "settings-theme-${theme.storageValue}",
                         onClick = { onThemeSelected(theme) },
-                        modifier = Modifier.focusRequester(requesters.getValue(theme)).focusProperties {
+                        modifier = Modifier.focusRequester(
+                            requesters.getValue(theme),
+                        ).focusProperties {
                             up = AppTheme.entries.getOrNull(index - 1)
                                 ?.let(requesters::getValue) ?: FocusRequester.Cancel
                             down = AppTheme.entries.getOrNull(index + 1)

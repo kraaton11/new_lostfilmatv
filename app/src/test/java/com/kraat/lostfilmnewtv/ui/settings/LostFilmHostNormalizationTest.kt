@@ -8,7 +8,6 @@ import org.junit.Test
 class LostFilmHostNormalizationTest {
     private val mirror = LostFilmBaseUrl()
 
-
     @Test
     fun addsHttpsSchemeWhenMissing() {
         assertEquals("https://example.com", normalizeLostFilmHost("example.com"))
@@ -31,7 +30,10 @@ class LostFilmHostNormalizationTest {
 
     @Test
     fun acceptsFullHttpsUrl() {
-        assertEquals("https://www.lostfilm.today", normalizeLostFilmHost("https://www.lostfilm.today"))
+        assertEquals(
+            "https://www.lostfilm.today",
+            normalizeLostFilmHost("https://www.lostfilm.today"),
+        )
     }
 
     @Test

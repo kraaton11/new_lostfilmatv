@@ -2,10 +2,7 @@ package com.kraat.lostfilmnewtv.updates
 
 import android.content.Context
 
-class AppUpdateAvailabilityStore(
-    context: Context,
-    prefsName: String = DEFAULT_PREFS_NAME,
-) {
+class AppUpdateAvailabilityStore(context: Context, prefsName: String = DEFAULT_PREFS_NAME) {
     private val prefs = context.getSharedPreferences(prefsName, Context.MODE_PRIVATE)
 
     fun readSavedUpdate(): SavedAppUpdate? {

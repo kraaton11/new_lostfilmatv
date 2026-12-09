@@ -1,5 +1,6 @@
 package com.kraat.lostfilmnewtv.data.settings
 
+import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -15,7 +16,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.IOException
 
 class PhoneAddressServerTest {
     private val client = OkHttpClient()
@@ -25,7 +25,9 @@ class PhoneAddressServerTest {
         val qr = CompletableDeferred<HttpUrl>()
         val receiver = PhoneAddressServer(lanAddress = { "127.0.0.1" })
         val result = async(Dispatchers.IO) {
-            receiver.receive({ it.takeIf { value -> value.contains(':') } }) { qr.complete(it.toHttpUrl()) }
+            receiver.receive({
+                it.takeIf { value -> value.contains(':') }
+            }) { qr.complete(it.toHttpUrl()) }
         }
         try {
             val url = qr.await()
@@ -40,7 +42,9 @@ class PhoneAddressServerTest {
                 assertTrue(html.contains("/form.js"))
             }
             assertEquals(401, submit(url, "nas.local:8090", "wrong"))
-            val queryOnly = url.resolve("/address")!!.newBuilder().addQueryParameter("t", token).build()
+            val queryOnly = url.resolve(
+                "/address",
+            )!!.newBuilder().addQueryParameter("t", token).build()
             val queryRequest = Request.Builder().url(queryOnly)
                 .post(FormBody.Builder().add("address", "nas.local:8090").build()).build()
             client.newCall(queryRequest).execute().use { assertEquals(401, it.code) }
@@ -56,12 +60,16 @@ class PhoneAddressServerTest {
     fun cancellingSessionStopsListening(): Unit = runBlocking {
         val qr = CompletableDeferred<HttpUrl>()
         val result = async(Dispatchers.IO) {
-            PhoneAddressServer(lanAddress = { "127.0.0.1" }).receive({ it }) { qr.complete(it.toHttpUrl()) }
+            PhoneAddressServer(lanAddress = {
+                "127.0.0.1"
+            }).receive({ it }) { qr.complete(it.toHttpUrl()) }
         }
         val url = qr.await()
         result.cancelAndJoin()
         val request = Request.Builder().url(url).build()
-        org.junit.Assert.assertThrows(IOException::class.java) { client.newCall(request).execute().close() }
+        org.junit.Assert.assertThrows(IOException::class.java) {
+            client.newCall(request).execute().close()
+        }
     }
 
     private fun submit(url: HttpUrl, address: String, token: String): Int {

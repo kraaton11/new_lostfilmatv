@@ -1,8 +1,8 @@
 package com.kraat.lostfilmnewtv.data.parser
 
+import org.jsoup.Jsoup
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import org.jsoup.Jsoup
 
 class LostFilmBaseUrlWiringTest {
     @Test
@@ -33,7 +33,13 @@ class LostFilmBaseUrlWiringTest {
         )
         val link = Jsoup.parse("<a href='//lostfilm.tv/movies/x/'>x</a>", baseUrl).selectFirst("a")
         assertEquals("https://www.lostfilm.download/movies/x/", link.absoluteUrl("href", baseUrl))
-        assertEquals("https://www.lostfilm.today/V/?id=1", resolveUrl("https://www.lostfilm.today/V/?id=1", baseUrl))
-        assertEquals("https://external.example/movies/x/", resolveUrl("https://external.example/movies/x/", baseUrl))
+        assertEquals(
+            "https://www.lostfilm.today/V/?id=1",
+            resolveUrl("https://www.lostfilm.today/V/?id=1", baseUrl),
+        )
+        assertEquals(
+            "https://external.example/movies/x/",
+            resolveUrl("https://external.example/movies/x/", baseUrl),
+        )
     }
 }

@@ -38,7 +38,12 @@ class AndroidHomeChannelPublisherTest {
         assertEquals(testLogo, facade.publishedChannels.single().logoBitmap)
         assertEquals("Новые релизы", facade.publishedChannels.single().displayName)
         assertEquals("Все новые релизы LostFilm", facade.publishedChannels.single().description)
-        assertEquals(listOf("https://example.com/1"), facade.upsertedPrograms.map { it.internalProviderId })
+        assertEquals(
+            listOf("https://example.com/1"),
+            facade.upsertedPrograms.map {
+                it.internalProviderId
+            },
+        )
         assertEquals(
             listOf("https://example.com/poster.jpg"),
             facade.upsertedPrograms.map { it.thumbnailUrl },
@@ -64,7 +69,10 @@ class AndroidHomeChannelPublisherTest {
                     title = "Keep",
                     description = "Keep",
                     posterUrl = "https://example.com/keep.jpg",
-                    launchIntent = AppLaunchTarget.createDetailsIntent(context, "https://example.com/keep"),
+                    launchIntent = AppLaunchTarget.createDetailsIntent(
+                        context,
+                        "https://example.com/keep",
+                    ),
                 ),
                 PreviewProgramRecord(
                     programId = 8L,
@@ -73,7 +81,10 @@ class AndroidHomeChannelPublisherTest {
                     title = "Remove",
                     description = "Remove",
                     posterUrl = "https://example.com/remove.jpg",
-                    launchIntent = AppLaunchTarget.createDetailsIntent(context, "https://example.com/remove"),
+                    launchIntent = AppLaunchTarget.createDetailsIntent(
+                        context,
+                        "https://example.com/remove",
+                    ),
                 ),
             ),
         )
@@ -109,27 +120,28 @@ class AndroidHomeChannelPublisherTest {
     }
 
     @Test
-    fun reconcile_missingStoredChannelId_reusesPublishedChannelWithSameProviderId() = runTestPublisher {
-        val facade = RecordingPreviewFacade(
-            knownChannelIdsByProviderId = mapOf("lostfilm-home-channel" to listOf(42L, 99L)),
-        )
-        val publisher = AndroidHomeChannelPublisher(
-            appContext = context,
-            helperFacade = facade,
-            channelLogoProvider = { testLogo },
-        )
+    fun reconcile_missingStoredChannelId_reusesPublishedChannelWithSameProviderId() =
+        runTestPublisher {
+            val facade = RecordingPreviewFacade(
+                knownChannelIdsByProviderId = mapOf("lostfilm-home-channel" to listOf(42L, 99L)),
+            )
+            val publisher = AndroidHomeChannelPublisher(
+                appContext = context,
+                helperFacade = facade,
+                channelLogoProvider = { testLogo },
+            )
 
-        val result = publisher.reconcile(
-            mode = AndroidTvChannelMode.ALL_NEW,
-            existingChannelId = null,
-            programs = listOf(program("https://example.com/1")),
-        )
+            val result = publisher.reconcile(
+                mode = AndroidTvChannelMode.ALL_NEW,
+                existingChannelId = null,
+                programs = listOf(program("https://example.com/1")),
+            )
 
-        assertEquals(42L, result.channelId)
-        assertEquals(0, facade.publishDefaultChannelCalls)
-        assertEquals(listOf(42L), facade.updatedChannelIds)
-        assertEquals(listOf(99L), facade.deletedChannelIds)
-    }
+            assertEquals(42L, result.channelId)
+            assertEquals(0, facade.publishDefaultChannelCalls)
+            assertEquals(listOf(42L), facade.updatedChannelIds)
+            assertEquals(listOf(99L), facade.deletedChannelIds)
+        }
 
     @Test
     fun reconcile_assignsDescendingWeights_soNewestProgramStaysFirst() = runTestPublisher {
@@ -178,8 +190,18 @@ class AndroidHomeChannelPublisherTest {
             ),
         )
 
-        assertEquals(listOf("https://example.com/2"), facade.upsertedPrograms.map { it.internalProviderId })
-        assertEquals(listOf("https://example.com/backdrop.jpg"), facade.upsertedPrograms.map { it.thumbnailUrl })
+        assertEquals(
+            listOf("https://example.com/2"),
+            facade.upsertedPrograms.map {
+                it.internalProviderId
+            },
+        )
+        assertEquals(
+            listOf("https://example.com/backdrop.jpg"),
+            facade.upsertedPrograms.map {
+                it.thumbnailUrl
+            },
+        )
         assertTrue(facade.upsertedPrograms.single().posterUrl.isBlank())
     }
 
@@ -204,7 +226,10 @@ class AndroidHomeChannelPublisherTest {
         )
 
         assertEquals("https://example.com/poster.jpg", facade.upsertedPrograms.single().posterUrl)
-        assertEquals("https://example.com/backdrop.jpg", facade.upsertedPrograms.single().thumbnailUrl)
+        assertEquals(
+            "https://example.com/backdrop.jpg",
+            facade.upsertedPrograms.single().thumbnailUrl,
+        )
     }
 
     @Test
@@ -224,7 +249,10 @@ class AndroidHomeChannelPublisherTest {
         assertEquals(42L, result.channelId)
         assertEquals("Избранное", facade.publishedChannels.single().displayName)
         assertEquals("Избранные релизы LostFilm", facade.publishedChannels.single().description)
-        assertEquals("lostfilm-home-channel-favorites", facade.publishedChannels.single().internalProviderId)
+        assertEquals(
+            "lostfilm-home-channel-favorites",
+            facade.publishedChannels.single().internalProviderId,
+        )
     }
 }
 
@@ -238,7 +266,9 @@ private class RecordingPreviewFacade(
     existingPrograms: List<PreviewProgramRecord> = emptyList(),
     private val knownChannelIdsByProviderId: Map<String, List<Long>> = emptyMap(),
 ) : PreviewChannelHelperFacade {
-    private var storedPrograms = existingPrograms.associateBy { it.internalProviderId }.toMutableMap()
+    private var storedPrograms = existingPrograms.associateBy {
+        it.internalProviderId
+    }.toMutableMap()
 
     var publishDefaultChannelCalls: Int = 0
         private set
@@ -252,9 +282,9 @@ private class RecordingPreviewFacade(
 
     override suspend fun channelExists(channelId: Long): Boolean = channelId == 42L
 
-    override suspend fun findChannelIdsByInternalProviderId(internalProviderId: String): List<Long> {
-        return knownChannelIdsByProviderId[internalProviderId].orEmpty()
-    }
+    override suspend fun findChannelIdsByInternalProviderId(
+        internalProviderId: String,
+    ): List<Long> = knownChannelIdsByProviderId[internalProviderId].orEmpty()
 
     override suspend fun publishDefaultChannel(channel: PreviewChannelRecord): Long {
         publishDefaultChannelCalls += 1
@@ -267,9 +297,10 @@ private class RecordingPreviewFacade(
         updatedChannels += channel
     }
 
-    override suspend fun getPrograms(channelId: Long): List<PreviewProgramRecord> {
-        return storedPrograms.values.filter { it.channelId == channelId }
-    }
+    override suspend fun getPrograms(channelId: Long): List<PreviewProgramRecord> =
+        storedPrograms.values.filter {
+            it.channelId == channelId
+        }
 
     override suspend fun upsertProgram(program: PreviewProgramRecord): Long {
         upsertedPrograms += program
@@ -299,13 +330,11 @@ private fun program(
     detailsUrl: String,
     posterUrl: String = "https://example.com/poster.jpg",
     backdropUrl: String = "",
-): HomeChannelProgram {
-    return HomeChannelProgram(
-        detailsUrl = detailsUrl,
-        title = "Title $detailsUrl",
-        description = "Description $detailsUrl",
-        posterUrl = posterUrl,
-        backdropUrl = backdropUrl,
-        internalProviderId = detailsUrl,
-    )
-}
+): HomeChannelProgram = HomeChannelProgram(
+    detailsUrl = detailsUrl,
+    title = "Title $detailsUrl",
+    description = "Description $detailsUrl",
+    posterUrl = posterUrl,
+    backdropUrl = backdropUrl,
+    internalProviderId = detailsUrl,
+)
