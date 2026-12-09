@@ -1,17 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <baseline version="1.0">
     <file name="src/androidTest/java/com/kraat/lostfilmnewtv/ui/DetailsScreenTest.kt">
-        <error line="413" column="13" source="standard:function-literal" />
-        <error line="413" column="18" source="standard:function-literal" />
-        <error line="468" column="19" source="standard:property-naming" />
-        <error line="469" column="19" source="standard:property-naming" />
+        <error line="412" column="96" source="standard:function-literal" />
+        <error line="412" column="101" source="standard:function-literal" />
+        <error line="412" column="101" source="standard:max-line-length" />
+        <error line="466" column="19" source="standard:property-naming" />
+        <error line="467" column="19" source="standard:property-naming" />
     </file>
     <file name="src/androidTest/java/com/kraat/lostfilmnewtv/ui/HomeScreenTest.kt">
-        <error line="185" column="101" source="standard:max-line-length" />
+        <error line="184" column="101" source="standard:max-line-length" />
+        <error line="630" column="19" source="standard:property-naming" />
         <error line="631" column="19" source="standard:property-naming" />
         <error line="632" column="19" source="standard:property-naming" />
-        <error line="633" column="19" source="standard:property-naming" />
-        <error line="633" column="101" source="standard:max-line-length" />
+        <error line="632" column="101" source="standard:max-line-length" />
     </file>
     <file name="src/debug/java/com/kraat/lostfilmnewtv/DebugLostFilmApplication.kt">
         <error line="1" column="1" source="standard:no-empty-file" />

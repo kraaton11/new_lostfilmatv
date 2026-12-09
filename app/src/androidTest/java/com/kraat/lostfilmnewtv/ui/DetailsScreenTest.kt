@@ -409,9 +409,7 @@ private fun AndroidComposeTestRule<*, *>.setDetailsContent(
     state: DetailsUiState,
     isAuthenticated: Boolean = true,
     availableTorrentRowsCount: Int = state.details?.torrentLinks?.size ?: 0,
-    playbackRow: DetailsTorrentRowUiModel? = state.details?.torrentLinks?.firstOrNull()?.let {
-            link,
-        ->
+    playbackRow: DetailsTorrentRowUiModel? = state.details?.torrentLinks?.firstOrNull()?.let { link ->
         row(
             rowId = "row-0",
             label = link.label,
