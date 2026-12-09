@@ -29,8 +29,8 @@ import com.kraat.lostfilmnewtv.ui.home.posterTag
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import javax.inject.Inject
-import org.junit.Assert.assertTrue
 import org.junit.After
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -112,7 +112,11 @@ class AnonymousBrowsingSmokeTest {
         }
 
         waitForText("Smoke Series Details")
-        assertTrue(composeRule.onAllNodesWithText("Smoke Series Details").fetchSemanticsNodes().isNotEmpty())
+        assertTrue(
+            composeRule.onAllNodesWithText(
+                "Smoke Series Details",
+            ).fetchSemanticsNodes().isNotEmpty(),
+        )
         assertTrue(composeRule.onAllNodesWithText("Pilot").fetchSemanticsNodes().isNotEmpty())
         composeRule.onNodeWithText("1 сезон · 1 серия").assertIsDisplayed()
         assertTrue(composeRule.onAllNodesWithText("TorrServe").fetchSemanticsNodes().isEmpty())

@@ -8,7 +8,6 @@ import androidx.compose.ui.platform.InterceptPlatformTextInput
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
@@ -20,9 +19,10 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.text.AnnotatedString
+import androidx.test.platform.app.InstrumentationRegistry
 import com.kraat.lostfilmnewtv.playback.PlaybackQualityPreference
 import com.kraat.lostfilmnewtv.tvchannel.AndroidTvChannelMode
-import androidx.test.platform.app.InstrumentationRegistry
 import com.kraat.lostfilmnewtv.ui.settings.CacheClearState
 import com.kraat.lostfilmnewtv.ui.settings.PhoneAddressInput
 import com.kraat.lostfilmnewtv.ui.settings.SettingsActions
@@ -137,6 +137,7 @@ class SettingsScreenFocusTest {
 
         composeRule.onNodeWithTag("settings-quality-720").assertIsFocused()
     }
+
     @Test
     fun playbackFields_restoreFocusAfterReturningToRail() {
         val testPassword = "test-password"
@@ -190,13 +191,18 @@ class SettingsScreenFocusTest {
                 AnnotatedString("•".repeat(testPassword.length)),
             )
             password.assert(hiddenText)
-            composeRule.onNodeWithText("Закрыть клавиатуру или вернуться к разделам").assertIsDisplayed()
+            composeRule.onNodeWithText(
+                "Закрыть клавиатуру или вернуться к разделам",
+            ).assertIsDisplayed()
             press("settings-torrserve-password", Key.DirectionDown)
             composeRule.mainClock.autoAdvance = true
             val visibility = composeRule.onNodeWithTag("settings-torrserve-password-visibility")
             visibility.assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
             password.assert(
-                SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString(testPassword)),
+                SemanticsMatcher.expectValue(
+                    SemanticsProperties.EditableText,
+                    AnnotatedString(testPassword),
+                ),
             )
             visibility.performKeyInput { pressKey(Key.DirectionCenter) }
             password.assert(hiddenText)
@@ -212,7 +218,9 @@ class SettingsScreenFocusTest {
             press("settings-section-playback", Key.DirectionRight)
             composeRule.onNodeWithTag("settings-torrserve-password").assertIsFocused()
         } finally {
-            composeRule.runOnUiThread { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
+            composeRule.runOnUiThread {
+                composeRule.activity.onBackPressedDispatcher.onBackPressed()
+            }
             composeRule.mainClock.autoAdvance = true
         }
     }
@@ -228,7 +236,9 @@ class SettingsScreenFocusTest {
         composeRule.onNodeWithText("Выбрать тему").assertIsDisplayed()
         picker.assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
         composeRule.onNodeWithTag("settings-theme-classic").assertIsFocused()
-        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
+        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(
+            android.view.KeyEvent.KEYCODE_BACK,
+        )
         picker.assertIsFocused().performKeyInput { pressKey(Key.DirectionDown) }
         val favorites = composeRule.onNodeWithTag("settings-home-favorites-toggle")
         favorites.assertIsFocused().performKeyInput { pressKey(Key.DirectionLeft) }
@@ -258,7 +268,10 @@ class SettingsScreenFocusTest {
         val state = mutableStateOf<PhoneAddressInput>(PhoneAddressInput.Idle)
         showSettings(
             phoneInput = { state.value },
-            onPhoneStart = { state.value = PhoneAddressInput.Waiting("http://192.168.1.2:8765/?t=test") },
+            onPhoneStart = {
+                state.value =
+                    PhoneAddressInput.Waiting("http://192.168.1.2:8765/?t=test")
+            },
             onPhoneClose = { state.value = PhoneAddressInput.Idle },
         )
         val phone = composeRule.onNodeWithTag("settings-torrserve-phone-address")
@@ -267,7 +280,9 @@ class SettingsScreenFocusTest {
         composeRule.onNodeWithTag("settings-phone-address-qr").assertIsDisplayed()
         composeRule.onNodeWithTag("settings-phone-address-close").assertIsFocused()
 
-        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
+        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(
+            android.view.KeyEvent.KEYCODE_BACK,
+        )
 
         composeRule.onNodeWithTag("settings-phone-address-qr").assertDoesNotExist()
         phone.assertIsFocused()
@@ -278,7 +293,10 @@ class SettingsScreenFocusTest {
         val state = mutableStateOf<PhoneAddressInput>(PhoneAddressInput.Idle)
         showSettings(
             phoneInput = { state.value },
-            onPhoneStart = { state.value = PhoneAddressInput.Waiting("http://192.168.1.2:8765/?t=test") },
+            onPhoneStart = {
+                state.value =
+                    PhoneAddressInput.Waiting("http://192.168.1.2:8765/?t=test")
+            },
             onPhoneClose = { state.value = PhoneAddressInput.Idle },
         )
         val phone = composeRule.onNodeWithTag("settings-torrserve-phone-address")
@@ -299,14 +317,19 @@ class SettingsScreenFocusTest {
         showSettings(
             section = SettingsSection.SOURCE,
             phoneInput = { state.value },
-            onPhoneStart = { state.value = PhoneAddressInput.Waiting("http://192.168.1.2:8765/?t=test") },
+            onPhoneStart = {
+                state.value =
+                    PhoneAddressInput.Waiting("http://192.168.1.2:8765/?t=test")
+            },
             onPhoneClose = { state.value = PhoneAddressInput.Idle },
         )
         val phone = composeRule.onNodeWithTag("settings-lostfilm-phone-address")
         phone.performScrollTo().performSemanticsAction(SemanticsActions.RequestFocus)
         phone.assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
         composeRule.onNodeWithTag("settings-phone-address-qr").assertIsDisplayed()
-        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
+        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(
+            android.view.KeyEvent.KEYCODE_BACK,
+        )
         phone.assertIsFocused()
 
         phone.performKeyInput { pressKey(Key.DirectionCenter) }
@@ -379,5 +402,4 @@ class SettingsScreenFocusTest {
         }
         composeRule.onNodeWithTag(section.tag).assertIsFocused()
     }
-
 }

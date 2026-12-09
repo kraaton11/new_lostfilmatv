@@ -1,25 +1,24 @@
 package com.kraat.lostfilmnewtv.di
 
-import kotlinx.coroutines.flow.flow
-import com.kraat.lostfilmnewtv.data.repository.SeriesOverviewResult
-import com.kraat.lostfilmnewtv.data.repository.ScheduleResult
-import com.kraat.lostfilmnewtv.data.model.WatchHistoryFilter
-import com.kraat.lostfilmnewtv.data.model.WatchHistoryEntry
-import com.kraat.lostfilmnewtv.data.model.SeriesStatus
-import com.kraat.lostfilmnewtv.data.model.ReleaseDetails
-import com.kraat.lostfilmnewtv.data.model.CatalogSort
 import com.kraat.lostfilmnewtv.data.auth.AuthRepositoryContract
 import com.kraat.lostfilmnewtv.data.model.AuthState
+import com.kraat.lostfilmnewtv.data.model.CatalogSort
 import com.kraat.lostfilmnewtv.data.model.FavoriteMutationResult
 import com.kraat.lostfilmnewtv.data.model.FavoriteReleasesResult
 import com.kraat.lostfilmnewtv.data.model.LostFilmSearchItem
 import com.kraat.lostfilmnewtv.data.model.PageState
+import com.kraat.lostfilmnewtv.data.model.ReleaseDetails
 import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
+import com.kraat.lostfilmnewtv.data.model.SeriesStatus
+import com.kraat.lostfilmnewtv.data.model.WatchHistoryEntry
+import com.kraat.lostfilmnewtv.data.model.WatchHistoryFilter
 import com.kraat.lostfilmnewtv.data.repository.DetailsResult
 import com.kraat.lostfilmnewtv.data.repository.FavoritesRepository
 import com.kraat.lostfilmnewtv.data.repository.LostFilmRepository
+import com.kraat.lostfilmnewtv.data.repository.ScheduleResult
 import com.kraat.lostfilmnewtv.data.repository.SearchResultsResult
 import com.kraat.lostfilmnewtv.data.repository.SeriesGuideResult
+import com.kraat.lostfilmnewtv.data.repository.SeriesOverviewResult
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.components.SingletonComponent
@@ -27,6 +26,7 @@ import dagger.hilt.testing.TestInstallIn
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 
 /**
@@ -61,7 +61,9 @@ object TestDataModule {
  * Изменяемый фейк репозитория для тестов.
  * Свойства можно переопределять прямо в тесте через [TestFakeRepository.pageState] и т.д.
  */
-class TestFakeRepository : LostFilmRepository, FavoritesRepository {
+class TestFakeRepository :
+    LostFilmRepository,
+    FavoritesRepository {
     override suspend fun clearCache() = Unit
 
     override fun observePage(pageNumber: Int): Flow<PageState> = flow { emit(loadPage(pageNumber)) }
@@ -69,12 +71,17 @@ class TestFakeRepository : LostFilmRepository, FavoritesRepository {
     override suspend fun loadMovies(pageNumber: Int, sort: CatalogSort): PageState =
         PageState.Content(pageNumber, emptyList(), hasNextPage = false, isStale = false)
 
-    override suspend fun loadSeriesCatalog(pageNumber: Int, sort: CatalogSort, status: SeriesStatus): PageState =
-        PageState.Content(pageNumber, emptyList(), hasNextPage = false, isStale = false)
+    override suspend fun loadSeriesCatalog(
+        pageNumber: Int,
+        sort: CatalogSort,
+        status: SeriesStatus,
+    ): PageState = PageState.Content(pageNumber, emptyList(), hasNextPage = false, isStale = false)
 
-    override suspend fun loadDetailsPreview(detailsUrl: String): DetailsResult = loadDetails(detailsUrl)
+    override suspend fun loadDetailsPreview(detailsUrl: String): DetailsResult =
+        loadDetails(detailsUrl)
 
-    override suspend fun loadMovieDetailsPreview(detailsUrl: String): DetailsResult = loadDetailsPreview(detailsUrl)
+    override suspend fun loadMovieDetailsPreview(detailsUrl: String): DetailsResult =
+        loadDetailsPreview(detailsUrl)
 
     override suspend fun refreshDetailsExtras(details: ReleaseDetails): DetailsResult =
         DetailsResult.Success(details, isStale = false)
@@ -94,10 +101,18 @@ class TestFakeRepository : LostFilmRepository, FavoritesRepository {
 
     override suspend fun changeSession(change: suspend () -> Unit) = change()
 
-    var pageState: PageState = PageState.Content(pageNumber = 1, items = emptyList(), hasNextPage = false, isStale = false)
+    var pageState: PageState = PageState.Content(
+        pageNumber = 1,
+        items = emptyList(),
+        hasNextPage = false,
+        isStale = false,
+    )
     var detailsResult: DetailsResult = DetailsResult.Error("detailsUrl", "Not configured")
     var seriesGuideResult: SeriesGuideResult = SeriesGuideResult.Error("Not configured")
-    var searchResult: SearchResultsResult = SearchResultsResult.Success(query = "", items = emptyList())
+    var searchResult: SearchResultsResult = SearchResultsResult.Success(
+        query = "",
+        items = emptyList(),
+    )
     var setEpisodeWatchedResult: Boolean? = false
     var setFavoriteResult: FavoriteMutationResult = FavoriteMutationResult.RequiresLogin()
     var favoriteReleasesResult: FavoriteReleasesResult = FavoriteReleasesResult.Unavailable()
@@ -105,20 +120,25 @@ class TestFakeRepository : LostFilmRepository, FavoritesRepository {
     override suspend fun loadPage(pageNumber: Int): PageState = pageState
     override suspend fun loadDetails(detailsUrl: String): DetailsResult = detailsResult
     override suspend fun loadSeriesGuide(detailsUrl: String): SeriesGuideResult = seriesGuideResult
-    override suspend fun search(query: String): SearchResultsResult = when (val result = searchResult) {
-        is SearchResultsResult.Success -> result.copy(query = query)
-        is SearchResultsResult.Error -> result.copy(query = query)
-    }
+    override suspend fun search(query: String): SearchResultsResult =
+        when (val result = searchResult) {
+            is SearchResultsResult.Success -> result.copy(query = query)
+            is SearchResultsResult.Error -> result.copy(query = query)
+        }
     override suspend fun loadWatchedState(detailsUrl: String): Boolean? = null
     override suspend fun setEpisodeWatched(
         detailsUrl: String,
         playEpisodeId: String,
         targetWatched: Boolean,
     ): Boolean? = setEpisodeWatchedResult
-    override suspend fun setFavorite(detailsUrl: String, targetFavorite: Boolean): FavoriteMutationResult = setFavoriteResult
-    override fun observeFavoriteReleases(pageNumber: Int, filter: ReleaseWatchFilter): Flow<FavoriteReleasesResult> =
-        flowOf(favoriteReleasesResult)
-
+    override suspend fun setFavorite(
+        detailsUrl: String,
+        targetFavorite: Boolean,
+    ): FavoriteMutationResult = setFavoriteResult
+    override fun observeFavoriteReleases(
+        pageNumber: Int,
+        filter: ReleaseWatchFilter,
+    ): Flow<FavoriteReleasesResult> = flowOf(favoriteReleasesResult)
 
     override suspend fun invalidateCache() = Unit
 }
@@ -133,5 +153,7 @@ class TestFakeAuthRepository : AuthRepositoryContract {
 
     override suspend fun getAuthState(): AuthState = authState
     override fun observeAuthState(): Flow<AuthState> = authStateFlow
-    override suspend fun logout() { authState = AuthState(isAuthenticated = false, session = null) }
+    override suspend fun logout() {
+        authState = AuthState(isAuthenticated = false, session = null)
+    }
 }
