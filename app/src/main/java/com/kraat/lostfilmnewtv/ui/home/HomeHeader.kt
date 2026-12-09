@@ -76,6 +76,7 @@ private val MenuButtonShape = LostFilmShapes.Medium
 fun HomeHeader(
     selectedMode: HomeFeedMode,
     availableModes: List<HomeFeedMode>,
+    isAuthenticated: Boolean = true,
     onModeActivated: (HomeFeedMode) -> Unit,
     onHeaderInteraction: () -> Unit,
     onBackToContent: () -> Boolean,
@@ -214,12 +215,12 @@ fun HomeHeader(
                     .focusRequester(scheduleFocusRequester)
                     .focusProperties {
                         up = lastModeRequester ?: searchFocusRequester
-                        down = historyFocusRequester
+                        down = if (isAuthenticated) historyFocusRequester else searchFocusRequester
                         right = downTarget ?: FocusRequester.Default
                         left = FocusRequester.Cancel
                     },
             )
-            HomeHeaderActionButton(
+            if (isAuthenticated) HomeHeaderActionButton(
                 label = "История",
                 subtitle = "Просмотренные сериалы",
                 leadingIcon = HeaderActionIcon.History,
@@ -268,7 +269,7 @@ fun HomeHeader(
                     .testTag("home-action-search")
                     .focusRequester(searchFocusRequester)
                     .focusProperties {
-                        up = historyFocusRequester
+                        up = if (isAuthenticated) historyFocusRequester else scheduleFocusRequester
                         down = if (hasUpdate) updateFocusRequester else settingsFocusRequester
                         left = FocusRequester.Cancel
                         right = downTarget ?: FocusRequester.Default

@@ -125,6 +125,7 @@ fun AppNavGraph(initialDetailsUrl: String? = null) {
 
             HomeScreen(
                 state = state,
+                isAuthenticated = isAuthenticated,
                 focusStateFlow = homeViewModel.focusState,
                 onItemFocused = homeViewModel::onItemFocused,
                 loadReleasePreview = homeViewModel::loadReleasePreview,

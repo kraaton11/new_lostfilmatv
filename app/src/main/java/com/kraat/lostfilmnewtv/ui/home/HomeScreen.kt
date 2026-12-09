@@ -66,6 +66,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 @Composable
 fun HomeScreen(
     state: HomeUiState = demoHomeUiState(),
+    isAuthenticated: Boolean = true,
     externalSelectedItemKey: String? = null,
     focusStateFlow: StateFlow<HomeFocusState>? = null,
     onItemFocused: (String) -> Unit = {},
@@ -139,8 +140,16 @@ fun HomeScreen(
     val isAllNewMode by remember(state.selectedMode) {
         derivedStateOf { state.selectedMode == HomeFeedMode.AllNew }
     }
-    val modeSwitchOrder = remember(state.availableModes) {
-        HomeFeedMode.entries.filter { it in state.availableModes }
+    val visibleModes = remember(state.availableModes, isAuthenticated) {
+        HomeFeedMode.entries.filter {
+            it in state.availableModes && (isAuthenticated || it != HomeFeedMode.Favorites)
+        }
+    }
+    val modeSwitchOrder = visibleModes
+    LaunchedEffect(isAuthenticated, state.selectedMode) {
+        if (!isAuthenticated && state.selectedMode == HomeFeedMode.Favorites) {
+            onModeSelected(HomeFeedMode.AllNew)
+        }
     }
     val activeRailId = when (state.selectedMode) {
         HomeFeedMode.AllNew -> HOME_RAIL_ALL_NEW
@@ -383,11 +392,12 @@ fun HomeScreen(
 
             HomeHeader(
                 selectedMode = state.selectedMode,
-                availableModes = state.availableModes,
+                availableModes = visibleModes,
+                isAuthenticated = isAuthenticated,
                 onModeActivated = { mode ->
                     startupContentFocusPending = false
                     isHomeMenuFocused = true
-                    onModeSelected(mode)
+                    if (mode in visibleModes) onModeSelected(mode)
                     focusScope.launch {
                         withFrameNanos { }
                         requestFocusWhenReady(modeFocusRequesters.getValue(mode))
