@@ -302,8 +302,6 @@
     <ID>MaxLineLength:LostFilmSessionCompatibilityTest.kt$LostFilmSessionCompatibilityTest$"""{"cookies":[{"name":"session","value":"old-cookie","domain":"www.lostfilm.today"}],"accountId":"old-id"}"""</ID>
     <ID>MaxLineLength:LostFilmSessionVerifier.kt$LostFilmSessionVerifier.Companion$const val USER_AGENT = "Mozilla/5.0 (Android TV; LostFilmNewTV) AppleWebKit/537.36 Chrome/132.0.0.0 Safari/537.36"</ID>
     <ID>MaxLineLength:PhoneAddressServer.kt$PhoneAddressServer.Session$"default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"</ID>
-    <ID>MaxLineLength:TestDataModule.kt$TestFakeRepository$override suspend fun setFavorite(detailsUrl: String, targetFavorite: Boolean): FavoriteMutationResult</ID>
-    <ID>MaxLineLength:TestDataModule.kt$TestFakeRepository$var pageState: PageState = PageState.Content(pageNumber = 1, items = emptyList(), hasNextPage = false, isStale = false)</ID>
     <ID>NestedBlockDepth:MovieOverviewScreen.kt$private fun String.chunkForMovieReading(maxChars: Int): List&lt;String&gt;</ID>
     <ID>NestedBlockDepth:ReleaseApkLauncher.kt$ReleaseApkLauncher$private fun downloadApkToCache(apkUrl: String, onProgress: (Int) -&gt; Unit): File</ID>
     <ID>NestedBlockDepth:SeriesGuideLoader.kt$SeriesGuideLoader$suspend fun loadSeriesGuide(detailsUrl: String): SeriesGuideResult</ID>

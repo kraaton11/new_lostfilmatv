@@ -17,8 +17,8 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -58,7 +58,9 @@ class DetailsScreenTest {
         composeRule.setDetailsContent(state = DetailsUiState(details = seriesDetails()))
 
         assertTrue(composeRule.onAllNodesWithText("9-1-1").fetchSemanticsNodes().isNotEmpty())
-        assertTrue(composeRule.onAllNodesWithText("Маменькин сынок").fetchSemanticsNodes().isNotEmpty())
+        assertTrue(
+            composeRule.onAllNodesWithText("Маменькин сынок").fetchSemanticsNodes().isNotEmpty(),
+        )
         composeRule.onNodeWithTag("details-hero-meta").assertExists()
         composeRule.onNodeWithText("9 сезон · 13 серия").assertExists()
         composeRule.onNodeWithText("1080p").assertExists()
@@ -67,11 +69,17 @@ class DetailsScreenTest {
 
     @Test
     fun movieDetails_showsMovieMetadataAndPlaybackQuality() {
-        val movie = movieDetails().copy(movieMetadata = MovieMetadata(genres = listOf("Драма"), durationMinutes = 97))
+        val movie = movieDetails().copy(
+            movieMetadata = MovieMetadata(genres = listOf("Драма"), durationMinutes = 97),
+        )
         composeRule.setDetailsContent(state = DetailsUiState(details = movie))
 
-        assertTrue(composeRule.onAllNodesWithText("Необратимость").fetchSemanticsNodes().isNotEmpty())
-        assertTrue(composeRule.onAllNodesWithText("Маменькин сынок").fetchSemanticsNodes().isEmpty())
+        assertTrue(
+            composeRule.onAllNodesWithText("Необратимость").fetchSemanticsNodes().isNotEmpty(),
+        )
+        assertTrue(
+            composeRule.onAllNodesWithText("Маменькин сынок").fetchSemanticsNodes().isEmpty(),
+        )
         composeRule.onNodeWithTag("details-hero-meta").assertExists()
         composeRule.onNodeWithText("Драма").assertExists()
         composeRule.onNodeWithText("97 мин").assertExists()
@@ -178,8 +186,12 @@ class DetailsScreenTest {
         composeRule.waitForIdle()
 
         val rootBounds = composeRule.onRoot().fetchSemanticsNode().boundsInRoot
-        val buttonBounds = composeRule.onNodeWithTag(torrServeTag("preferred")).fetchSemanticsNode().boundsInRoot
-        val metadataBounds = composeRule.onNodeWithTag("details-hero-meta").fetchSemanticsNode().boundsInRoot
+        val buttonBounds = composeRule.onNodeWithTag(
+            torrServeTag("preferred"),
+        ).fetchSemanticsNode().boundsInRoot
+        val metadataBounds = composeRule.onNodeWithTag(
+            "details-hero-meta",
+        ).fetchSemanticsNode().boundsInRoot
 
         assertTrue(buttonBounds.top > metadataBounds.bottom)
         assertTrue(buttonBounds.bottom < rootBounds.bottom - 16f)
@@ -193,7 +205,10 @@ class DetailsScreenTest {
             state = DetailsUiState(details = detailsWithRows(listOf(playbackRow))),
             availableTorrentRowsCount = 1,
             playbackRow = playbackRow,
-            torrServeMessage = TorrServeMessage(rowId = "preferred", text = "Не удалось открыть TorrServe"),
+            torrServeMessage = TorrServeMessage(
+                rowId = "preferred",
+                text = "Не удалось открыть TorrServe",
+            ),
             activeTorrServeRowId = "preferred",
             isTorrServeBusy = true,
         )
@@ -225,7 +240,9 @@ class DetailsScreenTest {
         composeRule.waitForIdle()
 
         val rootBounds = composeRule.onRoot().fetchSemanticsNode().boundsInRoot
-        val actionBounds = composeRule.onNodeWithTag("details-primary-action").fetchSemanticsNode().boundsInRoot
+        val actionBounds = composeRule.onNodeWithTag(
+            "details-primary-action",
+        ).fetchSemanticsNode().boundsInRoot
 
         assertTrue(rootBounds.bottom - actionBounds.bottom > 18f)
     }
@@ -240,7 +257,10 @@ class DetailsScreenTest {
             playbackRow = playbackRow,
         )
 
-        composeRule.waitUntilExactlyOneExists(hasTestTag(torrServeTag("preferred")) and isFocused(), 5_000)
+        composeRule.waitUntilExactlyOneExists(
+            hasTestTag(torrServeTag("preferred")) and isFocused(),
+            5_000,
+        )
         composeRule.onNodeWithTag(torrServeTag("preferred")).performKeyInput {
             keyDown(Key.DirectionUp)
             keyUp(Key.DirectionUp)
@@ -269,7 +289,10 @@ class DetailsScreenTest {
         )
 
         composeRule.onNodeWithTag("details-favorite-action").assertIsDisplayed()
-        composeRule.waitUntilExactlyOneExists(hasTestTag(torrServeTag("preferred")) and isFocused(), 5_000)
+        composeRule.waitUntilExactlyOneExists(
+            hasTestTag(torrServeTag("preferred")) and isFocused(),
+            5_000,
+        )
     }
 
     @Test
@@ -289,8 +312,14 @@ class DetailsScreenTest {
 
         composeRule.onNodeWithTag("details-primary-action").assertIsDisplayed()
         composeRule.onNodeWithText("Войти в LostFilm").assertIsDisplayed()
-        assertEquals(0, composeRule.onAllNodesWithTag(torrServeTag("preferred")).fetchSemanticsNodes().size)
-        assertEquals(0, composeRule.onAllNodesWithTag("details-favorite-action").fetchSemanticsNodes().size)
+        assertEquals(
+            0,
+            composeRule.onAllNodesWithTag(torrServeTag("preferred")).fetchSemanticsNodes().size,
+        )
+        assertEquals(
+            0,
+            composeRule.onAllNodesWithTag("details-favorite-action").fetchSemanticsNodes().size,
+        )
         composeRule.onNodeWithTag("details-series-overview-action").assertIsDisplayed()
         composeRule.onNodeWithTag("details-series-guide-action").assertIsDisplayed()
     }
@@ -313,7 +342,10 @@ class DetailsScreenTest {
                             onItemFocused = { focusedKey ->
                                 homeState = homeState.copy(
                                     selectedItemKey = focusedKey,
-                                    selectedItem = homeState.items.find { it.detailsUrl == focusedKey },
+                                    selectedItem = homeState.items.find {
+                                        it.detailsUrl ==
+                                            focusedKey
+                                    },
                                 )
                             },
                             onOpenDetails = { navController.navigate("details") },
@@ -321,7 +353,9 @@ class DetailsScreenTest {
                     }
                     composable("details") {
                         DetailsScreen(
-                            state = DetailsUiState(details = detailsWithRows(listOf(movieRow), movieDetails())),
+                            state = DetailsUiState(
+                                details = detailsWithRows(listOf(movieRow), movieDetails()),
+                            ),
                             isAuthenticated = true,
                             availableTorrentRowsCount = 1,
                             playbackRow = movieRow,
@@ -337,7 +371,9 @@ class DetailsScreenTest {
         }
 
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag(posterTag(seriesDetailsUrl)).performSemanticsAction(SemanticsActions.RequestFocus)
+        composeRule.onNodeWithTag(
+            posterTag(seriesDetailsUrl),
+        ).performSemanticsAction(SemanticsActions.RequestFocus)
         composeRule.waitForIdle()
         composeRule.onNodeWithTag(posterTag(seriesDetailsUrl)).assertIsFocused()
 
@@ -347,7 +383,9 @@ class DetailsScreenTest {
         }
         composeRule.waitForIdle()
         composeRule.onNodeWithTag(posterTag(movieDetailsUrl)).assertIsFocused()
-        assertTrue(composeRule.onAllNodesWithText("Необратимость").fetchSemanticsNodes().isNotEmpty())
+        assertTrue(
+            composeRule.onAllNodesWithText("Необратимость").fetchSemanticsNodes().isNotEmpty(),
+        )
 
         composeRule.onNodeWithTag(posterTag(movieDetailsUrl)).performKeyInput {
             keyDown(Key.DirectionCenter)
@@ -360,7 +398,9 @@ class DetailsScreenTest {
         }
         composeRule.waitForIdle()
 
-        assertTrue(composeRule.onAllNodesWithText("Необратимость").fetchSemanticsNodes().isNotEmpty())
+        assertTrue(
+            composeRule.onAllNodesWithText("Необратимость").fetchSemanticsNodes().isNotEmpty(),
+        )
         composeRule.onNodeWithTag(posterTag(movieDetailsUrl)).assertIsFocused()
     }
 }

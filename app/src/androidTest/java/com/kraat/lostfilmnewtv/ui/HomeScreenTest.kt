@@ -9,8 +9,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -19,25 +19,24 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
-import androidx.compose.ui.test.click
 import androidx.compose.ui.test.performSemanticsAction
 import com.kraat.lostfilmnewtv.data.model.CatalogSort
-import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
 import com.kraat.lostfilmnewtv.data.model.ReleaseSummary
-import com.kraat.lostfilmnewtv.updates.SavedAppUpdate
+import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
 import com.kraat.lostfilmnewtv.ui.home.HOME_RAIL_ALL_NEW
 import com.kraat.lostfilmnewtv.ui.home.HOME_RAIL_FAVORITES
 import com.kraat.lostfilmnewtv.ui.home.HOME_RAIL_MOVIES
-import com.kraat.lostfilmnewtv.ui.home.HomeModeData
 import com.kraat.lostfilmnewtv.ui.home.HomeContentRail
 import com.kraat.lostfilmnewtv.ui.home.HomeFeedMode
 import com.kraat.lostfilmnewtv.ui.home.HomeModeContentState
-import com.kraat.lostfilmnewtv.ui.home.posterTag
+import com.kraat.lostfilmnewtv.ui.home.HomeModeData
 import com.kraat.lostfilmnewtv.ui.home.HomeScreen
 import com.kraat.lostfilmnewtv.ui.home.HomeUiState
+import com.kraat.lostfilmnewtv.ui.home.posterTag
 import com.kraat.lostfilmnewtv.ui.theme.AppTheme
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmTheme
+import com.kraat.lostfilmnewtv.updates.SavedAppUpdate
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import org.junit.Assert.assertEquals
@@ -84,7 +83,10 @@ class HomeScreenTest {
                 HomeScreen(
                     state = state,
                     onCatalogSortSelected = { sort ->
-                        state = state.updateMode(HomeFeedMode.Movies) { HomeModeData(catalogSort = sort) }
+                        state =
+                            state.updateMode(HomeFeedMode.Movies) {
+                                HomeModeData(catalogSort = sort)
+                            }
                     },
                 )
             }
@@ -93,8 +95,12 @@ class HomeScreenTest {
         initialCard.assertIsFocused()
 
         composeRule.runOnIdle {
-            composeRule.activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_PROG_BLUE))
-            composeRule.activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_PROG_BLUE))
+            composeRule.activity.dispatchKeyEvent(
+                KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_PROG_BLUE),
+            )
+            composeRule.activity.dispatchKeyEvent(
+                KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_PROG_BLUE),
+            )
         }
         composeRule.onNodeWithText("Показать меню").assertDoesNotExist()
 
@@ -104,7 +110,9 @@ class HomeScreenTest {
                 HomeModeData(listOf(rankedMovie), HomeModeContentState.Content(listOf(rankedMovie)))
             }
         }
-        composeRule.onNodeWithTag(posterTag(HOME_RAIL_MOVIES, rankedMovie.detailsUrl)).assertIsFocused()
+        composeRule.onNodeWithTag(
+            posterTag(HOME_RAIL_MOVIES, rankedMovie.detailsUrl),
+        ).assertIsFocused()
         composeRule.onNodeWithText("Показать меню").assertDoesNotExist()
     }
 
@@ -124,10 +132,16 @@ class HomeScreenTest {
             }
         }
 
-        composeRule.onNodeWithTag(posterTag(HOME_RAIL_FAVORITES, series.detailsUrl)).assertIsFocused()
+        composeRule.onNodeWithTag(
+            posterTag(HOME_RAIL_FAVORITES, series.detailsUrl),
+        ).assertIsFocused()
         composeRule.runOnIdle {
-            composeRule.activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_PROG_BLUE))
-            composeRule.activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_PROG_BLUE))
+            composeRule.activity.dispatchKeyEvent(
+                KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_PROG_BLUE),
+            )
+            composeRule.activity.dispatchKeyEvent(
+                KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_PROG_BLUE),
+            )
             assertEquals(CatalogSort.Rating, selectedSort)
         }
     }
@@ -135,7 +149,8 @@ class HomeScreenTest {
     @Test
     fun favoritesViewSwitch_keepsMenuCollapsedAndFocusesLoadedCard() {
         val episodes = seededModeState().favoriteItems
-        val series = listOf(episodes.first().copy(detailsUrl = "https://lostfilm.today/series/example"))
+        val series =
+            listOf(episodes.first().copy(detailsUrl = "https://lostfilm.today/series/example"))
         var state by mutableStateOf(
             seededModeState().copy(
                 selectedMode = HomeFeedMode.Favorites,
@@ -147,15 +162,23 @@ class HomeScreenTest {
                 HomeScreen(
                     state = state,
                     onFavoriteSeriesSelected = { showSeries ->
-                        state = state.copy(showFavoriteSeries = showSeries).updateMode(HomeFeedMode.Favorites) {
-                            it.copy(items = emptyList(), contentState = HomeModeContentState.Loading)
-                        }
+                        state =
+                            state.copy(
+                                showFavoriteSeries = showSeries,
+                            ).updateMode(HomeFeedMode.Favorites) {
+                                it.copy(
+                                    items = emptyList(),
+                                    contentState = HomeModeContentState.Loading,
+                                )
+                            }
                     },
                 )
             }
         }
 
-        composeRule.onNodeWithTag(posterTag(HOME_RAIL_FAVORITES, episodes.first().detailsUrl)).assertIsFocused()
+        composeRule.onNodeWithTag(
+            posterTag(HOME_RAIL_FAVORITES, episodes.first().detailsUrl),
+        ).assertIsFocused()
         for ((showSeries, items) in listOf(true to series, false to episodes)) {
             composeRule.runOnIdle {
                 val key = if (showSeries) KeyEvent.KEYCODE_CHANNEL_UP else KeyEvent.KEYCODE_PAGE_DOWN
@@ -170,7 +193,9 @@ class HomeScreenTest {
                     it.copy(items = items, contentState = HomeModeContentState.Content(items))
                 }
             }
-            composeRule.onNodeWithTag(posterTag(HOME_RAIL_FAVORITES, items.first().detailsUrl)).assertIsFocused()
+            composeRule.onNodeWithTag(
+                posterTag(HOME_RAIL_FAVORITES, items.first().detailsUrl),
+            ).assertIsFocused()
             composeRule.onNodeWithText("Развернуть").assertDoesNotExist()
         }
     }
@@ -198,7 +223,9 @@ class HomeScreenTest {
         var state by mutableStateOf(seededModeState().copy(isHomeMenuLabelsEnabled = false))
         composeRule.setContent {
             LostFilmTheme {
-                HomeScreen(state = state, onModeSelected = { state = state.copy(selectedMode = it) })
+                HomeScreen(state = state, onModeSelected = {
+                    state = state.copy(selectedMode = it)
+                })
             }
         }
         val first = composeRule.onNodeWithTag(posterTag(firstDetailsUrl))
@@ -239,7 +266,9 @@ class HomeScreenTest {
             }
         }
 
-        composeRule.onNodeWithTag(posterTag(firstDetailsUrl)).performSemanticsAction(SemanticsActions.RequestFocus)
+        composeRule.onNodeWithTag(
+            posterTag(firstDetailsUrl),
+        ).performSemanticsAction(SemanticsActions.RequestFocus)
         composeRule.waitForIdle()
         composeRule.onNodeWithTag(posterTag(firstDetailsUrl)).assertIsFocused()
 
@@ -288,7 +317,9 @@ class HomeScreenTest {
         val inHeroStage = hasAnyAncestor(hasTestTag("home-hero-stage"))
         composeRule.onNode(inHeroStage and hasText("9-1-1")).assertExists()
 
-        composeRule.onNodeWithTag(posterTag(firstDetailsUrl)).performSemanticsAction(SemanticsActions.RequestFocus)
+        composeRule.onNodeWithTag(
+            posterTag(firstDetailsUrl),
+        ).performSemanticsAction(SemanticsActions.RequestFocus)
         composeRule.waitForIdle()
         composeRule.onNodeWithTag(posterTag(firstDetailsUrl)).assertIsFocused()
 
@@ -314,10 +345,22 @@ class HomeScreenTest {
                         state = state.copy(
                             selectedItemKey = focusedKey,
                             selectedItem = when (state.selectedMode) {
-                                HomeFeedMode.AllNew -> state.items.find { it.detailsUrl == focusedKey }
-                                HomeFeedMode.Favorites -> state.favoriteItems.find { it.detailsUrl == focusedKey }
-                                HomeFeedMode.Movies -> state.movieItems.find { it.detailsUrl == focusedKey }
-                                HomeFeedMode.Series -> state.seriesItems.find { it.detailsUrl == focusedKey }
+                                HomeFeedMode.AllNew -> state.items.find {
+                                    it.detailsUrl ==
+                                        focusedKey
+                                }
+                                HomeFeedMode.Favorites -> state.favoriteItems.find {
+                                    it.detailsUrl ==
+                                        focusedKey
+                                }
+                                HomeFeedMode.Movies -> state.movieItems.find {
+                                    it.detailsUrl ==
+                                        focusedKey
+                                }
+                                HomeFeedMode.Series -> state.seriesItems.find {
+                                    it.detailsUrl ==
+                                        focusedKey
+                                }
                             },
                         )
                     },
@@ -333,8 +376,10 @@ class HomeScreenTest {
                             selectedItem = when (mode) {
                                 HomeFeedMode.AllNew -> state.items.first()
                                 HomeFeedMode.Favorites -> state.favoriteItems.first()
-                                HomeFeedMode.Movies -> state.movieItems.firstOrNull() ?: state.items.first()
-                                HomeFeedMode.Series -> state.seriesItems.firstOrNull() ?: state.items.first()
+                                HomeFeedMode.Movies -> state.movieItems.firstOrNull()
+                                    ?: state.items.first()
+                                HomeFeedMode.Series -> state.seriesItems.firstOrNull()
+                                    ?: state.items.first()
                             },
                         )
                     },
@@ -344,13 +389,17 @@ class HomeScreenTest {
 
         composeRule.waitUntil(timeoutMillis = 5_000) {
             runCatching {
-                composeRule.onNodeWithTag(posterTag(HOME_RAIL_ALL_NEW, firstDetailsUrl)).assertIsFocused()
+                composeRule.onNodeWithTag(
+                    posterTag(HOME_RAIL_ALL_NEW, firstDetailsUrl),
+                ).assertIsFocused()
                 true
             }.getOrDefault(false)
         }
 
         val allNewPoster = composeRule.onNodeWithTag(posterTag(HOME_RAIL_ALL_NEW, firstDetailsUrl))
-        val favoritePoster = composeRule.onNodeWithTag(posterTag(HOME_RAIL_FAVORITES, favoriteDetailsUrl))
+        val favoritePoster = composeRule.onNodeWithTag(
+            posterTag(HOME_RAIL_FAVORITES, favoriteDetailsUrl),
+        )
         val selectedMode = composeRule.onNodeWithTag("home-mode-toggle")
         val favoritesMode = composeRule.onNodeWithTag("home-mode-favorites")
 
@@ -471,12 +520,16 @@ class HomeScreenTest {
 
         composeRule.waitUntil(timeoutMillis = 5_000) {
             runCatching {
-                composeRule.onNodeWithTag(posterTag(HOME_RAIL_FAVORITES, favoriteDetailsUrl)).assertIsFocused()
+                composeRule.onNodeWithTag(
+                    posterTag(HOME_RAIL_FAVORITES, favoriteDetailsUrl),
+                ).assertIsFocused()
                 true
             }.getOrDefault(false)
         }
 
-        composeRule.onNodeWithTag(posterTag(HOME_RAIL_FAVORITES, favoriteDetailsUrl)).assertIsFocused()
+        composeRule.onNodeWithTag(
+            posterTag(HOME_RAIL_FAVORITES, favoriteDetailsUrl),
+        ).assertIsFocused()
     }
 
     @Test
@@ -499,12 +552,16 @@ class HomeScreenTest {
 
         composeRule.waitUntil(timeoutMillis = 5_000) {
             runCatching {
-                composeRule.onNodeWithTag(posterTag(HOME_RAIL_FAVORITES, favoriteDetailsUrl)).assertIsFocused()
+                composeRule.onNodeWithTag(
+                    posterTag(HOME_RAIL_FAVORITES, favoriteDetailsUrl),
+                ).assertIsFocused()
                 true
             }.getOrDefault(false)
         }
 
-        composeRule.onNodeWithTag(posterTag(HOME_RAIL_FAVORITES, favoriteDetailsUrl)).performKeyInput {
+        composeRule.onNodeWithTag(
+            posterTag(HOME_RAIL_FAVORITES, favoriteDetailsUrl),
+        ).performKeyInput {
             keyDown(Key.Back)
             keyUp(Key.Back)
         }
@@ -517,7 +574,9 @@ class HomeScreenTest {
         }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithTag(posterTag(HOME_RAIL_FAVORITES, favoriteDetailsUrl)).assertIsFocused()
+        composeRule.onNodeWithTag(
+            posterTag(HOME_RAIL_FAVORITES, favoriteDetailsUrl),
+        ).assertIsFocused()
     }
 
     @Test
