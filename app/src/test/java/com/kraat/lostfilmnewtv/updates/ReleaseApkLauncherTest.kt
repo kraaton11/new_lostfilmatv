@@ -97,6 +97,32 @@ class ReleaseApkLauncherTest {
     }
 
     @Test
+    fun launch_removesFilesLeftByPreviousDownloads() = runBlocking {
+        MockWebServer().use { server ->
+            server.enqueue(
+                MockResponse().setBody(
+                    java.security.MessageDigest.getInstance("SHA-256")
+                        .digest("fake-apk-payload".encodeToByteArray())
+                        .joinToString("") { "%02x".format(it) } + "  app.apk\n",
+                ),
+            )
+            server.enqueue(MockResponse().setBody("fake-apk-payload"))
+            val context = RecordingContext(ApplicationProvider.getApplicationContext())
+            val updatesDir = context.cacheDir.resolve("updates").apply { mkdirs() }
+            val staleApk = updatesDir.resolve("release-old.apk").apply { writeText("old apk") }
+            val stalePart = updatesDir.resolve("release-old.part").apply { writeText("old part") }
+            val launcher = TestReleaseApkLauncher(context, OkHttpClient())
+
+            assertTrue(launcher.launch(server.url("/app.apk").toString()))
+
+            assertFalse(staleApk.exists())
+            assertFalse(stalePart.exists())
+            // Остаётся только свежескачанный APK, кэш не растёт от обновления к обновлению.
+            assertEquals(1, updatesDir.listFiles().orEmpty().size)
+        }
+    }
+
+    @Test
     fun launch_returnsFalse_whenHttpError() = runBlocking {
         val server = MockWebServer()
         server.enqueue(MockResponse().setResponseCode(404))

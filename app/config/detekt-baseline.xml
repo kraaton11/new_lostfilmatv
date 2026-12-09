@@ -63,152 +63,6 @@
     <ID>EmptyFunctionBlock:NoOpChannelLogger.kt$NoOpChannelLogger${}</ID>
     <ID>EmptyFunctionBlock:SeriesGuideRouteTest.kt$FakeSeriesGuideRepository${}</ID>
     <ID>EmptyFunctionBlock:UnitTestModules.kt$UnitTestFakeRepository${}</ID>
-    <ID>FunctionNaming:AboutSettingsSection.kt$@Composable internal fun AboutSettingsSection( cacheClearState: CacheClearState, onClearCache: () -&gt; Unit, railRequester: FocusRequester, contentRequesters: Map&lt;String, FocusRequester&gt;, onActionFocused: (SettingsFocusTarget) -&gt; Unit, )</ID>
-    <ID>FunctionNaming:AccountSettingsSection.kt$@Composable internal fun AccountSettingsSection( isAuthenticated: Boolean, onAuthClick: () -&gt; Unit, accountSummary: String, railRequester: FocusRequester, contentRequesters: Map&lt;String, FocusRequester&gt;, onActionFocused: (SettingsFocusTarget) -&gt; Unit, )</ID>
-    <ID>FunctionNaming:AppNavGraph.kt$@Composable fun AppNavGraph(initialDetailsUrl: String? = null)</ID>
-    <ID>FunctionNaming:AppearanceSettingsSection.kt$@Composable internal fun AppearanceSettingsSection( selectedTheme: AppTheme, onThemeSelected: (AppTheme) -&gt; Unit, railRequester: FocusRequester, contentRequesters: Map&lt;String, FocusRequester&gt;, onActionFocused: (SettingsFocusTarget) -&gt; Unit, )</ID>
-    <ID>FunctionNaming:AppearanceSettingsSection.kt$@Composable private fun ThemePickerDialog( selectedTheme: AppTheme, onDismiss: () -&gt; Unit, onThemeSelected: (AppTheme) -&gt; Unit, )</ID>
-    <ID>FunctionNaming:AuthScreen.kt$@Composable fun AuthScreen( viewModel: AuthViewModel, autoStart: Boolean = false, onAuthComplete: () -&gt; Unit, onNavigateBack: () -&gt; Unit )</ID>
-    <ID>FunctionNaming:AuthScreen.kt$@Composable private fun AuthPanel(uiState: AuthUiState, viewModel: AuthViewModel, onNavigateBack: () -&gt; Unit)</ID>
-    <ID>FunctionNaming:ChannelSettingsSection.kt$@Composable internal fun ChannelSettingsSection( selectedChannelMode: AndroidTvChannelMode, onChannelModeSelected: (AndroidTvChannelMode) -&gt; Unit, channelModes: List&lt;AndroidTvChannelMode&gt;, railRequester: FocusRequester, contentRequesters: Map&lt;String, FocusRequester&gt;, onActionFocused: (SettingsFocusTarget) -&gt; Unit, )</ID>
-    <ID>FunctionNaming:DetailsHeroStage.kt$@Composable internal fun DetailsHeroStage( details: ReleaseDetails?, stageUi: DetailsStageUiModel, onWatchedClick: () -&gt; Unit, onFavoriteClick: () -&gt; Unit, onMovieOverviewClick: () -&gt; Unit, onSeriesOverviewClick: () -&gt; Unit, onSeriesGuideClick: () -&gt; Unit, onAuthClick: () -&gt; Unit, onOpenTorrServe: (String) -&gt; Unit, )</ID>
-    <ID>FunctionNaming:DetailsHeroStage.kt$@Composable private fun DetailsClockIcon(tint: Color)</ID>
-    <ID>FunctionNaming:DetailsHeroStage.kt$@Composable private fun DetailsDescription(details: ReleaseDetails?)</ID>
-    <ID>FunctionNaming:DetailsHeroStage.kt$@Composable private fun DetailsDivider()</ID>
-    <ID>FunctionNaming:DetailsHeroStage.kt$@Composable private fun DetailsInfoRow( text: String, modifier: Modifier = Modifier, )</ID>
-    <ID>FunctionNaming:DetailsHeroStage.kt$@Composable private fun DetailsMetaChip(text: String)</ID>
-    <ID>FunctionNaming:DetailsHeroStage.kt$@Composable private fun PosterCard(details: ReleaseDetails?)</ID>
-    <ID>FunctionNaming:DetailsHeroStage.kt$@OptIn(ExperimentalLayoutApi::class) @Composable private fun MovieDetailsInfo(details: ReleaseDetails)</ID>
-    <ID>FunctionNaming:DetailsRoute.kt$@Composable fun DetailsRoute( detailsUrl: String, preferredPlaybackQuality: PlaybackQualityPreference = PlaybackQualityPreference.Q1080, watchedMarkingMode: WatchedMarkingMode = WatchedMarkingMode.AUTO, actionHandler: TorrServeActionHandler, linkBuilder: TorrServeLinkBuilder, viewModel: DetailsViewModel? = null, onMarkedWatched: (String) -&gt; Unit = {}, onWatchedStateChanged: (String, Boolean) -&gt; Unit = { _, _ -&gt; }, onOpenMovieOverview: (String) -&gt; Unit = {}, onOpenSeriesOverview: (String) -&gt; Unit = {}, onOpenSeriesGuide: (String) -&gt; Unit = {}, onAuthClick: () -&gt; Unit = {}, onFavoriteContentChanged: (String, Boolean) -&gt; Unit = { _, _ -&gt; }, onChannelContentChanged: suspend () -&gt; Unit = {}, openTorrServe: suspend (Context, String, String, String) -&gt; TorrServeOpenResult = actionHandler::open, )</ID>
-    <ID>FunctionNaming:DetailsScreen.kt$@Composable fun DetailsScreen( state: DetailsUiState, isAuthenticated: Boolean, availableTorrentRowsCount: Int, playbackRow: DetailsTorrentRowUiModel?, torrServeMessage: TorrServeMessage?, activeTorrServeRowId: String?, isTorrServeBusy: Boolean, onRetry: () -&gt; Unit, onWatchedClick: () -&gt; Unit = {}, onFavoriteClick: () -&gt; Unit = {}, onMovieOverviewClick: () -&gt; Unit = {}, onSeriesOverviewClick: () -&gt; Unit = {}, onSeriesGuideClick: () -&gt; Unit = {}, onAuthClick: () -&gt; Unit = {}, onOpenTorrServe: (String, String) -&gt; Unit, torrentRows: List&lt;DetailsTorrentRowUiModel&gt; = emptyList(), )</ID>
-    <ID>FunctionNaming:DetailsScreen.kt$@Composable fun DetailsScreen( state: DetailsUiState, isAuthenticated: Boolean, onRetry: () -&gt; Unit, onWatchedClick: () -&gt; Unit = {}, onFavoriteClick: () -&gt; Unit = {}, onMovieOverviewClick: () -&gt; Unit = {}, onSeriesOverviewClick: () -&gt; Unit = {}, onSeriesGuideClick: () -&gt; Unit = {}, onAuthClick: () -&gt; Unit = {}, )</ID>
-    <ID>FunctionNaming:DetailsScreen.kt$@Composable private fun BackgroundPoster(details: ReleaseDetails?)</ID>
-    <ID>FunctionNaming:DetailsScreen.kt$@Composable private fun ContentState( state: DetailsUiState, isAuthenticated: Boolean, availableTorrentRowsCount: Int, playbackRow: DetailsTorrentRowUiModel?, torrServeMessage: TorrServeMessage?, activeTorrServeRowId: String?, isTorrServeBusy: Boolean, onWatchedClick: () -&gt; Unit, onFavoriteClick: () -&gt; Unit, onMovieOverviewClick: () -&gt; Unit, onSeriesOverviewClick: () -&gt; Unit, onSeriesGuideClick: () -&gt; Unit, onAuthClick: () -&gt; Unit, onOpenTorrServe: (String, String) -&gt; Unit, torrentRows: List&lt;DetailsTorrentRowUiModel&gt;, )</ID>
-    <ID>FunctionNaming:DetailsStageButton.kt$@Composable internal fun StageButton( label: String, subtitle: String, onClick: () -&gt; Unit, modifier: Modifier = Modifier, enabled: Boolean = true, isPrimary: Boolean = false, isSecondary: Boolean = false, isHighlighted: Boolean = false, actionType: DetailsStageActionType = DetailsStageActionType.NONE, qualityLabel: String? = null, onFocusedChange: (Boolean) -&gt; Unit = {}, )</ID>
-    <ID>FunctionNaming:DetailsStageButton.kt$@Composable private fun EpisodeListIcon(tint: Color, modifier: Modifier)</ID>
-    <ID>FunctionNaming:DetailsStageButton.kt$@Composable private fun HeartIcon(tint: Color, modifier: Modifier)</ID>
-    <ID>FunctionNaming:DetailsStageButton.kt$@Composable private fun InfoIcon(tint: Color, modifier: Modifier)</ID>
-    <ID>FunctionNaming:DetailsStageButton.kt$@Composable private fun MoreIcon(tint: Color, modifier: Modifier)</ID>
-    <ID>FunctionNaming:DetailsStageButton.kt$@Composable private fun PrimaryPlayIcon(tint: Color, modifier: Modifier)</ID>
-    <ID>FunctionNaming:DetailsStageButton.kt$@Composable private fun StageButtonIcon( actionType: DetailsStageActionType, isPrimary: Boolean, label: String, tint: Color, )</ID>
-    <ID>FunctionNaming:DetailsStageButton.kt$@Composable private fun WatchedIcon(tint: Color, modifier: Modifier)</ID>
-    <ID>FunctionNaming:DetailsStatePanels.kt$@Composable internal fun DetailsErrorState(message: String, onRetry: () -&gt; Unit)</ID>
-    <ID>FunctionNaming:DetailsStatePanels.kt$@Composable internal fun DetailsLoadingState()</ID>
-    <ID>FunctionNaming:DetailsTvPanels.kt$@Composable internal fun DetailsCenteredStatePanel(content: @Composable ColumnScope.() -&gt; Unit)</ID>
-    <ID>FunctionNaming:DetailsTvPanels.kt$@Composable internal fun DetailsOverflowActionsPanel( actions: List&lt;DetailsStageActionUiModel&gt;, onDismiss: () -&gt; Unit, onActionClick: (DetailsStageActionUiModel) -&gt; Unit, )</ID>
-    <ID>FunctionNaming:DetailsTvPanels.kt$@Composable internal fun DetailsStatusPanel( text: String, modifier: Modifier = Modifier, isError: Boolean = false, )</ID>
-    <ID>FunctionNaming:HistoryRoute.kt$@Composable internal fun HistoryRoute( isAuthenticated: Boolean, onSignIn: () -&gt; Unit, onOpenSeries: (String) -&gt; Unit, )</ID>
-    <ID>FunctionNaming:HistoryRoute.kt$@Composable private fun ColumnScope.HistoryStatePanel(message: String, action: (@Composable () -&gt; Unit)? = null)</ID>
-    <ID>FunctionNaming:HistoryRoute.kt$@Composable private fun HistoryAction(label: String, onClick: () -&gt; Unit, modifier: Modifier = Modifier)</ID>
-    <ID>FunctionNaming:HistoryRoute.kt$@Composable private fun HistoryRow(entry: WatchHistoryEntry, onClick: () -&gt; Unit, modifier: Modifier = Modifier)</ID>
-    <ID>FunctionNaming:HomeCarouselCard.kt$@Composable internal fun HomeCarouselCard( item: ReleaseSummary, selected: Boolean, isFocused: Boolean, isSeries: Boolean, onClick: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
-    <ID>FunctionNaming:HomeCatalogControls.kt$@Composable internal fun CatalogInfoPanel(item: ReleaseSummary?, preview: HomeReleasePreview, isSeries: Boolean)</ID>
-    <ID>FunctionNaming:HomeCatalogControls.kt$@Composable internal fun CatalogSortLegend( options: List&lt;CatalogSortOption&gt;, selectedSort: CatalogSort, onSortSelected: (CatalogSort) -&gt; Unit, modifier: Modifier = Modifier, onStatusClick: (() -&gt; Unit)? = null, )</ID>
-    <ID>FunctionNaming:HomeCatalogControls.kt$@Composable internal fun ReleaseWatchFilterLegend( selectedFilter: ReleaseWatchFilter, options: List&lt;FavoriteFilterOption&gt;, onFilterSelected: (ReleaseWatchFilter) -&gt; Unit, modifier: Modifier = Modifier, )</ID>
-    <ID>FunctionNaming:HomeCatalogControls.kt$@Composable internal fun SeriesStatusPicker(selectedStatus: SeriesStatus, onSelected: (SeriesStatus) -&gt; Unit)</ID>
-    <ID>FunctionNaming:HomeHeader.kt$@Composable fun HomeHeader( selectedMode: HomeFeedMode, availableModes: List&lt;HomeFeedMode&gt;, onModeActivated: (HomeFeedMode) -&gt; Unit, onHeaderInteraction: () -&gt; Unit, onBackToContent: () -&gt; Boolean, onSearchClick: () -&gt; Unit, onScheduleClick: () -&gt; Unit, onHistoryClick: () -&gt; Unit, onSettingsClick: () -&gt; Unit, onUpdateClick: () -&gt; Unit, selectedNavItem: NavItem, onNavItemSelected: (NavItem) -&gt; Unit, onNavItemLongClick: (NavItem) -&gt; Unit = {}, updateVersionText: String?, isUpdateDownloading: Boolean, updateDownloadProgress: Int?, modeFocusRequesters: Map&lt;HomeFeedMode, FocusRequester&gt;, searchFocusRequester: FocusRequester, scheduleFocusRequester: FocusRequester, historyFocusRequester: FocusRequester, updateFocusRequester: FocusRequester, settingsFocusRequester: FocusRequester, menuLabelsFocusRequester: FocusRequester, downTarget: FocusRequester?, showLabels: Boolean, menuLabelsEnabled: Boolean = showLabels, onHomeMenuLabelsVisibilitySelected: (Boolean) -&gt; Unit, isVisualFocusEnabled: Boolean = true, modifier: Modifier = Modifier, )</ID>
-    <ID>FunctionNaming:HomeHeader.kt$@Composable private fun HomeHeaderActionButton( label: String, subtitle: String, statusLabel: String? = null, onClick: () -&gt; Unit, onLongClick: () -&gt; Unit = {}, onInteraction: () -&gt; Unit = {}, onBackClick: () -&gt; Boolean = { false }, modifier: Modifier = Modifier, isPrimary: Boolean = false, observeKeyInteractions: Boolean = true, minWidth: androidx.compose.ui.unit.Dp = 156.dp, compact: Boolean = false, hideSubtitle: Boolean = false, leadingIcon: HeaderActionIcon? = null, showLabel: Boolean = true, isVisualFocusEnabled: Boolean = true, )</ID>
-    <ID>FunctionNaming:HomeHeader.kt$@Composable private fun HomeHeaderModeSegmentedControl( currentMode: HomeFeedMode, availableModes: List&lt;HomeFeedMode&gt;, modeFocusRequesters: Map&lt;HomeFeedMode, FocusRequester&gt;, leftEdgeRequester: FocusRequester?, rightEdgeRequester: FocusRequester?, nextDownRequester: FocusRequester, upEdgeRequester: FocusRequester?, onModeClick: (HomeFeedMode) -&gt; Unit, onModeLongClick: (HomeFeedMode) -&gt; Unit, onInteraction: () -&gt; Unit, onBackClick: () -&gt; Boolean, showLabels: Boolean, isVisualFocusEnabled: Boolean = true, modifier: Modifier = Modifier, )</ID>
-    <ID>FunctionNaming:HomeHeader.kt$@Composable private fun HomeMenuLogo(showLabels: Boolean)</ID>
-    <ID>FunctionNaming:HomeHeader.kt$@Composable private fun HomeModeSegmentButton( mode: HomeFeedMode, label: String, selected: Boolean, focusRequester: FocusRequester, leftRequester: FocusRequester?, rightRequester: FocusRequester?, downTarget: FocusRequester?, upTarget: FocusRequester?, onClick: () -&gt; Unit, onLongClick: () -&gt; Unit, onInteraction: () -&gt; Unit, onBackClick: () -&gt; Boolean, showLabel: Boolean, isVisualFocusEnabled: Boolean = true, modifier: Modifier = Modifier, )</ID>
-    <ID>FunctionNaming:HomeHeader.kt$@Composable private fun MenuDivider()</ID>
-    <ID>FunctionNaming:HomeHeaderIcons.kt$@Composable internal fun HeaderModeIcon(mode: HomeFeedMode, color: Color)</ID>
-    <ID>FunctionNaming:HomeHeaderIcons.kt$@Composable internal fun HeaderVectorIcon(icon: HeaderActionIcon, color: Color)</ID>
-    <ID>FunctionNaming:HomeHeaderIcons.kt$@Composable private fun CalendarIcon(color: Color)</ID>
-    <ID>FunctionNaming:HomeHeaderIcons.kt$@Composable private fun ClapperIcon(color: Color)</ID>
-    <ID>FunctionNaming:HomeHeaderIcons.kt$@Composable private fun HeartIcon(color: Color)</ID>
-    <ID>FunctionNaming:HomeHeaderIcons.kt$@Composable private fun HistoryIcon(color: Color)</ID>
-    <ID>FunctionNaming:HomeHeaderIcons.kt$@Composable private fun MenuVisibilityIcon(color: Color, collapsed: Boolean)</ID>
-    <ID>FunctionNaming:HomeHeaderIcons.kt$@Composable private fun RefreshIcon(color: Color)</ID>
-    <ID>FunctionNaming:HomeHeaderIcons.kt$@Composable private fun SearchIcon(color: Color)</ID>
-    <ID>FunctionNaming:HomeHeaderIcons.kt$@Composable private fun SettingsLineIcon(color: Color)</ID>
-    <ID>FunctionNaming:HomeHeaderIcons.kt$@Composable private fun SparklesIcon(color: Color)</ID>
-    <ID>FunctionNaming:HomeHeaderIcons.kt$@Composable private fun TvIcon(color: Color)</ID>
-    <ID>FunctionNaming:HomeHero.kt$@Composable internal fun HeroMetaPill( label: String, highlighted: Boolean = false, )</ID>
-    <ID>FunctionNaming:HomeHero.kt$@Composable internal fun HomeBackdrop(backdropPath: String?)</ID>
-    <ID>FunctionNaming:HomeHero.kt$@Composable internal fun HomeHeroStage( item: ReleaseSummary?, releasePreview: HomeReleasePreview, compactMovieMetadata: Boolean, modifier: Modifier = Modifier, )</ID>
-    <ID>FunctionNaming:HomeHero.kt$@Composable internal fun HomeRailSectionHeader( selectedMode: HomeFeedMode, favoriteSeriesCount: Int?, seriesStatus: SeriesStatus = SeriesStatus.All, newReleaseFilter: ReleaseWatchFilter = ReleaseWatchFilter.All, showFavoriteSeries: Boolean = false, )</ID>
-    <ID>FunctionNaming:HomeHero.kt$@Composable private fun ReleaseHeroDetails( item: ReleaseSummary, preview: HomeReleasePreview?, compactMovieMetadata: Boolean, modifier: Modifier = Modifier, )</ID>
-    <ID>FunctionNaming:HomeRail.kt$@Composable private fun HomePagingPosterSkeleton(size: DpSize, modifier: Modifier = Modifier)</ID>
-    <ID>FunctionNaming:HomeRail.kt$@OptIn(ExperimentalFoundationApi::class) @Composable fun HomeRail( railId: String, items: List&lt;ReleaseSummary&gt;, focusedItemKey: String?, entryFocusRequester: FocusRequester, cardFocusRequesters: Map&lt;String, FocusRequester&gt;, shouldRequestFocus: Boolean, returnFocusRequestVersion: Int, leftTargetRequester: FocusRequester?, isPaging: Boolean, onItemFocused: (String) -&gt; Unit, onRailFocusChanged: (Boolean) -&gt; Unit, onOpenDetails: (String) -&gt; Unit, onMoveToPreviousMode: (() -&gt; Unit)? = null, onMoveToNextMode: (() -&gt; Unit)? = null, onEndReached: () -&gt; Unit, modifier: Modifier = Modifier, favoritePageToLoad: Int? = null, preferSeriesPortrait: Boolean = false, )</ID>
-    <ID>FunctionNaming:HomeScreen.kt$@Composable fun HomeScreen( state: HomeUiState = demoHomeUiState(), externalSelectedItemKey: String? = null, focusStateFlow: StateFlow&lt;HomeFocusState&gt;? = null, onItemFocused: (String) -&gt; Unit = {}, onModeSelected: (HomeFeedMode) -&gt; Unit = {}, onOpenDetails: (String) -&gt; Unit = {}, onOpenSeriesOverview: (String) -&gt; Unit = onOpenDetails, onOpenSeriesGuide: (String) -&gt; Unit = onOpenSeriesOverview, onEndReached: () -&gt; Unit = {}, onSearchClick: () -&gt; Unit = {}, onScheduleClick: () -&gt; Unit = {}, onHistoryClick: () -&gt; Unit = {}, onSettingsClick: () -&gt; Unit = {}, onUpdateClick: () -&gt; Unit = {}, onHomeMenuLabelsVisibilitySelected: (Boolean) -&gt; Unit = {}, onAuthClick: () -&gt; Unit = {}, onRetry: () -&gt; Unit = {}, onPagingRetry: () -&gt; Unit = {}, onResume: () -&gt; Unit = {}, selectedNavItem: NavItem = NavItem.HOME, onNavItemSelected: (NavItem) -&gt; Unit = {}, onNavItemLongClick: (NavItem) -&gt; Unit = {}, savedAppUpdate: SavedAppUpdate? = null, isUpdateDownloading: Boolean = false, updateDownloadProgress: Int? = null, loadReleasePreview: suspend (String) -&gt; HomeReleasePreview = { HomeReleasePreview() }, onCatalogSortSelected: (CatalogSort) -&gt; Unit = {}, onReleaseFilterSelected: (ReleaseWatchFilter) -&gt; Unit = {}, onFavoriteSeriesSelected: (Boolean) -&gt; Unit = {}, onSeriesStatusSelected: (SeriesStatus) -&gt; Unit = {}, )</ID>
-    <ID>FunctionNaming:HomeScreenSettingsSection.kt$@Composable internal fun HomeScreenSettingsSection( isHomeFavoritesRailEnabled: Boolean, showFavoriteSeries: Boolean, isHomeMoviesEnabled: Boolean, isHomeSeriesEnabled: Boolean, isHomeMenuLabelsEnabled: Boolean, onFavoriteSeriesSelected: (Boolean) -&gt; Unit, onHomeFavoritesRailVisibilitySelected: (Boolean) -&gt; Unit, onHomeMoviesVisibilitySelected: (Boolean) -&gt; Unit, onHomeSeriesVisibilitySelected: (Boolean) -&gt; Unit, onHomeMenuLabelsVisibilitySelected: (Boolean) -&gt; Unit, railRequester: FocusRequester, contentRequesters: Map&lt;String, FocusRequester&gt;, onActionFocused: (SettingsFocusTarget) -&gt; Unit, )</ID>
-    <ID>FunctionNaming:HomeStatePanels.kt$@Composable internal fun HomeActionPanel( message: String, modifier: Modifier = Modifier, actionLabel: String? = null, actionFocusRequester: FocusRequester? = null, actionTestTag: String? = null, onAction: (() -&gt; Unit)? = null, )</ID>
-    <ID>FunctionNaming:HomeStatePanels.kt$@Composable internal fun HomeLoadingSkeleton( modifier: Modifier = Modifier, selectedMode: HomeFeedMode = HomeFeedMode.AllNew, seriesStatus: SeriesStatus = SeriesStatus.All, favoriteSeriesCount: Int? = null, newReleaseFilter: ReleaseWatchFilter = ReleaseWatchFilter.All, showFavoriteSeries: Boolean = false, )</ID>
-    <ID>FunctionNaming:HomeStatePanels.kt$@Composable internal fun HomeStatusPanel( text: String, isError: Boolean, modifier: Modifier = Modifier, tag: String? = null, actionLabel: String? = null, onAction: (() -&gt; Unit)? = null, )</ID>
-    <ID>FunctionNaming:HomeStatePanels.kt$@Composable private fun CatalogLoadingSkeleton( mode: HomeFeedMode, seriesStatus: SeriesStatus, brush: Brush, modifier: Modifier, )</ID>
-    <ID>FunctionNaming:HomeStatePanels.kt$@Composable private fun ReleaseHeroSkeleton(brush: Brush)</ID>
-    <ID>FunctionNaming:LostFilmServerSettingsSection.kt$@Composable internal fun LostFilmServerSettingsSection( appliedLostFilmHost: String, onStartPhoneAddressInput: () -&gt; Unit, focusSaveAfterPhoneInput: Boolean, onPhoneAddressHandled: () -&gt; Unit, railRequester: FocusRequester, lostFilmHost: String, lostFilmHostStatusText: String?, activeLostFilmHost: String, isCheckingLostFilmHost: Boolean, isLostFilmAutomaticMirror: Boolean, onCheckLostFilmHostClick: () -&gt; Unit, onSelectLostFilmMirror: (String) -&gt; Unit, onToggleLostFilmAutomaticMirror: () -&gt; Unit, onLostFilmHostChanged: (String) -&gt; Unit, onSaveLostFilmHostClick: () -&gt; Unit, onResetLostFilmHostClick: () -&gt; Unit, contentRequesters: Map&lt;String, FocusRequester&gt;, onActionFocused: (SettingsFocusTarget) -&gt; Unit, )</ID>
-    <ID>FunctionNaming:LostFilmWordmark.kt$@Composable internal fun LostFilmWordmark()</ID>
-    <ID>FunctionNaming:MainActivity.kt$@Composable fun LostFilmApp(initialDetailsUrl: String? = null)</ID>
-    <ID>FunctionNaming:MovieOverviewRoute.kt$@Composable fun MovieOverviewRoute()</ID>
-    <ID>FunctionNaming:MovieOverviewScreen.kt$@Composable fun MovieOverviewScreen( state: MovieOverviewUiState, onRetry: () -&gt; Unit, )</ID>
-    <ID>FunctionNaming:MovieOverviewScreen.kt$@Composable private fun MovieOverviewBackgroundPoster(details: ReleaseDetails?)</ID>
-    <ID>FunctionNaming:MovieOverviewScreen.kt$@Composable private fun MovieOverviewCenteredStatePanel( content: @Composable ColumnScope.() -&gt; Unit, )</ID>
-    <ID>FunctionNaming:MovieOverviewScreen.kt$@Composable private fun MovieOverviewContent(details: ReleaseDetails?)</ID>
-    <ID>FunctionNaming:MovieOverviewScreen.kt$@Composable private fun MovieOverviewEmptyState()</ID>
-    <ID>FunctionNaming:MovieOverviewScreen.kt$@Composable private fun MovieOverviewErrorState( message: String, onRetry: () -&gt; Unit, )</ID>
-    <ID>FunctionNaming:MovieOverviewScreen.kt$@Composable private fun MovieOverviewLoadingState()</ID>
-    <ID>FunctionNaming:OverviewReadingLayout.kt$@Composable internal fun OverviewLoadingLayout(tag: String, showSubtitle: Boolean)</ID>
-    <ID>FunctionNaming:OverviewReadingLayout.kt$@Composable internal fun OverviewReadingBlock(title: String, body: String, tag: String)</ID>
-    <ID>FunctionNaming:OverviewReadingLayout.kt$@OptIn(ExperimentalLayoutApi::class) @Composable internal fun OverviewHeader( title: String, subtitle: String?, artwork: String?, facts: List&lt;String&gt;, modifier: Modifier = Modifier, )</ID>
-    <ID>FunctionNaming:PhoneAddressDialog.kt$@Composable internal fun PhoneAddressDialog(state: PhoneAddressInput, section: SettingsSection, onClose: () -&gt; Unit)</ID>
-    <ID>FunctionNaming:PlaybackSettingsSection.kt$@Composable internal fun PlaybackSettingsSection( selectedQuality: PlaybackQualityPreference, onQualitySelected: (PlaybackQualityPreference) -&gt; Unit, selectedWatchedMarkingMode: WatchedMarkingMode, onWatchedMarkingModeSelected: (WatchedMarkingMode) -&gt; Unit, qualityOptions: List&lt;PlaybackQualityPreference&gt;, railRequester: FocusRequester, contentRequesters: Map&lt;String, FocusRequester&gt;, onActionFocused: (SettingsFocusTarget) -&gt; Unit, )</ID>
-    <ID>FunctionNaming:PosterCard.kt$@Composable fun PosterCard( item: ReleaseSummary, onClick: () -&gt; Unit, isFocused: Boolean = false, modifier: Modifier = Modifier, preferSeriesPortrait: Boolean = false, showReleaseLabel: Boolean = false, )</ID>
-    <ID>FunctionNaming:PosterImage.kt$@Composable fun PosterImage( model: Any?, contentDescription: String?, modifier: Modifier = Modifier, contentScale: ContentScale = ContentScale.Crop, alpha: Float = 1f, fillLandscapeBackground: Boolean = true, )</ID>
-    <ID>FunctionNaming:PosterImage.kt$@Composable private fun PosterPlaceholder(modifier: Modifier = Modifier)</ID>
-    <ID>FunctionNaming:ScheduleRoute.kt$@Composable fun ScheduleRoute( onOpenItem: (ScheduleItem) -&gt; Unit, )</ID>
-    <ID>FunctionNaming:ScheduleScreen.kt$@Composable fun ScheduleScreen( state: ScheduleUiState, onRetry: () -&gt; Unit, onOpenItem: (ScheduleItem) -&gt; Unit, onModeSelected: (Boolean) -&gt; Unit = {}, )</ID>
-    <ID>FunctionNaming:ScheduleScreen.kt$@Composable private fun ColumnScope.ScheduleCenteredStatePanel( content: @Composable ColumnScope.() -&gt; Unit, )</ID>
-    <ID>FunctionNaming:ScheduleScreen.kt$@Composable private fun ColumnScope.ScheduleLoadingSkeleton()</ID>
-    <ID>FunctionNaming:ScheduleScreen.kt$@Composable private fun ScheduleDaySection( day: ScheduleDay, todayDate: LocalDate, firstItemRequester: FocusRequester?, onItemFocused: (ScheduleItem) -&gt; Unit, onOpenItem: (ScheduleItem) -&gt; Unit, )</ID>
-    <ID>FunctionNaming:ScheduleScreen.kt$@Composable private fun ScheduleItemImage( item: ScheduleItem, modifier: Modifier = Modifier, )</ID>
-    <ID>FunctionNaming:ScheduleScreen.kt$@Composable private fun ScheduleItemRow( item: ScheduleItem, groupDate: String, onClick: () -&gt; Unit, onFocused: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
-    <ID>FunctionNaming:ScheduleScreen.kt$@Composable private fun ScheduleReleasePreview(selection: ScheduleSelection, modifier: Modifier = Modifier)</ID>
-    <ID>FunctionNaming:SearchRoute.kt$@Composable fun SearchRoute( onOpenItem: (LostFilmSearchItem) -&gt; Unit, )</ID>
-    <ID>FunctionNaming:SearchScreen.kt$@Composable fun SearchScreen( state: SearchUiState, onQueryChanged: (String) -&gt; Unit, onSearchTriggered: () -&gt; Unit, onRetry: () -&gt; Unit, onOpenItem: (LostFilmSearchItem) -&gt; Unit, )</ID>
-    <ID>FunctionNaming:SearchScreen.kt$@Composable private fun ColumnScope.SearchCenteredStatePanel( content: @Composable ColumnScope.() -&gt; Unit, )</ID>
-    <ID>FunctionNaming:SearchScreen.kt$@Composable private fun SearchResultCard( item: LostFilmSearchItem, onClick: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
-    <ID>FunctionNaming:SeriesGuideRoute.kt$@Composable fun SeriesGuideRoute( onOpenDetails: (String) -&gt; Unit, viewModel: SeriesGuideViewModel? = null, )</ID>
-    <ID>FunctionNaming:SeriesGuideScreen.kt$@Composable fun SeriesGuideScreen( state: SeriesGuideUiState, onRetry: () -&gt; Unit, onSeasonSelected: (Int) -&gt; Unit, onEpisodeClick: (String) -&gt; Unit, )</ID>
-    <ID>FunctionNaming:SeriesGuideScreen.kt$@Composable private fun EpisodeRow( episode: SeriesGuideEpisode, isSelected: Boolean, focusRequester: FocusRequester?, prevEpisodeUrl: String?, nextEpisodeUrl: String?, focusRequesterForUrl: (String) -&gt; FocusRequester?, onClick: () -&gt; Unit, )</ID>
-    <ID>FunctionNaming:SeriesGuideScreen.kt$@Composable private fun GuideActionButton( label: String, subtitle: String, onClick: () -&gt; Unit, modifier: Modifier = Modifier, isPrimary: Boolean = false, )</ID>
-    <ID>FunctionNaming:SeriesGuideScreen.kt$@Composable private fun GuideCenteredStatePanel( content: @Composable () -&gt; Unit, )</ID>
-    <ID>FunctionNaming:SeriesGuideScreen.kt$@Composable private fun GuideContent( title: String, seasons: List&lt;SeriesGuideSeason&gt;, selectedSeasonIndex: Int, selectedEpisodeDetailsUrl: String?, onSeasonSelected: (Int) -&gt; Unit, onEpisodeClick: (String) -&gt; Unit, )</ID>
-    <ID>FunctionNaming:SeriesGuideScreen.kt$@Composable private fun GuideEmptyState(onRetry: () -&gt; Unit)</ID>
-    <ID>FunctionNaming:SeriesGuideScreen.kt$@Composable private fun GuideErrorState( message: String, onRetry: () -&gt; Unit, )</ID>
-    <ID>FunctionNaming:SeriesGuideScreen.kt$@Composable private fun GuideLoadingState()</ID>
-    <ID>FunctionNaming:SeriesGuideScreen.kt$@Composable private fun GuideProgressBar( progress: Float, modifier: Modifier = Modifier, )</ID>
-    <ID>FunctionNaming:SeriesGuideScreen.kt$@Composable private fun SeasonProgressHeader( season: SeriesGuideSeason, )</ID>
-    <ID>FunctionNaming:SeriesGuideScreen.kt$@Composable private fun SeasonSidebarItem( season: SeriesGuideSeason, isSelected: Boolean, onClick: () -&gt; Unit, )</ID>
-    <ID>FunctionNaming:SeriesOverviewRoute.kt$@Composable fun SeriesOverviewRoute()</ID>
-    <ID>FunctionNaming:SeriesOverviewScreen.kt$@Composable fun SeriesOverviewScreen( state: SeriesOverviewUiState, onRetry: () -&gt; Unit, )</ID>
-    <ID>FunctionNaming:SeriesOverviewScreen.kt$@Composable private fun OverviewActionButton( label: String, subtitle: String, onClick: () -&gt; Unit, )</ID>
-    <ID>FunctionNaming:SeriesOverviewScreen.kt$@Composable private fun OverviewBackgroundPoster(overview: SeriesOverview?)</ID>
-    <ID>FunctionNaming:SeriesOverviewScreen.kt$@Composable private fun OverviewCenteredStatePanel( content: @Composable ColumnScope.() -&gt; Unit, )</ID>
-    <ID>FunctionNaming:SeriesOverviewScreen.kt$@Composable private fun OverviewContent(overview: SeriesOverview?)</ID>
-    <ID>FunctionNaming:SeriesOverviewScreen.kt$@Composable private fun OverviewEmptyState()</ID>
-    <ID>FunctionNaming:SeriesOverviewScreen.kt$@Composable private fun OverviewErrorState( message: String, onRetry: () -&gt; Unit, )</ID>
-    <ID>FunctionNaming:SeriesOverviewScreen.kt$@Composable private fun OverviewLoadingState()</ID>
-    <ID>FunctionNaming:SettingsRoute.kt$@Composable fun SettingsRoute( viewModel: SettingsViewModel = hiltViewModel(), initialSection: String? = null, isAuthenticated: Boolean = false, onAuthClick: () -&gt; Unit = {}, onNavigateBack: () -&gt; Unit = {}, )</ID>
-    <ID>FunctionNaming:SettingsScreen.kt$@Composable fun SettingsScreen( currentSection: SettingsSection = SettingsSection.PLAYBACK, selectedQuality: PlaybackQualityPreference, selectedUpdateMode: UpdateCheckMode, selectedChannelMode: AndroidTvChannelMode, isHomeFavoritesRailEnabled: Boolean = false, showFavoriteSeries: Boolean = false, isHomeMoviesEnabled: Boolean = true, isHomeSeriesEnabled: Boolean = true, isHomeMenuLabelsEnabled: Boolean = true, selectedWatchedMarkingMode: WatchedMarkingMode = WatchedMarkingMode.AUTO, torrServeBaseUrl: String = "", torrServeLogin: String = "", torrServePassword: String = "", isTorrServeConnected: Boolean = false, isTorrServeClientAvailable: Boolean? = null, torrServeStatusText: String? = null, isCheckingTorrServe: Boolean = false, lostFilmHost: String = "", lostFilmHostStatusText: String? = null, activeLostFilmHost: String = LostFilmBaseUrl.DEFAULT, isCheckingLostFilmHost: Boolean = false, isLostFilmAutomaticMirror: Boolean = false, isAuthenticated: Boolean = false, installedVersionText: String, latestVersionText: String?, statusText: String?, isCheckingForUpdates: Boolean, isDownloadingUpdate: Boolean = false, installDownloadProgress: Int? = null, installUrl: String?, actions: SettingsActions, selectedTheme: AppTheme = AppTheme.CLASSIC, appliedLostFilmHost: String = activeLostFilmHost, phoneAddressSection: SettingsSection = SettingsSection.PLAYBACK, phoneAddressInput: PhoneAddressInput = PhoneAddressInput.Idle, hasUnsavedTorrServeChanges: Boolean = false, cacheClearState: CacheClearState = CacheClearState.IDLE, )</ID>
-    <ID>FunctionNaming:SettingsScreen.kt$@Composable internal fun SettingsGroupLabel(text: String, color: Color = HomeTextMuted)</ID>
-    <ID>FunctionNaming:SettingsScreen.kt$@Composable internal fun SettingsOptionsSection( content: @Composable ColumnScope.() -&gt; Unit, )</ID>
-    <ID>FunctionNaming:SettingsScreen.kt$@Composable private fun SettingsRemoteHints( contentHasFocus: Boolean, focusedAction: SettingsFocusTarget?, )</ID>
-    <ID>FunctionNaming:SettingsScreen.kt$@Composable private fun SettingsSectionRail( selectedSection: SettingsSection, playbackSummary: String, updateSummary: String, channelSummary: String, interfaceSummary: String, sourceSummary: String, aboutSummary: String, sections: List&lt;SettingsSection&gt;, onSectionSelected: (SettingsSection) -&gt; Unit, focusRequesterForSection: (SettingsSection) -&gt; FocusRequester, contentRequesterForSection: (SettingsSection) -&gt; FocusRequester, modifier: Modifier = Modifier, )</ID>
-    <ID>FunctionNaming:SettingsTvComponents.kt$@Composable fun SettingsOverviewCard( title: String, subtitle: String? = null, tag: String = "settings-overview-card", modifier: Modifier = Modifier, content: @Composable ColumnScope.() -&gt; Unit = {}, )</ID>
-    <ID>FunctionNaming:SettingsTvComponents.kt$@Composable fun SettingsOverviewValue(text: String)</ID>
-    <ID>FunctionNaming:SettingsTvComponents.kt$@Composable fun SettingsRowButton( title: String, value: String, onClick: () -&gt; Unit, modifier: Modifier = Modifier, description: String? = null, radio: Boolean = false, toggle: Boolean = false, tag: String? = null, isSelected: Boolean = false, enabled: Boolean = true, onFocused: (() -&gt; Unit)? = null, )</ID>
-    <ID>FunctionNaming:SettingsTvComponents.kt$@Composable fun SettingsTextField( value: String, onValueChange: (String) -&gt; Unit, label: String, modifier: Modifier = Modifier, tag: String? = null, isPassword: Boolean = false, showPassword: Boolean = false, onFocused: (() -&gt; Unit)? = null, )</ID>
-    <ID>FunctionNaming:SettingsTvComponents.kt$@Composable fun SettingsTvButton( text: String, iconPath: String, onClick: () -&gt; Unit, modifier: Modifier = Modifier, isSelected: Boolean = false, enabled: Boolean = true, summary: String? = null, tag: String? = null, summaryTag: String? = null, onFocused: (() -&gt; Unit)? = null, )</ID>
-    <ID>FunctionNaming:ShimmerSkeleton.kt$@Composable fun ShimmerSkeletonBox( brush: Brush, modifier: Modifier = Modifier, shape: RoundedCornerShape = LostFilmShapes.Medium, baseColor: Color = BackgroundSurface.copy(alpha = 0.46f), borderColor: Color = Color.Transparent, )</ID>
-    <ID>FunctionNaming:Theme.kt$@Composable fun LostFilmTheme(theme: AppTheme = AppTheme.CLASSIC, content: @Composable () -&gt; Unit)</ID>
-    <ID>FunctionNaming:TorrServeSettingsSection.kt$@Composable internal fun TorrServeSettingsSection( expanded: Boolean, onExpandedChange: (Boolean) -&gt; Unit, onStartPhoneAddressInput: () -&gt; Unit, focusSaveAfterPhoneInput: Boolean, onPhoneAddressHandled: () -&gt; Unit, railRequester: FocusRequester, isTorrServeConnected: Boolean, torrServeBaseUrl: String, torrServeLogin: String, torrServePassword: String, hasUnsavedTorrServeChanges: Boolean, isTorrServeClientAvailable: Boolean?, onTorrServeLoginChanged: (String) -&gt; Unit, onTorrServePasswordChanged: (String) -&gt; Unit, torrServeStatusText: String?, isCheckingTorrServe: Boolean, onTorrServeBaseUrlChanged: (String) -&gt; Unit, onSaveTorrServeClick: () -&gt; Unit, onResetTorrServeClick: () -&gt; Unit, onCheckTorrServeClick: () -&gt; Unit, contentRequesters: Map&lt;String, FocusRequester&gt;, onActionFocused: (SettingsFocusTarget) -&gt; Unit, )</ID>
-    <ID>FunctionNaming:TvColorKeyLabel.kt$@Composable internal fun TvColorKeyLabel(label: String, key: RemoteColorKey, selected: Boolean, onClick: () -&gt; Unit)</ID>
-    <ID>FunctionNaming:TvDialog.kt$@Composable internal fun TvDialog( onDismissRequest: () -&gt; Unit, properties: DialogProperties = DialogProperties(), content: @Composable () -&gt; Unit, )</ID>
-    <ID>FunctionNaming:TvPanels.kt$@Composable internal fun TvStatePanel( modifier: Modifier = Modifier, horizontalAlignment: Alignment.Horizontal = Alignment.Start, content: @Composable ColumnScope.() -&gt; Unit, )</ID>
-    <ID>FunctionNaming:UpdatesSettingsSection.kt$@Composable internal fun UpdatesSectionContent( selectedUpdateMode: UpdateCheckMode, installedVersionText: String, latestVersionText: String?, statusText: String?, isCheckingForUpdates: Boolean, isDownloadingUpdate: Boolean, installDownloadProgress: Int?, installUrl: String?, updateModes: List&lt;UpdateCheckMode&gt;, onUpdateModeSelected: (UpdateCheckMode) -&gt; Unit, onCheckForUpdatesClick: () -&gt; Unit, onInstallUpdateClick: () -&gt; Unit, railRequester: FocusRequester, contentRequesters: Map&lt;String, FocusRequester&gt;, onActionFocused: (SettingsFocusTarget) -&gt; Unit, )</ID>
-    <ID>FunctionNaming:WatchedPromptDialog.kt$@Composable internal fun WatchedPromptDialog( onDismiss: () -&gt; Unit, onConfirm: () -&gt; Unit, )</ID>
     <ID>InstanceOfCheckForException:LostFilmSearch.kt$LostFilmSearch$exception is IOException</ID>
     <ID>InstanceOfCheckForException:LostFilmSearch.kt$LostFilmSearch$exception is IllegalStateException</ID>
     <ID>InstanceOfCheckForException:ReleaseDetailsLoader.kt$ReleaseDetailsLoader$exception is IOException</ID>
@@ -352,269 +206,11 @@
     <ID>LoopWithTooManyJumpStatements:LanHttpServer.kt$LanHttpServer$while</ID>
     <ID>LoopWithTooManyJumpStatements:ReleaseDetailsLoader.kt$ReleaseDetailsLoader$for</ID>
     <ID>MagicNumber:AndroidHomeChannelPublisher.kt$AndroidHomeChannelPublisher$256</ID>
-    <ID>MagicNumber:AppTheme.kt$0x30FFFFFF</ID>
-    <ID>MagicNumber:AppTheme.kt$0x34BDA6F5</ID>
-    <ID>MagicNumber:AppTheme.kt$0x36AEF0CD</ID>
-    <ID>MagicNumber:AppTheme.kt$0x36FFBAB6</ID>
-    <ID>MagicNumber:AppTheme.kt$0x40584938</ID>
-    <ID>MagicNumber:AppTheme.kt$0x80774420</ID>
-    <ID>MagicNumber:AppTheme.kt$0x807BE4B3</ID>
-    <ID>MagicNumber:AppTheme.kt$0x8086BFFF</ID>
-    <ID>MagicNumber:AppTheme.kt$0x80FF9C92</ID>
-    <ID>MagicNumber:AppTheme.kt$0x80FFFFFF</ID>
-    <ID>MagicNumber:AppTheme.kt$0xA046FFDC</ID>
-    <ID>MagicNumber:AppTheme.kt$0xB3101010</ID>
-    <ID>MagicNumber:AppTheme.kt$0xB310223A</ID>
-    <ID>MagicNumber:AppTheme.kt$0xB3181624</ID>
-    <ID>MagicNumber:AppTheme.kt$0xE619304D</ID>
-    <ID>MagicNumber:AppTheme.kt$0xE61A1A1A</ID>
-    <ID>MagicNumber:AppTheme.kt$0xE6211D31</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF000000</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF030303</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF050505</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF071121</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF080808</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF081712</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF08201D</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF09182C</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF092125</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF0A1A2D</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF0A1C15</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF0A2016</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF0B0B0B</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF0B192C</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF0C2018</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF0D0E15</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF101010</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF102139</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF10223A</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF10243C</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF10251D</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF10291F</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF12233A</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF12291F</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF13291F</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF132941</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF14121E</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF141221</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF14131F</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF153328</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF16191D</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF16314D</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF171819</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF181525</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF181624</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF18191A</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF181A1B</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF183128</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF191526</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF191B1C</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF19362B</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF19453D</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF1A1A1A</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF1A1B1D</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF1C172A</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF1C280E</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF1D0D14</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF201832</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF203C5C</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF203D62</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF203E60</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF205BA3</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF210F35</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF214B37</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF216241</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF222426</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF232527</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF234234</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF234737</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF240F18</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF241019</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF242424</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF242628</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF244266</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF251C38</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF252221</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF252525</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF254536</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF260F1A</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF282828</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF282A2C</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF292B2D</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF2B151F</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF2B1B0E</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF2C2E31</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF2D2442</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF301720</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF302747</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF321620</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF322843</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF335E64</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF341923</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF35131A</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF35373A</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF35383B</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF36393C</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF381923</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF393C40</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF3B1D2B</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF3C608A</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF411E2C</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF423C36</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF426F5B</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF454545</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF46FFDC</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF4D2A35</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF512B39</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF532A38</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF54585C</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF594272</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF622E32</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF62594F</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF663915</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF774420</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF784956</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF785900</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF7BE4B3</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF83B9FF</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF83DBE3</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF94ADCA</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF96B7A7</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFF9F232B</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFFA12834</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFFA3FFEF</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFFA4A7AA</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFFA6A4BF</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFFA6F3CE</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFFB6D9FF</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFFB8C1CB</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFFBEA0A4</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFFC0DFFF</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFFC1DB91</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFFC7D8EB</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFFC9E4D6</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFFCE9BFF</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFFD3D5D7</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFFD7C7B4</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFFDAD4EE</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFFDADBDD</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFFE5C48F</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFFE5FFF0</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFFE8D8FF</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFFEBE0D1</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFFEBF5FF</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFFECE1D1</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFFEEE4D7</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFFEEF6FF</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFFEFCEC9</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFFF0E9DD</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFFF0F9F4</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFFF1E9DD</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFFF3EEE6</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFFF3F0FF</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFFF4EDE3</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFFF5F5F4</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFFF6F4EF</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFFF7F3EC</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFFF8F3EA</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFFF8F4EC</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFFF8F4ED</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFFF9E4D0</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFFFBE1DD</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFFFF9C92</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFFFFBAB0</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFFFFE4DF</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFFFFF3E9</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFFFFFDF8</ID>
-    <ID>MagicNumber:AppTheme.kt$0xFFFFFFFF</ID>
-    <ID>MagicNumber:AuthScreen.kt$360</ID>
     <ID>MagicNumber:CatalogSort.kt$CatalogSort.Added$6</ID>
     <ID>MagicNumber:CatalogSort.kt$CatalogSort.CompletionDate$4</ID>
     <ID>MagicNumber:CatalogSort.kt$CatalogSort.Newest$3</ID>
-    <ID>MagicNumber:Color.kt$0x1FFFFFFF</ID>
-    <ID>MagicNumber:Color.kt$0x80D9B46D</ID>
-    <ID>MagicNumber:Color.kt$0xB308111A</ID>
-    <ID>MagicNumber:Color.kt$0xCC2A0E10</ID>
-    <ID>MagicNumber:Color.kt$0xE60D1825</ID>
-    <ID>MagicNumber:Color.kt$0xFF040A11</ID>
-    <ID>MagicNumber:Color.kt$0xFF050B12</ID>
-    <ID>MagicNumber:Color.kt$0xFF050C14</ID>
-    <ID>MagicNumber:Color.kt$0xFF061018</ID>
-    <ID>MagicNumber:Color.kt$0xFF07111B</ID>
-    <ID>MagicNumber:Color.kt$0xFF0A131B</ID>
-    <ID>MagicNumber:Color.kt$0xFF0A1420</ID>
-    <ID>MagicNumber:Color.kt$0xFF0B1320</ID>
-    <ID>MagicNumber:Color.kt$0xFF0B1521</ID>
-    <ID>MagicNumber:Color.kt$0xFF0B1825</ID>
-    <ID>MagicNumber:Color.kt$0xFF17120D</ID>
-    <ID>MagicNumber:Color.kt$0xFF172433</ID>
-    <ID>MagicNumber:Color.kt$0xFF172636</ID>
-    <ID>MagicNumber:Color.kt$0xFF172734</ID>
-    <ID>MagicNumber:Color.kt$0xFF3F586E</ID>
-    <ID>MagicNumber:Color.kt$0xFF473317</ID>
-    <ID>MagicNumber:Color.kt$0xFF59D58B</ID>
-    <ID>MagicNumber:Color.kt$0xFF69DD93</ID>
-    <ID>MagicNumber:Color.kt$0xFF71B2FF</ID>
-    <ID>MagicNumber:Color.kt$0xFF8793A3</ID>
-    <ID>MagicNumber:Color.kt$0xFF8DB7D8</ID>
-    <ID>MagicNumber:Color.kt$0xFFD2D9E2</ID>
-    <ID>MagicNumber:Color.kt$0xFFD7AA5D</ID>
-    <ID>MagicNumber:Color.kt$0xFFE07060</ID>
-    <ID>MagicNumber:Color.kt$0xFFE8C982</ID>
-    <ID>MagicNumber:Color.kt$0xFFF7F1E8</ID>
-    <ID>MagicNumber:Color.kt$0xFFFF636B</ID>
-    <ID>MagicNumber:Color.kt$0xFFFFD46E</ID>
-    <ID>MagicNumber:Color.kt$0xFFFFDFA0</ID>
-    <ID>MagicNumber:Color.kt$0xFFFFFFFF</ID>
     <ID>MagicNumber:DatabaseModule.kt$DatabaseModule$20</ID>
-    <ID>MagicNumber:DetailsHeroStage.kt$0.31f</ID>
-    <ID>MagicNumber:DetailsHeroStage.kt$0.50f</ID>
-    <ID>MagicNumber:DetailsHeroStage.kt$0.54f</ID>
-    <ID>MagicNumber:DetailsHeroStage.kt$0.58f</ID>
-    <ID>MagicNumber:DetailsHeroStage.kt$0.64f</ID>
     <ID>MagicNumber:DetailsHeroStage.kt$1_000L</ID>
-    <ID>MagicNumber:DetailsScreen.kt$0.35f</ID>
-    <ID>MagicNumber:DetailsScreen.kt$0.36f</ID>
-    <ID>MagicNumber:DetailsScreen.kt$0.43f</ID>
-    <ID>MagicNumber:DetailsScreen.kt$0.48f</ID>
-    <ID>MagicNumber:DetailsScreen.kt$0.57f</ID>
-    <ID>MagicNumber:DetailsScreen.kt$1280</ID>
-    <ID>MagicNumber:DetailsScreen.kt$720</ID>
-    <ID>MagicNumber:DetailsStageButton.kt$0.09f</ID>
-    <ID>MagicNumber:DetailsStageButton.kt$0.15f</ID>
-    <ID>MagicNumber:DetailsStageButton.kt$0.18f</ID>
-    <ID>MagicNumber:DetailsStageButton.kt$0.19f</ID>
-    <ID>MagicNumber:DetailsStageButton.kt$0.24f</ID>
-    <ID>MagicNumber:DetailsStageButton.kt$0.26f</ID>
-    <ID>MagicNumber:DetailsStageButton.kt$0.27f</ID>
-    <ID>MagicNumber:DetailsStageButton.kt$0.28f</ID>
-    <ID>MagicNumber:DetailsStageButton.kt$0.32f</ID>
-    <ID>MagicNumber:DetailsStageButton.kt$0.33f</ID>
-    <ID>MagicNumber:DetailsStageButton.kt$0.34f</ID>
-    <ID>MagicNumber:DetailsStageButton.kt$0.36f</ID>
-    <ID>MagicNumber:DetailsStageButton.kt$0.37f</ID>
-    <ID>MagicNumber:DetailsStageButton.kt$0.38f</ID>
-    <ID>MagicNumber:DetailsStageButton.kt$0.43f</ID>
-    <ID>MagicNumber:DetailsStageButton.kt$0.45f</ID>
-    <ID>MagicNumber:DetailsStageButton.kt$0.47f</ID>
-    <ID>MagicNumber:DetailsStageButton.kt$0.50f</ID>
-    <ID>MagicNumber:DetailsStageButton.kt$0.51f</ID>
-    <ID>MagicNumber:DetailsStageButton.kt$0.53f</ID>
-    <ID>MagicNumber:DetailsStageButton.kt$0.54f</ID>
-    <ID>MagicNumber:DetailsStageButton.kt$0.5f</ID>
-    <ID>MagicNumber:DetailsStageButton.kt$0.62f</ID>
-    <ID>MagicNumber:DetailsStageButton.kt$0.64f</ID>
-    <ID>MagicNumber:DetailsStageButton.kt$0.66f</ID>
-    <ID>MagicNumber:DetailsStageButton.kt$0.67f</ID>
-    <ID>MagicNumber:DetailsStageButton.kt$0.68f</ID>
-    <ID>MagicNumber:DetailsStageButton.kt$0.70f</ID>
-    <ID>MagicNumber:DetailsStageButton.kt$0.72f</ID>
-    <ID>MagicNumber:DetailsStageButton.kt$0.74f</ID>
-    <ID>MagicNumber:DetailsStageButton.kt$0.76f</ID>
-    <ID>MagicNumber:DetailsStageButton.kt$0.81f</ID>
-    <ID>MagicNumber:DetailsStageButton.kt$0.85f</ID>
-    <ID>MagicNumber:DetailsStatePanels.kt$4</ID>
-    <ID>MagicNumber:EpisodeWatchStore.kt$EpisodeWatchStore$256</ID>
     <ID>MagicNumber:FavoritesRepository.kt$FavoritesRepositoryImpl$1000L</ID>
     <ID>MagicNumber:FavoritesRepository.kt$FavoritesRepositoryImpl$30</ID>
     <ID>MagicNumber:FavoritesRepository.kt$FavoritesRepositoryImpl$60</ID>
@@ -622,105 +218,18 @@
     <ID>MagicNumber:GitHubReleaseClient.kt$GitHubReleaseClient$299</ID>
     <ID>MagicNumber:GitHubReleaseClient.kt$GitHubReleaseClient$403</ID>
     <ID>MagicNumber:GitHubReleaseClient.kt$GitHubReleaseClient$429</ID>
-    <ID>MagicNumber:HistoryRoute.kt$0.08f</ID>
-    <ID>MagicNumber:HistoryRoute.kt$0.32f</ID>
-    <ID>MagicNumber:HomeCarouselCard.kt$0.18f</ID>
-    <ID>MagicNumber:HomeCarouselCard.kt$0.82f</ID>
     <ID>MagicNumber:HomeFocusTracker.kt$HomeFocusTracker$500</ID>
-    <ID>MagicNumber:HomeHeader.kt$0.52f</ID>
-    <ID>MagicNumber:HomeHeader.kt$0.58f</ID>
-    <ID>MagicNumber:HomeHeaderIcons.kt$0.03f</ID>
-    <ID>MagicNumber:HomeHeaderIcons.kt$0.04f</ID>
-    <ID>MagicNumber:HomeHeaderIcons.kt$0.08f</ID>
-    <ID>MagicNumber:HomeHeaderIcons.kt$0.13f</ID>
-    <ID>MagicNumber:HomeHeaderIcons.kt$0.14f</ID>
-    <ID>MagicNumber:HomeHeaderIcons.kt$0.16f</ID>
-    <ID>MagicNumber:HomeHeaderIcons.kt$0.17f</ID>
-    <ID>MagicNumber:HomeHeaderIcons.kt$0.18f</ID>
-    <ID>MagicNumber:HomeHeaderIcons.kt$0.19f</ID>
-    <ID>MagicNumber:HomeHeaderIcons.kt$0.20f</ID>
-    <ID>MagicNumber:HomeHeaderIcons.kt$0.22f</ID>
-    <ID>MagicNumber:HomeHeaderIcons.kt$0.23f</ID>
-    <ID>MagicNumber:HomeHeaderIcons.kt$0.24f</ID>
-    <ID>MagicNumber:HomeHeaderIcons.kt$0.25f</ID>
-    <ID>MagicNumber:HomeHeaderIcons.kt$0.27f</ID>
-    <ID>MagicNumber:HomeHeaderIcons.kt$0.28f</ID>
-    <ID>MagicNumber:HomeHeaderIcons.kt$0.30f</ID>
-    <ID>MagicNumber:HomeHeaderIcons.kt$0.31f</ID>
-    <ID>MagicNumber:HomeHeaderIcons.kt$0.32f</ID>
-    <ID>MagicNumber:HomeHeaderIcons.kt$0.33f</ID>
-    <ID>MagicNumber:HomeHeaderIcons.kt$0.34f</ID>
-    <ID>MagicNumber:HomeHeaderIcons.kt$0.35f</ID>
-    <ID>MagicNumber:HomeHeaderIcons.kt$0.36f</ID>
-    <ID>MagicNumber:HomeHeaderIcons.kt$0.38f</ID>
-    <ID>MagicNumber:HomeHeaderIcons.kt$0.40f</ID>
-    <ID>MagicNumber:HomeHeaderIcons.kt$0.41f</ID>
-    <ID>MagicNumber:HomeHeaderIcons.kt$0.42f</ID>
-    <ID>MagicNumber:HomeHeaderIcons.kt$0.45f</ID>
-    <ID>MagicNumber:HomeHeaderIcons.kt$0.46f</ID>
-    <ID>MagicNumber:HomeHeaderIcons.kt$0.50f</ID>
-    <ID>MagicNumber:HomeHeaderIcons.kt$0.51f</ID>
-    <ID>MagicNumber:HomeHeaderIcons.kt$0.54f</ID>
-    <ID>MagicNumber:HomeHeaderIcons.kt$0.58f</ID>
-    <ID>MagicNumber:HomeHeaderIcons.kt$0.59f</ID>
-    <ID>MagicNumber:HomeHeaderIcons.kt$0.60f</ID>
-    <ID>MagicNumber:HomeHeaderIcons.kt$0.61f</ID>
-    <ID>MagicNumber:HomeHeaderIcons.kt$0.62f</ID>
-    <ID>MagicNumber:HomeHeaderIcons.kt$0.63f</ID>
-    <ID>MagicNumber:HomeHeaderIcons.kt$0.64f</ID>
-    <ID>MagicNumber:HomeHeaderIcons.kt$0.65f</ID>
-    <ID>MagicNumber:HomeHeaderIcons.kt$0.66f</ID>
-    <ID>MagicNumber:HomeHeaderIcons.kt$0.68f</ID>
-    <ID>MagicNumber:HomeHeaderIcons.kt$0.70f</ID>
-    <ID>MagicNumber:HomeHeaderIcons.kt$0.72f</ID>
-    <ID>MagicNumber:HomeHeaderIcons.kt$0.76f</ID>
-    <ID>MagicNumber:HomeHeaderIcons.kt$0.77f</ID>
-    <ID>MagicNumber:HomeHeaderIcons.kt$0.78f</ID>
-    <ID>MagicNumber:HomeHeaderIcons.kt$0.80f</ID>
-    <ID>MagicNumber:HomeHeaderIcons.kt$0.81f</ID>
-    <ID>MagicNumber:HomeHeaderIcons.kt$0.82f</ID>
-    <ID>MagicNumber:HomeHeaderIcons.kt$0.83f</ID>
-    <ID>MagicNumber:HomeHeaderIcons.kt$0.84f</ID>
-    <ID>MagicNumber:HomeHeaderIcons.kt$0.87f</ID>
-    <ID>MagicNumber:HomeHeaderIcons.kt$18.0</ID>
-    <ID>MagicNumber:HomeHeaderIcons.kt$2.1f</ID>
-    <ID>MagicNumber:HomeHeaderIcons.kt$3f</ID>
-    <ID>MagicNumber:HomeHeaderIcons.kt$8</ID>
-    <ID>MagicNumber:HomeHero.kt$0.18f</ID>
-    <ID>MagicNumber:HomeHero.kt$0.34f</ID>
-    <ID>MagicNumber:HomeHero.kt$0.38f</ID>
-    <ID>MagicNumber:HomeHero.kt$0.54f</ID>
-    <ID>MagicNumber:HomeHero.kt$0.62f</ID>
-    <ID>MagicNumber:HomeHero.kt$10</ID>
-    <ID>MagicNumber:HomeHero.kt$100</ID>
-    <ID>MagicNumber:HomeHero.kt$11</ID>
-    <ID>MagicNumber:HomeHero.kt$1280</ID>
-    <ID>MagicNumber:HomeHero.kt$14</ID>
-    <ID>MagicNumber:HomeHero.kt$4</ID>
-    <ID>MagicNumber:HomeHero.kt$720</ID>
-    <ID>MagicNumber:HomeRail.kt$0.15f</ID>
     <ID>MagicNumber:HomeRail.kt$0.32f</ID>
     <ID>MagicNumber:HomeRail.kt$16f</ID>
     <ID>MagicNumber:HomeRail.kt$9f</ID>
-    <ID>MagicNumber:HomeScreen.kt$0.34f</ID>
     <ID>MagicNumber:HomeScreen.kt$1_000L</ID>
-    <ID>MagicNumber:HomeScreen.kt$300</ID>
-    <ID>MagicNumber:HomeStatePanels.kt$0.15f</ID>
-    <ID>MagicNumber:HomeStatePanels.kt$0.82f</ID>
-    <ID>MagicNumber:HomeStatePanels.kt$16f</ID>
-    <ID>MagicNumber:HomeStatePanels.kt$3</ID>
-    <ID>MagicNumber:HomeStatePanels.kt$4</ID>
-    <ID>MagicNumber:HomeStatePanels.kt$8</ID>
-    <ID>MagicNumber:HomeStatePanels.kt$9f</ID>
     <ID>MagicNumber:KeystoreCipher.kt$KeystoreCipher$8</ID>
     <ID>MagicNumber:KeystoreCipher.kt$KeystoreCipher.Companion$256</ID>
     <ID>MagicNumber:LanHttpServer.kt$LanHttpServer$10</ID>
     <ID>MagicNumber:LanHttpServer.kt$LanHttpServer$126</ID>
     <ID>MagicNumber:LanHttpServer.kt$LanHttpServer$13</ID>
     <ID>MagicNumber:LanHttpServer.kt$LanHttpServer$3</ID>
-    <ID>MagicNumber:LanHttpServer.kt$LanHttpServer$30</ID>
     <ID>MagicNumber:LanHttpServer.kt$LanHttpServer$32</ID>
-    <ID>MagicNumber:LanHttpServer.kt$LanHttpServer$4</ID>
     <ID>MagicNumber:LanHttpServer.kt$LanHttpServer$5</ID>
     <ID>MagicNumber:LanHttpServer.kt$LanHttpServer$9</ID>
     <ID>MagicNumber:LostFilmAccountRequests.kt$443</ID>
@@ -731,41 +240,14 @@
     <ID>MagicNumber:LostFilmHttpClient.kt$451</ID>
     <ID>MagicNumber:LostFilmHttpClient.kt$500</ID>
     <ID>MagicNumber:LostFilmHttpClient.kt$599</ID>
-    <ID>MagicNumber:LostFilmMirrorChecker.kt$LostFilmMirrorChecker$4</ID>
-    <ID>MagicNumber:LostFilmScheduleParser.kt$10</ID>
-    <ID>MagicNumber:LostFilmScheduleParser.kt$11</ID>
-    <ID>MagicNumber:LostFilmScheduleParser.kt$12</ID>
-    <ID>MagicNumber:LostFilmScheduleParser.kt$3</ID>
-    <ID>MagicNumber:LostFilmScheduleParser.kt$4</ID>
-    <ID>MagicNumber:LostFilmScheduleParser.kt$5</ID>
-    <ID>MagicNumber:LostFilmScheduleParser.kt$6</ID>
-    <ID>MagicNumber:LostFilmScheduleParser.kt$7</ID>
-    <ID>MagicNumber:LostFilmScheduleParser.kt$8</ID>
-    <ID>MagicNumber:LostFilmScheduleParser.kt$9</ID>
     <ID>MagicNumber:LostFilmScheduleParser.kt$ActiveMonth$12</ID>
     <ID>MagicNumber:LostFilmScheduleParser.kt$LostFilmScheduleParser$3</ID>
     <ID>MagicNumber:LostFilmScheduleParser.kt$LostFilmScheduleParser$4</ID>
-    <ID>MagicNumber:LostFilmWordmark.kt$128f</ID>
-    <ID>MagicNumber:LostFilmWordmark.kt$24f</ID>
-    <ID>MagicNumber:LostFilmWordmark.kt$26f</ID>
-    <ID>MagicNumber:LostFilmWordmark.kt$59f</ID>
-    <ID>MagicNumber:LostFilmWordmark.kt$69f</ID>
-    <ID>MagicNumber:Migrations.kt$&lt;no name provided&gt;$21</ID>
-    <ID>MagicNumber:Migrations.kt$&lt;no name provided&gt;$22</ID>
-    <ID>MagicNumber:Migrations.kt$&lt;no name provided&gt;$23</ID>
-    <ID>MagicNumber:Migrations.kt$&lt;no name provided&gt;$24</ID>
-    <ID>MagicNumber:MovieOverviewScreen.kt$0.35f</ID>
-    <ID>MagicNumber:MovieOverviewScreen.kt$0.3f</ID>
-    <ID>MagicNumber:MovieOverviewScreen.kt$1280</ID>
-    <ID>MagicNumber:MovieOverviewScreen.kt$720</ID>
     <ID>MagicNumber:NetworkModule.kt$NetworkModule$1024</ID>
     <ID>MagicNumber:NetworkModule.kt$NetworkModule$10L</ID>
     <ID>MagicNumber:NetworkModule.kt$NetworkModule$15</ID>
     <ID>MagicNumber:NetworkModule.kt$NetworkModule$20</ID>
     <ID>MagicNumber:NetworkModule.kt$NetworkModule$60</ID>
-    <ID>MagicNumber:OverviewReadingLayout.kt$0.68f</ID>
-    <ID>MagicNumber:OverviewReadingLayout.kt$0.94f</ID>
-    <ID>MagicNumber:PhoneAddressDialog.kt$320</ID>
     <ID>MagicNumber:PhoneAddressServer.kt$PhoneAddressServer$16</ID>
     <ID>MagicNumber:PhoneAddressServer.kt$PhoneAddressServer.Session$512</ID>
     <ID>MagicNumber:PhoneLoginServer.kt$PhoneLoginServer$16</ID>
@@ -773,56 +255,24 @@
     <ID>MagicNumber:PhoneLoginServer.kt$PhoneLoginServer.Server$3_000L</ID>
     <ID>MagicNumber:PlaybackPreferencesDataStore.kt$PlaybackPreferencesDataStore$100</ID>
     <ID>MagicNumber:PlaybackPreferencesDataStore.kt$PlaybackPreferencesDataStore$1_000</ID>
-    <ID>MagicNumber:PosterCard.kt$0.42f</ID>
-    <ID>MagicNumber:PosterImage.kt$0.3f</ID>
-    <ID>MagicNumber:PosterImage.kt$12</ID>
     <ID>MagicNumber:ReleaseApkLauncher.kt$ReleaseApkLauncher$100</ID>
-    <ID>MagicNumber:ReleaseApkLauncher.kt$ReleaseApkLauncher$100L</ID>
-    <ID>MagicNumber:ReleaseApkLauncher.kt$ReleaseApkLauncher$1024</ID>
     <ID>MagicNumber:ReleaseApkLauncher.kt$ReleaseApkLauncher$1025</ID>
     <ID>MagicNumber:ReleaseApkLauncher.kt$ReleaseApkLauncher$200</ID>
     <ID>MagicNumber:ReleaseApkLauncher.kt$ReleaseApkLauncher$404</ID>
     <ID>MagicNumber:ReleaseApkLauncher.kt$ReleaseApkLauncher$8192</ID>
     <ID>MagicNumber:ReleaseApkLauncher.kt$ReleaseApkLauncher$99</ID>
-    <ID>MagicNumber:ReleaseDetailsLoader.kt$ReleaseDetailsLoader$64</ID>
     <ID>MagicNumber:RemoteColorKey.kt$RemoteColorKey.Blue$3</ID>
-    <ID>MagicNumber:ScheduleScreen.kt$0.08f</ID>
-    <ID>MagicNumber:ScheduleScreen.kt$0.32f</ID>
-    <ID>MagicNumber:ScheduleScreen.kt$0.42f</ID>
-    <ID>MagicNumber:ScheduleScreen.kt$0.58f</ID>
-    <ID>MagicNumber:ScheduleScreen.kt$0.65f</ID>
-    <ID>MagicNumber:ScheduleScreen.kt$0.85f</ID>
-    <ID>MagicNumber:ScheduleScreen.kt$4</ID>
-    <ID>MagicNumber:SearchScreen.kt$0.32f</ID>
     <ID>MagicNumber:SearchViewModel.kt$SearchViewModel$120</ID>
-    <ID>MagicNumber:SeriesGuideScreen.kt$0.35f</ID>
-    <ID>MagicNumber:SeriesGuideScreen.kt$0.45f</ID>
-    <ID>MagicNumber:SeriesGuideScreen.kt$100</ID>
-    <ID>MagicNumber:SeriesGuideScreen.kt$3</ID>
-    <ID>MagicNumber:SeriesGuideScreen.kt$8</ID>
-    <ID>MagicNumber:SeriesOverviewScreen.kt$0.35f</ID>
-    <ID>MagicNumber:SeriesOverviewScreen.kt$0.3f</ID>
-    <ID>MagicNumber:SeriesOverviewScreen.kt$1280</ID>
-    <ID>MagicNumber:SeriesOverviewScreen.kt$720</ID>
     <ID>MagicNumber:SeriesStatus.kt$SeriesStatus.Completed$5</ID>
     <ID>MagicNumber:SeriesStatus.kt$SeriesStatus.Favorites$99</ID>
     <ID>MagicNumber:SettingsBackendServices.kt$0xfc</ID>
     <ID>MagicNumber:SettingsBackendServices.kt$0xfe</ID>
     <ID>MagicNumber:SettingsBackendServices.kt$OkHttpTorrServeEndpointChecker$3</ID>
-    <ID>MagicNumber:SettingsScreen.kt$0.37f</ID>
-    <ID>MagicNumber:SettingsTvComponents.kt$1.8f</ID>
-    <ID>MagicNumber:SettingsTvComponents.kt$24f</ID>
     <ID>MagicNumber:SettingsViewModel.kt$SettingsViewModel$100</ID>
     <ID>MagicNumber:SettingsViewModel.kt$SettingsViewModel$1000L</ID>
     <ID>MagicNumber:SettingsViewModel.kt$SettingsViewModel$5</ID>
     <ID>MagicNumber:SettingsViewModel.kt$SettingsViewModel$60</ID>
-    <ID>MagicNumber:ShimmerSkeleton.kt$0.38f</ID>
-    <ID>MagicNumber:ShimmerSkeleton.kt$0.5f</ID>
-    <ID>MagicNumber:ShimmerSkeleton.kt$0.62f</ID>
-    <ID>MagicNumber:ShimmerSkeleton.kt$560f</ID>
-    <ID>MagicNumber:TorrServeTorrentDownloader.kt$TorrServeTorrentDownloader$12</ID>
     <ID>MagicNumber:TorrServeTorrentDownloader.kt$TorrServeTorrentDownloader$24</ID>
-    <ID>MagicNumber:TorrServeTorrentDownloader.kt$TorrServeTorrentDownloader$8</ID>
     <ID>MagicNumber:WatchHistoryFilter.kt$WatchHistoryFilter.Completed$3</ID>
     <ID>MatchingDeclarationName:Color.kt$LostFilmColors</ID>
     <ID>MatchingDeclarationName:ParserSupport.kt$LostFilmMarkupException : IOException</ID>

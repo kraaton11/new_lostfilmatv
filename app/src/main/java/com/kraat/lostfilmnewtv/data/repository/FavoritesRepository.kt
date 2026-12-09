@@ -178,7 +178,11 @@ class FavoritesRepositoryImpl(
                                 if (generation == sessionGeneration) {
                                     val mergedItems = mergeFavoriteReleases(items)
                                     persistPartialFavoriteReleases(mergedItems, total)
-                                    val page = favoriteReleasePage(mergedItems, normalizedPageNumber, filter)
+                                    val page = favoriteReleasePage(
+                                        mergedItems,
+                                        normalizedPageNumber,
+                                        filter,
+                                    )
                                     trySend(FavoriteReleasesResult.Partial(page, total))
                                 }
                             }
@@ -193,7 +197,8 @@ class FavoritesRepositoryImpl(
                         val mergedItems = mergeFavoriteReleases(completed?.allItems.orEmpty())
                         if (mergedItems.isEmpty()) return@withLock null
 
-                        val count = completed?.favoriteSeriesCount ?: metadata?.favoriteSeriesCount ?: 0
+                        val count =
+                            completed?.favoriteSeriesCount ?: metadata?.favoriteSeriesCount ?: 0
                         if (!completed?.allItems.isNullOrEmpty()) {
                             persistPartialFavoriteReleases(mergedItems, count)
                         }
@@ -438,7 +443,11 @@ class FavoritesRepositoryImpl(
 
     private suspend fun persistPartialFavoriteReleases(items: List<ReleaseSummary>, count: Int) {
         // Keep incomplete snapshots eligible for refresh on the next request.
-        persistFavoriteReleasesToRoom(items, count, fetchedAt = clock() - FAVORITE_RELEASES_ROOM_FRESH_MS)
+        persistFavoriteReleasesToRoom(
+            items,
+            count,
+            fetchedAt = clock() - FAVORITE_RELEASES_ROOM_FRESH_MS,
+        )
         favoriteReleasesCache = null
     }
 

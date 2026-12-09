@@ -88,6 +88,7 @@ open class ReleaseApkLauncher @Inject constructor(
         val url = apkUrl.toHttpUrlOrNull() ?: throw IOException("Invalid APK URL")
         val expectedHash = downloadChecksum(url)
         val dir = File(appContext.cacheDir, CACHE_SUBDIR).apply { mkdirs() }
+        deleteStaleDownloads(dir)
         val partial = File.createTempFile("release-", ".part", dir)
         val target = dir.resolve("${partial.nameWithoutExtension}.apk")
         try {
@@ -130,6 +131,14 @@ open class ReleaseApkLauncher @Inject constructor(
         } finally {
             partial.delete()
         }
+    }
+
+    /**
+     * Удаляет APK и недокачанные файлы прошлых попыток. Каталог лежит в кэше приложения и
+     * иначе растёт на каждое обновление (десятки МБ на приставках с маленькой памятью).
+     */
+    private fun deleteStaleDownloads(dir: File) {
+        dir.listFiles().orEmpty().forEach { it.delete() }
     }
 
     private fun downloadChecksum(apkUrl: HttpUrl): String? {

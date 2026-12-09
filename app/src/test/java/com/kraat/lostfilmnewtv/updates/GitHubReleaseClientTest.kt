@@ -101,6 +101,33 @@ class GitHubReleaseClientTest {
     }
 
     @Test
+    fun fetchLatestRelease_acceptsReleaseWithNullOrMissingName() = runTest {
+        val server = MockWebServer()
+        server.enqueue(
+            MockResponse()
+                .setResponseCode(200)
+                .setBody("""{"tag_name":"v1.0.1","name":null,"assets":[]}"""),
+        )
+        server.enqueue(
+            MockResponse()
+                .setResponseCode(200)
+                .setBody("""{"tag_name":"v1.0.2","assets":[]}"""),
+        )
+        server.start()
+        try {
+            val client = GitHubReleaseClient(
+                httpClient = OkHttpClient(),
+                baseUrl = server.url("/").toString().removeSuffix("/"),
+            )
+
+            assertEquals("v1.0.1", client.fetchLatestRelease().version)
+            assertEquals("v1.0.2", client.fetchLatestRelease().version)
+        } finally {
+            server.shutdown()
+        }
+    }
+
+    @Test
     fun fetchLatestRelease_throwsRateLimitException_when429Response() = runTest {
         val server = MockWebServer()
         server.enqueue(MockResponse().setResponseCode(429))

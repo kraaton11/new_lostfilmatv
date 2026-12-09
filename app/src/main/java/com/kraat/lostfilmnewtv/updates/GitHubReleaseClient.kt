@@ -52,7 +52,8 @@ open class GitHubReleaseClient(
     private data class GitHubLatestReleaseDto(
         @SerialName("tag_name")
         val tagName: String,
-        val name: String,
+        // GitHub отдаёт null, если у релиза нет заголовка; поле нам не нужно, но не должно ломать разбор.
+        val name: String? = null,
         val assets: List<GitHubReleaseAssetDto> = emptyList(),
     )
 

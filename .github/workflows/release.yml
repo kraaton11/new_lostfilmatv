@@ -19,6 +19,25 @@ jobs:
         with:
           fetch-depth: 0
 
+      # Без любого из секретов Gradle молча соберёт app-release-unsigned.apk,
+      # а шаг публикации выложил бы его как релиз. Падаем сразу, до тестов и сборки.
+      - name: Verify signing secrets are configured
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          missing=()
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            [[ -n "${!name}" ]] || missing+=("$name")
+          done
+          if (( ${#missing[@]} > 0 )); then
+            echo "::error::Missing release signing secrets: ${missing[*]}"
+            exit 1
+          fi
+
       - name: Make Gradle wrapper executable
         run: chmod +x gradlew
 
@@ -64,6 +83,21 @@ jobs:
           ./gradlew assembleRelease
           -PreleaseVersionCode=${{ steps.version.outputs.version_code }}
           -PreleaseVersionName=${{ steps.version.outputs.version_name }}
+
+      - name: Verify release APK is signed
+        shell: bash
+        run: |
+          shopt -s nullglob
+          apks=(app/build/outputs/apk/release/*.apk)
+          (( ${#apks[@]} > 0 )) || { echo "::error::No release APK found"; exit 1; }
+          apksigner="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          for apk in "${apks[@]}"; do
+            if [[ "$apk" == *unsigned* ]]; then
+              echo "::error::Release build produced an unsigned APK: $apk"
+              exit 1
+            fi
+            "$apksigner" verify --min-sdk-version 28 --print-certs "$apk"
+          done
 
       - name: Archive R8 mapping
         uses: actions/upload-artifact@v7

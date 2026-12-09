@@ -1,0 +1,15 @@
+# Дополняет конфигурацию detekt по умолчанию (buildUponDefaultConfig = true в app/build.gradle.kts):
+# здесь только отличия от неё.
+
+naming:
+  FunctionNaming:
+    # Compose-функции называются с заглавной буквы (Foo()), это норма для @Composable.
+    ignoreAnnotated:
+      - 'Composable'
+
+style:
+  MagicNumber:
+    # Размеры, отступы и тайминги внутри UI-кода — это значения дизайна, а не «магия».
+    ignoreAnnotated:
+      - 'Composable'
+    ignorePropertyDeclaration: true

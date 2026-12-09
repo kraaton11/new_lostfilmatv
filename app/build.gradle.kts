@@ -21,6 +21,8 @@ ktlint {
 }
 
 detekt {
+    buildUponDefaultConfig = true
+    config.setFrom(file("config/detekt.yml"))
     baseline = file("config/detekt-baseline.xml")
     source.setFrom("src")
 }
