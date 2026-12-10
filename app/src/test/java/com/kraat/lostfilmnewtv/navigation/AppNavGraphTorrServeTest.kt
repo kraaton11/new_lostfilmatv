@@ -702,12 +702,12 @@ private fun testHomeChannelSyncManager(): HomeChannelSyncManager = HomeChannelSy
     },
     preferences = object : HomeChannelPreferences {
         private var storedChannelId: Long? = null
-        override fun readMode() = AndroidTvChannelMode.ALL_NEW
-        override fun readChannelId() = storedChannelId
-        override fun writeChannelId(channelId: Long) {
+        override suspend fun readMode() = AndroidTvChannelMode.ALL_NEW
+        override suspend fun readChannelId() = storedChannelId
+        override suspend fun writeChannelId(channelId: Long) {
             storedChannelId = channelId
         }
-        override fun clearChannelId() {
+        override suspend fun clearChannelId() {
             storedChannelId = null
         }
     },
@@ -736,12 +736,12 @@ private fun countingHomeChannelSyncManager(syncCalls: AtomicInteger): HomeChanne
         },
         preferences = object : HomeChannelPreferences {
             private var storedChannelId: Long? = null
-            override fun readMode() = AndroidTvChannelMode.ALL_NEW
-            override fun readChannelId() = storedChannelId
-            override fun writeChannelId(channelId: Long) {
+            override suspend fun readMode() = AndroidTvChannelMode.ALL_NEW
+            override suspend fun readChannelId() = storedChannelId
+            override suspend fun writeChannelId(channelId: Long) {
                 storedChannelId = channelId
             }
-            override fun clearChannelId() {
+            override suspend fun clearChannelId() {
                 storedChannelId = null
             }
         },

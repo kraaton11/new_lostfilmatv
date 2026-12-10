@@ -66,6 +66,7 @@ fun SettingsRoute(
         installDownloadProgress = state.value.installDownloadProgress,
         installUrl = state.value.installUrl,
         cacheClearState = state.value.cacheClearState,
+        settingsSaveErrorText = state.value.settingsSaveErrorText,
         actions = SettingsActions(
             onClearCache = viewModel::clearCache,
             onSectionSelected = viewModel::onSectionSelected,

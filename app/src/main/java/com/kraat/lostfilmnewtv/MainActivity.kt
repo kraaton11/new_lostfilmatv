@@ -73,7 +73,9 @@ class MainActivity : ComponentActivity() {
                 value = StartupState.Loading
                 value = try {
                     (application as? LostFilmApplication)?.awaitSettings(retry = attempt > 0)
-                    StartupState.Ready(themeController.get())
+                    val controller = themeController.get()
+                    controller.awaitInitialRead()
+                    StartupState.Ready(controller)
                 } catch (failure: CancellationException) {
                     throw failure
                 } catch (failure: Exception) {

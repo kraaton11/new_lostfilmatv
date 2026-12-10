@@ -15,73 +15,98 @@ import androidx.datastore.preferences.preferencesDataStoreFile
 import com.kraat.lostfilmnewtv.data.security.KeystoreCipher
 import java.io.File
 import java.io.IOException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.retry
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-internal class PlaybackPreferencesDataStore private constructor(
-    private val store: DataStore<Preferences>,
-) {
+/**
+ * Обёртка над DataStore с синхронным снимком в памяти и подтверждаемой записью.
+ *
+ * Чтения ([get]) берут значение из снимка и никогда не блокируют поток и не ходят
+ * в IO: пока снимок ещё не загружен, возвращается отсутствующее значение (вызывающий
+ * код подставит дефолт). Корректное чтение до загрузки снимка гарантируется тем, что
+ * приложение ждёт [awaitInitialRead] перед показом UI, а фоновые воркеры — через
+ * `LostFilmApplication.awaitSettings()`.
+ *
+ * Записи ([update]) приостанавливаются до фактической записи на диск, делают не более
+ * [MAX_UPDATE_ATTEMPTS] попыток и при неуспехе откатывают снимок к предыдущему
+ * сохранённому состоянию.
+ */
+internal class PlaybackPreferencesDataStore(private val store: DataStore<Preferences>) {
     val data = store.data
 
-    @Volatile
-    private var initialSnapshot: Preferences? = null
+    private val snapshot = MutableStateFlow<Preferences?>(null)
 
     private val initializationMutex = Mutex()
+    private val updateMutex = Mutex()
+
+    // Снимок ведём сами, без коллектора: в приложении один инстанс стора на файл
+    // и внешних записей нет, а коллектор создавал гонку «старая эмиссия затирает
+    // оптимистичную». Загружается в awaitInitialRead(), обновляется в update().
 
     suspend fun awaitInitialRead(): Preferences = initializationMutex.withLock {
-        initialSnapshot ?: data.retry(2) { failure ->
+        snapshot.value ?: data.retry(2) { failure ->
             val transient = failure is IOException && failure !is CorruptionException
             if (transient) delay(100)
             transient
-        }.first().also { initialSnapshot = it }
+        }.first().also { snapshot.value = it }
     }
 
-    private val pending = MutableStateFlow<Preferences?>(null)
-    private val writeLock = Any()
+    suspend fun awaitSnapshot(): Preferences = snapshot.value ?: awaitInitialRead()
 
-    init {
-        scope.launch {
-            pending.filterNotNull().collectLatest { snapshot ->
-                persist(snapshot)
-            }
-        }
-    }
+    /** Последний загруженный снимок или `null`, если загрузка ещё не завершилась. */
+    fun peekSnapshot(): Preferences? = snapshot.value
 
-    operator fun <T> get(key: Preferences.Key<T>): T? = current()[key]
+    operator fun <T> get(key: Preferences.Key<T>): T? = snapshot.value?.get(key)
 
-    fun update(change: MutablePreferences.() -> Unit) {
-        synchronized(writeLock) {
-            pending.value = current().toMutablePreferences().apply(change).toPreferences()
-        }
-    }
-
-    private fun current(): Preferences =
-        pending.value ?: initialSnapshot ?: runBlocking { awaitInitialRead() }
-
-    private suspend fun persist(snapshot: Preferences) {
-        while (true) {
+    suspend fun update(change: MutablePreferences.() -> Unit): Result<Unit> = updateMutex.withLock {
+        val previous = snapshot.value ?: awaitInitialRead()
+        val updated = previous.toMutablePreferences().apply(change).toPreferences()
+        // Оптимистично показываем новое значение синхронным чтениям, но запись
+        // на диск всё равно подтверждаем ниже; при неудаче откатываем снимок.
+        snapshot.value = updated
+        var lastFailure: IOException? = null
+        for (attempt in 0 until MAX_UPDATE_ATTEMPTS) {
             try {
-                store.updateData { snapshot }
-                return
+                store.updateData { updated }
+                return@withLock Result.success(Unit)
+            } catch (failure: CancellationException) {
+                snapshot.value = previous
+                throw failure
             } catch (failure: IOException) {
-                Log.w("PlaybackPreferences", "Could not persist settings. Retrying.", failure)
-                delay(1_000)
+                lastFailure = failure
+                if (attempt < MAX_UPDATE_ATTEMPTS - 1) {
+                    Log.w(
+                        TAG,
+                        "Could not persist settings. " +
+                            "Retrying attempt ${attempt + 2}/$MAX_UPDATE_ATTEMPTS.",
+                        failure,
+                    )
+                    delay(RETRY_DELAYS_MS[attempt])
+                }
             }
         }
+        snapshot.value = previous
+        Log.e(
+            TAG,
+            "Could not persist settings after $MAX_UPDATE_ATTEMPTS attempts.",
+            lastFailure,
+        )
+        Result.failure(lastFailure ?: IOException("Could not persist settings"))
     }
 
     companion object {
+        private const val TAG = "PlaybackPreferences"
+        private const val MAX_UPDATE_ATTEMPTS = 3
+        private val RETRY_DELAYS_MS = listOf(200L, 400L)
+
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         private val instances = mutableMapOf<File, PlaybackPreferencesDataStore>()
 

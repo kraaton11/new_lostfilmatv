@@ -148,7 +148,9 @@ class HomeViewModel @Inject constructor(
         }
         started = true
         if (initialSelectedMode !in _uiState.value.availableModes) {
-            preferencesStore.writeHomeSelectedFeedMode(HomeFeedMode.AllNew)
+            viewModelScope.launch(ioDispatcher) {
+                preferencesStore.writeHomeSelectedFeedMode(HomeFeedMode.AllNew)
+            }
         }
         loadPage(pageNumber = 1, isPagingRequest = false)
         if (_uiState.value.newReleaseFilter == ReleaseWatchFilter.Favorites) {
@@ -411,9 +413,15 @@ class HomeViewModel @Inject constructor(
         if (_uiState.value.modeData(mode).isVisible == isVisible) return
 
         when (mode) {
-            HomeFeedMode.Favorites -> preferencesStore.writeHomeFavoritesRailEnabled(isVisible)
-            HomeFeedMode.Movies -> preferencesStore.writeHomeMoviesEnabled(isVisible)
-            HomeFeedMode.Series -> preferencesStore.writeHomeSeriesEnabled(isVisible)
+            HomeFeedMode.Favorites -> viewModelScope.launch(ioDispatcher) {
+                preferencesStore.writeHomeFavoritesRailEnabled(isVisible)
+            }
+            HomeFeedMode.Movies -> viewModelScope.launch(ioDispatcher) {
+                preferencesStore.writeHomeMoviesEnabled(isVisible)
+            }
+            HomeFeedMode.Series -> viewModelScope.launch(ioDispatcher) {
+                preferencesStore.writeHomeSeriesEnabled(isVisible)
+            }
             HomeFeedMode.AllNew -> Unit
         }
 
@@ -444,7 +452,11 @@ class HomeViewModel @Inject constructor(
                 }
             }.resolveSelection()
         }
-        if (shouldPersistFallback) preferencesStore.writeHomeSelectedFeedMode(HomeFeedMode.AllNew)
+        if (shouldPersistFallback) {
+            viewModelScope.launch(ioDispatcher) {
+                preferencesStore.writeHomeSelectedFeedMode(HomeFeedMode.AllNew)
+            }
+        }
         if (started && isVisible) {
             when (mode) {
                 HomeFeedMode.Favorites -> loadFavorites()
@@ -456,7 +468,9 @@ class HomeViewModel @Inject constructor(
     }
 
     fun onHomeMenuLabelsVisibilityChanged(isVisible: Boolean) {
-        preferencesStore.writeHomeMenuLabelsEnabled(isVisible)
+        viewModelScope.launch(ioDispatcher) {
+            preferencesStore.writeHomeMenuLabelsEnabled(isVisible)
+        }
         _uiState.update { it.copy(isHomeMenuLabelsEnabled = isVisible) }
     }
 
@@ -514,11 +528,13 @@ class HomeViewModel @Inject constructor(
     }
 
     fun onModeSelected(mode: HomeFeedMode) {
+        viewModelScope.launch(ioDispatcher) {
+            preferencesStore.writeHomeSelectedFeedMode(mode)
+        }
         _uiState.update { state ->
             if (mode == state.selectedMode || mode !in state.availableModes) {
                 state
             } else {
-                preferencesStore.writeHomeSelectedFeedMode(mode)
                 // Сбрасываем запомненную позицию фокуса для целевого режима,
                 // чтобы при переключении фокус всегда вставал на первую карточку.
                 focusTracker.update { focus ->
@@ -753,7 +769,9 @@ class HomeViewModel @Inject constructor(
             }
             HomeFeedMode.AllNew -> {
                 if (state.newReleaseFilter == filter) return
-                preferencesStore.writeReleaseFilter(HomeFeedMode.AllNew, filter)
+                viewModelScope.launch(ioDispatcher) {
+                    preferencesStore.writeReleaseFilter(HomeFeedMode.AllNew, filter)
+                }
                 focusTracker.update {
                     it.copy(
                         rememberedItemKeyByMode = it.rememberedItemKeyByMode - HomeFeedMode.AllNew,
@@ -841,7 +859,9 @@ class HomeViewModel @Inject constructor(
         ) {
             return
         }
-        preferencesStore.writeReleaseFilter(HomeFeedMode.Favorites, filter)
+        viewModelScope.launch(ioDispatcher) {
+            preferencesStore.writeReleaseFilter(HomeFeedMode.Favorites, filter)
+        }
         restartFavorites { it.copy(favoriteReleaseFilter = filter) }
     }
 
@@ -852,7 +872,9 @@ class HomeViewModel @Inject constructor(
         ) {
             return
         }
-        preferencesStore.writeHomeFavoriteSeriesEnabled(showSeries)
+        viewModelScope.launch(ioDispatcher) {
+            preferencesStore.writeHomeFavoriteSeriesEnabled(showSeries)
+        }
         restartFavorites { it.copy(showFavoriteSeries = showSeries) }
     }
 
@@ -1021,7 +1043,9 @@ class HomeViewModel @Inject constructor(
         val data = state.modeData(mode)
         if (data.catalogSort == sort) return
         if (mode == HomeFeedMode.Favorites && state.showFavoriteSeries) {
-            preferencesStore.writeCatalogSelection(mode, sort, data.seriesStatus)
+            viewModelScope.launch(ioDispatcher) {
+                preferencesStore.writeCatalogSelection(mode, sort, data.seriesStatus)
+            }
             restartFavorites(sort = sort)
         } else {
             restartCatalog(mode, sort, data.seriesStatus)
@@ -1047,7 +1071,9 @@ class HomeViewModel @Inject constructor(
             HomeFeedMode.Series -> feedLoads[FeedLoad.Series]?.cancel()
             else -> return
         }
-        preferencesStore.writeCatalogSelection(mode, sort, status)
+        viewModelScope.launch(ioDispatcher) {
+            preferencesStore.writeCatalogSelection(mode, sort, status)
+        }
         _uiState.update {
             it.copy(rememberedItemKeyByMode = it.rememberedItemKeyByMode - mode)
                 .updateMode(mode) { data ->

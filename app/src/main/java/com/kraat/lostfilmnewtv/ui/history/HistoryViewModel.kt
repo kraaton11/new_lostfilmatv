@@ -5,10 +5,13 @@ import androidx.lifecycle.viewModelScope
 import com.kraat.lostfilmnewtv.data.model.WatchHistoryEntry
 import com.kraat.lostfilmnewtv.data.model.WatchHistoryFilter
 import com.kraat.lostfilmnewtv.data.repository.LostFilmRepository
+import com.kraat.lostfilmnewtv.di.IoDispatcher
 import com.kraat.lostfilmnewtv.playback.PlaybackPreferencesStore
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.IOException
 import javax.inject.Inject
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,6 +29,7 @@ internal sealed interface HistoryState {
 internal class HistoryViewModel @Inject constructor(
     private val repository: LostFilmRepository,
     private val preferencesStore: PlaybackPreferencesStore,
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
     private val state = MutableStateFlow<HistoryState>(HistoryState.Loading)
     val uiState = state.asStateFlow()
@@ -44,8 +48,10 @@ internal class HistoryViewModel @Inject constructor(
 
     fun selectFilter(selected: WatchHistoryFilter) {
         if (selected == filter.value) return
-        preferencesStore.writeHistoryFilter(selected)
         filter.value = selected
+        viewModelScope.launch(ioDispatcher) {
+            preferencesStore.writeHistoryFilter(selected)
+        }
         load()
     }
 

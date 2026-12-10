@@ -42,6 +42,7 @@ import dagger.hilt.components.SingletonComponent
 import dagger.hilt.testing.TestInstallIn
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -210,9 +211,12 @@ object MainActivityTestAppModule {
         UnitTestAppOverrides.playbackPreferencesStore ?: PlaybackPreferencesStore(
             context,
             prefsName = "unit-test-playback-prefs",
-        ).also {
-            it.writeAndroidTvChannelMode(AndroidTvChannelMode.ALL_NEW)
-            it.writeUpdateCheckMode(UpdateCheckMode.QUIET_CHECK)
+        ).also { store ->
+            runBlocking {
+                store.awaitInitialRead()
+                store.writeAndroidTvChannelMode(AndroidTvChannelMode.ALL_NEW)
+                store.writeUpdateCheckMode(UpdateCheckMode.QUIET_CHECK)
+            }
         }
 
     @Provides
@@ -261,16 +265,16 @@ object MainActivityTestAppModule {
             preferences = object : HomeChannelPreferences {
                 private var channelId: Long? = null
 
-                override fun readMode(): AndroidTvChannelMode =
+                override suspend fun readMode(): AndroidTvChannelMode =
                     playbackPreferencesStore.readAndroidTvChannelMode()
 
-                override fun readChannelId(): Long? = channelId
+                override suspend fun readChannelId(): Long? = channelId
 
-                override fun writeChannelId(channelId: Long) {
+                override suspend fun writeChannelId(channelId: Long) {
                     this.channelId = channelId
                 }
 
-                override fun clearChannelId() {
+                override suspend fun clearChannelId() {
                     channelId = null
                 }
             },

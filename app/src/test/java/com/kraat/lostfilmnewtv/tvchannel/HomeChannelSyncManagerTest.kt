@@ -185,25 +185,25 @@ private class FakeChannelPreferences(
     var clearFavoriteChannelIdCalled: Boolean = false
         private set
 
-    override fun readMode(): AndroidTvChannelMode = mode
+    override suspend fun readMode(): AndroidTvChannelMode = mode
 
-    override fun readChannelId(): Long? = channelId
+    override suspend fun readChannelId(): Long? = channelId
 
-    override fun writeChannelId(channelId: Long) {
+    override suspend fun writeChannelId(channelId: Long) {
         writtenChannelIds += channelId
     }
 
-    override fun clearChannelId() {
+    override suspend fun clearChannelId() {
         clearChannelIdCalled = true
     }
 
-    override fun readFavoriteChannelId(): Long? = favoriteChannelId
+    override suspend fun readFavoriteChannelId(): Long? = favoriteChannelId
 
-    override fun writeFavoriteChannelId(channelId: Long) {
+    override suspend fun writeFavoriteChannelId(channelId: Long) {
         writtenFavoriteChannelIds += channelId
     }
 
-    override fun clearFavoriteChannelId() {
+    override suspend fun clearFavoriteChannelId() {
         clearFavoriteChannelIdCalled = true
     }
 }

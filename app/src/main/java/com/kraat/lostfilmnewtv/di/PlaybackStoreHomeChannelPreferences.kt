@@ -5,12 +5,19 @@ import com.kraat.lostfilmnewtv.tvchannel.HomeChannelPreferences
 
 internal class PlaybackStoreHomeChannelPreferences(private val store: PlaybackPreferencesStore) :
     HomeChannelPreferences {
-    override fun readMode() = store.readAndroidTvChannelMode()
-    override fun readChannelId() = store.readAndroidTvChannelId()
-    override fun writeChannelId(channelId: Long) = store.writeAndroidTvChannelId(channelId)
-    override fun clearChannelId() = store.clearAndroidTvChannelId()
-    override fun readFavoriteChannelId() = store.readAndroidTvFavoritesChannelId()
-    override fun writeFavoriteChannelId(channelId: Long) =
+    override suspend fun readMode() = store.readAndroidTvChannelMode()
+    override suspend fun readChannelId() = store.readAndroidTvChannelId()
+    override suspend fun writeChannelId(channelId: Long) {
+        store.writeAndroidTvChannelId(channelId)
+    }
+    override suspend fun clearChannelId() {
+        store.clearAndroidTvChannelId()
+    }
+    override suspend fun readFavoriteChannelId() = store.readAndroidTvFavoritesChannelId()
+    override suspend fun writeFavoriteChannelId(channelId: Long) {
         store.writeAndroidTvFavoritesChannelId(channelId)
-    override fun clearFavoriteChannelId() = store.clearAndroidTvFavoritesChannelId()
+    }
+    override suspend fun clearFavoriteChannelId() {
+        store.clearAndroidTvFavoritesChannelId()
+    }
 }

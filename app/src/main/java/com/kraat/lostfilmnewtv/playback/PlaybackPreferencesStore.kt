@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.byteArrayPreferencesKey
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.kraat.lostfilmnewtv.data.model.CatalogSort
@@ -16,6 +17,8 @@ import com.kraat.lostfilmnewtv.tvchannel.AndroidTvChannelMode
 import com.kraat.lostfilmnewtv.ui.home.HomeFeedMode
 import com.kraat.lostfilmnewtv.ui.theme.AppTheme
 import com.kraat.lostfilmnewtv.updates.UpdateCheckMode
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 internal const val DEFAULT_TORRSERVE_BASE_URL = "http://127.0.0.1:8090"
 
@@ -37,101 +40,100 @@ class PlaybackPreferencesStore internal constructor(
         prefs.awaitInitialRead()
     }
 
-    fun readAppTheme(): AppTheme = AppTheme.fromStorageValue(prefs[KEY_APP_THEME])
+    internal suspend fun snapshot(): Preferences = prefs.awaitSnapshot()
 
-    fun writeAppTheme(value: AppTheme) {
+    fun readAppTheme(): AppTheme =
+        AppTheme.fromStorageValue((prefs.peekSnapshot() ?: emptyPreferences())[KEY_APP_THEME])
+
+    suspend fun writeAppTheme(value: AppTheme): Result<Unit> =
         prefs.update { this[KEY_APP_THEME] = value.storageValue }
-    }
 
     fun readDefaultQuality(): PlaybackQualityPreference =
         PlaybackQualityPreference.fromStorageValue(
-            prefs[KEY_DEFAULT_QUALITY],
+            (prefs.peekSnapshot() ?: emptyPreferences())[KEY_DEFAULT_QUALITY],
         )
 
-    fun writeDefaultQuality(value: PlaybackQualityPreference) {
+    suspend fun writeDefaultQuality(value: PlaybackQualityPreference): Result<Unit> =
         prefs.update { this[KEY_DEFAULT_QUALITY] = value.storageValue }
-    }
 
     fun readUpdateCheckMode(): UpdateCheckMode = UpdateCheckMode.fromStorageValue(
-        prefs[KEY_UPDATE_CHECK_MODE],
+        (prefs.peekSnapshot() ?: emptyPreferences())[KEY_UPDATE_CHECK_MODE],
     )
 
-    fun writeUpdateCheckMode(value: UpdateCheckMode) {
+    suspend fun writeUpdateCheckMode(value: UpdateCheckMode): Result<Unit> =
         prefs.update { this[KEY_UPDATE_CHECK_MODE] = value.storageValue }
-    }
 
     fun readAndroidTvChannelMode(): AndroidTvChannelMode = AndroidTvChannelMode.fromStorageValue(
-        prefs[KEY_ANDROID_TV_CHANNEL_MODE],
+        (prefs.peekSnapshot() ?: emptyPreferences())[KEY_ANDROID_TV_CHANNEL_MODE],
     )
 
-    fun writeAndroidTvChannelMode(value: AndroidTvChannelMode) {
+    suspend fun writeAndroidTvChannelMode(value: AndroidTvChannelMode): Result<Unit> =
         prefs.update { this[KEY_ANDROID_TV_CHANNEL_MODE] = value.storageValue }
-    }
 
-    fun readAndroidTvChannelId(): Long? = prefs[KEY_ANDROID_TV_CHANNEL_ID]
+    fun readAndroidTvChannelId(): Long? =
+        (prefs.peekSnapshot() ?: emptyPreferences())[KEY_ANDROID_TV_CHANNEL_ID]
 
-    fun writeAndroidTvChannelId(value: Long) {
+    suspend fun writeAndroidTvChannelId(value: Long): Result<Unit> =
         prefs.update { this[KEY_ANDROID_TV_CHANNEL_ID] = value }
-    }
 
-    fun clearAndroidTvChannelId() {
+    suspend fun clearAndroidTvChannelId(): Result<Unit> =
         prefs.update { remove(KEY_ANDROID_TV_CHANNEL_ID) }
-    }
 
-    fun readAndroidTvFavoritesChannelId(): Long? = prefs[KEY_ANDROID_TV_FAVORITES_CHANNEL_ID]
+    fun readAndroidTvFavoritesChannelId(): Long? =
+        (prefs.peekSnapshot() ?: emptyPreferences())[KEY_ANDROID_TV_FAVORITES_CHANNEL_ID]
 
-    fun writeAndroidTvFavoritesChannelId(value: Long) {
+    suspend fun writeAndroidTvFavoritesChannelId(value: Long): Result<Unit> =
         prefs.update { this[KEY_ANDROID_TV_FAVORITES_CHANNEL_ID] = value }
-    }
 
-    fun clearAndroidTvFavoritesChannelId() {
+    suspend fun clearAndroidTvFavoritesChannelId(): Result<Unit> =
         prefs.update { remove(KEY_ANDROID_TV_FAVORITES_CHANNEL_ID) }
-    }
 
-    fun readHomeFavoritesRailEnabled(): Boolean = prefs[KEY_HOME_FAVORITES_RAIL_ENABLED] ?: true
+    fun readHomeFavoritesRailEnabled(): Boolean =
+        (prefs.peekSnapshot() ?: emptyPreferences())[KEY_HOME_FAVORITES_RAIL_ENABLED] ?: true
 
-    fun writeHomeFavoritesRailEnabled(value: Boolean) {
+    suspend fun writeHomeFavoritesRailEnabled(value: Boolean): Result<Unit> =
         prefs.update { this[KEY_HOME_FAVORITES_RAIL_ENABLED] = value }
-    }
 
-    fun readHomeMoviesEnabled(): Boolean = prefs[KEY_HOME_MOVIES_ENABLED] ?: true
+    fun readHomeMoviesEnabled(): Boolean =
+        (prefs.peekSnapshot() ?: emptyPreferences())[KEY_HOME_MOVIES_ENABLED] ?: true
 
-    fun writeHomeMoviesEnabled(value: Boolean) {
+    suspend fun writeHomeMoviesEnabled(value: Boolean): Result<Unit> =
         prefs.update { this[KEY_HOME_MOVIES_ENABLED] = value }
-    }
 
-    fun readHomeSeriesEnabled(): Boolean = prefs[KEY_HOME_SERIES_ENABLED] ?: true
+    fun readHomeSeriesEnabled(): Boolean =
+        (prefs.peekSnapshot() ?: emptyPreferences())[KEY_HOME_SERIES_ENABLED] ?: true
 
-    fun writeHomeSeriesEnabled(value: Boolean) {
+    suspend fun writeHomeSeriesEnabled(value: Boolean): Result<Unit> =
         prefs.update { this[KEY_HOME_SERIES_ENABLED] = value }
-    }
 
-    fun readHomeMenuLabelsEnabled(): Boolean = prefs[KEY_HOME_MENU_LABELS_ENABLED] ?: true
+    fun readHomeMenuLabelsEnabled(): Boolean =
+        (prefs.peekSnapshot() ?: emptyPreferences())[KEY_HOME_MENU_LABELS_ENABLED] ?: true
 
-    fun writeHomeMenuLabelsEnabled(value: Boolean) {
+    suspend fun writeHomeMenuLabelsEnabled(value: Boolean): Result<Unit> =
         prefs.update { this[KEY_HOME_MENU_LABELS_ENABLED] = value }
-    }
 
     fun readWatchedMarkingMode(): WatchedMarkingMode = WatchedMarkingMode.fromStorageValue(
-        prefs[KEY_WATCHED_MARKING_MODE],
+        (prefs.peekSnapshot() ?: emptyPreferences())[KEY_WATCHED_MARKING_MODE],
     )
 
-    fun writeWatchedMarkingMode(value: WatchedMarkingMode) {
+    suspend fun writeWatchedMarkingMode(value: WatchedMarkingMode): Result<Unit> =
         prefs.update { this[KEY_WATCHED_MARKING_MODE] = value.storageValue }
-    }
 
-    fun readTorrServeBaseUrl(): String = prefs[KEY_TORRSERVE_BASE_URL]
-        ?.takeIf { it.isNotBlank() }
-        ?: DEFAULT_TORRSERVE_BASE_URL
+    fun readTorrServeBaseUrl(): String =
+        (prefs.peekSnapshot() ?: emptyPreferences())[KEY_TORRSERVE_BASE_URL]
+            ?.takeIf { it.isNotBlank() }
+            ?: DEFAULT_TORRSERVE_BASE_URL
 
-    fun readTorrServeLogin(): String = prefs[KEY_TORRSERVE_LOGIN].orEmpty()
+    fun readTorrServeLogin(): String =
+        (prefs.peekSnapshot() ?: emptyPreferences())[KEY_TORRSERVE_LOGIN].orEmpty()
 
     fun readTorrServePassword(): String {
-        val encrypted = prefs[ENCRYPTED_TORRSERVE_PASSWORD] ?: return ""
+        val encrypted = (prefs.peekSnapshot() ?: emptyPreferences())[ENCRYPTED_TORRSERVE_PASSWORD]
+            ?: return ""
         return runCatching { cipher.decrypt(encrypted).decodeToString() }.getOrDefault("")
     }
 
-    fun writeTorrServeBaseUrl(
+    suspend fun writeTorrServeBaseUrl(
         value: String,
         login: String? = null,
         password: String? = null,
@@ -140,99 +142,97 @@ class PlaybackPreferencesStore internal constructor(
             null
         } else {
             try {
-                cipher.encrypt(password.encodeToByteArray())
+                withContext(Dispatchers.IO) { cipher.encrypt(password.encodeToByteArray()) }
             } catch (_: Exception) {
                 return false
             }
         }
-        prefs.update {
+        return prefs.update {
             this[KEY_TORRSERVE_BASE_URL] = value
             if (login != null) this[KEY_TORRSERVE_LOGIN] = login
             if (encrypted != null) this[ENCRYPTED_TORRSERVE_PASSWORD] = encrypted
             if (password == "") remove(ENCRYPTED_TORRSERVE_PASSWORD)
-        }
-        return true
+        }.isSuccess
     }
 
-    fun resetTorrServeBaseUrl() {
-        prefs.update {
-            remove(KEY_TORRSERVE_BASE_URL)
-            remove(KEY_TORRSERVE_LOGIN)
-            remove(ENCRYPTED_TORRSERVE_PASSWORD)
-        }
+    suspend fun resetTorrServeBaseUrl(): Result<Unit> = prefs.update {
+        remove(KEY_TORRSERVE_BASE_URL)
+        remove(KEY_TORRSERVE_LOGIN)
+        remove(ENCRYPTED_TORRSERVE_PASSWORD)
     }
 
-    fun readLostFilmAutomaticMirror(): Boolean = prefs[KEY_LOSTFILM_AUTOMATIC_MIRROR] ?: false
+    fun readLostFilmAutomaticMirror(): Boolean =
+        (prefs.peekSnapshot() ?: emptyPreferences())[KEY_LOSTFILM_AUTOMATIC_MIRROR] ?: false
 
-    fun writeLostFilmAutomaticMirror(enabled: Boolean) {
+    suspend fun writeLostFilmAutomaticMirror(enabled: Boolean): Result<Unit> =
         prefs.update { this[KEY_LOSTFILM_AUTOMATIC_MIRROR] = enabled }
-    }
 
-    fun readLostFilmBaseUrl(): String = prefs[KEY_LOSTFILM_BASE_URL]
-        ?.takeIf { it.isNotBlank() }
-        ?: DEFAULT_LOSTFILM_BASE_URL
+    fun readLostFilmBaseUrl(): String =
+        (prefs.peekSnapshot() ?: emptyPreferences())[KEY_LOSTFILM_BASE_URL]
+            ?.takeIf { it.isNotBlank() }
+            ?: DEFAULT_LOSTFILM_BASE_URL
 
-    fun writeLostFilmBaseUrl(value: String) {
+    suspend fun writeLostFilmBaseUrl(value: String): Result<Unit> =
         prefs.update { this[KEY_LOSTFILM_BASE_URL] = value }
-    }
 
-    fun resetLostFilmBaseUrl() {
+    suspend fun resetLostFilmBaseUrl(): Result<Unit> =
         prefs.update { remove(KEY_LOSTFILM_BASE_URL) }
-    }
 
     fun readHomeSelectedFeedMode(): HomeFeedMode = HomeFeedMode.fromStorageValue(
-        prefs[KEY_HOME_SELECTED_FEED_MODE],
+        (prefs.peekSnapshot() ?: emptyPreferences())[KEY_HOME_SELECTED_FEED_MODE],
     )
 
-    fun writeHomeSelectedFeedMode(value: HomeFeedMode) {
+    suspend fun writeHomeSelectedFeedMode(value: HomeFeedMode): Result<Unit> =
         prefs.update { this[KEY_HOME_SELECTED_FEED_MODE] = value.storageValue }
-    }
 
-    fun readHomeFavoriteSeriesEnabled(): Boolean = prefs[KEY_HOME_FAVORITE_SERIES_ENABLED] ?: false
+    fun readHomeFavoriteSeriesEnabled(): Boolean =
+        (prefs.peekSnapshot() ?: emptyPreferences())[KEY_HOME_FAVORITE_SERIES_ENABLED] ?: false
 
-    fun writeHomeFavoriteSeriesEnabled(value: Boolean) {
+    suspend fun writeHomeFavoriteSeriesEnabled(value: Boolean): Result<Unit> =
         prefs.update { this[KEY_HOME_FAVORITE_SERIES_ENABLED] = value }
-    }
 
     fun readReleaseFilter(mode: HomeFeedMode): ReleaseWatchFilter = readEnum(
         stringPreferencesKey("release_filter_${mode.storageValue}"),
         ReleaseWatchFilter.All,
     )
 
-    fun writeReleaseFilter(mode: HomeFeedMode, filter: ReleaseWatchFilter) {
+    suspend fun writeReleaseFilter(mode: HomeFeedMode, filter: ReleaseWatchFilter): Result<Unit> =
         prefs.update {
             this[stringPreferencesKey("release_filter_${mode.storageValue}")] =
                 filter.name
         }
-    }
 
     fun readCatalogSort(mode: HomeFeedMode): CatalogSort =
         readEnum(stringPreferencesKey("catalog_sort_${mode.storageValue}"), CatalogSort.Added)
 
     fun readSeriesStatus(): SeriesStatus = readEnum(KEY_SERIES_STATUS, SeriesStatus.All)
 
-    fun writeCatalogSelection(mode: HomeFeedMode, sort: CatalogSort, status: SeriesStatus) {
-        prefs.update {
-            this[stringPreferencesKey("catalog_sort_${mode.storageValue}")] = sort.name
-            if (mode == HomeFeedMode.Series) this[KEY_SERIES_STATUS] = status.name
-        }
+    suspend fun writeCatalogSelection(
+        mode: HomeFeedMode,
+        sort: CatalogSort,
+        status: SeriesStatus,
+    ): Result<Unit> = prefs.update {
+        this[stringPreferencesKey("catalog_sort_${mode.storageValue}")] = sort.name
+        if (mode == HomeFeedMode.Series) this[KEY_SERIES_STATUS] = status.name
     }
 
     fun readHistoryFilter(): WatchHistoryFilter =
         readEnum(KEY_HISTORY_FILTER, WatchHistoryFilter.All)
 
-    fun writeHistoryFilter(filter: WatchHistoryFilter) {
+    suspend fun writeHistoryFilter(filter: WatchHistoryFilter): Result<Unit> =
         prefs.update { this[KEY_HISTORY_FILTER] = filter.name }
-    }
 
-    fun readScheduleFavoritesOnly(): Boolean = prefs[KEY_SCHEDULE_FAVORITES_ONLY] ?: false
+    fun readScheduleFavoritesOnly(): Boolean =
+        (prefs.peekSnapshot() ?: emptyPreferences())[KEY_SCHEDULE_FAVORITES_ONLY] ?: false
 
-    fun writeScheduleFavoritesOnly(favoritesOnly: Boolean) {
+    suspend fun writeScheduleFavoritesOnly(favoritesOnly: Boolean): Result<Unit> =
         prefs.update { this[KEY_SCHEDULE_FAVORITES_ONLY] = favoritesOnly }
-    }
 
-    private inline fun <reified T : Enum<T>> readEnum(key: Preferences.Key<String>, default: T): T {
-        val storedName = prefs[key]
+    private inline fun <reified T : Enum<T>> readEnum(
+        key: Preferences.Key<String>,
+        default: T,
+    ): T {
+        val storedName = (prefs.peekSnapshot() ?: emptyPreferences())[key]
         return enumValues<T>().firstOrNull { it.name == storedName } ?: default
     }
 

@@ -45,6 +45,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -90,6 +91,14 @@ class HomeViewModelTest {
         viewModel.onSeriesStatusSelected(SeriesStatus.Completed)
         viewModel.onModeSelected(HomeFeedMode.AllNew)
         advanceUntilIdle()
+        // Записи VM идут через реальный IO DataStore; advanceUntilIdle его не ждёт.
+        awaitStoreValue {
+            val store = checkNotNull(lastHomePreferencesStore)
+            store.readReleaseFilter(HomeFeedMode.Favorites) == ReleaseWatchFilter.Watched &&
+                store.readReleaseFilter(HomeFeedMode.AllNew) == ReleaseWatchFilter.Favorites &&
+                store.readCatalogSort(HomeFeedMode.Movies) == CatalogSort.Rating &&
+                store.readSeriesStatus() == SeriesStatus.Completed
+        }
 
         val freshPageGate = CompletableDeferred<Unit>()
         val favoritePathsGate = CompletableDeferred<Unit>()
@@ -137,8 +146,11 @@ class HomeViewModelTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val prefsName = "history-filter-restart-test"
         val repository = FakeLostFilmRepository()
-        val viewModel = HistoryViewModel(repository, PlaybackPreferencesStore(context, prefsName))
+        val store = PlaybackPreferencesStore(context, prefsName)
+        kotlinx.coroutines.runBlocking { store.awaitInitialRead() }
+        val viewModel = HistoryViewModel(repository, store, kotlinx.coroutines.Dispatchers.IO)
         viewModel.selectFilter(WatchHistoryFilter.Ongoing)
+        awaitRealStoreValue { store.readHistoryFilter() == WatchHistoryFilter.Ongoing }
         shadowOf(Looper.getMainLooper()).idle()
 
         val restarted = HistoryViewModel(repository, PlaybackPreferencesStore(context, prefsName))
@@ -157,10 +169,11 @@ class HomeViewModelTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val prefsName = "schedule-filter-restart-test"
         val repository = FakeLostFilmRepository()
-        val viewModel =
-            ScheduleViewModel(repository, PlaybackPreferencesStore(context, prefsName), dispatcher)
+        val scheduleStore = PlaybackPreferencesStore(context, prefsName)
+        val viewModel = ScheduleViewModel(repository, scheduleStore, dispatcher)
         viewModel.onModeSelected(true)
         advanceUntilIdle()
+        awaitStoreValue { scheduleStore.readScheduleFavoritesOnly() }
 
         val restarted =
             ScheduleViewModel(repository, PlaybackPreferencesStore(context, prefsName), dispatcher)
@@ -796,6 +809,10 @@ class HomeViewModelTest {
         }
         viewModel.onEndReached()
         advanceUntilIdle()
+        awaitStoreValue {
+            checkNotNull(lastHomePreferencesStore).readCatalogSort(HomeFeedMode.Favorites) ==
+                CatalogSort.Alphabetical
+        }
 
         assertEquals(
             sorts.map {
@@ -1587,6 +1604,10 @@ class HomeViewModelTest {
             viewModel.onStart()
             advanceUntilIdle()
             viewModel.onFavoritesRailVisibilityChanged(false)
+            awaitStoreValue {
+                checkNotNull(lastHomePreferencesStore).readHomeSelectedFeedMode() ==
+                    HomeFeedMode.AllNew
+            }
 
             assertEquals(HomeFeedMode.AllNew, viewModel.uiState.value.selectedMode)
             assertEquals(
@@ -2188,6 +2209,29 @@ class HomeViewModelTest {
         }
 }
 
+private fun awaitRealStoreValue(timeoutMs: Long = 5_000, read: () -> Boolean) {
+    val deadline = System.currentTimeMillis() + timeoutMs
+    while (!read()) {
+        if (System.currentTimeMillis() > deadline) return
+        Thread.sleep(10)
+    }
+}
+
+private fun TestScope.awaitStoreValue(timeoutMs: Long = 5_000, read: () -> Boolean) {
+    // Записи идут через реальный IO DataStore: advanceUntilIdle дренирует только
+    // виртуальное время, а завершения IO возвращаются в очередь тест-диспетчера.
+    // Поэтому крутим оба: дренируем scheduler и даём реальному IO время.
+    val deadline = System.currentTimeMillis() + timeoutMs
+    while (true) {
+        advanceUntilIdle()
+        if (read()) return
+        // Если все виртуальные задачи выполнены, но реальный IO ещё не завершил
+        // запись, scheduler снова пуст при следующем advanceUntilIdle — просто ждём.
+        if (System.currentTimeMillis() > deadline) return
+        Thread.sleep(10)
+    }
+}
+
 private class FakeLostFilmRepository(
     private val pageResults: Map<Int, PageState> = emptyMap(),
     val movieResults: MutableMap<Int, PageState> = mutableMapOf(
@@ -2353,7 +2397,7 @@ private var homePrefsCounter = 0
 private var updatePrefsCounter = 0
 private var lastHomePreferencesStore: PlaybackPreferencesStore? = null
 
-private fun createViewModel(
+private suspend fun createViewModel(
     repository: LostFilmRepository,
     savedStateHandle: SavedStateHandle,
     initialSelectedMode: HomeFeedMode = HomeFeedMode.AllNew,
@@ -2368,9 +2412,11 @@ private fun createViewModel(
 ): HomeViewModel {
     val context = ApplicationProvider.getApplicationContext<Context>()
     if (!reusePreferences) context.deleteSharedPreferences(prefsName)
-    val preferencesStore = PlaybackPreferencesStore(context, prefsName = prefsName).also {
-        it.writeHomeSelectedFeedMode(initialSelectedMode)
-        it.writeHomeFavoritesRailEnabled(initialFavoritesRailVisible)
+    val preferencesStore = PlaybackPreferencesStore(context, prefsName = prefsName)
+    preferencesStore.awaitInitialRead()
+    if (!reusePreferences) {
+        preferencesStore.writeHomeSelectedFeedMode(initialSelectedMode)
+        preferencesStore.writeHomeFavoritesRailEnabled(initialFavoritesRailVisible)
     }
     lastHomePreferencesStore = preferencesStore
 
@@ -2392,15 +2438,15 @@ private fun createViewModel(
         preferences = object : HomeChannelPreferences {
             private var channelId: Long? = null
 
-            override fun readMode(): AndroidTvChannelMode = AndroidTvChannelMode.ALL_NEW
+            override suspend fun readMode(): AndroidTvChannelMode = AndroidTvChannelMode.ALL_NEW
 
-            override fun readChannelId(): Long? = channelId
+            override suspend fun readChannelId(): Long? = channelId
 
-            override fun writeChannelId(channelId: Long) {
+            override suspend fun writeChannelId(channelId: Long) {
                 this.channelId = channelId
             }
 
-            override fun clearChannelId() {
+            override suspend fun clearChannelId() {
                 channelId = null
             }
         },

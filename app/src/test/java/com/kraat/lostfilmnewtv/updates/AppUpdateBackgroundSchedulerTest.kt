@@ -6,6 +6,7 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequest
 import androidx.work.PeriodicWorkRequest
 import androidx.work.WorkManager
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.mockito.Mockito.mock
@@ -20,7 +21,7 @@ class AppUpdateBackgroundSchedulerTest {
             workManager = workManager,
         )
 
-        scheduler.syncForCurrentMode()
+        runBlocking { scheduler.syncForCurrentMode() }
 
         val invocation = mockingDetails(workManager).invocations.single {
             it.method.name == "enqueueUniquePeriodicWork"
@@ -42,7 +43,7 @@ class AppUpdateBackgroundSchedulerTest {
             workManager = workManager,
         )
 
-        scheduler.syncForCurrentMode()
+        runBlocking { scheduler.syncForCurrentMode() }
 
         val canceledNames = mockingDetails(workManager).invocations
             .filter { it.method.name == "cancelUniqueWork" }
@@ -65,7 +66,7 @@ class AppUpdateBackgroundSchedulerTest {
             workManager = workManager,
         )
 
-        scheduler.requestImmediateRefresh()
+        runBlocking { scheduler.requestImmediateRefresh() }
 
         val invocation = mockingDetails(workManager).invocations.single {
             it.method.name == "enqueueUniqueWork"
@@ -87,7 +88,7 @@ class AppUpdateBackgroundSchedulerTest {
             workManager = workManager,
         )
 
-        scheduler.syncForCurrentMode()
+        runBlocking { scheduler.syncForCurrentMode() }
 
         val request = mockingDetails(workManager).invocations.single {
             it.method.name == "enqueueUniquePeriodicWork"

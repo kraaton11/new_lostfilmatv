@@ -157,6 +157,45 @@ class AuthenticatedLostFilmHttpClientTest {
     }
 
     @Test
+    fun catalogAndSchedulePages_useConfiguredMirror() = runTest {
+        var capturedRequest: Request? = null
+        val mirror = LostFilmBaseUrl().apply { set("https://www.lostfilm.tv") }
+        val client = OkHttpLostFilmHttpClient(
+            sessionStore = FakeSessionStore(null),
+            okHttpClient = recordingClient { request ->
+                capturedRequest = request
+                "[]"
+            },
+            mirror = mirror,
+        )
+
+        client.fetchMoviesPage(pageNumber = 2, sort = CatalogSort.Rating)
+        assertEquals(
+            "https://www.lostfilm.tv/movies/?type=search&s=1&t=0&o=20",
+            requireNotNull(capturedRequest).url.toString(),
+        )
+
+        client.fetchSchedulePage()
+        assertEquals(
+            "https://www.lostfilm.tv/schedule/my_0/type_0",
+            requireNotNull(capturedRequest).url.toString(),
+        )
+
+        client.fetchSeriesCatalogPage(
+            pageNumber = 2,
+            sort = CatalogSort.CompletionDate,
+            status = SeriesStatus.Completed,
+        )
+
+        val seriesRequest = requireNotNull(capturedRequest)
+        assertEquals("https://www.lostfilm.tv/ajaxik.php", seriesRequest.url.toString())
+        assertEquals("https://www.lostfilm.tv/series/", seriesRequest.header("Referer"))
+        val buffer = okio.Buffer()
+        requireNotNull(seriesRequest.body).writeTo(buffer)
+        assertEquals("act=serial&type=search&o=20&s=4&t=5", buffer.readUtf8())
+    }
+
+    @Test
     fun fetchMoviesPage_requestsMoviesSearchWithLatestSort() = runTest {
         var capturedRequest: Request? = null
         val client = AuthenticatedLostFilmHttpClient(

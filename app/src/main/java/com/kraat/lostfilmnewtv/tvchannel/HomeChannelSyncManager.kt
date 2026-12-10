@@ -103,17 +103,17 @@ class HomeChannelSyncManager(
 }
 
 interface HomeChannelPreferences {
-    fun readMode(): AndroidTvChannelMode
+    suspend fun readMode(): AndroidTvChannelMode
 
-    fun readChannelId(): Long?
+    suspend fun readChannelId(): Long?
 
-    fun writeChannelId(channelId: Long)
+    suspend fun writeChannelId(channelId: Long)
 
-    fun clearChannelId()
+    suspend fun clearChannelId()
 
-    fun readFavoriteChannelId(): Long? = null
+    suspend fun readFavoriteChannelId(): Long? = null
 
-    fun writeFavoriteChannelId(channelId: Long) = Unit
+    suspend fun writeFavoriteChannelId(channelId: Long) = Unit
 
-    fun clearFavoriteChannelId() = Unit
+    suspend fun clearFavoriteChannelId() = Unit
 }

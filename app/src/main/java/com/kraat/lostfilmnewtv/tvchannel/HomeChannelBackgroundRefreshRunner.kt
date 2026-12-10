@@ -4,7 +4,7 @@ import com.kraat.lostfilmnewtv.data.model.LostFilmSession
 import com.kraat.lostfilmnewtv.data.model.PageState
 
 class HomeChannelBackgroundRefreshRunner(
-    private val readMode: () -> AndroidTvChannelMode,
+    private val readMode: suspend () -> AndroidTvChannelMode,
     private val readSession: suspend () -> LostFilmSession?,
     private val isSessionExpired: suspend () -> Boolean,
     private val refreshFirstPage: suspend () -> PageState,

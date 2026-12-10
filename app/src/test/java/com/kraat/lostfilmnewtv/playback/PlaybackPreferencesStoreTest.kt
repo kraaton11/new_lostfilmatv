@@ -40,15 +40,27 @@ class PlaybackPreferencesStoreTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val prefsName = "theme_test_${System.nanoTime()}"
         val store = PlaybackPreferencesStore(context, prefsName)
-        assertEquals(AppTheme.CLASSIC, ThemeController(store).theme.value)
-
-        store.writeAppTheme(AppTheme.AMOLED)
+        runBlocking {
+            store.awaitInitialRead()
+        }
         val controller = ThemeController(store)
-        assertEquals(AppTheme.AMOLED, controller.theme.value)
+        controller.awaitInitialRead()
+        assertEquals(AppTheme.CLASSIC, controller.theme.value)
+
+        runBlocking {
+            store.writeAppTheme(AppTheme.AMOLED)
+        }
+        val controller2 = ThemeController(store)
+        controller2.awaitInitialRead()
+        assertEquals(AppTheme.AMOLED, controller2.theme.value)
 
         controller.selectTheme(AppTheme.BLUE)
         assertEquals(AppTheme.BLUE, controller.theme.value)
-        assertEquals(AppTheme.BLUE, store.readAppTheme())
+        val persistedTheme = withTimeoutOrNull(5_000) {
+            while (store.readAppTheme() != AppTheme.BLUE) delay(10)
+            store.readAppTheme()
+        }
+        assertEquals(AppTheme.BLUE, persistedTheme)
         val key = stringPreferencesKey("app_theme")
         val persisted = PlaybackPreferencesDataStore.get(context, prefsName).data
         val savedTheme = withTimeoutOrNull(5_000) {
@@ -60,13 +72,28 @@ class PlaybackPreferencesStoreTest {
     }
 
     @Test
+    fun twoStoresSharingFile_seeEachOthersWrites() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val prefsName = "playback-store-shared-${System.nanoTime()}"
+        val first = PlaybackPreferencesStore(context, prefsName)
+        first.awaitInitialRead()
+        first.writeDefaultQuality(PlaybackQualityPreference.Q720)
+        assertEquals(PlaybackQualityPreference.Q720, first.readDefaultQuality())
+        val second = PlaybackPreferencesStore(context, prefsName)
+        assertEquals(PlaybackQualityPreference.Q720, second.readDefaultQuality())
+    }
+
+    @Test
     fun askAfterReturnModePersistsWithItsOwnStorageValue() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val prefsName = "playback-store-watched-mode"
         val store = PlaybackPreferencesStore(context, prefsName)
-
-        store.writeWatchedMarkingMode(WatchedMarkingMode.fromStorageValue("ask_after_return"))
-
+        runBlocking {
+            store.awaitInitialRead()
+        }
+        runBlocking {
+            store.writeWatchedMarkingMode(WatchedMarkingMode.fromStorageValue("ask_after_return"))
+        }
         assertEquals(
             "ask_after_return",
             PlaybackPreferencesStore(context, prefsName).readWatchedMarkingMode().storageValue,
@@ -88,6 +115,10 @@ class PlaybackPreferencesStoreTest {
             .commit()
 
         val store = PlaybackPreferencesStore(context, prefsName, testKeystoreCipher())
+
+        runBlocking {
+            store.awaitInitialRead()
+        }
         assertEquals(PlaybackQualityPreference.Q720, store.readDefaultQuality())
         assertEquals(false, store.readHomeMoviesEnabled())
         assertEquals(42L, store.readAndroidTvChannelId())
@@ -102,6 +133,9 @@ class PlaybackPreferencesStoreTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val prefsName = "playback-store-transaction"
         val store = PlaybackPreferencesStore(context, prefsName, testKeystoreCipher())
+        runBlocking {
+            store.awaitInitialRead()
+        }
         val persisted = PlaybackPreferencesDataStore.get(context, prefsName).data
         // Read a fresh snapshot each time. An observer can miss a write between
         // DataStore's initial read and its subscription to further updates.
@@ -116,9 +150,12 @@ class PlaybackPreferencesStoreTest {
         val password = stringPreferencesKey("torrserve_password")
         val quality = stringPreferencesKey("default_quality")
 
-        store.writeTorrServeBaseUrl("http://example.test:8090", "user", "password")
-        store.writeDefaultQuality(PlaybackQualityPreference.Q720)
-
+        runBlocking {
+            store.writeTorrServeBaseUrl("http://example.test:8090", "user", "password")
+        }
+        runBlocking {
+            store.writeDefaultQuality(PlaybackQualityPreference.Q720)
+        }
         val saved = withTimeoutOrNull(5_000) {
             snapshots.first { it[quality] == PlaybackQualityPreference.Q720.storageValue }
         } ?: error("DataStore did not persist TorrServe settings and playback quality")
@@ -133,7 +170,9 @@ class PlaybackPreferencesStoreTest {
             ).decodeToString(),
         )
 
-        store.resetTorrServeBaseUrl()
+        runBlocking {
+            store.resetTorrServeBaseUrl()
+        }
         val reset = withTimeoutOrNull(5_000) {
             snapshots.first { it[endpoint] == null }
         } ?: error("DataStore did not persist the TorrServe reset")
@@ -143,12 +182,32 @@ class PlaybackPreferencesStoreTest {
     }
 
     @Test
+    fun writeTorrServeBaseUrl_encryptionFailure_returnsFalseAndDoesNotWriteAddress() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val prefsName = "playback-store-torrserve-encrypt-failure-${System.nanoTime()}"
+        val failingCipher = com.kraat.lostfilmnewtv.data.security.KeystoreCipher(
+            key = { error("no key") },
+            deleteKey = {},
+        )
+        val store = PlaybackPreferencesStore(context, prefsName, failingCipher)
+        store.awaitInitialRead()
+
+        val saved = store.writeTorrServeBaseUrl("http://example.test:8090", "user", "secret")
+
+        assertEquals(false, saved)
+        assertEquals(DEFAULT_TORRSERVE_BASE_URL, store.readTorrServeBaseUrl())
+        assertEquals("", store.readTorrServeLogin())
+    }
+
+    @Test
     fun readDefaultQuality_returns1080_whenNothingWasSaved() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val prefsName = "playback-store-default"
         context.deleteSharedPreferences(prefsName)
         val store = PlaybackPreferencesStore(context, prefsName = prefsName)
-
+        runBlocking {
+            store.awaitInitialRead()
+        }
         assertEquals(PlaybackQualityPreference.Q1080, store.readDefaultQuality())
     }
 
@@ -158,9 +217,12 @@ class PlaybackPreferencesStoreTest {
         val prefsName = "playback-store-write"
         context.deleteSharedPreferences(prefsName)
         val store = PlaybackPreferencesStore(context, prefsName = prefsName)
-
-        store.writeDefaultQuality(PlaybackQualityPreference.Q720)
-
+        runBlocking {
+            store.awaitInitialRead()
+        }
+        runBlocking {
+            store.writeDefaultQuality(PlaybackQualityPreference.Q720)
+        }
         assertEquals(PlaybackQualityPreference.Q720, store.readDefaultQuality())
     }
 
@@ -170,7 +232,9 @@ class PlaybackPreferencesStoreTest {
         val prefsName = "playback-store-update-default"
         context.deleteSharedPreferences(prefsName)
         val store = PlaybackPreferencesStore(context, prefsName = prefsName)
-
+        runBlocking {
+            store.awaitInitialRead()
+        }
         assertEquals(UpdateCheckMode.QUIET_CHECK, store.readUpdateCheckMode())
     }
 
@@ -180,9 +244,12 @@ class PlaybackPreferencesStoreTest {
         val prefsName = "playback-store-update-write"
         context.deleteSharedPreferences(prefsName)
         val store = PlaybackPreferencesStore(context, prefsName = prefsName)
-
-        store.writeUpdateCheckMode(UpdateCheckMode.QUIET_CHECK)
-
+        runBlocking {
+            store.awaitInitialRead()
+        }
+        runBlocking {
+            store.writeUpdateCheckMode(UpdateCheckMode.QUIET_CHECK)
+        }
         assertEquals(UpdateCheckMode.QUIET_CHECK, store.readUpdateCheckMode())
     }
 
@@ -193,9 +260,16 @@ class PlaybackPreferencesStoreTest {
         context.deleteSharedPreferences(prefsName)
 
         val store = PlaybackPreferencesStore(context, prefsName = prefsName)
-        store.writeDefaultQuality(PlaybackQualityPreference.Q720)
-        store.writeUpdateCheckMode(UpdateCheckMode.QUIET_CHECK)
 
+        runBlocking {
+            store.awaitInitialRead()
+        }
+        runBlocking {
+            store.writeDefaultQuality(PlaybackQualityPreference.Q720)
+        }
+        runBlocking {
+            store.writeUpdateCheckMode(UpdateCheckMode.QUIET_CHECK)
+        }
         val recreatedStore = PlaybackPreferencesStore(context, prefsName = prefsName)
 
         assertEquals(PlaybackQualityPreference.Q720, recreatedStore.readDefaultQuality())
@@ -208,7 +282,9 @@ class PlaybackPreferencesStoreTest {
         val prefsName = "playback-store-tv-channel-default"
         context.deleteSharedPreferences(prefsName)
         val store = PlaybackPreferencesStore(context, prefsName = prefsName)
-
+        runBlocking {
+            store.awaitInitialRead()
+        }
         assertEquals(AndroidTvChannelMode.ALL_NEW, store.readAndroidTvChannelMode())
     }
 
@@ -218,7 +294,9 @@ class PlaybackPreferencesStoreTest {
         val prefsName = "playback-store-tv-channel-id-default"
         context.deleteSharedPreferences(prefsName)
         val store = PlaybackPreferencesStore(context, prefsName = prefsName)
-
+        runBlocking {
+            store.awaitInitialRead()
+        }
         assertNull(store.readAndroidTvChannelId())
     }
 
@@ -228,10 +306,15 @@ class PlaybackPreferencesStoreTest {
         val prefsName = "playback-store-tv-channel-write"
         context.deleteSharedPreferences(prefsName)
         val store = PlaybackPreferencesStore(context, prefsName = prefsName)
-
-        store.writeAndroidTvChannelMode(AndroidTvChannelMode.UNWATCHED)
-        store.writeAndroidTvChannelId(42L)
-
+        runBlocking {
+            store.awaitInitialRead()
+        }
+        runBlocking {
+            store.writeAndroidTvChannelMode(AndroidTvChannelMode.UNWATCHED)
+        }
+        runBlocking {
+            store.writeAndroidTvChannelId(42L)
+        }
         val recreatedStore = PlaybackPreferencesStore(context, prefsName = prefsName)
 
         assertEquals(AndroidTvChannelMode.UNWATCHED, recreatedStore.readAndroidTvChannelMode())
@@ -244,12 +327,18 @@ class PlaybackPreferencesStoreTest {
         val prefsName = "playback-store-tv-channel-clear"
         context.deleteSharedPreferences(prefsName)
         val store = PlaybackPreferencesStore(context, prefsName = prefsName)
-
-        store.writeAndroidTvChannelMode(AndroidTvChannelMode.DISABLED)
-        store.writeAndroidTvChannelId(99L)
-
-        store.clearAndroidTvChannelId()
-
+        runBlocking {
+            store.awaitInitialRead()
+        }
+        runBlocking {
+            store.writeAndroidTvChannelMode(AndroidTvChannelMode.DISABLED)
+        }
+        runBlocking {
+            store.writeAndroidTvChannelId(99L)
+        }
+        runBlocking {
+            store.clearAndroidTvChannelId()
+        }
         assertEquals(AndroidTvChannelMode.DISABLED, store.readAndroidTvChannelMode())
         assertNull(store.readAndroidTvChannelId())
     }
@@ -260,7 +349,9 @@ class PlaybackPreferencesStoreTest {
         val prefsName = "playback-store-tv-favorites-channel-id-default"
         context.deleteSharedPreferences(prefsName)
         val store = PlaybackPreferencesStore(context, prefsName = prefsName)
-
+        runBlocking {
+            store.awaitInitialRead()
+        }
         assertNull(store.readAndroidTvFavoritesChannelId())
     }
 
@@ -270,14 +361,21 @@ class PlaybackPreferencesStoreTest {
         val prefsName = "playback-store-tv-favorites-channel-id-write"
         context.deleteSharedPreferences(prefsName)
         val store = PlaybackPreferencesStore(context, prefsName = prefsName)
-
-        store.writeAndroidTvChannelId(42L)
-        store.writeAndroidTvFavoritesChannelId(77L)
+        runBlocking {
+            store.awaitInitialRead()
+        }
+        runBlocking {
+            store.writeAndroidTvChannelId(42L)
+        }
+        runBlocking {
+            store.writeAndroidTvFavoritesChannelId(77L)
+        }
         assertEquals(42L, store.readAndroidTvChannelId())
         assertEquals(77L, store.readAndroidTvFavoritesChannelId())
 
-        store.clearAndroidTvFavoritesChannelId()
-
+        runBlocking {
+            store.clearAndroidTvFavoritesChannelId()
+        }
         assertEquals(42L, store.readAndroidTvChannelId())
         assertNull(store.readAndroidTvFavoritesChannelId())
     }
@@ -288,7 +386,9 @@ class PlaybackPreferencesStoreTest {
         val prefsName = "playback-store-home-favorites-default"
         context.deleteSharedPreferences(prefsName)
         val store = PlaybackPreferencesStore(context, prefsName = prefsName)
-
+        runBlocking {
+            store.awaitInitialRead()
+        }
         assertEquals(true, store.readHomeFavoritesRailEnabled())
     }
 
@@ -298,9 +398,12 @@ class PlaybackPreferencesStoreTest {
         val prefsName = "playback-store-home-favorites-write"
         context.deleteSharedPreferences(prefsName)
         val store = PlaybackPreferencesStore(context, prefsName = prefsName)
-
-        store.writeHomeFavoritesRailEnabled(true)
-
+        runBlocking {
+            store.awaitInitialRead()
+        }
+        runBlocking {
+            store.writeHomeFavoritesRailEnabled(true)
+        }
         assertEquals(true, store.readHomeFavoritesRailEnabled())
     }
 
@@ -310,13 +413,18 @@ class PlaybackPreferencesStoreTest {
         val prefsName = "playback-store-home-mode-visibility"
         context.deleteSharedPreferences(prefsName)
         val store = PlaybackPreferencesStore(context, prefsName = prefsName)
-
+        runBlocking {
+            store.awaitInitialRead()
+        }
         assertEquals(true, store.readHomeMoviesEnabled())
         assertEquals(true, store.readHomeSeriesEnabled())
 
-        store.writeHomeMoviesEnabled(false)
-        store.writeHomeSeriesEnabled(false)
-
+        runBlocking {
+            store.writeHomeMoviesEnabled(false)
+        }
+        runBlocking {
+            store.writeHomeSeriesEnabled(false)
+        }
         assertEquals(false, store.readHomeMoviesEnabled())
         assertEquals(false, store.readHomeSeriesEnabled())
     }
@@ -327,7 +435,9 @@ class PlaybackPreferencesStoreTest {
         val prefsName = "playback-store-home-feed-mode-default"
         context.deleteSharedPreferences(prefsName)
         val store = PlaybackPreferencesStore(context, prefsName = prefsName)
-
+        runBlocking {
+            store.awaitInitialRead()
+        }
         assertEquals(HomeFeedMode.AllNew, store.readHomeSelectedFeedMode())
     }
 
@@ -337,9 +447,12 @@ class PlaybackPreferencesStoreTest {
         val prefsName = "playback-store-home-feed-mode-write"
         context.deleteSharedPreferences(prefsName)
         val store = PlaybackPreferencesStore(context, prefsName = prefsName)
-
-        store.writeHomeSelectedFeedMode(HomeFeedMode.Favorites)
-
+        runBlocking {
+            store.awaitInitialRead()
+        }
+        runBlocking {
+            store.writeHomeSelectedFeedMode(HomeFeedMode.Favorites)
+        }
         assertEquals(HomeFeedMode.Favorites, store.readHomeSelectedFeedMode())
     }
 
@@ -353,7 +466,9 @@ class PlaybackPreferencesStoreTest {
             .putString("home_selected_feed_mode", "unexpected")
             .apply()
         val store = PlaybackPreferencesStore(context, prefsName = prefsName)
-
+        runBlocking {
+            store.awaitInitialRead()
+        }
         assertEquals(HomeFeedMode.AllNew, store.readHomeSelectedFeedMode())
     }
 
@@ -367,7 +482,9 @@ class PlaybackPreferencesStoreTest {
             .putString("home_selected_feed_mode", "favorite_series")
             .apply()
         val store = PlaybackPreferencesStore(context, prefsName = prefsName)
-
+        runBlocking {
+            store.awaitInitialRead()
+        }
         assertEquals(HomeFeedMode.AllNew, store.readHomeSelectedFeedMode())
     }
 }

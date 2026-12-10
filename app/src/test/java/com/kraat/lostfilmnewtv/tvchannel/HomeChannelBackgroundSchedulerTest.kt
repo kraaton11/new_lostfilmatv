@@ -7,6 +7,7 @@ import androidx.work.OneTimeWorkRequest
 import androidx.work.PeriodicWorkRequest
 import androidx.work.WorkManager
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -27,8 +28,8 @@ class HomeChannelBackgroundSchedulerTest {
         val scheduler =
             HomeChannelBackgroundScheduler({ AndroidTvChannelMode.DISABLED }, workManager)
 
-        scheduler.syncForCurrentMode()
-        scheduler.requestImmediateRefresh()
+        runBlocking { scheduler.syncForCurrentMode() }
+        runBlocking { scheduler.requestImmediateRefresh() }
     }
 
     @Test
@@ -39,7 +40,7 @@ class HomeChannelBackgroundSchedulerTest {
             workManager = workManager,
         )
 
-        scheduler.requestImmediateRefresh()
+        runBlocking { scheduler.requestImmediateRefresh() }
 
         val invocation = mockingDetails(workManager).invocations.single {
             it.method.name == "enqueueUniqueWork"
@@ -61,7 +62,7 @@ class HomeChannelBackgroundSchedulerTest {
             workManager = workManager,
         )
 
-        scheduler.requestImmediateRefresh()
+        runBlocking { scheduler.requestImmediateRefresh() }
 
         val invocation = mockingDetails(workManager).invocations.single {
             it.method.name == "cancelUniqueWork"
@@ -78,7 +79,7 @@ class HomeChannelBackgroundSchedulerTest {
             workManager = workManager,
         )
 
-        scheduler.syncForCurrentMode()
+        runBlocking { scheduler.syncForCurrentMode() }
 
         val invocation = mockingDetails(workManager).invocations.single {
             it.method.name == "enqueueUniquePeriodicWork"
@@ -100,7 +101,7 @@ class HomeChannelBackgroundSchedulerTest {
             workManager = workManager,
         )
 
-        scheduler.syncForCurrentMode()
+        runBlocking { scheduler.syncForCurrentMode() }
 
         val invocation = mockingDetails(workManager).invocations.single {
             it.method.name == "cancelUniqueWork"
@@ -117,7 +118,7 @@ class HomeChannelBackgroundSchedulerTest {
             workManager = workManager,
         )
 
-        scheduler.syncForCurrentMode()
+        runBlocking { scheduler.syncForCurrentMode() }
 
         val request = mockingDetails(workManager).invocations.single {
             it.method.name == "enqueueUniquePeriodicWork"

@@ -1124,11 +1124,11 @@ class LostFilmRepositoryTest {
 
     @Test
     fun loadSeriesCatalog_favoritesExcludesUnfavoritedRows() = runTest {
-        val requests = mutableListOf<String>()
+        val requests = mutableListOf<Triple<Int, CatalogSort, SeriesStatus>>()
         val repository = createRepository(
             pageHandler = { error("Unexpected releases request") },
-            detailsHandler = { url ->
-                requests += url
+            seriesCatalogPageHandler = { pageNumber, sort, status ->
+                requests += Triple(pageNumber, sort, status)
                 """
                 {"data":[
                     {"title":"Alpha","link":"/series/alpha","not_favorited":false},
@@ -1146,7 +1146,7 @@ class LostFilmRepositoryTest {
         )
 
         assertEquals(
-            listOf("https://www.lostfilm.today/series/?type=search&s=2&t=99&o=20"),
+            listOf(Triple(2, CatalogSort.Alphabetical, SeriesStatus.Favorites)),
             requests,
         )
         assertEquals(listOf("Alpha"), (result as PageState.Content).items.map { it.titleRu })
@@ -2422,11 +2422,16 @@ class LostFilmRepositoryTest {
         // Заведомо пустой разбор страницы деталей не может дать адрес картинки, но
         // раньше на каждый пункт без постера всё равно уходил сетевой запрос:
         // при 20–40 пунктах в месяц это заметный трафик впустую.
+        var scheduleRequested = false
         val requestedDetailsUrls = mutableListOf<String>()
         val repository = createRepository(
             pageHandler = { throw IOException("Лента не должна запрашиваться") },
             detailsHandler = { detailsUrl ->
                 requestedDetailsUrls += detailsUrl
+                error("Расписание не должно ходить на страницу деталей: $detailsUrl")
+            },
+            schedulePageHandler = {
+                scheduleRequested = true
                 // Табличная фикстура: в ней у всех пунктов posterUrl == null,
                 // то есть ровно тот случай, что раньше уходил в сетевой запрос.
                 fixture("schedule.html")
@@ -2438,9 +2443,10 @@ class LostFilmRepositoryTest {
         assertTrue(result is ScheduleResult.Success)
         val items = (result as ScheduleResult.Success).schedule.days.flatMap { it.items }
         assertTrue("Фикстура расписания должна содержать пункты", items.isNotEmpty())
+        assertTrue("Страница расписания должна запрашиваться отдельно", scheduleRequested)
         assertTrue(
             "Расписание не должно ходить за постерами на страницу деталей: $requestedDetailsUrls",
-            requestedDetailsUrls == listOf("https://www.lostfilm.today/schedule/my_0/type_0"),
+            requestedDetailsUrls.isEmpty(),
         )
     }
 
@@ -2543,6 +2549,15 @@ class LostFilmRepositoryTest {
         accountPageHandler: suspend (
             String,
         ) -> String = { error("Unexpected account page request: $it") },
+        moviesPageHandler: suspend (Int, CatalogSort) -> String =
+            { pageNumber, sort -> error("Unexpected movies request: page=$pageNumber sort=$sort") },
+        seriesCatalogPageHandler: suspend (Int, CatalogSort, SeriesStatus) -> String =
+            { pageNumber, sort, status ->
+                error(
+                    "Unexpected series catalog request: page=$pageNumber sort=$sort status=$status",
+                )
+            },
+        schedulePageHandler: suspend () -> String = { error("Unexpected schedule request") },
         isAuthenticated: Boolean = false,
         cachePreferences: android.content.SharedPreferences? = null,
         now: Long = NOW,
@@ -2557,6 +2572,9 @@ class LostFilmRepositoryTest {
             watchedEpisodeMarksHandler = watchedEpisodeMarksHandler,
             favoriteToggleHandler = favoriteToggleHandler,
             accountPageHandler = accountPageHandler,
+            moviesPageHandler = moviesPageHandler,
+            seriesCatalogPageHandler = seriesCatalogPageHandler,
+            schedulePageHandler = schedulePageHandler,
         )
         favoritesRepository = FavoritesRepositoryImpl(
             refreshTimeoutMillis = refreshTimeoutMillis,
@@ -2590,8 +2608,28 @@ private class FakeLostFilmHttpClient(
     private val watchedEpisodeMarksHandler: suspend (String) -> String,
     private val favoriteToggleHandler: suspend (String, Int, String) -> FavoriteToggleNetworkResult,
     private val accountPageHandler: suspend (String) -> String,
+    private val moviesPageHandler: suspend (Int, CatalogSort) -> String =
+        { pageNumber, sort -> error("Unexpected movies request: page=$pageNumber sort=$sort") },
+    private val seriesCatalogPageHandler:
+    suspend (Int, CatalogSort, SeriesStatus) -> String =
+        { pageNumber, sort, status ->
+            error("Unexpected series catalog request: page=$pageNumber sort=$sort status=$status")
+        },
+    private val schedulePageHandler: suspend () -> String =
+        { error("Unexpected schedule request") },
 ) : LostFilmHttpClient {
     override suspend fun fetchNewPage(pageNumber: Int): String = pageHandler(pageNumber)
+
+    override suspend fun fetchMoviesPage(pageNumber: Int, sort: CatalogSort): String =
+        moviesPageHandler(pageNumber, sort)
+
+    override suspend fun fetchSeriesCatalogPage(
+        pageNumber: Int,
+        sort: CatalogSort,
+        status: SeriesStatus,
+    ): String = seriesCatalogPageHandler(pageNumber, sort, status)
+
+    override suspend fun fetchSchedulePage(): String = schedulePageHandler()
 
     override suspend fun fetchDetails(detailsUrl: String): String = detailsHandler(detailsUrl)
 

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -48,6 +49,7 @@ import com.kraat.lostfilmnewtv.ui.home.requestFocusWhenReady
 import com.kraat.lostfilmnewtv.ui.theme.AppTheme
 import com.kraat.lostfilmnewtv.ui.theme.BackgroundPrimary
 import com.kraat.lostfilmnewtv.ui.theme.BackgroundSurface
+import com.kraat.lostfilmnewtv.ui.theme.HomeStatusError
 import com.kraat.lostfilmnewtv.ui.theme.HomeTextMuted
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmShapes
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmTypography
@@ -94,6 +96,7 @@ fun SettingsScreen(
     phoneAddressInput: PhoneAddressInput = PhoneAddressInput.Idle,
     hasUnsavedTorrServeChanges: Boolean = false,
     cacheClearState: CacheClearState = CacheClearState.IDLE,
+    settingsSaveErrorText: String? = null,
 ) {
     val visibleSections = SettingsSection.entries
     var selectedSectionName by rememberSaveable { mutableStateOf(currentSection.name) }
@@ -246,6 +249,17 @@ fun SettingsScreen(
             color = TextPrimary,
             style = LostFilmTypography.ScreenTitle,
         )
+        if (!settingsSaveErrorText.isNullOrBlank()) {
+            Text(
+                text = settingsSaveErrorText,
+                color = TextPrimary,
+                style = LostFilmTypography.StateMessage,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(HomeStatusError, RoundedCornerShape(8.dp))
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+            )
+        }
         Row(
             modifier = Modifier
                 .weight(1f)

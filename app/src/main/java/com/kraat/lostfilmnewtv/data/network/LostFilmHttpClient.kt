@@ -31,18 +31,15 @@ interface LostFilmHttpClient {
 
     suspend fun fetchNewPage(pageNumber: Int): String
 
-    suspend fun fetchMoviesPage(
-        pageNumber: Int = 1,
-        sort: CatalogSort = CatalogSort.Added,
-    ): String = fetchDetails(moviesPageUrl(pageNumber, sort))
+    suspend fun fetchMoviesPage(pageNumber: Int = 1, sort: CatalogSort = CatalogSort.Added): String
 
     suspend fun fetchSeriesCatalogPage(
         pageNumber: Int = 1,
         sort: CatalogSort = CatalogSort.Added,
         status: SeriesStatus = SeriesStatus.All,
-    ): String = fetchDetails(seriesCatalogPageUrl(pageNumber, sort, status.queryValue))
+    ): String
 
-    suspend fun fetchSchedulePage(): String = fetchDetails(schedulePageUrl())
+    suspend fun fetchSchedulePage(): String
 
     suspend fun fetchDetails(detailsUrl: String): String
 
@@ -306,18 +303,6 @@ private fun moviesPageUrl(pageNumber: Int, sort: CatalogSort, baseUrl: String = 
         "$baseUrl/movies/?type=search&s=${sort.queryValue}&t=0"
     } else {
         "$baseUrl/movies/?type=search&s=${sort.queryValue}&t=0&o=$offset"
-    }
-}
-
-private fun seriesCatalogPageUrl(pageNumber: Int, sort: CatalogSort, status: Int): String =
-    "$BASE_URL${seriesCatalogPagePath(pageNumber, sort, status)}"
-
-private fun seriesCatalogPagePath(pageNumber: Int, sort: CatalogSort, status: Int): String {
-    val offset = ((pageNumber.coerceAtLeast(1) - 1) * SERIES_CATALOG_PAGE_SIZE).coerceAtLeast(0)
-    return if (offset == 0) {
-        "/series/?type=search&s=${sort.queryValue}&t=$status"
-    } else {
-        "/series/?type=search&s=${sort.queryValue}&t=$status&o=$offset"
     }
 }
 

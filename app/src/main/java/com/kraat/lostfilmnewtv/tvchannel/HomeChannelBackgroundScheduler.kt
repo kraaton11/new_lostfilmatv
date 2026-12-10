@@ -11,10 +11,10 @@ import androidx.work.WorkManager
 import java.util.concurrent.TimeUnit
 
 class HomeChannelBackgroundScheduler(
-    private val readMode: () -> AndroidTvChannelMode,
+    private val readMode: suspend () -> AndroidTvChannelMode,
     private val workManager: WorkManager,
 ) {
-    fun syncForCurrentMode() {
+    suspend fun syncForCurrentMode() {
         try {
             when (readMode()) {
                 AndroidTvChannelMode.DISABLED -> {
@@ -45,7 +45,7 @@ class HomeChannelBackgroundScheduler(
         }
     }
 
-    fun requestImmediateRefresh() {
+    suspend fun requestImmediateRefresh() {
         try {
             when (readMode()) {
                 AndroidTvChannelMode.DISABLED -> {

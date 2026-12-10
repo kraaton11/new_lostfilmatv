@@ -47,7 +47,9 @@ class ScheduleViewModel @Inject constructor(
 
     fun onModeSelected(favoritesOnly: Boolean) {
         if (_uiState.value.favoritesOnly == favoritesOnly) return
-        preferencesStore.writeScheduleFavoritesOnly(favoritesOnly)
+        viewModelScope.launch(ioDispatcher) {
+            preferencesStore.writeScheduleFavoritesOnly(favoritesOnly)
+        }
         load(favoritesOnly)
     }
 

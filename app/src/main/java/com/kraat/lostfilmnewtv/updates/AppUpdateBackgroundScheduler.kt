@@ -11,10 +11,10 @@ import androidx.work.WorkManager
 import java.util.concurrent.TimeUnit
 
 class AppUpdateBackgroundScheduler(
-    private val readMode: () -> UpdateCheckMode,
+    private val readMode: suspend () -> UpdateCheckMode,
     private val workManager: WorkManager,
 ) {
-    fun syncForCurrentMode() {
+    suspend fun syncForCurrentMode() {
         try {
             when (readMode()) {
                 UpdateCheckMode.MANUAL -> {
@@ -44,7 +44,7 @@ class AppUpdateBackgroundScheduler(
         }
     }
 
-    fun requestImmediateRefresh() {
+    suspend fun requestImmediateRefresh() {
         try {
             when (readMode()) {
                 UpdateCheckMode.MANUAL -> {

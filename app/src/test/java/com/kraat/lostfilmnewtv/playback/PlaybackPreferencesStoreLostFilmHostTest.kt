@@ -1,6 +1,7 @@
 package com.kraat.lostfilmnewtv.playback
 
 import androidx.test.core.app.ApplicationProvider
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -15,6 +16,7 @@ class PlaybackPreferencesStoreLostFilmHostTest {
             ApplicationProvider.getApplicationContext(),
             "test_lostfilm_host_prefs_unset",
         )
+        runBlocking { store.awaitInitialRead() }
         assertEquals("https://www.lostfilm.today", store.readLostFilmBaseUrl())
     }
 
@@ -24,10 +26,11 @@ class PlaybackPreferencesStoreLostFilmHostTest {
             ApplicationProvider.getApplicationContext(),
             "test_lostfilm_host_prefs_persist",
         )
-        store.writeLostFilmBaseUrl("https://mirror.example.com")
+        runBlocking { store.awaitInitialRead() }
+        runBlocking { store.writeLostFilmBaseUrl("https://mirror.example.com") }
         assertEquals("https://mirror.example.com", store.readLostFilmBaseUrl())
 
-        store.resetLostFilmBaseUrl()
+        runBlocking { store.resetLostFilmBaseUrl() }
         assertEquals("https://www.lostfilm.today", store.readLostFilmBaseUrl())
     }
 }

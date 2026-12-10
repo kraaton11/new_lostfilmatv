@@ -210,7 +210,7 @@ class SettingsViewModelTest {
             )
 
             viewModel.onUpdateModeSelected(UpdateCheckMode.QUIET_CHECK)
-            advanceUntilIdle()
+            awaitStoreCondition { lastAppUpdateScheduleCallCount >= 1 && refresher.callCount >= 1 }
 
             assertEquals(
                 UpdateCheckMode.QUIET_CHECK,
@@ -268,7 +268,7 @@ class SettingsViewModelTest {
             )
 
             viewModel.onUpdateModeSelected(UpdateCheckMode.MANUAL)
-            advanceUntilIdle()
+            awaitStoreCondition { lastAppUpdateScheduleCallCount >= 2 }
 
             assertEquals(
                 UpdateCheckMode.MANUAL,
@@ -357,7 +357,10 @@ class SettingsViewModelTest {
 
         viewModel.onHomeMoviesVisibilitySelected(false)
         viewModel.onHomeSeriesVisibilitySelected(false)
-        advanceUntilIdle()
+        awaitStoreCondition {
+            !checkNotNull(lastSettingsPreferencesStore).readHomeMoviesEnabled() &&
+                !checkNotNull(lastSettingsPreferencesStore).readHomeSeriesEnabled()
+        }
 
         assertEquals(false, checkNotNull(lastSettingsPreferencesStore).readHomeMoviesEnabled())
         assertEquals(false, checkNotNull(lastSettingsPreferencesStore).readHomeSeriesEnabled())
@@ -445,7 +448,10 @@ class SettingsViewModelTest {
         )
 
         viewModel.onChannelModeSelected(AndroidTvChannelMode.UNWATCHED)
-        advanceUntilIdle()
+        awaitStoreCondition {
+            lastHomeChannelScheduleCallCount >= 1 &&
+                lastHomeChannelSyncCallCount >= 1
+        }
 
         assertEquals(
             AndroidTvChannelMode.UNWATCHED,
@@ -477,7 +483,10 @@ class SettingsViewModelTest {
         )
 
         viewModel.onChannelModeSelected(AndroidTvChannelMode.DISABLED)
-        advanceUntilIdle()
+        awaitStoreCondition {
+            lastHomeChannelScheduleCallCount >= 1 &&
+                lastHomeChannelSyncCallCount >= 1
+        }
 
         assertEquals(
             AndroidTvChannelMode.DISABLED,
@@ -536,6 +545,7 @@ class SettingsViewModelTest {
         )
 
         viewModel.onPlaybackQualitySelected(PlaybackQualityPreference.Q720)
+        advanceUntilIdle()
 
         assertEquals(
             PlaybackQualityPreference.Q720,
@@ -738,9 +748,12 @@ class SettingsViewModelTest {
         viewModel.onTorrServeBaseUrlChanged("nas.local:8090")
         viewModel.onTorrServeLoginChanged("viewer")
         viewModel.onTorrServePasswordChanged("test-password")
+        awaitStoreCondition { viewModel.uiState.value.hasUnsavedTorrServeChanges }
         assertEquals(true, viewModel.uiState.value.hasUnsavedTorrServeChanges)
         viewModel.onSaveTorrServeBaseUrlClick()
-        advanceUntilIdle()
+        awaitStoreCondition {
+            !viewModel.uiState.value.hasUnsavedTorrServeChanges && requests.isNotEmpty()
+        }
         assertEquals(false, viewModel.uiState.value.hasUnsavedTorrServeChanges)
 
         val store = checkNotNull(lastSettingsPreferencesStore)
@@ -752,10 +765,14 @@ class SettingsViewModelTest {
         assertEquals("Подключён", viewModel.uiState.value.torrServeStatusText)
 
         viewModel.onTorrServeBaseUrlChanged(" nas.local:8090/ ")
+        advanceUntilIdle()
+        awaitStoreCondition { !viewModel.uiState.value.hasUnsavedTorrServeChanges }
         assertEquals(false, viewModel.uiState.value.hasUnsavedTorrServeChanges)
         viewModel.onTorrServePasswordChanged("changed")
+        awaitStoreCondition { viewModel.uiState.value.hasUnsavedTorrServeChanges }
         assertEquals(true, viewModel.uiState.value.hasUnsavedTorrServeChanges)
         viewModel.onTorrServePasswordChanged("test-password")
+        awaitStoreCondition { !viewModel.uiState.value.hasUnsavedTorrServeChanges }
         assertEquals(false, viewModel.uiState.value.hasUnsavedTorrServeChanges)
     }
 
@@ -811,6 +828,19 @@ class SettingsViewModelTest {
     }
 
     @Suppress("UNUSED_PARAMETER")
+    private fun TestScope.awaitStoreCondition(timeoutMs: Long = 5_000, read: () -> Boolean) {
+        // Записи persist идут через реальный IO DataStore: advanceUntilIdle не ждёт
+        // его завершение, а продолжения после IO встают в очередь тест-диспетчера.
+        // Крутим scheduler и реальное время, пока условие не выполнится.
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (true) {
+            advanceUntilIdle()
+            if (read()) return
+            if (System.currentTimeMillis() > deadline) return
+            Thread.sleep(10)
+        }
+    }
+
     private fun TestScope.awaitPhoneAddress(viewModel: SettingsViewModel) {
         // NanoHTTPD sends the response on a real socket thread. Drain ready
         // coroutines without advancing the virtual clock to the session timeout.
@@ -823,7 +853,7 @@ class SettingsViewModelTest {
         assertEquals(PhoneAddressInput.Received, viewModel.uiState.value.phoneAddressInput)
     }
 
-    private fun createViewModel(
+    private suspend fun createViewModel(
         installedVersion: String,
         initialPlaybackQuality: PlaybackQualityPreference,
         initialUpdateMode: UpdateCheckMode,
@@ -849,11 +879,12 @@ class SettingsViewModelTest {
             context,
             prefsName,
             testKeystoreCipher(),
-        ).also {
-            it.writeDefaultQuality(initialPlaybackQuality)
-            it.writeUpdateCheckMode(initialUpdateMode)
-            it.writeAndroidTvChannelMode(initialChannelMode)
-            it.writeHomeFavoritesRailEnabled(initialHomeFavoritesRailEnabled)
+        ).also { store ->
+            store.awaitInitialRead()
+            store.writeDefaultQuality(initialPlaybackQuality)
+            store.writeUpdateCheckMode(initialUpdateMode)
+            store.writeAndroidTvChannelMode(initialChannelMode)
+            store.writeHomeFavoritesRailEnabled(initialHomeFavoritesRailEnabled)
         }
         lastSettingsPreferencesStore = preferencesStore
 
@@ -897,16 +928,16 @@ class SettingsViewModelTest {
             preferences = object : HomeChannelPreferences {
                 private var channelId: Long? = 1L
 
-                override fun readMode(): AndroidTvChannelMode =
+                override suspend fun readMode(): AndroidTvChannelMode =
                     preferencesStore.readAndroidTvChannelMode()
 
-                override fun readChannelId(): Long? = channelId
+                override suspend fun readChannelId(): Long? = channelId
 
-                override fun writeChannelId(channelId: Long) {
+                override suspend fun writeChannelId(channelId: Long) {
                     this.channelId = channelId
                 }
 
-                override fun clearChannelId() {
+                override suspend fun clearChannelId() {
                     channelId = null
                 }
             },

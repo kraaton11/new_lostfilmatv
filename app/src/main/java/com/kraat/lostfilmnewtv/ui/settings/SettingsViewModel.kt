@@ -76,6 +76,7 @@ class SettingsViewModel @Inject constructor(
     private var lastCheckElapsedMs: Long? = null
 
     private val initialSavedUpdate = savedUpdateState.value
+
     private val initialLostFilmHost = preferencesStore.readLostFilmBaseUrl()
 
     private val _uiState = MutableStateFlow(
@@ -128,9 +129,29 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    private fun persist(
+        write: suspend () -> Result<Unit>,
+        apply: () -> Unit,
+        revert: () -> Unit = {},
+        afterWrite: suspend () -> Unit = {},
+    ) {
+        apply()
+        viewModelScope.launch(ioDispatcher) {
+            val result = write()
+            if (result.isSuccess) {
+                _uiState.update { it.copy(settingsSaveErrorText = null) }
+                afterWrite()
+            } else {
+                revert()
+                _uiState.update { it.copy(settingsSaveErrorText = SETTINGS_SAVE_ERROR) }
+            }
+        }
+    }
+
     fun onScreenShown() {
-        _uiState.update {
-            it.copy(showFavoriteSeries = preferencesStore.readHomeFavoriteSeriesEnabled())
+        viewModelScope.launch(ioDispatcher) {
+            val showFavoriteSeries = preferencesStore.readHomeFavoriteSeriesEnabled()
+            _uiState.update { it.copy(showFavoriteSeries = showFavoriteSeries) }
         }
         val settings = _uiState.value
         val hasCustomTorrServeSettings = settings.torrServeBaseUrl != DEFAULT_TORRSERVE_BASE_URL ||
@@ -169,16 +190,26 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun onPlaybackQualitySelected(quality: PlaybackQualityPreference) {
-        preferencesStore.writeDefaultQuality(quality)
-        _uiState.update { it.copy(playbackQuality = quality) }
+        val previousQuality = _uiState.value.playbackQuality
+        persist(
+            write = { preferencesStore.writeDefaultQuality(quality) },
+            apply = { _uiState.update { it.copy(playbackQuality = quality) } },
+            revert = { _uiState.update { it.copy(playbackQuality = previousQuality) } },
+        )
     }
 
     fun onUpdateModeSelected(mode: UpdateCheckMode) {
         if (mode == _uiState.value.updateMode) return
-        preferencesStore.writeUpdateCheckMode(mode)
-        _uiState.update { it.copy(updateMode = mode) }
-        appUpdateBackgroundScheduler.syncForCurrentMode()
-        if (mode == UpdateCheckMode.QUIET_CHECK) refreshUpdateInfo()
+        val previousUpdateMode = _uiState.value.updateMode
+        persist(
+            write = { preferencesStore.writeUpdateCheckMode(mode) },
+            apply = { _uiState.update { it.copy(updateMode = mode) } },
+            revert = { _uiState.update { it.copy(updateMode = previousUpdateMode) } },
+            afterWrite = {
+                appUpdateBackgroundScheduler.syncForCurrentMode()
+                if (mode == UpdateCheckMode.QUIET_CHECK) refreshUpdateInfo()
+            },
+        )
     }
 
     fun onThemeSelected(theme: AppTheme) {
@@ -187,52 +218,103 @@ class SettingsViewModel @Inject constructor(
 
     fun onChannelModeSelected(mode: AndroidTvChannelMode) {
         if (mode == _uiState.value.channelMode) return
-        preferencesStore.writeAndroidTvChannelMode(mode)
-        _uiState.update { it.copy(channelMode = mode) }
-        viewModelScope.launch(ioDispatcher) {
-            homeChannelBackgroundScheduler.syncForCurrentMode()
-            homeChannelSyncManager.syncNow()
-        }
+        val previousChannelMode = _uiState.value.channelMode
+        persist(
+            write = { preferencesStore.writeAndroidTvChannelMode(mode) },
+            apply = { _uiState.update { it.copy(channelMode = mode) } },
+            revert = { _uiState.update { it.copy(channelMode = previousChannelMode) } },
+            afterWrite = {
+                homeChannelBackgroundScheduler.syncForCurrentMode()
+                homeChannelSyncManager.syncNow()
+            },
+        )
     }
 
     fun onFavoriteSeriesSelected(showSeries: Boolean) {
-        preferencesStore.writeHomeFavoriteSeriesEnabled(showSeries)
-        _uiState.update { it.copy(showFavoriteSeries = showSeries) }
+        val previousShowFavoriteSeries = _uiState.value.showFavoriteSeries
+        persist(
+            write = { preferencesStore.writeHomeFavoriteSeriesEnabled(showSeries) },
+            apply = { _uiState.update { it.copy(showFavoriteSeries = showSeries) } },
+            revert = {
+                _uiState.update { it.copy(showFavoriteSeries = previousShowFavoriteSeries) }
+            },
+        )
     }
 
     fun onHomeFavoritesRailVisibilitySelected(enabled: Boolean) {
         if (enabled == _uiState.value.isHomeFavoritesRailEnabled) return
-        preferencesStore.writeHomeFavoritesRailEnabled(enabled)
-        _railVisibilityEvents.tryEmit(enabled)
-        _homeModeVisibilityEvents.tryEmit(HomeFeedMode.Favorites to enabled)
-        _uiState.update { it.copy(isHomeFavoritesRailEnabled = enabled) }
+        val previous = _uiState.value.isHomeFavoritesRailEnabled
+        persist(
+            write = { preferencesStore.writeHomeFavoritesRailEnabled(enabled) },
+            apply = {
+                _railVisibilityEvents.tryEmit(enabled)
+                _homeModeVisibilityEvents.tryEmit(HomeFeedMode.Favorites to enabled)
+                _uiState.update { it.copy(isHomeFavoritesRailEnabled = enabled) }
+            },
+            revert = {
+                _railVisibilityEvents.tryEmit(previous)
+                _homeModeVisibilityEvents.tryEmit(HomeFeedMode.Favorites to previous)
+                _uiState.update { it.copy(isHomeFavoritesRailEnabled = previous) }
+            },
+        )
     }
 
     fun onHomeMoviesVisibilitySelected(enabled: Boolean) {
         if (enabled == _uiState.value.isHomeMoviesEnabled) return
-        preferencesStore.writeHomeMoviesEnabled(enabled)
-        _homeModeVisibilityEvents.tryEmit(HomeFeedMode.Movies to enabled)
-        _uiState.update { it.copy(isHomeMoviesEnabled = enabled) }
+        val previous = _uiState.value.isHomeMoviesEnabled
+        persist(
+            write = { preferencesStore.writeHomeMoviesEnabled(enabled) },
+            apply = {
+                _homeModeVisibilityEvents.tryEmit(HomeFeedMode.Movies to enabled)
+                _uiState.update { it.copy(isHomeMoviesEnabled = enabled) }
+            },
+            revert = {
+                _homeModeVisibilityEvents.tryEmit(HomeFeedMode.Movies to previous)
+                _uiState.update { it.copy(isHomeMoviesEnabled = previous) }
+            },
+        )
     }
 
     fun onHomeSeriesVisibilitySelected(enabled: Boolean) {
         if (enabled == _uiState.value.isHomeSeriesEnabled) return
-        preferencesStore.writeHomeSeriesEnabled(enabled)
-        _homeModeVisibilityEvents.tryEmit(HomeFeedMode.Series to enabled)
-        _uiState.update { it.copy(isHomeSeriesEnabled = enabled) }
+        val previous = _uiState.value.isHomeSeriesEnabled
+        persist(
+            write = { preferencesStore.writeHomeSeriesEnabled(enabled) },
+            apply = {
+                _homeModeVisibilityEvents.tryEmit(HomeFeedMode.Series to enabled)
+                _uiState.update { it.copy(isHomeSeriesEnabled = enabled) }
+            },
+            revert = {
+                _homeModeVisibilityEvents.tryEmit(HomeFeedMode.Series to previous)
+                _uiState.update { it.copy(isHomeSeriesEnabled = previous) }
+            },
+        )
     }
 
     fun onHomeMenuLabelsVisibilitySelected(enabled: Boolean) {
         if (enabled == _uiState.value.isHomeMenuLabelsEnabled) return
-        preferencesStore.writeHomeMenuLabelsEnabled(enabled)
-        _homeMenuLabelsVisibilityEvents.tryEmit(enabled)
-        _uiState.update { it.copy(isHomeMenuLabelsEnabled = enabled) }
+        val previous = _uiState.value.isHomeMenuLabelsEnabled
+        persist(
+            write = { preferencesStore.writeHomeMenuLabelsEnabled(enabled) },
+            apply = {
+                _homeMenuLabelsVisibilityEvents.tryEmit(enabled)
+                _uiState.update { it.copy(isHomeMenuLabelsEnabled = enabled) }
+            },
+            revert = {
+                _homeMenuLabelsVisibilityEvents.tryEmit(previous)
+                _uiState.update { it.copy(isHomeMenuLabelsEnabled = previous) }
+            },
+        )
     }
 
     fun onWatchedMarkingModeSelected(mode: WatchedMarkingMode) {
         if (mode == _uiState.value.watchedMarkingMode) return
-        preferencesStore.writeWatchedMarkingMode(mode)
-        _uiState.update { it.copy(watchedMarkingMode = mode) }
+        val previous = _uiState.value.watchedMarkingMode
+        persist(
+            write = { preferencesStore.writeWatchedMarkingMode(mode) },
+            apply = { _uiState.update { it.copy(watchedMarkingMode = mode) } },
+            revert = { _uiState.update { it.copy(watchedMarkingMode = previous) } },
+        )
     }
 
     fun startPhoneAddressInput() = startPhoneAddressInput(
@@ -321,25 +403,35 @@ class SettingsViewModel @Inject constructor(
         it.copy(torrServePassword = value)
     }
 
+    private var torrServeEditJob: Job? = null
+
     private fun editTorrServe(transform: (SettingsUiState) -> SettingsUiState) {
         torrServeCheckJob?.cancel()
-        val savedAddress = preferencesStore.readTorrServeBaseUrl()
-        val savedLogin = preferencesStore.readTorrServeLogin()
-        val savedPassword = preferencesStore.readTorrServePassword()
+        torrServeEditJob?.cancel()
+        // Изменение драфта применяем синхронно: иначе быстрые правки терялись бы
+        // при отмене предыдущей корутины пересчёта hasUnsavedTorrServeChanges.
         _uiState.update {
-            val draft = transform(it)
-            val equivalentAddress = draft.torrServeBaseUrl == savedAddress ||
-                normalizeTorrServeBaseUrl(draft.torrServeBaseUrl)?.let { normalized ->
-                    normalized == normalizeTorrServeBaseUrl(savedAddress)
-                } == true
-            draft.copy(
+            transform(it).copy(
                 torrServeStatusText = null,
                 isCheckingTorrServe = false,
                 isTorrServeConnected = false,
-                hasUnsavedTorrServeChanges = !equivalentAddress ||
-                    draft.torrServeLogin != savedLogin ||
-                    draft.torrServePassword != savedPassword,
             )
+        }
+        torrServeEditJob = viewModelScope.launch(ioDispatcher) {
+            val savedAddress = preferencesStore.readTorrServeBaseUrl()
+            val savedLogin = preferencesStore.readTorrServeLogin()
+            val savedPassword = preferencesStore.readTorrServePassword()
+            _uiState.update {
+                val equivalentAddress = it.torrServeBaseUrl == savedAddress ||
+                    normalizeTorrServeBaseUrl(it.torrServeBaseUrl)?.let { normalized ->
+                        normalized == normalizeTorrServeBaseUrl(savedAddress)
+                    } == true
+                it.copy(
+                    hasUnsavedTorrServeChanges = !equivalentAddress ||
+                        it.torrServeLogin != savedLogin ||
+                        it.torrServePassword != savedPassword,
+                )
+            }
         }
     }
 
@@ -350,31 +442,41 @@ class SettingsViewModel @Inject constructor(
             _uiState.update { it.copy(torrServeStatusText = "Неверный адрес TorrServe") }
             return
         }
-        if (!preferencesStore.writeTorrServeBaseUrl(
+        viewModelScope.launch(ioDispatcher) {
+            val saved = preferencesStore.writeTorrServeBaseUrl(
                 normalized,
                 settings.torrServeLogin,
                 settings.torrServePassword,
             )
-        ) {
-            _uiState.update {
-                it.copy(torrServeStatusText = "Не удалось сохранить пароль TorrServe")
+            if (!saved) {
+                _uiState.update {
+                    it.copy(torrServeStatusText = "Не удалось сохранить настройки TorrServe")
+                }
+                return@launch
             }
-            return
+            _uiState.update { it.copy(settingsSaveErrorText = null) }
+            editTorrServe { it.copy(torrServeBaseUrl = normalized) }
+            onCheckTorrServeClick()
         }
-        editTorrServe { it.copy(torrServeBaseUrl = normalized) }
-        onCheckTorrServeClick()
     }
 
     fun onResetTorrServeBaseUrlClick() {
-        preferencesStore.resetTorrServeBaseUrl()
-        checkTorrServeClient()
-        editTorrServe {
-            it.copy(
-                torrServeBaseUrl = preferencesStore.readTorrServeBaseUrl(),
-                torrServeLogin = "",
-                torrServePassword = "",
-            )
-        }
+        persist(
+            write = { preferencesStore.resetTorrServeBaseUrl() },
+            apply = {
+                checkTorrServeClient()
+                viewModelScope.launch(ioDispatcher) {
+                    val restored = preferencesStore.readTorrServeBaseUrl()
+                    editTorrServe {
+                        it.copy(
+                            torrServeBaseUrl = restored,
+                            torrServeLogin = "",
+                            torrServePassword = "",
+                        )
+                    }
+                }
+            },
+        )
     }
 
     fun onLostFilmHostChanged(value: String) {
@@ -395,9 +497,17 @@ class SettingsViewModel @Inject constructor(
 
     fun onToggleLostFilmAutomaticMirror() {
         val enabled = !_uiState.value.isLostFilmAutomaticMirror
-        preferencesStore.writeLostFilmAutomaticMirror(enabled)
-        lostFilmMirror.setAutomatic(enabled)
-        _uiState.update { it.copy(isLostFilmAutomaticMirror = enabled) }
+        persist(
+            write = { preferencesStore.writeLostFilmAutomaticMirror(enabled) },
+            apply = {
+                lostFilmMirror.setAutomatic(enabled)
+                _uiState.update { it.copy(isLostFilmAutomaticMirror = enabled) }
+            },
+            revert = {
+                lostFilmMirror.setAutomatic(!enabled)
+                _uiState.update { it.copy(isLostFilmAutomaticMirror = !enabled) }
+            },
+        )
     }
 
     fun onCheckLostFilmHostClick() {
@@ -426,43 +536,53 @@ class SettingsViewModel @Inject constructor(
             return
         }
         lostFilmCheckJob?.cancel()
-        preferencesStore.writeLostFilmBaseUrl(normalized)
-        val previousBaseUrl = lostFilmMirror.get()
-        lostFilmMirror.set(normalized)
-        if (lostFilmMirror.get() != previousBaseUrl &&
-            _uiState.value.channelMode != AndroidTvChannelMode.DISABLED
-        ) {
-            viewModelScope.launch(ioDispatcher) { homeChannelSyncManager.syncNow() }
-        }
-        _uiState.update {
-            it.copy(
-                lostFilmHost = normalized,
-                appliedLostFilmHost = normalized,
-                isCheckingLostFilmHost = false,
-                lostFilmHostStatusText = "Адрес сохранен",
-            )
-        }
+        persist(
+            write = { preferencesStore.writeLostFilmBaseUrl(normalized) },
+            apply = {
+                val previousBaseUrl = lostFilmMirror.get()
+                lostFilmMirror.set(normalized)
+                if (lostFilmMirror.get() != previousBaseUrl &&
+                    _uiState.value.channelMode != AndroidTvChannelMode.DISABLED
+                ) {
+                    viewModelScope.launch(ioDispatcher) { homeChannelSyncManager.syncNow() }
+                }
+                _uiState.update {
+                    it.copy(
+                        lostFilmHost = normalized,
+                        appliedLostFilmHost = normalized,
+                        isCheckingLostFilmHost = false,
+                        lostFilmHostStatusText = "Адрес сохранен",
+                    )
+                }
+            },
+        )
     }
 
     fun onResetLostFilmHostClick() {
         lostFilmCheckJob?.cancel()
-        preferencesStore.resetLostFilmBaseUrl()
-        val restored = preferencesStore.readLostFilmBaseUrl()
-        val previousBaseUrl = lostFilmMirror.get()
-        lostFilmMirror.set(restored)
-        if (lostFilmMirror.get() != previousBaseUrl &&
-            _uiState.value.channelMode != AndroidTvChannelMode.DISABLED
-        ) {
-            viewModelScope.launch(ioDispatcher) { homeChannelSyncManager.syncNow() }
-        }
-        _uiState.update {
-            it.copy(
-                lostFilmHost = restored,
-                appliedLostFilmHost = restored,
-                isCheckingLostFilmHost = false,
-                lostFilmHostStatusText = "Адрес сброшен",
-            )
-        }
+        persist(
+            write = { preferencesStore.resetLostFilmBaseUrl() },
+            apply = {
+                viewModelScope.launch(ioDispatcher) {
+                    val restored = preferencesStore.readLostFilmBaseUrl()
+                    val previousBaseUrl = lostFilmMirror.get()
+                    lostFilmMirror.set(restored)
+                    if (lostFilmMirror.get() != previousBaseUrl &&
+                        _uiState.value.channelMode != AndroidTvChannelMode.DISABLED
+                    ) {
+                        homeChannelSyncManager.syncNow()
+                    }
+                    _uiState.update {
+                        it.copy(
+                            lostFilmHost = restored,
+                            appliedLostFilmHost = restored,
+                            isCheckingLostFilmHost = false,
+                            lostFilmHostStatusText = "Адрес сброшен",
+                        )
+                    }
+                }
+            },
+        )
     }
 
     fun onCheckTorrServeClick() {
@@ -639,6 +759,7 @@ private fun SettingsUiState.toCheckedState(result: AppUpdateRefreshResult): Sett
     }
 
 private const val CHECKING_UPDATES_MESSAGE = "Проверяем обновления..."
+private const val SETTINGS_SAVE_ERROR = "Не удалось сохранить настройки"
 private const val DOWNLOADING_UPDATE_MESSAGE = "Скачивание обновления..."
 private const val INSTALLER_OPENED_MESSAGE = "Открыт установщик обновления"
 private const val INSTALL_UPDATE_FAILED_MESSAGE = "Не удалось открыть обновление."
