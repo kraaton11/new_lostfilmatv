@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Cleartext запрещён по умолчанию: весь трафик LostFilm идёт по HTTPS
+    (проверяется в коде: LostFilmHttpClient, LostFilmAccountRequests).
+    Единственное HTTP-исключение — локальный адрес TorrServe по умолчанию
+    (127.0.0.1). Произвольные LAN-адреса TorrServe манифестом не перечислить,
+    поэтому для них действует программная LAN-политика в
+    OkHttpTorrServeEndpointChecker (только loopback/site-local/link-local
+    и ULA IPv6, без прокси). Входящий LanHttpServer (PhoneLoginServer /
+    PhoneAddressServer) — это сервер на самом ТВ, а не исходящий клиентский
+    трафик, и этой конфигурацией не затрагивается.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">127.0.0.1</domain>
+        <domain includeSubdomains="false">localhost</domain>
+    </domain-config>
+</network-security-config>
