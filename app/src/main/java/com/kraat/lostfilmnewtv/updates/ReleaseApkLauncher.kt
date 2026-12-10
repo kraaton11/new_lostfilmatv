@@ -59,6 +59,18 @@ open class ReleaseApkLauncher @Inject constructor(
             val apkFile = withContext(ioDispatcher) {
                 downloadApkToCache(apkUrl, onDownloadProgress)
             }
+            // Проверяем пакет и подпись до установщика: чужой или подменённый APK
+            // не должен даже открывать экран установки.
+            val verified = withContext(ioDispatcher) {
+                verifyDownloadedApk(apkFile)
+            }
+            if (!verified) {
+                apkFile.delete()
+                withContext(mainDispatcher) {
+                    onDownloadingChange(false)
+                }
+                return false
+            }
             withContext(mainDispatcher) {
                 onDownloadingChange(false)
                 startPackageInstaller(apkFile)
@@ -168,6 +180,9 @@ open class ReleaseApkLauncher @Inject constructor(
 
     protected open fun isAllowedDirectDownloadUrl(url: HttpUrl): Boolean =
         AppUpdateUrlPolicy.isAllowedReleaseApkUrl(url)
+
+    protected open fun verifyDownloadedApk(apkFile: File): Boolean =
+        ApkSignatureVerifier.verifyDownloadedApk(appContext, apkFile)
 
     protected open fun startPackageInstaller(apkFile: File): Boolean {
         val authority = "${appContext.packageName}.fileprovider"
