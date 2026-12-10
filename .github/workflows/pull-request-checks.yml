@@ -18,7 +18,6 @@ env:
 
 jobs:
   verify:
-    if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
 
     steps:
@@ -38,8 +37,17 @@ jobs:
       - name: Ensure Gradle wrapper is executable
         run: chmod +x gradlew
 
+      - name: Check baseline sizes did not grow
+        run: |
+          ktlint_count=$(grep -c '<error' app/config/ktlint-baseline.xml || true)
+          detekt_count=$(grep -c '<ID>' app/config/detekt-baseline.xml || true)
+          echo "ktlint baseline entries: $ktlint_count (max 145)"
+          echo "detekt baseline entries: $detekt_count (max 432)"
+          test "$ktlint_count" -le 145
+          test "$detekt_count" -le 432
+
       - name: Run unit tests and generate coverage
-        run: ./gradlew --no-parallel testDebugUnitTest :app:koverHtmlReportDebug :app:koverXmlReportDebug
+        run: ./gradlew --no-parallel testDebugUnitTest :app:koverHtmlReportDebug :app:koverXmlReportDebug :app:koverVerify
 
       - name: Upload unit test coverage
         uses: actions/upload-artifact@v7
