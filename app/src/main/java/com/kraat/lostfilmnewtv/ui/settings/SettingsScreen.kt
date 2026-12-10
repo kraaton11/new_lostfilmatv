@@ -46,7 +46,6 @@ import com.kraat.lostfilmnewtv.playback.PlaybackQualityPreference
 import com.kraat.lostfilmnewtv.playback.WatchedMarkingMode
 import com.kraat.lostfilmnewtv.tvchannel.AndroidTvChannelMode
 import com.kraat.lostfilmnewtv.ui.home.requestFocusWhenReady
-import com.kraat.lostfilmnewtv.ui.theme.AppTheme
 import com.kraat.lostfilmnewtv.ui.theme.BackgroundPrimary
 import com.kraat.lostfilmnewtv.ui.theme.BackgroundSurface
 import com.kraat.lostfilmnewtv.ui.theme.HomeStatusError
@@ -59,47 +58,13 @@ import com.kraat.lostfilmnewtv.updates.UpdateCheckMode
 
 @Composable
 fun SettingsScreen(
-    currentSection: SettingsSection = SettingsSection.PLAYBACK,
-    selectedQuality: PlaybackQualityPreference,
-    selectedUpdateMode: UpdateCheckMode,
-    selectedChannelMode: AndroidTvChannelMode,
-    isHomeFavoritesRailEnabled: Boolean = false,
-    showFavoriteSeries: Boolean = false,
-    isHomeMoviesEnabled: Boolean = true,
-    isHomeSeriesEnabled: Boolean = true,
-    isHomeMenuLabelsEnabled: Boolean = true,
-    selectedWatchedMarkingMode: WatchedMarkingMode = WatchedMarkingMode.AUTO,
-    torrServeBaseUrl: String = "",
-    torrServeLogin: String = "",
-    torrServePassword: String = "",
-    isTorrServeConnected: Boolean = false,
-    isTorrServeClientAvailable: Boolean? = null,
-    torrServeStatusText: String? = null,
-    isCheckingTorrServe: Boolean = false,
-    lostFilmHost: String = "",
-    lostFilmHostStatusText: String? = null,
-    activeLostFilmHost: String = LostFilmBaseUrl.DEFAULT,
-    isCheckingLostFilmHost: Boolean = false,
-    isLostFilmAutomaticMirror: Boolean = false,
-    isAuthenticated: Boolean = false,
-    installedVersionText: String,
-    latestVersionText: String?,
-    statusText: String?,
-    isCheckingForUpdates: Boolean,
-    isDownloadingUpdate: Boolean = false,
-    installDownloadProgress: Int? = null,
-    installUrl: String?,
+    state: SettingsUiState,
     actions: SettingsActions,
-    selectedTheme: AppTheme = AppTheme.CLASSIC,
-    appliedLostFilmHost: String = activeLostFilmHost,
-    phoneAddressSection: SettingsSection = SettingsSection.PLAYBACK,
-    phoneAddressInput: PhoneAddressInput = PhoneAddressInput.Idle,
-    hasUnsavedTorrServeChanges: Boolean = false,
-    cacheClearState: CacheClearState = CacheClearState.IDLE,
-    settingsSaveErrorText: String? = null,
+    activeLostFilmHost: String = LostFilmBaseUrl.DEFAULT,
+    isAuthenticated: Boolean = false,
 ) {
     val visibleSections = SettingsSection.entries
-    var selectedSectionName by rememberSaveable { mutableStateOf(currentSection.name) }
+    var selectedSectionName by rememberSaveable { mutableStateOf(state.currentSection.name) }
     val selectedSection = SettingsSection.fromName(selectedSectionName) ?: SettingsSection.PLAYBACK
     var torrServeExpanded by rememberSaveable { mutableStateOf(false) }
     val qualityOptions =
@@ -172,29 +137,29 @@ fun SettingsScreen(
     LaunchedEffect(selectedSection) {
         contentScrollState.scrollTo(0)
     }
-    LaunchedEffect(currentSection) {
-        if (!initialFocusRequested || selectedSectionName != currentSection.name) {
-            selectedSectionName = currentSection.name
-            requestFocusWhenReady(railRequesters.getValue(currentSection))
+    LaunchedEffect(state.currentSection) {
+        if (!initialFocusRequested || selectedSectionName != state.currentSection.name) {
+            selectedSectionName = state.currentSection.name
+            requestFocusWhenReady(railRequesters.getValue(state.currentSection))
             initialFocusRequested = true
         }
     }
-    val showPhoneDialog = when (phoneAddressInput) {
+    val showPhoneDialog = when (state.phoneAddressInput) {
         PhoneAddressInput.Idle, PhoneAddressInput.Received -> false
-        else -> selectedSection == phoneAddressSection
+        else -> selectedSection == state.phoneAddressSection
     }
     var phoneDialogWasOpen by remember { mutableStateOf(false) }
-    LaunchedEffect(phoneAddressInput, phoneAddressSection, selectedSection) {
+    LaunchedEffect(state.phoneAddressInput, state.phoneAddressSection, selectedSection) {
         when {
             showPhoneDialog -> phoneDialogWasOpen = true
-            phoneAddressInput == PhoneAddressInput.Received -> {
+            state.phoneAddressInput == PhoneAddressInput.Received -> {
                 phoneDialogWasOpen = false
-                if (phoneAddressSection == SettingsSection.PLAYBACK) torrServeExpanded = true
+                if (state.phoneAddressSection == SettingsSection.PLAYBACK) torrServeExpanded = true
             }
             phoneDialogWasOpen -> {
                 phoneDialogWasOpen = false
-                if (selectedSection == phoneAddressSection) {
-                    val target = if (phoneAddressSection == SettingsSection.SOURCE) {
+                if (selectedSection == state.phoneAddressSection) {
+                    val target = if (state.phoneAddressSection == SettingsSection.SOURCE) {
                         SettingsFocusTarget.LostFilmPhoneAddress
                     } else {
                         SettingsFocusTarget.TorrServePhoneAddress
@@ -205,7 +170,11 @@ fun SettingsScreen(
         }
     }
     if (showPhoneDialog) {
-        PhoneAddressDialog(phoneAddressInput, phoneAddressSection, actions.onClosePhoneAddressInput)
+        PhoneAddressDialog(
+            state.phoneAddressInput,
+            state.phoneAddressSection,
+            actions.onClosePhoneAddressInput,
+        )
     }
 
     BackHandler {
@@ -217,22 +186,22 @@ fun SettingsScreen(
         }
     }
 
-    val qualitySummary = selectedQuality.shortLabel()
-    val watchedSummary = when (selectedWatchedMarkingMode) {
+    val qualitySummary = state.playbackQuality.shortLabel()
+    val watchedSummary = when (state.watchedMarkingMode) {
         WatchedMarkingMode.AUTO -> "авто-отметка"
         WatchedMarkingMode.ASK_AFTER_RETURN -> "спросить после возврата"
         WatchedMarkingMode.DISABLED -> "ручная отметка"
     }
     val playbackSummary = "$qualitySummary · $watchedSummary"
     val updateSummary = updateSummary(
-        selectedUpdateMode = selectedUpdateMode,
-        statusText = statusText,
-        isCheckingForUpdates = isCheckingForUpdates,
-        isDownloadingUpdate = isDownloadingUpdate,
-        installDownloadProgress = installDownloadProgress,
-        installUrl = installUrl,
+        updateMode = state.updateMode,
+        statusText = state.statusText,
+        isCheckingForUpdates = state.isCheckingForUpdates,
+        isDownloadingUpdate = state.isDownloadingUpdate,
+        installDownloadProgress = state.installDownloadProgress,
+        installUrl = state.installUrl,
     )
-    val channelSummary = selectedChannelMode.shortLabel()
+    val channelSummary = state.channelMode.shortLabel()
     val serverSummary = activeLostFilmHost.substringAfter("://").removePrefix("www.")
     val accountSummary = if (isAuthenticated) "Вход выполнен" else "Без входа"
     val aboutSummary = BuildConfig.VERSION_NAME
@@ -249,9 +218,9 @@ fun SettingsScreen(
             color = TextPrimary,
             style = LostFilmTypography.ScreenTitle,
         )
-        if (!settingsSaveErrorText.isNullOrBlank()) {
+        if (!state.settingsSaveErrorText.isNullOrBlank()) {
             Text(
-                text = settingsSaveErrorText,
+                text = state.settingsSaveErrorText,
                 color = TextPrimary,
                 style = LostFilmTypography.StateMessage,
                 modifier = Modifier
@@ -271,7 +240,7 @@ fun SettingsScreen(
                 playbackSummary = playbackSummary,
                 updateSummary = updateSummary,
                 channelSummary = channelSummary,
-                interfaceSummary = selectedTheme.label(),
+                interfaceSummary = state.appTheme.label(),
                 sourceSummary = "$serverSummary · $accountSummary",
                 aboutSummary = aboutSummary,
                 sections = visibleSections,
@@ -283,12 +252,12 @@ fun SettingsScreen(
                 contentRequesterForSection = { section ->
                     targetContentTag(
                         section = section,
-                        selectedQuality = selectedQuality,
-                        selectedUpdateMode = selectedUpdateMode,
-                        selectedChannelMode = selectedChannelMode,
-                        installUrl = installUrl,
-                        isCheckingForUpdates = isCheckingForUpdates,
-                        isDownloadingUpdate = isDownloadingUpdate,
+                        playbackQuality = state.playbackQuality,
+                        updateMode = state.updateMode,
+                        channelMode = state.channelMode,
+                        installUrl = state.installUrl,
+                        isCheckingForUpdates = state.isCheckingForUpdates,
+                        isDownloadingUpdate = state.isDownloadingUpdate,
                         torrServeExpanded = torrServeExpanded,
                         activeLostFilmHost = activeLostFilmHost,
                         rememberedActionBySection = rememberedActionBySection,
@@ -320,9 +289,9 @@ fun SettingsScreen(
                     when (selectedSection) {
                         SettingsSection.PLAYBACK -> {
                             PlaybackSettingsSection(
-                                selectedQuality = selectedQuality,
+                                selectedQuality = state.playbackQuality,
                                 onQualitySelected = actions.onQualitySelected,
-                                selectedWatchedMarkingMode = selectedWatchedMarkingMode,
+                                selectedWatchedMarkingMode = state.watchedMarkingMode,
                                 onWatchedMarkingModeSelected = actions.onWatchedMarkingModeSelected,
                                 qualityOptions = qualityOptions,
                                 railRequester = railRequesters.getValue(SettingsSection.PLAYBACK),
@@ -335,20 +304,20 @@ fun SettingsScreen(
                                 onExpandedChange = { torrServeExpanded = it },
                                 onStartPhoneAddressInput = actions.onStartPhoneAddressInput,
                                 focusSaveAfterPhoneInput =
-                                phoneAddressSection == SettingsSection.PLAYBACK &&
-                                    phoneAddressInput == PhoneAddressInput.Received,
+                                state.phoneAddressSection == SettingsSection.PLAYBACK &&
+                                    state.phoneAddressInput == PhoneAddressInput.Received,
                                 onPhoneAddressHandled = actions.onClosePhoneAddressInput,
                                 railRequester = railRequesters.getValue(SettingsSection.PLAYBACK),
-                                isTorrServeConnected = isTorrServeConnected,
-                                torrServeBaseUrl = torrServeBaseUrl,
-                                torrServeLogin = torrServeLogin,
-                                torrServePassword = torrServePassword,
-                                hasUnsavedTorrServeChanges = hasUnsavedTorrServeChanges,
-                                isTorrServeClientAvailable = isTorrServeClientAvailable,
+                                isTorrServeConnected = state.isTorrServeConnected,
+                                torrServeBaseUrl = state.torrServeBaseUrl,
+                                torrServeLogin = state.torrServeLogin,
+                                torrServePassword = state.torrServePassword,
+                                hasUnsavedTorrServeChanges = state.hasUnsavedTorrServeChanges,
+                                isTorrServeClientAvailable = state.isTorrServeClientAvailable,
                                 onTorrServeLoginChanged = actions.onTorrServeLoginChanged,
                                 onTorrServePasswordChanged = actions.onTorrServePasswordChanged,
-                                torrServeStatusText = torrServeStatusText,
-                                isCheckingTorrServe = isCheckingTorrServe,
+                                torrServeStatusText = state.torrServeStatusText,
+                                isCheckingTorrServe = state.isCheckingTorrServe,
                                 onTorrServeBaseUrlChanged = actions.onTorrServeBaseUrlChanged,
                                 onSaveTorrServeClick = actions.onSaveTorrServeClick,
                                 onResetTorrServeClick = actions.onResetTorrServeClick,
@@ -360,7 +329,7 @@ fun SettingsScreen(
 
                         SettingsSection.INTERFACE -> {
                             AppearanceSettingsSection(
-                                selectedTheme = selectedTheme,
+                                selectedTheme = state.appTheme,
                                 onThemeSelected = actions.onThemeSelected,
                                 railRequester = railRequesters.getValue(SettingsSection.INTERFACE),
                                 contentRequesters = contentRequesters,
@@ -368,11 +337,11 @@ fun SettingsScreen(
                             )
 
                             HomeScreenSettingsSection(
-                                isHomeFavoritesRailEnabled = isHomeFavoritesRailEnabled,
-                                showFavoriteSeries = showFavoriteSeries,
-                                isHomeMoviesEnabled = isHomeMoviesEnabled,
-                                isHomeSeriesEnabled = isHomeSeriesEnabled,
-                                isHomeMenuLabelsEnabled = isHomeMenuLabelsEnabled,
+                                isHomeFavoritesRailEnabled = state.isHomeFavoritesRailEnabled,
+                                showFavoriteSeries = state.showFavoriteSeries,
+                                isHomeMoviesEnabled = state.isHomeMoviesEnabled,
+                                isHomeSeriesEnabled = state.isHomeSeriesEnabled,
+                                isHomeMenuLabelsEnabled = state.isHomeMenuLabelsEnabled,
                                 onFavoriteSeriesSelected = actions.onFavoriteSeriesSelected,
                                 onHomeFavoritesRailVisibilitySelected = actions.onHomeFavoritesRailVisibilitySelected,
                                 onHomeMoviesVisibilitySelected = actions.onHomeMoviesVisibilitySelected,
@@ -386,18 +355,18 @@ fun SettingsScreen(
 
                         SettingsSection.SOURCE -> {
                             LostFilmServerSettingsSection(
-                                appliedLostFilmHost = appliedLostFilmHost,
+                                appliedLostFilmHost = state.appliedLostFilmHost,
                                 onStartPhoneAddressInput = actions.onStartPhoneMirrorAddressInput,
                                 focusSaveAfterPhoneInput =
-                                phoneAddressSection == SettingsSection.SOURCE &&
-                                    phoneAddressInput == PhoneAddressInput.Received,
+                                state.phoneAddressSection == SettingsSection.SOURCE &&
+                                    state.phoneAddressInput == PhoneAddressInput.Received,
                                 onPhoneAddressHandled = actions.onClosePhoneAddressInput,
                                 railRequester = railRequesters.getValue(SettingsSection.SOURCE),
-                                lostFilmHost = lostFilmHost,
-                                lostFilmHostStatusText = lostFilmHostStatusText,
+                                lostFilmHost = state.lostFilmHost,
+                                lostFilmHostStatusText = state.lostFilmHostStatusText,
                                 activeLostFilmHost = activeLostFilmHost,
-                                isCheckingLostFilmHost = isCheckingLostFilmHost,
-                                isLostFilmAutomaticMirror = isLostFilmAutomaticMirror,
+                                isCheckingLostFilmHost = state.isCheckingLostFilmHost,
+                                isLostFilmAutomaticMirror = state.isLostFilmAutomaticMirror,
                                 onCheckLostFilmHostClick = actions.onCheckLostFilmHostClick,
                                 onSelectLostFilmMirror = actions.onSelectLostFilmMirror,
                                 onToggleLostFilmAutomaticMirror = actions.onToggleLostFilmAutomaticMirror,
@@ -419,7 +388,7 @@ fun SettingsScreen(
                         }
 
                         SettingsSection.CHANNEL -> ChannelSettingsSection(
-                            selectedChannelMode = selectedChannelMode,
+                            selectedChannelMode = state.channelMode,
                             onChannelModeSelected = actions.onChannelModeSelected,
                             channelModes = channelModes,
                             railRequester = railRequesters.getValue(SettingsSection.CHANNEL),
@@ -430,14 +399,14 @@ fun SettingsScreen(
                         SettingsSection.UPDATES -> {
                             SettingsOptionsSection {
                                 UpdatesSectionContent(
-                                    selectedUpdateMode = selectedUpdateMode,
-                                    installedVersionText = installedVersionText,
-                                    latestVersionText = latestVersionText,
-                                    statusText = statusText,
-                                    isCheckingForUpdates = isCheckingForUpdates,
-                                    isDownloadingUpdate = isDownloadingUpdate,
-                                    installDownloadProgress = installDownloadProgress,
-                                    installUrl = installUrl,
+                                    selectedUpdateMode = state.updateMode,
+                                    installedVersionText = state.installedVersionText,
+                                    latestVersionText = state.latestVersionText,
+                                    statusText = state.statusText,
+                                    isCheckingForUpdates = state.isCheckingForUpdates,
+                                    isDownloadingUpdate = state.isDownloadingUpdate,
+                                    installDownloadProgress = state.installDownloadProgress,
+                                    installUrl = state.installUrl,
                                     updateModes = updateModes,
                                     onUpdateModeSelected = actions.onUpdateModeSelected,
                                     onCheckForUpdatesClick = actions.onCheckForUpdatesClick,
@@ -452,7 +421,7 @@ fun SettingsScreen(
                         }
 
                         SettingsSection.ABOUT -> AboutSettingsSection(
-                            cacheClearState = cacheClearState,
+                            cacheClearState = state.cacheClearState,
                             onClearCache = actions.onClearCache,
                             railRequester = railRequesters.getValue(SettingsSection.ABOUT),
                             contentRequesters = contentRequesters,
@@ -659,9 +628,9 @@ internal fun SettingsOptionsSection(content: @Composable ColumnScope.() -> Unit)
 
 private fun targetContentTag(
     section: SettingsSection,
-    selectedQuality: PlaybackQualityPreference,
-    selectedUpdateMode: UpdateCheckMode,
-    selectedChannelMode: AndroidTvChannelMode,
+    playbackQuality: PlaybackQualityPreference,
+    updateMode: UpdateCheckMode,
+    channelMode: AndroidTvChannelMode,
     installUrl: String?,
     isCheckingForUpdates: Boolean,
     isDownloadingUpdate: Boolean,
@@ -670,25 +639,29 @@ private fun targetContentTag(
     rememberedActionBySection: Map<String, SettingsFocusTarget>,
 ): SettingsFocusTarget {
     val rememberedTarget = rememberedActionBySection[section.name]
+    val torrServeTargets = setOf(
+        SettingsFocusTarget.TorrServeBaseUrl,
+        SettingsFocusTarget.TorrServeLogin,
+        SettingsFocusTarget.TorrServePassword,
+        SettingsFocusTarget.TorrServePasswordVisibility,
+        SettingsFocusTarget.TorrServeSave,
+        SettingsFocusTarget.TorrServeReset,
+    )
+    if (rememberedTarget in torrServeTargets && !torrServeExpanded) {
+        return SettingsFocusTarget.TorrServeConfigure
+    }
     val isAvailable = when (rememberedTarget) {
         SettingsFocusTarget.CheckForUpdates -> !isCheckingForUpdates
         SettingsFocusTarget.InstallUpdate -> !installUrl.isNullOrBlank() && !isDownloadingUpdate
-        SettingsFocusTarget.TorrServeBaseUrl, SettingsFocusTarget.TorrServeLogin,
-        SettingsFocusTarget.TorrServePassword, SettingsFocusTarget.TorrServePasswordVisibility,
-        SettingsFocusTarget.TorrServeSave,
-        SettingsFocusTarget.TorrServeReset,
-        -> {
-            if (!torrServeExpanded) return SettingsFocusTarget.TorrServeConfigure
-            true
-        }
+        in torrServeTargets -> true
         else -> true
     }
     if (rememberedTarget != null && isAvailable) return rememberedTarget
     return when (section) {
-        SettingsSection.PLAYBACK -> SettingsFocusTarget.PlaybackQuality(selectedQuality)
+        SettingsSection.PLAYBACK -> SettingsFocusTarget.PlaybackQuality(playbackQuality)
         SettingsSection.INTERFACE -> SettingsFocusTarget.ThemePicker
-        SettingsSection.CHANNEL -> SettingsFocusTarget.ChannelMode(selectedChannelMode)
-        SettingsSection.UPDATES -> SettingsFocusTarget.UpdateChannel(selectedUpdateMode)
+        SettingsSection.CHANNEL -> SettingsFocusTarget.ChannelMode(channelMode)
+        SettingsSection.UPDATES -> SettingsFocusTarget.UpdateChannel(updateMode)
         SettingsSection.SOURCE -> SettingsFocusTarget.LostFilmMirror(
             activeLostFilmHost.takeIf { it in LostFilmBaseUrl.selectableMirrors }
                 ?: LostFilmBaseUrl.selectableMirrors.first(),
@@ -698,7 +671,7 @@ private fun targetContentTag(
 }
 
 private fun updateSummary(
-    selectedUpdateMode: UpdateCheckMode,
+    updateMode: UpdateCheckMode,
     statusText: String?,
     isCheckingForUpdates: Boolean,
     isDownloadingUpdate: Boolean,
@@ -709,5 +682,5 @@ private fun updateSummary(
     isCheckingForUpdates -> "Проверяем..."
     !statusText.isNullOrBlank() -> statusText
     !installUrl.isNullOrBlank() -> "Доступно обновление"
-    else -> selectedUpdateMode.shortSummary()
+    else -> updateMode.shortSummary()
 }

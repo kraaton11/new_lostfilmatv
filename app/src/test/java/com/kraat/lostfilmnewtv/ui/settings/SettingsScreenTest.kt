@@ -22,6 +22,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.pressKey
 import com.kraat.lostfilmnewtv.playback.PlaybackQualityPreference
 import com.kraat.lostfilmnewtv.tvchannel.AndroidTvChannelMode
+import com.kraat.lostfilmnewtv.ui.settings.SettingsUiState
 import com.kraat.lostfilmnewtv.ui.theme.AppTheme
 import com.kraat.lostfilmnewtv.ui.theme.BackgroundPrimary
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmTheme
@@ -44,14 +45,16 @@ class SettingsScreenTest {
         composeRule.setContent {
             LostFilmTheme {
                 SettingsScreen(
-                    selectedQuality = PlaybackQualityPreference.Q720,
-                    selectedUpdateMode = UpdateCheckMode.MANUAL,
-                    selectedChannelMode = AndroidTvChannelMode.UNWATCHED,
-                    installedVersionText = "0.1.0-debug-20261209-0844",
-                    latestVersionText = "0.2.0",
-                    statusText = "Доступно обновление",
-                    isCheckingForUpdates = false,
-                    installUrl = "https://example.test/app.apk",
+                    state = SettingsUiState(
+                        playbackQuality = PlaybackQualityPreference.Q720,
+                        updateMode = UpdateCheckMode.MANUAL,
+                        channelMode = AndroidTvChannelMode.UNWATCHED,
+                        installedVersionText = "0.1.0-debug-20261209-0844",
+                        latestVersionText = "0.2.0",
+                        statusText = "Доступно обновление",
+                        isCheckingForUpdates = false,
+                        installUrl = "https://example.test/app.apk",
+                    ),
                     actions = SettingsActions(
                         onQualitySelected = {},
                         onUpdateModeSelected = {},
@@ -116,14 +119,16 @@ class SettingsScreenTest {
         composeRule.setContent {
             LostFilmTheme {
                 SettingsScreen(
-                    selectedQuality = PlaybackQualityPreference.Q1080,
-                    selectedUpdateMode = UpdateCheckMode.MANUAL,
-                    selectedChannelMode = AndroidTvChannelMode.ALL_NEW,
-                    installedVersionText = "0.1.0",
-                    latestVersionText = "0.2.0",
-                    statusText = "Доступно обновление",
-                    isCheckingForUpdates = false,
-                    installUrl = "https://example.test/app.apk",
+                    state = SettingsUiState(
+                        playbackQuality = PlaybackQualityPreference.Q1080,
+                        updateMode = UpdateCheckMode.MANUAL,
+                        channelMode = AndroidTvChannelMode.ALL_NEW,
+                        installedVersionText = "0.1.0",
+                        latestVersionText = "0.2.0",
+                        statusText = "Доступно обновление",
+                        isCheckingForUpdates = false,
+                        installUrl = "https://example.test/app.apk",
+                    ),
                     actions = SettingsActions(
                         onQualitySelected = {},
                         onUpdateModeSelected = { selectedModes += it },
@@ -167,14 +172,16 @@ class SettingsScreenTest {
         composeRule.setContent {
             LostFilmTheme {
                 SettingsScreen(
-                    selectedQuality = PlaybackQualityPreference.Q1080,
-                    selectedUpdateMode = UpdateCheckMode.MANUAL,
-                    selectedChannelMode = AndroidTvChannelMode.ALL_NEW,
-                    installedVersionText = "0.1.0",
-                    latestVersionText = null,
-                    statusText = null,
-                    isCheckingForUpdates = false,
-                    installUrl = null,
+                    state = SettingsUiState(
+                        playbackQuality = PlaybackQualityPreference.Q1080,
+                        updateMode = UpdateCheckMode.MANUAL,
+                        channelMode = AndroidTvChannelMode.ALL_NEW,
+                        installedVersionText = "0.1.0",
+                        latestVersionText = null,
+                        statusText = null,
+                        isCheckingForUpdates = false,
+                        installUrl = null,
+                    ),
                     actions = SettingsActions(
                         onQualitySelected = { selectedQualities += it },
                         onUpdateModeSelected = {},
@@ -231,16 +238,18 @@ class SettingsScreenTest {
                 val background = BackgroundPrimary
                 SideEffect { renderedBackground = background }
                 SettingsScreen(
-                    currentSection = SettingsSection.INTERFACE,
-                    selectedTheme = theme.value,
-                    selectedQuality = PlaybackQualityPreference.Q1080,
-                    selectedUpdateMode = UpdateCheckMode.MANUAL,
-                    selectedChannelMode = AndroidTvChannelMode.ALL_NEW,
-                    installedVersionText = "0.1.0",
-                    latestVersionText = null,
-                    statusText = null,
-                    isCheckingForUpdates = false,
-                    installUrl = null,
+                    state = SettingsUiState(
+                        currentSection = SettingsSection.INTERFACE,
+                        appTheme = theme.value,
+                        playbackQuality = PlaybackQualityPreference.Q1080,
+                        updateMode = UpdateCheckMode.MANUAL,
+                        channelMode = AndroidTvChannelMode.ALL_NEW,
+                        installedVersionText = "0.1.0",
+                        latestVersionText = null,
+                        statusText = null,
+                        isCheckingForUpdates = false,
+                        installUrl = null,
+                    ),
                     actions = SettingsActions(
                         onThemeSelected = { theme.value = it },
                         onQualitySelected = {},
@@ -289,14 +298,16 @@ class SettingsScreenTest {
         composeRule.setContent {
             LostFilmTheme {
                 SettingsScreen(
-                    selectedQuality = PlaybackQualityPreference.Q1080,
-                    selectedUpdateMode = UpdateCheckMode.MANUAL,
-                    selectedChannelMode = AndroidTvChannelMode.ALL_NEW,
-                    installedVersionText = "0.1.0",
-                    latestVersionText = null,
-                    statusText = null,
-                    isCheckingForUpdates = false,
-                    installUrl = null,
+                    state = SettingsUiState(
+                        playbackQuality = PlaybackQualityPreference.Q1080,
+                        updateMode = UpdateCheckMode.MANUAL,
+                        channelMode = AndroidTvChannelMode.ALL_NEW,
+                        installedVersionText = "0.1.0",
+                        latestVersionText = null,
+                        statusText = null,
+                        isCheckingForUpdates = false,
+                        installUrl = null,
+                    ),
                     actions = SettingsActions(
                         onQualitySelected = {},
                         onUpdateModeSelected = {},
@@ -329,14 +340,16 @@ class SettingsScreenTest {
         composeRule.setContent {
             LostFilmTheme {
                 SettingsScreen(
-                    selectedQuality = PlaybackQualityPreference.Q1080,
-                    selectedUpdateMode = UpdateCheckMode.MANUAL,
-                    selectedChannelMode = AndroidTvChannelMode.ALL_NEW,
-                    installedVersionText = "0.1.0",
-                    latestVersionText = null,
-                    statusText = "Проверяем обновления...",
-                    isCheckingForUpdates = true,
-                    installUrl = null,
+                    state = SettingsUiState(
+                        playbackQuality = PlaybackQualityPreference.Q1080,
+                        updateMode = UpdateCheckMode.MANUAL,
+                        channelMode = AndroidTvChannelMode.ALL_NEW,
+                        installedVersionText = "0.1.0",
+                        latestVersionText = null,
+                        statusText = "Проверяем обновления...",
+                        isCheckingForUpdates = true,
+                        installUrl = null,
+                    ),
                     actions = SettingsActions(
                         onQualitySelected = {},
                         onUpdateModeSelected = {},
@@ -361,15 +374,17 @@ class SettingsScreenTest {
         composeRule.setContent {
             LostFilmTheme {
                 SettingsScreen(
-                    selectedQuality = PlaybackQualityPreference.Q1080,
-                    selectedUpdateMode = UpdateCheckMode.MANUAL,
-                    selectedChannelMode = AndroidTvChannelMode.ALL_NEW,
-                    installedVersionText = "0.1.0",
-                    latestVersionText = "0.2.0",
-                    statusText = "Доступно обновление",
-                    isCheckingForUpdates = false,
-                    isDownloadingUpdate = true,
-                    installUrl = "https://example.test/app.apk",
+                    state = SettingsUiState(
+                        playbackQuality = PlaybackQualityPreference.Q1080,
+                        updateMode = UpdateCheckMode.MANUAL,
+                        channelMode = AndroidTvChannelMode.ALL_NEW,
+                        installedVersionText = "0.1.0",
+                        latestVersionText = "0.2.0",
+                        statusText = "Доступно обновление",
+                        isCheckingForUpdates = false,
+                        isDownloadingUpdate = true,
+                        installUrl = "https://example.test/app.apk",
+                    ),
                     actions = SettingsActions(
                         onQualitySelected = {},
                         onUpdateModeSelected = {},
@@ -395,15 +410,17 @@ class SettingsScreenTest {
         composeRule.setContent {
             LostFilmTheme {
                 SettingsScreen(
-                    selectedQuality = PlaybackQualityPreference.Q1080,
-                    selectedUpdateMode = UpdateCheckMode.MANUAL,
-                    selectedChannelMode = AndroidTvChannelMode.ALL_NEW,
-                    isHomeFavoritesRailEnabled = false,
-                    installedVersionText = "0.1.0",
-                    latestVersionText = null,
-                    statusText = null,
-                    isCheckingForUpdates = false,
-                    installUrl = null,
+                    state = SettingsUiState(
+                        playbackQuality = PlaybackQualityPreference.Q1080,
+                        updateMode = UpdateCheckMode.MANUAL,
+                        channelMode = AndroidTvChannelMode.ALL_NEW,
+                        isHomeFavoritesRailEnabled = false,
+                        installedVersionText = "0.1.0",
+                        latestVersionText = null,
+                        statusText = null,
+                        isCheckingForUpdates = false,
+                        installUrl = null,
+                    ),
                     actions = SettingsActions(
                         onQualitySelected = {},
                         onUpdateModeSelected = {},
@@ -444,15 +461,17 @@ class SettingsScreenTest {
         composeRule.setContent {
             LostFilmTheme {
                 SettingsScreen(
-                    selectedQuality = PlaybackQualityPreference.Q1080,
-                    selectedUpdateMode = UpdateCheckMode.MANUAL,
-                    selectedChannelMode = AndroidTvChannelMode.ALL_NEW,
-                    isHomeFavoritesRailEnabled = false,
-                    installedVersionText = "0.1.0",
-                    latestVersionText = null,
-                    statusText = null,
-                    isCheckingForUpdates = false,
-                    installUrl = null,
+                    state = SettingsUiState(
+                        playbackQuality = PlaybackQualityPreference.Q1080,
+                        updateMode = UpdateCheckMode.MANUAL,
+                        channelMode = AndroidTvChannelMode.ALL_NEW,
+                        isHomeFavoritesRailEnabled = false,
+                        installedVersionText = "0.1.0",
+                        latestVersionText = null,
+                        statusText = null,
+                        isCheckingForUpdates = false,
+                        installUrl = null,
+                    ),
                     actions = SettingsActions(
                         onQualitySelected = {},
                         onUpdateModeSelected = {},
@@ -484,16 +503,18 @@ class SettingsScreenTest {
         composeRule.setContent {
             LostFilmTheme {
                 SettingsScreen(
-                    selectedQuality = PlaybackQualityPreference.Q1080,
-                    selectedUpdateMode = UpdateCheckMode.MANUAL,
-                    selectedChannelMode = AndroidTvChannelMode.ALL_NEW,
-                    isHomeFavoritesRailEnabled = true,
-                    isHomeMenuLabelsEnabled = keepMenuExpanded.value,
-                    installedVersionText = "0.1.0",
-                    latestVersionText = null,
-                    statusText = null,
-                    isCheckingForUpdates = false,
-                    installUrl = null,
+                    state = SettingsUiState(
+                        playbackQuality = PlaybackQualityPreference.Q1080,
+                        updateMode = UpdateCheckMode.MANUAL,
+                        channelMode = AndroidTvChannelMode.ALL_NEW,
+                        isHomeFavoritesRailEnabled = true,
+                        isHomeMenuLabelsEnabled = keepMenuExpanded.value,
+                        installedVersionText = "0.1.0",
+                        latestVersionText = null,
+                        statusText = null,
+                        isCheckingForUpdates = false,
+                        installUrl = null,
+                    ),
                     actions = SettingsActions(
                         onQualitySelected = {},
                         onUpdateModeSelected = {},
@@ -528,14 +549,16 @@ class SettingsScreenTest {
         composeRule.setContent {
             LostFilmTheme {
                 SettingsScreen(
-                    selectedQuality = PlaybackQualityPreference.Q1080,
-                    selectedUpdateMode = UpdateCheckMode.MANUAL,
-                    selectedChannelMode = AndroidTvChannelMode.ALL_NEW,
-                    installedVersionText = "0.1.0",
-                    latestVersionText = null,
-                    statusText = null,
-                    isCheckingForUpdates = false,
-                    installUrl = null,
+                    state = SettingsUiState(
+                        playbackQuality = PlaybackQualityPreference.Q1080,
+                        updateMode = UpdateCheckMode.MANUAL,
+                        channelMode = AndroidTvChannelMode.ALL_NEW,
+                        installedVersionText = "0.1.0",
+                        latestVersionText = null,
+                        statusText = null,
+                        isCheckingForUpdates = false,
+                        installUrl = null,
+                    ),
                     actions = SettingsActions(
                         onQualitySelected = {},
                         onUpdateModeSelected = {},
@@ -564,14 +587,16 @@ class SettingsScreenTest {
         composeRule.setContent {
             LostFilmTheme {
                 SettingsScreen(
-                    selectedQuality = PlaybackQualityPreference.Q1080,
-                    selectedUpdateMode = UpdateCheckMode.MANUAL,
-                    selectedChannelMode = AndroidTvChannelMode.ALL_NEW,
-                    installedVersionText = "0.1.0",
-                    latestVersionText = null,
-                    statusText = null,
-                    isCheckingForUpdates = false,
-                    installUrl = null,
+                    state = SettingsUiState(
+                        playbackQuality = PlaybackQualityPreference.Q1080,
+                        updateMode = UpdateCheckMode.MANUAL,
+                        channelMode = AndroidTvChannelMode.ALL_NEW,
+                        installedVersionText = "0.1.0",
+                        latestVersionText = null,
+                        statusText = null,
+                        isCheckingForUpdates = false,
+                        installUrl = null,
+                    ),
                     actions = SettingsActions(
                         onQualitySelected = {},
                         onUpdateModeSelected = {},
@@ -595,15 +620,17 @@ class SettingsScreenTest {
         composeRule.setContent {
             LostFilmTheme {
                 SettingsScreen(
-                    selectedQuality = PlaybackQualityPreference.Q1080,
-                    selectedUpdateMode = UpdateCheckMode.MANUAL,
-                    selectedChannelMode = AndroidTvChannelMode.ALL_NEW,
-                    isTorrServeClientAvailable = true,
-                    installedVersionText = "0.1.0",
-                    latestVersionText = null,
-                    statusText = null,
-                    isCheckingForUpdates = false,
-                    installUrl = null,
+                    state = SettingsUiState(
+                        playbackQuality = PlaybackQualityPreference.Q1080,
+                        updateMode = UpdateCheckMode.MANUAL,
+                        channelMode = AndroidTvChannelMode.ALL_NEW,
+                        isTorrServeClientAvailable = true,
+                        installedVersionText = "0.1.0",
+                        latestVersionText = null,
+                        statusText = null,
+                        isCheckingForUpdates = false,
+                        installUrl = null,
+                    ),
                     actions = SettingsActions(
                         onQualitySelected = {},
                         onUpdateModeSelected = {},
@@ -646,14 +673,16 @@ class SettingsScreenTest {
         composeRule.setContent {
             LostFilmTheme {
                 SettingsScreen(
-                    selectedQuality = PlaybackQualityPreference.Q1080,
-                    selectedUpdateMode = UpdateCheckMode.MANUAL,
-                    selectedChannelMode = AndroidTvChannelMode.ALL_NEW,
-                    installedVersionText = "0.1.0",
-                    latestVersionText = null,
-                    statusText = null,
-                    isCheckingForUpdates = false,
-                    installUrl = null,
+                    state = SettingsUiState(
+                        playbackQuality = PlaybackQualityPreference.Q1080,
+                        updateMode = UpdateCheckMode.MANUAL,
+                        channelMode = AndroidTvChannelMode.ALL_NEW,
+                        installedVersionText = "0.1.0",
+                        latestVersionText = null,
+                        statusText = null,
+                        isCheckingForUpdates = false,
+                        installUrl = null,
+                    ),
                     actions = SettingsActions(
                         onQualitySelected = {},
                         onUpdateModeSelected = {},

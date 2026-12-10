@@ -69,9 +69,7 @@ class SettingsViewModel @Inject constructor(
     private var activeRefreshJob: Job? = null
     private var installJob: Job? = null
     private var torrServeClientCheckJob: Job? = null
-    private var torrServeCheckJob: Job? = null
     private var phoneAddressJob: Job? = null
-    private var lostFilmCheckJob: Job? = null
     private var refreshRequestToken: Long = 0
     private var lastCheckElapsedMs: Long? = null
 
@@ -112,6 +110,23 @@ class SettingsViewModel @Inject constructor(
     private val _homeMenuLabelsVisibilityEvents =
         MutableSharedFlow<Boolean>(extraBufferCapacity = 1)
     val homeMenuLabelsVisibilityEvents: SharedFlow<Boolean> = _homeMenuLabelsVisibilityEvents.asSharedFlow()
+
+    private val torrServeController = TorrServeAndMirrorSettingsController(
+        preferencesStore = preferencesStore,
+        torrServeEndpointChecker = torrServeEndpointChecker,
+        lostFilmMirrorChecker = lostFilmMirrorChecker,
+        lostFilmMirror = lostFilmMirror,
+        scope = viewModelScope,
+        ioDispatcher = ioDispatcher,
+        uiState = _uiState,
+        persistWrite = { write, apply, revert, afterWrite ->
+            persist(write, apply, revert, afterWrite)
+        },
+        checkTorrServeClient = { checkTorrServeClient() },
+        syncHomeChannelAfterMirrorChange = {
+            viewModelScope.launch(ioDispatcher) { homeChannelSyncManager.syncNow() }
+        },
+    )
 
     init {
         viewModelScope.launch {
@@ -395,237 +410,31 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun onTorrServeBaseUrlChanged(value: String) = editTorrServe {
-        it.copy(torrServeBaseUrl = value)
-    }
+    fun onTorrServeBaseUrlChanged(value: String) =
+        torrServeController.onTorrServeBaseUrlChanged(value)
 
-    fun onTorrServeLoginChanged(value: String) = editTorrServe { it.copy(torrServeLogin = value) }
+    fun onTorrServeLoginChanged(value: String) = torrServeController.onTorrServeLoginChanged(value)
 
-    fun onTorrServePasswordChanged(value: String) = editTorrServe {
-        it.copy(torrServePassword = value)
-    }
+    fun onTorrServePasswordChanged(value: String) =
+        torrServeController.onTorrServePasswordChanged(value)
 
-    private var torrServeEditJob: Job? = null
+    fun onSaveTorrServeBaseUrlClick() = torrServeController.onSaveTorrServeBaseUrlClick()
 
-    private fun editTorrServe(transform: (SettingsUiState) -> SettingsUiState) {
-        torrServeCheckJob?.cancel()
-        torrServeEditJob?.cancel()
-        // Изменение драфта применяем синхронно: иначе быстрые правки терялись бы
-        // при отмене предыдущей корутины пересчёта hasUnsavedTorrServeChanges.
-        _uiState.update {
-            transform(it).copy(
-                torrServeStatusText = null,
-                isCheckingTorrServe = false,
-                isTorrServeConnected = false,
-            )
-        }
-        torrServeEditJob = viewModelScope.launch(ioDispatcher) {
-            val savedAddress = preferencesStore.readTorrServeBaseUrl()
-            val savedLogin = preferencesStore.readTorrServeLogin()
-            val savedPassword = preferencesStore.readTorrServePassword()
-            _uiState.update {
-                val equivalentAddress = it.torrServeBaseUrl == savedAddress ||
-                    normalizeTorrServeBaseUrl(it.torrServeBaseUrl)?.let { normalized ->
-                        normalized == normalizeTorrServeBaseUrl(savedAddress)
-                    } == true
-                it.copy(
-                    hasUnsavedTorrServeChanges = !equivalentAddress ||
-                        it.torrServeLogin != savedLogin ||
-                        it.torrServePassword != savedPassword,
-                )
-            }
-        }
-    }
+    fun onResetTorrServeBaseUrlClick() = torrServeController.onResetTorrServeBaseUrlClick()
 
-    fun onSaveTorrServeBaseUrlClick() {
-        val settings = _uiState.value
-        val normalized = normalizeTorrServeBaseUrl(settings.torrServeBaseUrl)
-        if (normalized == null) {
-            _uiState.update { it.copy(torrServeStatusText = "Неверный адрес TorrServe") }
-            return
-        }
-        viewModelScope.launch(ioDispatcher) {
-            val saved = preferencesStore.writeTorrServeBaseUrl(
-                normalized,
-                settings.torrServeLogin,
-                settings.torrServePassword,
-            )
-            if (!saved) {
-                _uiState.update {
-                    it.copy(torrServeStatusText = "Не удалось сохранить настройки TorrServe")
-                }
-                return@launch
-            }
-            _uiState.update { it.copy(settingsSaveErrorText = null) }
-            editTorrServe { it.copy(torrServeBaseUrl = normalized) }
-            onCheckTorrServeClick()
-        }
-    }
+    fun onLostFilmHostChanged(value: String) = torrServeController.onLostFilmHostChanged(value)
 
-    fun onResetTorrServeBaseUrlClick() {
-        persist(
-            write = { preferencesStore.resetTorrServeBaseUrl() },
-            apply = {
-                checkTorrServeClient()
-                viewModelScope.launch(ioDispatcher) {
-                    val restored = preferencesStore.readTorrServeBaseUrl()
-                    editTorrServe {
-                        it.copy(
-                            torrServeBaseUrl = restored,
-                            torrServeLogin = "",
-                            torrServePassword = "",
-                        )
-                    }
-                }
-            },
-        )
-    }
+    fun onSelectLostFilmMirror(url: String) = torrServeController.onSelectLostFilmMirror(url)
 
-    fun onLostFilmHostChanged(value: String) {
-        lostFilmCheckJob?.cancel()
-        _uiState.update {
-            it.copy(
-                lostFilmHost = value,
-                lostFilmHostStatusText = null,
-                isCheckingLostFilmHost = false,
-            )
-        }
-    }
+    fun onToggleLostFilmAutomaticMirror() = torrServeController.onToggleLostFilmAutomaticMirror()
 
-    fun onSelectLostFilmMirror(url: String) {
-        onLostFilmHostChanged(url)
-        onSaveLostFilmHostClick()
-    }
+    fun onCheckLostFilmHostClick() = torrServeController.onCheckLostFilmHostClick()
 
-    fun onToggleLostFilmAutomaticMirror() {
-        val enabled = !_uiState.value.isLostFilmAutomaticMirror
-        persist(
-            write = { preferencesStore.writeLostFilmAutomaticMirror(enabled) },
-            apply = {
-                lostFilmMirror.setAutomatic(enabled)
-                _uiState.update { it.copy(isLostFilmAutomaticMirror = enabled) }
-            },
-            revert = {
-                lostFilmMirror.setAutomatic(!enabled)
-                _uiState.update { it.copy(isLostFilmAutomaticMirror = !enabled) }
-            },
-        )
-    }
+    fun onSaveLostFilmHostClick() = torrServeController.onSaveLostFilmHostClick()
 
-    fun onCheckLostFilmHostClick() {
-        if (lostFilmCheckJob?.isActive == true) return
-        val address = normalizeLostFilmHost(_uiState.value.lostFilmHost)
-        if (address == null) {
-            _uiState.update { it.copy(lostFilmHostStatusText = "Неверный адрес сервера") }
-            return
-        }
-        _uiState.update { it.copy(isCheckingLostFilmHost = true, lostFilmHostStatusText = null) }
-        lostFilmCheckJob = viewModelScope.launch {
-            val available = withContext(ioDispatcher) { lostFilmMirrorChecker.isAvailable(address) }
-            _uiState.update {
-                it.copy(
-                    isCheckingLostFilmHost = false,
-                    lostFilmHostStatusText = if (available) "Сервер доступен" else "Сервер недоступен",
-                )
-            }
-        }
-    }
+    fun onResetLostFilmHostClick() = torrServeController.onResetLostFilmHostClick()
 
-    fun onSaveLostFilmHostClick() {
-        val normalized = normalizeLostFilmHost(_uiState.value.lostFilmHost)
-        if (normalized == null) {
-            _uiState.update { it.copy(lostFilmHostStatusText = "Неверный адрес сервера") }
-            return
-        }
-        lostFilmCheckJob?.cancel()
-        persist(
-            write = { preferencesStore.writeLostFilmBaseUrl(normalized) },
-            apply = {
-                val previousBaseUrl = lostFilmMirror.get()
-                lostFilmMirror.set(normalized)
-                if (lostFilmMirror.get() != previousBaseUrl &&
-                    _uiState.value.channelMode != AndroidTvChannelMode.DISABLED
-                ) {
-                    viewModelScope.launch(ioDispatcher) { homeChannelSyncManager.syncNow() }
-                }
-                _uiState.update {
-                    it.copy(
-                        lostFilmHost = normalized,
-                        appliedLostFilmHost = normalized,
-                        isCheckingLostFilmHost = false,
-                        lostFilmHostStatusText = "Адрес сохранен",
-                    )
-                }
-            },
-        )
-    }
-
-    fun onResetLostFilmHostClick() {
-        lostFilmCheckJob?.cancel()
-        persist(
-            write = { preferencesStore.resetLostFilmBaseUrl() },
-            apply = {
-                viewModelScope.launch(ioDispatcher) {
-                    val restored = preferencesStore.readLostFilmBaseUrl()
-                    val previousBaseUrl = lostFilmMirror.get()
-                    lostFilmMirror.set(restored)
-                    if (lostFilmMirror.get() != previousBaseUrl &&
-                        _uiState.value.channelMode != AndroidTvChannelMode.DISABLED
-                    ) {
-                        homeChannelSyncManager.syncNow()
-                    }
-                    _uiState.update {
-                        it.copy(
-                            lostFilmHost = restored,
-                            appliedLostFilmHost = restored,
-                            isCheckingLostFilmHost = false,
-                            lostFilmHostStatusText = "Адрес сброшен",
-                        )
-                    }
-                }
-            },
-        )
-    }
-
-    fun onCheckTorrServeClick() {
-        if (torrServeCheckJob?.isActive == true) return
-        val settings = _uiState.value
-        _uiState.update {
-            it.copy(
-                isCheckingTorrServe = true,
-                isTorrServeConnected = false,
-                torrServeStatusText = "Проверяем TorrServe…",
-            )
-        }
-        torrServeCheckJob = viewModelScope.launch {
-            val result = runCatching {
-                withContext(ioDispatcher) {
-                    torrServeEndpointChecker.check(
-                        settings.torrServeBaseUrl,
-                        settings.torrServeLogin,
-                        settings.torrServePassword,
-                    )
-                }
-            }.getOrElse {
-                if (it is kotlinx.coroutines.CancellationException) throw it
-                null
-            }
-            _uiState.update {
-                val message = when {
-                    result == null -> "Не удалось проверить TorrServe"
-                    result.normalizedBaseUrl == null -> "Неверный адрес TorrServe"
-                    result.isEndpointReachable -> "Подключён"
-                    result.isAuthorizationRejected -> "Проверьте логин и пароль"
-                    else -> "Сервер по указанному адресу не ответил"
-                }
-                it.copy(
-                    isTorrServeConnected = result?.isEndpointReachable == true,
-                    torrServeStatusText = message,
-                    isCheckingTorrServe = false,
-                )
-            }
-        }
-    }
+    fun onCheckTorrServeClick() = torrServeController.onCheckTorrServeClick()
 
     fun onCheckForUpdatesClick() {
         val now = SystemClock.elapsedRealtime()

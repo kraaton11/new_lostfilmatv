@@ -28,45 +28,16 @@ fun SettingsRoute(
         if (initialSection != null) viewModel.onDeepLinkSection(initialSection)
     }
 
-    SettingsScreen(
-        currentSection = state.value.currentSection,
-        selectedQuality = state.value.playbackQuality,
-        selectedUpdateMode = state.value.updateMode,
-        selectedChannelMode = state.value.channelMode,
-        selectedTheme = state.value.appTheme,
-        isHomeFavoritesRailEnabled = state.value.isHomeFavoritesRailEnabled,
-        showFavoriteSeries = state.value.showFavoriteSeries,
-        isHomeMoviesEnabled = state.value.isHomeMoviesEnabled,
-        isHomeSeriesEnabled = state.value.isHomeSeriesEnabled,
-        isHomeMenuLabelsEnabled = state.value.isHomeMenuLabelsEnabled,
-        selectedWatchedMarkingMode = state.value.watchedMarkingMode,
-        torrServeBaseUrl = state.value.torrServeBaseUrl,
-        torrServeLogin = state.value.torrServeLogin,
-        torrServePassword = state.value.torrServePassword,
-        hasUnsavedTorrServeChanges = state.value.hasUnsavedTorrServeChanges,
-        isTorrServeConnected = state.value.isTorrServeConnected,
-        isTorrServeClientAvailable = state.value.isTorrServeClientAvailable,
-        lostFilmHost = state.value.lostFilmHost,
-        appliedLostFilmHost = state.value.appliedLostFilmHost,
-        activeLostFilmHost = LocalLostFilmBaseUrl.current,
-        isCheckingLostFilmHost = state.value.isCheckingLostFilmHost,
-        isLostFilmAutomaticMirror = state.value.isLostFilmAutomaticMirror,
-        lostFilmHostStatusText = state.value.lostFilmHostStatusText,
-        torrServeStatusText = state.value.torrServeStatusText,
-        isCheckingTorrServe = state.value.isCheckingTorrServe,
-        isAuthenticated = isAuthenticated,
-        phoneAddressSection = state.value.phoneAddressSection,
-        phoneAddressInput = state.value.phoneAddressInput,
-        installedVersionText = state.value.installedVersionText,
+    // savedAppUpdate.latestVersion приоритетнее поля latestVersionText в UiState:
+    // Route подмешивает его в копию состояния перед передачей в экран.
+    val screenState = state.value.copy(
         latestVersionText =
         state.value.savedAppUpdate?.latestVersion ?: state.value.latestVersionText,
-        statusText = state.value.statusText,
-        isCheckingForUpdates = state.value.isCheckingForUpdates,
-        isDownloadingUpdate = state.value.isDownloadingUpdate,
-        installDownloadProgress = state.value.installDownloadProgress,
-        installUrl = state.value.installUrl,
-        cacheClearState = state.value.cacheClearState,
-        settingsSaveErrorText = state.value.settingsSaveErrorText,
+    )
+    SettingsScreen(
+        state = screenState,
+        activeLostFilmHost = LocalLostFilmBaseUrl.current,
+        isAuthenticated = isAuthenticated,
         actions = SettingsActions(
             onClearCache = viewModel::clearCache,
             onSectionSelected = viewModel::onSectionSelected,

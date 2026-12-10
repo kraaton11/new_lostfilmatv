@@ -4,8 +4,6 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kraat.lostfilmnewtv.data.model.CatalogSort
-import com.kraat.lostfilmnewtv.data.model.FavoriteReleasesResult
-import com.kraat.lostfilmnewtv.data.model.PageState
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
 import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
 import com.kraat.lostfilmnewtv.data.model.SeriesStatus
@@ -25,7 +23,6 @@ import java.time.Instant
 import java.time.ZoneId
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -33,7 +30,6 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -135,6 +131,30 @@ class HomeViewModel @Inject constructor(
     private enum class FeedLoad { AllNew, NewFavorites, Favorites, Movies, Series }
 
     private val feedLoads = ConcurrentHashMap<FeedLoad, Job>()
+    private val feedLoader = HomeFeedLoader(
+        repository = repository,
+        scope = viewModelScope,
+        ioDispatcher = ioDispatcher,
+        uiState = _uiState,
+        resolveSelection = { it.resolveSelection() },
+        homeChannelSyncManager = homeChannelSyncManager,
+        onFreshAllNewContent = { lastAllNewRefreshAt = clock() },
+        continueFilteredFeed = { visibleCount -> continueFilteredNewFeed(visibleCount) },
+    )
+
+    private val favoritesLoader = HomeFavoritesLoader(
+        favoritesRepository = favoritesRepository,
+        scope = viewModelScope,
+        ioDispatcher = ioDispatcher,
+        uiState = _uiState,
+        resolveSelection = { it.resolveSelection() },
+        focusTracker = focusTracker,
+        loadSeriesCatalog = { pageNumber, isPaging, mode ->
+            loadSeriesCatalog(pageNumber, isPaging, mode)
+        },
+        isFavoritesRailVisible = { _uiState.value.isFavoritesRailVisible },
+    )
+
     private var lastAllNewRefreshAt = 0L
     private var favoriteSessionRevision = favoritesRepository.sessionRevision
 
@@ -479,6 +499,7 @@ class HomeViewModel @Inject constructor(
         favoriteSessionRevision = favoritesRepository.sessionRevision
         if (_uiState.value.newReleaseFilter == ReleaseWatchFilter.Favorites) loadNewFavorites()
         favoriteRequestToken++
+        favoritesLoader.requestToken++
         feedLoads[FeedLoad.Favorites]?.cancel()
         _uiState.update { state ->
             state.copy(favoriteSeriesCount = null)
@@ -552,211 +573,7 @@ class HomeViewModel @Inject constructor(
     }
 
     private fun loadPage(pageNumber: Int, isPagingRequest: Boolean) {
-        if (pageNumber == 1 && !isPagingRequest) {
-            observeAllNewPage()
-            return
-        }
-        collectNextPage(pageNumber, isPagingRequest)
-    }
-
-    private fun observeAllNewPage() {
-        feedLoads[FeedLoad.AllNew]?.cancel()
-        _uiState.update { state ->
-            state.copy(
-                isInitialLoading = true,
-                fullScreenErrorMessage = null,
-            ).updateMode(HomeFeedMode.AllNew) { md ->
-                md.copy(
-                    isPaging = false,
-                    pagingErrorMessage = null,
-                    contentState = HomeModeContentState.Loading,
-                )
-            }
-        }
-        feedLoads[FeedLoad.AllNew] = viewModelScope.launch(ioDispatcher) {
-            var hadCacheEmission = false
-            var sawFreshContent = false
-            try {
-                repository.observePage(1)
-                    .onCompletion { cause ->
-                        // Синхронизируем канал после сохранения свежей страницы в Room.
-                        // Отдельная корутина позволяет коллектору завершиться сразу.
-                        //
-                        // Отмену пропускаем. Сбор первой страницы отменяют пагинация
-                        // и повторная загрузка страницы 1 из onResume/onRetry, а сам
-                        // ViewModel — при очистке; во всех случаях лента недогружена,
-                        // поэтому публиковать её в канал рано, а syncNow идемпотентен
-                        // и отработает при следующей успешной загрузке.
-                        if (cause == null && sawFreshContent) {
-                            viewModelScope.launch(ioDispatcher) {
-                                homeChannelSyncManager.syncNow()
-                            }
-                        }
-                    }
-                    .collect { result ->
-                        when (result) {
-                            is PageState.Content -> {
-                                val isStale = result.isStale
-                                _uiState.update { state ->
-                                    state.copy(
-                                        isInitialLoading = false,
-                                        fullScreenErrorMessage = null,
-                                    ).updateMode(HomeFeedMode.AllNew) { md ->
-                                        md.copy(
-                                            items = result.items,
-                                            isPaging = false,
-                                            pagingErrorMessage = result.pagingErrorMessage,
-                                            nextPage = result.pageNumber + 1,
-                                            hasNextPage = result.hasNextPage,
-                                            contentState = HomeModeContentState.Content(
-                                                result.items,
-                                            ),
-                                        )
-                                    }.resolveSelection()
-                                }
-                                when {
-                                    isStale -> hadCacheEmission = true
-                                    // sawFreshContent отмечает приход свежей страницы
-                                    // (isStale = false) — только тогда канал
-                                    // синхронизируется, как и до прогрессивной ленты.
-                                    // Свежий кэш попадает сюда тоже (в observePage
-                                    // isStale = !cacheFresh), и там это оправдано;
-                                    // stale-эмиссия и ошибка — нет.
-                                    // lastAllNewRefreshAt — про гейт onResume, не про канал.
-                                    else -> if (!sawFreshContent) {
-                                        sawFreshContent = true
-                                        lastAllNewRefreshAt = clock()
-                                    }
-                                }
-                            }
-                            is PageState.Error -> {
-                                if (hadCacheEmission) {
-                                    _uiState.update { state ->
-                                        state.copy(
-                                            isInitialLoading = false,
-                                        ).updateMode(HomeFeedMode.AllNew) { md ->
-                                            md.copy(
-                                                isPaging = false,
-                                                pagingErrorMessage = result.message,
-                                            )
-                                        }.resolveSelection()
-                                    }
-                                } else {
-                                    _uiState.update { state ->
-                                        state.copy(
-                                            isInitialLoading = false,
-                                            fullScreenErrorMessage = result.message,
-                                        ).updateMode(HomeFeedMode.AllNew) { md ->
-                                            md.copy(
-                                                isPaging = false,
-                                                pagingErrorMessage = null,
-                                                contentState = HomeModeContentState.Error(
-                                                    result.message,
-                                                ),
-                                            )
-                                        }.resolveSelection()
-                                    }
-                                }
-                            }
-                        }
-                    }
-                continueFilteredNewFeed()
-            } catch (exception: CancellationException) {
-                throw exception
-            }
-        }
-    }
-
-    private fun collectNextPage(pageNumber: Int, isPagingRequest: Boolean) {
-        // Поздний ответ предыдущей загрузки может перезаписать уже применённую страницу.
-        val initialState = _uiState.value
-        val startingFilter = initialState.newReleaseFilter
-        val startingVisibleCount = initialState.visibleNewItems.size
-        feedLoads[FeedLoad.AllNew]?.cancel()
-        _uiState.update { state ->
-            state.copy(
-                isInitialLoading = !isPagingRequest,
-                fullScreenErrorMessage = if (isPagingRequest) state.fullScreenErrorMessage else null,
-            ).updateMode(HomeFeedMode.AllNew) { md ->
-                md.copy(
-                    isPaging = isPagingRequest,
-                    pagingErrorMessage = null,
-                    contentState = if (isPagingRequest) md.contentState else HomeModeContentState.Loading,
-                )
-            }
-        }
-        feedLoads[FeedLoad.AllNew] = viewModelScope.launch(ioDispatcher) {
-            var appliedEmission = false
-            try {
-                repository.observePage(pageNumber).collect { result ->
-                    when (result) {
-                        is PageState.Content -> {
-                            // Кэш-эмиссия при пагинации — не новые данные: спиннер
-                            // должен остаться, пока не придёт свежая страница. Но если
-                            // кэш отдаёт pagingErrorMessage, эмиссию применять нужно —
-                            // иначе пользователь теряет сообщение и кнопку повтора.
-                            if (result.isStale && result.pagingErrorMessage == null) return@collect
-                            appliedEmission = true
-                            val updatedItems = result.items
-                            _uiState.update { state ->
-                                state.copy(
-                                    isInitialLoading = false,
-                                    fullScreenErrorMessage = null,
-                                ).updateMode(HomeFeedMode.AllNew) { md ->
-                                    md.copy(
-                                        items = updatedItems,
-                                        isPaging = false,
-                                        pagingErrorMessage = result.pagingErrorMessage,
-                                        nextPage = result.pageNumber + 1,
-                                        hasNextPage = result.hasNextPage,
-                                        contentState = HomeModeContentState.Content(updatedItems),
-                                    )
-                                }.resolveSelection()
-                            }
-                            if (!isPagingRequest) {
-                                homeChannelSyncManager.syncNow()
-                            }
-                        }
-                        is PageState.Error -> {
-                            appliedEmission = true
-                            _uiState.update { state ->
-                                state.copy(
-                                    isInitialLoading = false,
-                                    fullScreenErrorMessage = result.message,
-                                ).updateMode(HomeFeedMode.AllNew) { md ->
-                                    md.copy(
-                                        isPaging = false,
-                                        pagingErrorMessage = null,
-                                        contentState = HomeModeContentState.Error(result.message),
-                                    )
-                                }.resolveSelection()
-                            }
-                        }
-                    }
-                }
-                if (appliedEmission) {
-                    val visibleCount = if (_uiState.value.newReleaseFilter ==
-                        startingFilter
-                    ) {
-                        startingVisibleCount
-                    } else {
-                        0
-                    }
-                    continueFilteredNewFeed(visibleCount)
-                }
-            } finally {
-                // Страховка для реализаций репозитория, чей observePage завершается
-                // после одной cache-эмиссии: эмиссия пропущена, а flow уже закрыт —
-                // гасим спиннер, иначе он крутится вечно. Нынешний
-                // LostFilmRepositoryImpl так не заканчивает, но полагаться на это
-                // нельзя.
-                if (!appliedEmission) {
-                    _uiState.update { state ->
-                        state.updateMode(HomeFeedMode.AllNew) { md -> md.copy(isPaging = false) }
-                    }
-                }
-            }
-        }
+        feedLoader.loadPage(pageNumber, isPagingRequest)
     }
 
     fun onReleaseFilterSelected(filter: ReleaseWatchFilter) {
@@ -882,29 +699,7 @@ class HomeViewModel @Inject constructor(
         sort: CatalogSort? = null,
         updateSelection: (HomeUiState) -> HomeUiState = { it },
     ) {
-        focusTracker.update { focus ->
-            focus.copy(
-                rememberedItemKeyByMode = focus.rememberedItemKeyByMode - HomeFeedMode.Favorites,
-                selectedItemKey = focus.selectedItemKey.takeUnless {
-                    _uiState.value.selectedMode ==
-                        HomeFeedMode.Favorites
-                },
-            )
-        }
-        favoriteRequestToken++
-        feedLoads[FeedLoad.Favorites]?.cancel()
-        _uiState.update {
-            updateSelection(it).copy(
-                rememberedItemKeyByMode = it.rememberedItemKeyByMode - HomeFeedMode.Favorites,
-            ).updateMode(HomeFeedMode.Favorites) { data ->
-                HomeModeData(
-                    isVisible = data.isVisible,
-                    catalogSort = sort ?: data.catalogSort,
-                    contentState = if (data.isVisible) HomeModeContentState.Loading else HomeModeContentState.Empty,
-                )
-            }.resolveSelection()
-        }
-        if (_uiState.value.isFavoritesRailVisible) loadFavorites()
+        favoritesLoader.restartFavorites(sort, updateSelection)
     }
 
     private fun loadFavorites(
@@ -912,129 +707,7 @@ class HomeViewModel @Inject constructor(
         isPagingRequest: Boolean = false,
         retainVisibleItemsOnFailure: Boolean = false,
     ) {
-        if (_uiState.value.showFavoriteSeries) {
-            loadSeriesCatalog(pageNumber, isPagingRequest, mode = HomeFeedMode.Favorites)
-            return
-        }
-        val filter = _uiState.value.favoriteReleaseFilter
-        val previousHasNextPage = _uiState.value.favoritesHasNextPage
-        val requestToken = favoriteRequestToken + 1
-        favoriteRequestToken = requestToken
-        if (!isPagingRequest) {
-            feedLoads[FeedLoad.Favorites]?.cancel()
-        }
-        _uiState.update { state ->
-            state.updateMode(HomeFeedMode.Favorites) { md ->
-                md.copy(
-                    isPaging = isPagingRequest,
-                    pagingErrorMessage = null,
-                    hasNextPage = isPagingRequest && md.hasNextPage,
-                    contentState = if (isPagingRequest || retainVisibleItemsOnFailure) {
-                        md.contentState
-                    } else {
-                        HomeModeContentState.Loading
-                    },
-                )
-            }
-        }
-        feedLoads[FeedLoad.Favorites] = viewModelScope.launch(ioDispatcher) {
-            try {
-                favoritesRepository.observeFavoriteReleases(pageNumber, filter).collect { result ->
-                    if (favoriteRequestToken != requestToken) {
-                        return@collect
-                    }
-                    _uiState.update { state ->
-                        if (state.showFavoriteSeries ||
-                            state.favoriteReleaseFilter != filter ||
-                            favoriteRequestToken != requestToken
-                        ) {
-                            return@update state
-                        }
-                        val md = state.modeData(HomeFeedMode.Favorites)
-                        when (result) {
-                            is FavoriteReleasesResult.Partial -> {
-                                if (isPagingRequest) return@update state
-                                val updatedItems = result.items
-                                val favoriteState = if (updatedItems.isEmpty()) {
-                                    md.contentState // keep Loading while streaming
-                                } else {
-                                    HomeModeContentState.Content(updatedItems)
-                                }
-                                state.updateMode(HomeFeedMode.Favorites) {
-                                    it.copy(
-                                        items = updatedItems,
-                                        contentState = favoriteState,
-                                        isPaging = false,
-                                    )
-                                }.resolveSelection()
-                            }
-                            is FavoriteReleasesResult.Success -> {
-                                val updatedItems = if (isPagingRequest) {
-                                    (md.items + result.items).distinctBy { it.detailsUrl }
-                                } else {
-                                    result.items
-                                }
-                                val favoriteState = if (updatedItems.isEmpty()) {
-                                    HomeModeContentState.Empty
-                                } else {
-                                    HomeModeContentState.Content(updatedItems)
-                                }
-                                state.copy(
-                                    favoriteSeriesCount = result.favoriteSeriesCount,
-                                ).updateMode(HomeFeedMode.Favorites) {
-                                    it.copy(
-                                        items = updatedItems,
-                                        contentState = favoriteState,
-                                        isPaging = false,
-                                        pagingErrorMessage = null,
-                                        nextPage = result.pageNumber + 1,
-                                        hasNextPage = result.hasNextPage,
-                                    )
-                                }.resolveSelection()
-                            }
-                            is FavoriteReleasesResult.Unavailable -> {
-                                if (retainVisibleItemsOnFailure) {
-                                    return@update state.updateMode(HomeFeedMode.Favorites) {
-                                        it.copy(isPaging = false, hasNextPage = previousHasNextPage)
-                                    }.resolveSelection()
-                                }
-                                if (isPagingRequest && md.items.isNotEmpty()) {
-                                    return@update state.updateMode(HomeFeedMode.Favorites) {
-                                        it.copy(
-                                            isPaging = false,
-                                            pagingErrorMessage =
-                                            result.message ?: "Не удалось загрузить избранное",
-                                        )
-                                    }.resolveSelection()
-                                }
-                                val favoriteState = when {
-                                    result.message.isNullOrBlank() -> HomeModeContentState.Error(
-                                        "Не удалось загрузить избранное",
-                                    )
-                                    result.message.contains(
-                                        "Войдите",
-                                        ignoreCase = true,
-                                    ) -> HomeModeContentState.LoginRequired(result.message)
-                                    else -> HomeModeContentState.Error(result.message)
-                                }
-                                state.copy(
-                                    favoriteSeriesCount = null,
-                                ).updateMode(HomeFeedMode.Favorites) {
-                                    it.copy(
-                                        items = emptyList(),
-                                        contentState = favoriteState,
-                                        isPaging = false,
-                                        pagingErrorMessage = null,
-                                    )
-                                }.resolveSelection()
-                            }
-                        }
-                    }
-                }
-            } catch (exception: CancellationException) {
-                throw exception
-            }
-        }
+        favoritesLoader.loadFavorites(pageNumber, isPagingRequest, retainVisibleItemsOnFailure)
     }
 
     fun onCatalogSortSelected(sort: CatalogSort) {
@@ -1114,7 +787,12 @@ class HomeViewModel @Inject constructor(
         val selection = _uiState.value.modeData(mode)
         val isMovies = mode == HomeFeedMode.Movies
         val isFavorites = mode == HomeFeedMode.Favorites
-        val requestToken = if (isFavorites) ++favoriteRequestToken else null
+        val requestToken = if (isFavorites) {
+            favoritesLoader.requestToken++
+            ++favoriteRequestToken
+        } else {
+            null
+        }
         val status = if (isFavorites) SeriesStatus.Favorites else selection.seriesStatus
         if (!isPagingRequest) {
             feedLoads[feed]?.cancel()
