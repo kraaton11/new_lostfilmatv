@@ -17,6 +17,7 @@ import com.kraat.lostfilmnewtv.tvchannel.AndroidTvChannelMode
 import com.kraat.lostfilmnewtv.ui.home.HomeFeedMode
 import com.kraat.lostfilmnewtv.ui.theme.AppTheme
 import com.kraat.lostfilmnewtv.updates.UpdateCheckMode
+import java.security.GeneralSecurityException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -143,7 +144,9 @@ class PlaybackPreferencesStore internal constructor(
         } else {
             try {
                 withContext(Dispatchers.IO) { cipher.encrypt(password.encodeToByteArray()) }
-            } catch (_: Exception) {
+            } catch (_: GeneralSecurityException) {
+                return false
+            } catch (_: IllegalStateException) {
                 return false
             }
         }

@@ -15,6 +15,7 @@ import androidx.datastore.preferences.preferencesDataStoreFile
 import com.kraat.lostfilmnewtv.data.security.KeystoreCipher
 import java.io.File
 import java.io.IOException
+import java.security.GeneralSecurityException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -122,7 +123,7 @@ internal class PlaybackPreferencesDataStore(private val store: DataStore<Prefere
                             try {
                                 this[ENCRYPTED_TORRSERVE_PASSWORD] =
                                     cipher.encrypt(password.encodeToByteArray())
-                            } catch (_: Exception) {
+                            } catch (_: GeneralSecurityException) {
                                 Log.w(
                                     "PlaybackPreferences",
                                     "Could not migrate TorrServe password. Enter it again.",

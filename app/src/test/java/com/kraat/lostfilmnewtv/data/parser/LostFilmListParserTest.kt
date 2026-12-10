@@ -1,6 +1,7 @@
 package com.kraat.lostfilmnewtv.data.parser
 
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
+import com.kraat.lostfilmnewtv.data.parser.BASE_URL
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -12,7 +13,7 @@ class LostFilmListParserTest {
     fun parses_series_row_withRussianOnlyFields() {
         val html = fixture("new-page-1.html")
 
-        val results = LostFilmListParser().parse(html, pageNumber = 1)
+        val results = LostFilmListParser { BASE_URL }.parse(html, pageNumber = 1)
         val firstSeries = results.first { it.kind == ReleaseKind.SERIES && it.titleRu == "9-1-1" }
 
         assertEquals(ReleaseKind.SERIES, firstSeries.kind)
@@ -28,7 +29,7 @@ class LostFilmListParserTest {
     fun parses_movie_row_withoutSeasonOrEpisodeNumbers() {
         val html = fixture("new-page-1.html")
 
-        val results = LostFilmListParser().parse(html, pageNumber = 1)
+        val results = LostFilmListParser { BASE_URL }.parse(html, pageNumber = 1)
         val movie = results.first { it.kind == ReleaseKind.MOVIE && it.titleRu == "Необратимость" }
 
         assertEquals(ReleaseKind.MOVIE, movie.kind)
@@ -48,7 +49,7 @@ class LostFilmListParserTest {
         // и выбирался чужой.
         val html = fixture("movies-rail.html")
 
-        val results = LostFilmListParser().parse(html, pageNumber = 1)
+        val results = LostFilmListParser { BASE_URL }.parse(html, pageNumber = 1)
         val nadezhda = results.first { it.titleRu == "Надежда" }
 
         assertEquals(2026, nadezhda.originalReleaseYear)
@@ -63,7 +64,7 @@ class LostFilmListParserTest {
                 "class=\"haveseen-btn checked\"",
             )
 
-        val results = LostFilmListParser().parse(html, pageNumber = 1)
+        val results = LostFilmListParser { BASE_URL }.parse(html, pageNumber = 1)
         val watchedSeries = results.first { it.kind == ReleaseKind.SERIES && it.titleRu == "9-1-1" }
         val unwatchedMovie = results.first {
             it.kind == ReleaseKind.MOVIE &&
@@ -78,7 +79,7 @@ class LostFilmListParserTest {
     fun parsesWatchMarkersFromListRows() {
         val html = fixture("new-page-1.html")
 
-        val markers = LostFilmListParser().parseWatchMarkers(html)
+        val markers = LostFilmListParser { BASE_URL }.parseWatchMarkers(html)
         val seriesMarker = markers.first {
             it.detailsUrl.endsWith("/series/9-1-1/season_9/episode_13/")
         }
@@ -116,7 +117,7 @@ class LostFilmListParserTest {
             </div>
         """.trimIndent()
 
-        val item = LostFilmListParser().parse(html, pageNumber = 1).single()
+        val item = LostFilmListParser { BASE_URL }.parse(html, pageNumber = 1).single()
 
         assertEquals("Заветы", item.titleRu)
         assertEquals("Precious Flowers", item.episodeTitleRu)
@@ -148,7 +149,7 @@ class LostFilmListParserTest {
             </div>
         """.trimIndent()
 
-        val item = LostFilmListParser().parse(html, pageNumber = 1).single()
+        val item = LostFilmListParser { BASE_URL }.parse(html, pageNumber = 1).single()
 
         assertEquals("Медведь", item.titleRu)
         assertNull(item.seasonNumber)

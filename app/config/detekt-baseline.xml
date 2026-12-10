@@ -17,6 +17,7 @@
     <ID>ComplexCondition:ReleaseDetailsLoader.kt$ReleaseDetailsLoader$currentCachedDetails != null &amp;&amp; now - currentCachedDetails.fetchedAt &lt;= FRESH_WINDOW_MS &amp;&amp; !currentCachedDetails.needsEpisodeOverviewRefresh() &amp;&amp; !hasLegacyArtwork( currentCachedDetails.posterUrl, currentCachedDetails.backdropUrl, mirror.get(), )</ID>
     <ID>ComplexCondition:ReleaseDetailsLoader.kt$ReleaseDetailsLoader$details.kind != ReleaseKind.SERIES || ( details.posterUrl.isNotBlank() &amp;&amp; !details.episodeTitleRu.isNullOrBlank() &amp;&amp; !details.episodeOverviewRu.isNullOrBlank() )</ID>
     <ID>CyclomaticComplexMethod:AppNavGraph.kt$@Composable fun AppNavGraph(initialDetailsUrl: String? = null)</ID>
+    <ID>CyclomaticComplexMethod:AuthViewModel.kt$AuthViewModel$fun submitCredentials(email: String, password: String, captcha: String?)</ID>
     <ID>CyclomaticComplexMethod:DetailsRoute.kt$@Composable fun DetailsRoute( detailsUrl: String, preferredPlaybackQuality: PlaybackQualityPreference = PlaybackQualityPreference.Q1080, watchedMarkingMode: WatchedMarkingMode = WatchedMarkingMode.AUTO, actionHandler: TorrServeActionHandler, linkBuilder: TorrServeLinkBuilder, viewModel: DetailsViewModel? = null, onMarkedWatched: (String) -&gt; Unit = {}, onWatchedStateChanged: (String, Boolean) -&gt; Unit = { _, _ -&gt; }, onOpenMovieOverview: (String) -&gt; Unit = {}, onOpenSeriesOverview: (String) -&gt; Unit = {}, onOpenSeriesGuide: (String) -&gt; Unit = {}, onAuthClick: () -&gt; Unit = {}, onFavoriteContentChanged: (String, Boolean) -&gt; Unit = { _, _ -&gt; }, onChannelContentChanged: suspend () -&gt; Unit = {}, openTorrServe: suspend ( Context, String, String, String, ) -&gt; TorrServeOpenResult = actionHandler::open, )</ID>
     <ID>CyclomaticComplexMethod:DetailsStageButton.kt$@Composable internal fun StageButton( label: String, subtitle: String, onClick: () -&gt; Unit, modifier: Modifier = Modifier, enabled: Boolean = true, isPrimary: Boolean = false, isSecondary: Boolean = false, isHighlighted: Boolean = false, actionType: DetailsStageActionType = DetailsStageActionType.NONE, qualityLabel: String? = null, onFocusedChange: (Boolean) -&gt; Unit = {}, )</ID>
     <ID>CyclomaticComplexMethod:DetailsStageModels.kt$fun buildDetailsStageUi( state: DetailsUiState, isAuthenticated: Boolean, availableTorrentRowsCount: Int, playbackRow: DetailsTorrentRowUiModel?, activeTorrServeRowId: String?, isTorrServeBusy: Boolean, torrServeMessageText: String? = null, torrentRows: List&lt;DetailsTorrentRowUiModel&gt; = emptyList(), ): DetailsStageUiModel</ID>
@@ -43,6 +44,7 @@
     <ID>CyclomaticComplexMethod:PosterCard.kt$@Composable fun PosterCard( item: ReleaseSummary, onClick: () -&gt; Unit, isFocused: Boolean = false, modifier: Modifier = Modifier, preferSeriesPortrait: Boolean = false, showReleaseLabel: Boolean = false, )</ID>
     <ID>CyclomaticComplexMethod:ReleaseApkLauncher.kt$ReleaseApkLauncher$private fun downloadApkToCache(apkUrl: String, onProgress: (Int) -&gt; Unit): File</ID>
     <ID>CyclomaticComplexMethod:ReleaseDetailsLoader.kt$ReleaseDetailsLoader$private suspend fun loadDetailsPreview( detailsUrl: String, includeMovieMetadata: Boolean, ): DetailsResult</ID>
+    <ID>CyclomaticComplexMethod:ReleaseDetailsLoader.kt$ReleaseDetailsLoader$suspend fun loadDetails(detailsUrl: String): DetailsResult</ID>
     <ID>CyclomaticComplexMethod:ScheduleScreen.kt$@Composable fun ScheduleScreen( state: ScheduleUiState, onRetry: () -&gt; Unit, onOpenItem: (ScheduleItem) -&gt; Unit, onModeSelected: (Boolean) -&gt; Unit = {}, )</ID>
     <ID>CyclomaticComplexMethod:SearchScreen.kt$@Composable fun SearchScreen( state: SearchUiState, onQueryChanged: (String) -&gt; Unit, onSearchTriggered: () -&gt; Unit, onRetry: () -&gt; Unit, onOpenItem: (LostFilmSearchItem) -&gt; Unit, )</ID>
     <ID>CyclomaticComplexMethod:SeriesGuideScreen.kt$@Composable private fun EpisodeRow( episode: SeriesGuideEpisode, isSelected: Boolean, focusRequester: FocusRequester?, prevEpisodeUrl: String?, nextEpisodeUrl: String?, focusRequesterForUrl: (String) -&gt; FocusRequester?, onClick: () -&gt; Unit, )</ID>
@@ -63,14 +65,6 @@
     <ID>EmptyFunctionBlock:NoOpChannelLogger.kt$NoOpChannelLogger${}</ID>
     <ID>EmptyFunctionBlock:SeriesGuideRouteTest.kt$FakeSeriesGuideRepository${}</ID>
     <ID>EmptyFunctionBlock:UnitTestModules.kt$UnitTestFakeRepository${}</ID>
-    <ID>InstanceOfCheckForException:LostFilmSearch.kt$LostFilmSearch$exception is IOException</ID>
-    <ID>InstanceOfCheckForException:LostFilmSearch.kt$LostFilmSearch$exception is IllegalStateException</ID>
-    <ID>InstanceOfCheckForException:ReleaseDetailsLoader.kt$ReleaseDetailsLoader$exception is IOException</ID>
-    <ID>InstanceOfCheckForException:ReleaseDetailsLoader.kt$ReleaseDetailsLoader$exception is IllegalStateException</ID>
-    <ID>InstanceOfCheckForException:ReleaseFeedLoader.kt$ReleaseFeedLoader$exception is IOException</ID>
-    <ID>InstanceOfCheckForException:ReleaseFeedLoader.kt$ReleaseFeedLoader$exception is IllegalStateException</ID>
-    <ID>InstanceOfCheckForException:ScheduleLoader.kt$ScheduleLoader$exception is IOException</ID>
-    <ID>InstanceOfCheckForException:ScheduleLoader.kt$ScheduleLoader$exception is IllegalStateException</ID>
     <ID>LargeClass:HomeScreenTest.kt$HomeScreenTest</ID>
     <ID>LargeClass:HomeViewModel.kt$HomeViewModel : ViewModel</ID>
     <ID>LargeClass:HomeViewModelTest.kt$HomeViewModelTest</ID>
@@ -132,6 +126,8 @@
     <ID>LongMethod:LostFilmScheduleParser.kt$LostFilmScheduleParser$private fun parseListSchedule(table: Element?, title: String): ScheduleMonth?</ID>
     <ID>LongMethod:LostFilmSeriesOverviewParserTest.kt$LostFilmSeriesOverviewParserTest$@Test fun parsesOverviewSections_fromSeriesRootPage()</ID>
     <ID>LongMethod:LostFilmServerSettingsSection.kt$@Composable internal fun LostFilmServerSettingsSection( appliedLostFilmHost: String, onStartPhoneAddressInput: () -&gt; Unit, focusSaveAfterPhoneInput: Boolean, onPhoneAddressHandled: () -&gt; Unit, railRequester: FocusRequester, lostFilmHost: String, lostFilmHostStatusText: String?, activeLostFilmHost: String, isCheckingLostFilmHost: Boolean, isLostFilmAutomaticMirror: Boolean, onCheckLostFilmHostClick: () -&gt; Unit, onSelectLostFilmMirror: (String) -&gt; Unit, onToggleLostFilmAutomaticMirror: () -&gt; Unit, onLostFilmHostChanged: (String) -&gt; Unit, onSaveLostFilmHostClick: () -&gt; Unit, onResetLostFilmHostClick: () -&gt; Unit, contentRequesters: Map&lt;String, FocusRequester&gt;, onActionFocused: (SettingsFocusTarget) -&gt; Unit, )</ID>
+    <ID>LongMethod:Migration22To23Test.kt$Migration22To23Test$private fun createSchema22Raw(db: SupportSQLiteDatabase)</ID>
+    <ID>LongMethod:MigrationFromBuild180Test.kt$MigrationFromBuild180Test$private fun assertUpgradePreservesCachedData(version: Int)</ID>
     <ID>LongMethod:Migrations.kt$&lt;no name provided&gt;$override fun migrate(db: SupportSQLiteDatabase)</ID>
     <ID>LongMethod:MovieOverviewScreen.kt$@Composable private fun MovieOverviewContent(details: ReleaseDetails?)</ID>
     <ID>LongMethod:OverviewReadingLayout.kt$@OptIn(ExperimentalLayoutApi::class) @Composable internal fun OverviewHeader( title: String, subtitle: String?, artwork: String?, facts: List&lt;String&gt;, modifier: Modifier = Modifier, )</ID>
@@ -139,6 +135,8 @@
     <ID>LongMethod:PlaybackSettingsSection.kt$@Composable internal fun PlaybackSettingsSection( selectedQuality: PlaybackQualityPreference, onQualitySelected: (PlaybackQualityPreference) -&gt; Unit, selectedWatchedMarkingMode: WatchedMarkingMode, onWatchedMarkingModeSelected: (WatchedMarkingMode) -&gt; Unit, qualityOptions: List&lt;PlaybackQualityPreference&gt;, railRequester: FocusRequester, contentRequesters: Map&lt;String, FocusRequester&gt;, onActionFocused: (SettingsFocusTarget) -&gt; Unit, )</ID>
     <ID>LongMethod:PosterCard.kt$@Composable fun PosterCard( item: ReleaseSummary, onClick: () -&gt; Unit, isFocused: Boolean = false, modifier: Modifier = Modifier, preferSeriesPortrait: Boolean = false, showReleaseLabel: Boolean = false, )</ID>
     <ID>LongMethod:ReleaseDetailsLoader.kt$ReleaseDetailsLoader$private suspend fun loadDetailsPreview( detailsUrl: String, includeMovieMetadata: Boolean, ): DetailsResult</ID>
+    <ID>LongMethod:ReleaseDetailsLoader.kt$ReleaseDetailsLoader$suspend fun loadDetails(detailsUrl: String): DetailsResult</ID>
+    <ID>LongMethod:ReleaseDetailsLoader.kt$ReleaseDetailsLoader$suspend fun refreshDetailsExtras(details: ReleaseDetails): DetailsResult</ID>
     <ID>LongMethod:ScheduleScreen.kt$@Composable fun ScheduleScreen( state: ScheduleUiState, onRetry: () -&gt; Unit, onOpenItem: (ScheduleItem) -&gt; Unit, onModeSelected: (Boolean) -&gt; Unit = {}, )</ID>
     <ID>LongMethod:ScheduleScreen.kt$@Composable private fun ColumnScope.ScheduleLoadingSkeleton()</ID>
     <ID>LongMethod:ScheduleScreen.kt$@Composable private fun ScheduleItemRow( item: ScheduleItem, groupDate: String, onClick: () -&gt; Unit, onFocused: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
@@ -302,11 +300,14 @@
     <ID>MaxLineLength:LostFilmSessionCompatibilityTest.kt$LostFilmSessionCompatibilityTest$"""{"cookies":[{"name":"session","value":"old-cookie","domain":"www.lostfilm.today"}],"accountId":"old-id"}"""</ID>
     <ID>MaxLineLength:LostFilmSessionVerifier.kt$LostFilmSessionVerifier.Companion$const val USER_AGENT = "Mozilla/5.0 (Android TV; LostFilmNewTV) AppleWebKit/537.36 Chrome/132.0.0.0 Safari/537.36"</ID>
     <ID>MaxLineLength:PhoneAddressServer.kt$PhoneAddressServer.Session$"default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"</ID>
+    <ID>NestedBlockDepth:MigrationFromBuild180Test.kt$MigrationFromBuild180Test$private fun assertFinalSchema(db: androidx.sqlite.db.SupportSQLiteDatabase)</ID>
     <ID>NestedBlockDepth:MovieOverviewScreen.kt$private fun String.chunkForMovieReading(maxChars: Int): List&lt;String&gt;</ID>
     <ID>NestedBlockDepth:ReleaseApkLauncher.kt$ReleaseApkLauncher$private fun downloadApkToCache(apkUrl: String, onProgress: (Int) -&gt; Unit): File</ID>
     <ID>NestedBlockDepth:SeriesGuideLoader.kt$SeriesGuideLoader$suspend fun loadSeriesGuide(detailsUrl: String): SeriesGuideResult</ID>
     <ID>NestedBlockDepth:SeriesOverviewScreen.kt$private fun String.chunkForTvReading(maxChars: Int): List&lt;String&gt;</ID>
     <ID>RethrowCaughtException:HomeViewModel.kt$HomeViewModel$throw exception</ID>
+    <ID>ReturnCount:ApkSignatureVerifier.kt$ApkSignatureVerifier$fun verifyDownloadedApk(context: Context, apkFile: File): Boolean</ID>
+    <ID>ReturnCount:ApkSignatureVerifier.kt$ApkSignatureVerifier$internal fun certificatesMatch(installed: PackageInfo, archive: PackageInfo): Boolean</ID>
     <ID>ReturnCount:AppUpdateCoordinator.kt$AppUpdateCoordinator$private fun seedSavedUpdate(): SavedAppUpdate?</ID>
     <ID>ReturnCount:AppUpdateUrlPolicy.kt$AppUpdateUrlPolicy$fun isAllowedReleaseApkUrl(url: HttpUrl): Boolean</ID>
     <ID>ReturnCount:AuthRepository.kt$AuthRepository$override suspend fun getAuthState(): AuthState</ID>
@@ -331,8 +332,8 @@
     <ID>ReturnCount:HomeViewModel.kt$HomeViewModel$fun onRetry()</ID>
     <ID>ReturnCount:HomeViewModelTest.kt$FakeLostFilmRepository$override fun observePage(pageNumber: Int): Flow&lt;PageState&gt;</ID>
     <ID>ReturnCount:LanHttpServer.kt$LanHttpServer.Request$fun readForm(): Map&lt;String, List&lt;String&gt;&gt;?</ID>
-    <ID>ReturnCount:LostFilmArtwork.kt$fun lostFilmArtworkPath(raw: String?, baseUrl: String = BASE_URL): String?</ID>
-    <ID>ReturnCount:LostFilmArtwork.kt$internal fun lostFilmPortraitUrl( raw: String, baseUrl: String = BASE_URL, preferSeriesPortrait: Boolean = false, episodeSeason: Int? = null, ): String?</ID>
+    <ID>ReturnCount:LostFilmArtwork.kt$fun lostFilmArtworkPath(raw: String?, baseUrl: String): String?</ID>
+    <ID>ReturnCount:LostFilmArtwork.kt$internal fun lostFilmPortraitUrl( raw: String, baseUrl: String, preferSeriesPortrait: Boolean = false, episodeSeason: Int? = null, ): String?</ID>
     <ID>ReturnCount:LostFilmDetailsParser.kt$LostFilmDetailsParser$fun parseAjaxSessionToken(html: String): String?</ID>
     <ID>ReturnCount:LostFilmDetailsParser.kt$LostFilmDetailsParser$fun parseFavoriteMetadata(document: Document): FavoriteMetadata?</ID>
     <ID>ReturnCount:LostFilmDetailsParser.kt$LostFilmDetailsParser$fun parseTorrentLinks(html: String): List&lt;TorrentLink&gt;</ID>
@@ -354,6 +355,7 @@
     <ID>ReturnCount:PhoneAddressServer.kt$PhoneAddressServer.Session$private fun acceptAddress(request: Request): Response</ID>
     <ID>ReturnCount:PhoneLoginServer.kt$PhoneLoginServer.Server$override fun serve(request: Request): Response</ID>
     <ID>ReturnCount:PhoneLoginServer.kt$PhoneLoginServer.Server$private fun handleLogin(params: Map&lt;String, List&lt;String&gt;&gt;): Response</ID>
+    <ID>ReturnCount:PlaybackPreferencesStore.kt$PlaybackPreferencesStore$suspend fun writeTorrServeBaseUrl( value: String, login: String? = null, password: String? = null, ): Boolean</ID>
     <ID>ReturnCount:PosterCard.kt$private fun seasonEpisodeLabel(item: ReleaseSummary): String?</ID>
     <ID>ReturnCount:ReleaseApkLauncher.kt$ReleaseApkLauncher$open suspend fun launch( apkUrl: String, onDownloadingChange: (Boolean) -&gt; Unit = {}, onDownloadProgress: (Int) -&gt; Unit = {}, ): Boolean</ID>
     <ID>ReturnCount:ReleaseDetailsLoader.kt$ReleaseDetailsLoader$private suspend fun enrichWithSummaryEpisodeTitle(details: ReleaseDetails): ReleaseDetails</ID>
@@ -372,29 +374,19 @@
     <ID>SwallowedException:AuthRepository.kt$AuthRepository$e: IOException</ID>
     <ID>SwallowedException:SettingsBackendServices.kt$OkHttpTorrServeEndpointChecker$error: IOException</ID>
     <ID>SwallowedException:SettingsBackendServices.kt$OkHttpTorrServeEndpointChecker$error: IllegalArgumentException</ID>
-    <ID>SwallowedException:TorrServeLauncher.kt$TorrServeLauncher$e: Exception</ID>
-    <ID>SwallowedException:TorrServeLinkBuilder.kt$TorrServeLinkBuilder$e: Exception</ID>
     <ID>ThrowsCount:LanHttpServer.kt$LanHttpServer$private fun parseRequest(readByte: () -&gt; Int): Request</ID>
     <ID>ThrowsCount:ReleaseApkLauncher.kt$ReleaseApkLauncher$private fun downloadApkToCache(apkUrl: String, onProgress: (Int) -&gt; Unit): File</ID>
     <ID>ThrowsCount:ReleaseApkLauncher.kt$ReleaseApkLauncher$private fun downloadChecksum(apkUrl: HttpUrl): String?</ID>
     <ID>ThrowsCount:ReleaseDetailsLoader.kt$ReleaseDetailsLoader$suspend fun refreshDetailsExtras(details: ReleaseDetails): DetailsResult</ID>
     <ID>ThrowsCount:TorrServeTorrentDownloader.kt$TorrServeTorrentDownloader$fun prepare(context: Context, rawUrl: String): String?</ID>
-    <ID>TooGenericExceptionCaught:AppUpdateBackgroundScheduler.kt$AppUpdateBackgroundScheduler$error: Exception</ID>
-    <ID>TooGenericExceptionCaught:AppUpdateRepository.kt$AppUpdateRepository$error: Exception</ID>
-    <ID>TooGenericExceptionCaught:AuthViewModel.kt$AuthViewModel$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:EncryptedSessionStore.kt$EncryptedSessionStore$failure: Exception</ID>
-    <ID>TooGenericExceptionCaught:HomeChannelBackgroundScheduler.kt$HomeChannelBackgroundScheduler$error: Exception</ID>
-    <ID>TooGenericExceptionCaught:HomeChannelSyncManager.kt$HomeChannelSyncManager$error: Throwable</ID>
-    <ID>TooGenericExceptionCaught:LostFilmListParser.kt$LostFilmListParser$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:LostFilmSearch.kt$LostFilmSearch$exception: Exception</ID>
-    <ID>TooGenericExceptionCaught:ReleaseDetailsLoader.kt$ReleaseDetailsLoader$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:ReleaseDetailsLoader.kt$ReleaseDetailsLoader$exception: Exception</ID>
-    <ID>TooGenericExceptionCaught:ReleaseFeedLoader.kt$ReleaseFeedLoader$exception: Exception</ID>
-    <ID>TooGenericExceptionCaught:ScheduleLoader.kt$ScheduleLoader$exception: Exception</ID>
-    <ID>TooGenericExceptionCaught:SeriesGuideLoader.kt$SeriesGuideLoader$exception: Exception</ID>
-    <ID>TooGenericExceptionCaught:TorrServeActionHandler.kt$TorrServeActionHandler$error: Exception</ID>
-    <ID>TooGenericExceptionCaught:TorrServeLauncher.kt$TorrServeLauncher$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:TorrServeLinkBuilder.kt$TorrServeLinkBuilder$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:AppUpdateBackgroundScheduler.kt$AppUpdateBackgroundScheduler$error: RuntimeException</ID>
+    <ID>TooGenericExceptionCaught:AppUpdateRepository.kt$AppUpdateRepository$error: RuntimeException</ID>
+    <ID>TooGenericExceptionCaught:AuthViewModel.kt$AuthViewModel$e: RuntimeException</ID>
+    <ID>TooGenericExceptionCaught:HomeChannelBackgroundScheduler.kt$HomeChannelBackgroundScheduler$error: RuntimeException</ID>
+    <ID>TooGenericExceptionCaught:HomeChannelSyncManager.kt$HomeChannelSyncManager$error: Exception</ID>
+    <ID>TooGenericExceptionCaught:LostFilmListParser.kt$LostFilmListParser$e: RuntimeException</ID>
+    <ID>TooGenericExceptionCaught:ReleaseDetailsLoader.kt$ReleaseDetailsLoader$e: RuntimeException</ID>
+    <ID>TooGenericExceptionCaught:TorrServeActionHandler.kt$TorrServeActionHandler$error: RuntimeException</ID>
     <ID>TooManyFunctions:AndroidHomeChannelPublisher.kt$AndroidHomeChannelPublisher : HomeChannelPublisher</ID>
     <ID>TooManyFunctions:AppModule.kt$AppModule</ID>
     <ID>TooManyFunctions:DetailsHeroStage.kt$com.kraat.lostfilmnewtv.ui.details.DetailsHeroStage.kt</ID>

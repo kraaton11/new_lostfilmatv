@@ -31,12 +31,10 @@ internal class ScheduleLoader(
             ScheduleResult.Success(schedule)
         } catch (exception: CancellationException) {
             throw exception
-        } catch (exception: Exception) {
-            if (exception is IOException || exception is IllegalStateException) {
-                ScheduleResult.Error(exception.message ?: "Не удалось загрузить расписание")
-            } else {
-                throw exception
-            }
+        } catch (exception: IOException) {
+            ScheduleResult.Error(exception.message ?: "Не удалось загрузить расписание")
+        } catch (exception: IllegalStateException) {
+            ScheduleResult.Error(exception.message ?: "Не удалось загрузить расписание")
         }
     }
 }

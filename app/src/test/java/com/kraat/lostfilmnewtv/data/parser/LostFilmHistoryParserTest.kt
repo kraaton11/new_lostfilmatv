@@ -1,5 +1,6 @@
 package com.kraat.lostfilmnewtv.data.parser
 
+import com.kraat.lostfilmnewtv.data.parser.BASE_URL
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -32,7 +33,7 @@ class LostFilmHistoryParserTest {
             </div>
         """.trimIndent()
 
-        val entries = checkNotNull(LostFilmHistoryParser().parse(html))
+        val entries = checkNotNull(LostFilmHistoryParser { BASE_URL }.parse(html))
         assertEquals(listOf("Бета", "Альфа"), entries.map { it.titleRu })
         assertEquals("Beta", entries.first().titleEn)
         assertEquals("$BASE_URL/series/Alpha", entries.last().seriesUrl)
@@ -44,7 +45,7 @@ class LostFilmHistoryParserTest {
 
     @Test
     fun distinguishesEmptyHistoryFromRedirect() {
-        val parser = LostFilmHistoryParser()
+        val parser = LostFilmHistoryParser { BASE_URL }
         assertEquals(emptyList<Any>(), parser.parse("""<div class="serials-list-box"></div>"""))
         assertNull(parser.parse("""<meta http-equiv="refresh" content="0; url=/">"""))
     }

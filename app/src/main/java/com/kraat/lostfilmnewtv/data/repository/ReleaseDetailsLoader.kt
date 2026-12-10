@@ -86,21 +86,29 @@ internal class ReleaseDetailsLoader(
             )
         } catch (exception: CancellationException) {
             throw exception
-        } catch (exception: Exception) {
-            if (exception is IOException || exception is IllegalStateException) {
-                if (cachedDetails != null && now - cachedDetails.fetchedAt < RETENTION_WINDOW_MS) {
-                    DetailsResult.Success(
-                        details = enrichWithSummaryEpisodeTitle(cachedDetails.toModel()),
-                        isStale = true,
-                    )
-                } else {
-                    DetailsResult.Error(
-                        detailsUrl = normalizedDetailsUrl,
-                        message = exception.message ?: "Unable to load details",
-                    )
-                }
+        } catch (exception: IOException) {
+            if (cachedDetails != null && now - cachedDetails.fetchedAt < RETENTION_WINDOW_MS) {
+                DetailsResult.Success(
+                    details = enrichWithSummaryEpisodeTitle(cachedDetails.toModel()),
+                    isStale = true,
+                )
             } else {
-                throw exception
+                DetailsResult.Error(
+                    detailsUrl = normalizedDetailsUrl,
+                    message = exception.message ?: "Unable to load details",
+                )
+            }
+        } catch (exception: IllegalStateException) {
+            if (cachedDetails != null && now - cachedDetails.fetchedAt < RETENTION_WINDOW_MS) {
+                DetailsResult.Success(
+                    details = enrichWithSummaryEpisodeTitle(cachedDetails.toModel()),
+                    isStale = true,
+                )
+            } else {
+                DetailsResult.Error(
+                    detailsUrl = normalizedDetailsUrl,
+                    message = exception.message ?: "Unable to load details",
+                )
             }
         }
     }
@@ -184,21 +192,29 @@ internal class ReleaseDetailsLoader(
             )
         } catch (exception: CancellationException) {
             throw exception
-        } catch (exception: Exception) {
-            if (exception is IOException || exception is IllegalStateException) {
-                if (cachedDetails != null && now - cachedDetails.fetchedAt < RETENTION_WINDOW_MS) {
-                    DetailsResult.Success(
-                        details = enrichWithSummaryEpisodeTitle(cachedDetails.toModel()),
-                        isStale = true,
-                    )
-                } else {
-                    DetailsResult.Error(
-                        detailsUrl = normalizedDetailsUrl,
-                        message = exception.message ?: "Unable to load details",
-                    )
-                }
+        } catch (exception: IOException) {
+            if (cachedDetails != null && now - cachedDetails.fetchedAt < RETENTION_WINDOW_MS) {
+                DetailsResult.Success(
+                    details = enrichWithSummaryEpisodeTitle(cachedDetails.toModel()),
+                    isStale = true,
+                )
             } else {
-                throw exception
+                DetailsResult.Error(
+                    detailsUrl = normalizedDetailsUrl,
+                    message = exception.message ?: "Unable to load details",
+                )
+            }
+        } catch (exception: IllegalStateException) {
+            if (cachedDetails != null && now - cachedDetails.fetchedAt < RETENTION_WINDOW_MS) {
+                DetailsResult.Success(
+                    details = enrichWithSummaryEpisodeTitle(cachedDetails.toModel()),
+                    isStale = true,
+                )
+            } else {
+                DetailsResult.Error(
+                    detailsUrl = normalizedDetailsUrl,
+                    message = exception.message ?: "Unable to load details",
+                )
             }
         }
     }
@@ -212,7 +228,13 @@ internal class ReleaseDetailsLoader(
                         refreshCachedTorrentLinksIfNeeded(details)
                     } catch (exception: CancellationException) {
                         throw exception
-                    } catch (e: Exception) {
+                    } catch (e: IOException) {
+                        Log.w(TAG, "Failed to refresh cached torrent links", e)
+                        details
+                    } catch (e: IllegalStateException) {
+                        Log.w(TAG, "Failed to refresh cached torrent links", e)
+                        details
+                    } catch (e: RuntimeException) {
                         Log.w(TAG, "Failed to refresh cached torrent links", e)
                         details
                     }
@@ -222,7 +244,13 @@ internal class ReleaseDetailsLoader(
                         refreshFavoriteMetadataIfNeeded(details)
                     } catch (exception: CancellationException) {
                         throw exception
-                    } catch (e: Exception) {
+                    } catch (e: IOException) {
+                        Log.w(TAG, "Failed to refresh favorite metadata", e)
+                        details
+                    } catch (e: IllegalStateException) {
+                        Log.w(TAG, "Failed to refresh favorite metadata", e)
+                        details
+                    } catch (e: RuntimeException) {
                         Log.w(TAG, "Failed to refresh favorite metadata", e)
                         details
                     }
@@ -239,15 +267,16 @@ internal class ReleaseDetailsLoader(
             )
         } catch (exception: CancellationException) {
             throw exception
-        } catch (exception: Exception) {
-            if (exception is IOException || exception is IllegalStateException) {
-                DetailsResult.Error(
-                    detailsUrl = normalizedDetailsUrl,
-                    message = exception.message ?: "Unable to refresh details",
-                )
-            } else {
-                throw exception
-            }
+        } catch (exception: IOException) {
+            DetailsResult.Error(
+                detailsUrl = normalizedDetailsUrl,
+                message = exception.message ?: "Unable to refresh details",
+            )
+        } catch (exception: IllegalStateException) {
+            DetailsResult.Error(
+                detailsUrl = normalizedDetailsUrl,
+                message = exception.message ?: "Unable to refresh details",
+            )
         }
     }
 
@@ -316,7 +345,13 @@ internal class ReleaseDetailsLoader(
                 val html = httpClient.fetchDetails(resolveUrl(details.detailsUrl, mirror.get()))
                 val pid = detailsParser.parsePlayEpisodeId(html)
                 if (pid != null) details.copy(playEpisodeId = pid) else null
-            } catch (e: Exception) {
+            } catch (e: IOException) {
+                Log.w(TAG, "Failed to re-fetch playEpisodeId", e)
+                null
+            } catch (e: IllegalStateException) {
+                Log.w(TAG, "Failed to re-fetch playEpisodeId", e)
+                null
+            } catch (e: RuntimeException) {
                 Log.w(TAG, "Failed to re-fetch playEpisodeId", e)
                 null
             }

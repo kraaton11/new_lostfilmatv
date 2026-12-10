@@ -9,9 +9,18 @@ class LostFilmArtworkTest {
 
     @Test
     fun normalizesAbsoluteArtworkFromKnownMirrorsToPaths() {
-        assertEquals(posterPath, lostFilmArtworkPath("https://www.lostfilm.tv$posterPath"))
-        assertEquals(posterPath, lostFilmArtworkPath("//static.lostfilm.today$posterPath"))
-        assertEquals(posterPath, lostFilmArtworkPath("https://www.lostfilm.download$posterPath"))
+        assertEquals(
+            posterPath,
+            lostFilmArtworkPath("https://www.lostfilm.tv$posterPath", BASE_URL),
+        )
+        assertEquals(
+            posterPath,
+            lostFilmArtworkPath("//static.lostfilm.today$posterPath", BASE_URL),
+        )
+        assertEquals(
+            posterPath,
+            lostFilmArtworkPath("https://www.lostfilm.download$posterPath", BASE_URL),
+        )
     }
 
     @Test
@@ -31,11 +40,14 @@ class LostFilmArtworkTest {
 
     @Test
     fun rejectsLegacyAndUnrelatedImageUrls() {
-        assertNull(lostFilmArtworkUrl("https://image.tmdb.org/t/p/w500/poster.jpg"))
+        assertNull(lostFilmArtworkUrl("https://image.tmdb.org/t/p/w500/poster.jpg", BASE_URL))
         assertNull(
-            lostFilmArtworkUrl("https://proxy.example.org/api/tmdb/image/t/p/w500/poster.jpg"),
+            lostFilmArtworkUrl(
+                "https://proxy.example.org/api/tmdb/image/t/p/w500/poster.jpg",
+                BASE_URL,
+            ),
         )
-        assertNull(lostFilmArtworkUrl("https://lostfilm.today.other.example$posterPath"))
-        assertNull(lostFilmArtworkUrl("/Static/Images/../../api/tmdb/poster.jpg"))
+        assertNull(lostFilmArtworkUrl("https://lostfilm.today.other.example$posterPath", BASE_URL))
+        assertNull(lostFilmArtworkUrl("/Static/Images/../../api/tmdb/poster.jpg", BASE_URL))
     }
 }

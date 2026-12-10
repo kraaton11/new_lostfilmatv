@@ -130,7 +130,9 @@ class PhoneLoginServer(
                 else -> "image/jpeg"
             }
             Response(Status.OK, mime, bytes)
-        } catch (_: Exception) {
+        } catch (error: kotlinx.coroutines.CancellationException) {
+            throw error
+        } catch (_: IOException) {
             plain(Status.INTERNAL_ERROR, "Captcha unavailable")
         }
 
@@ -154,7 +156,9 @@ class PhoneLoginServer(
                         }
                     }
                 }
-            } catch (_: Exception) {
+            } catch (error: kotlinx.coroutines.CancellationException) {
+                throw error
+            } catch (_: IOException) {
                 PasswordLoginResult.NetworkError
             }
             return when (result) {

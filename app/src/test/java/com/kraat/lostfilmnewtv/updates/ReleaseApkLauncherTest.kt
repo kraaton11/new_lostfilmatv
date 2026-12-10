@@ -234,8 +234,7 @@ private class TestReleaseApkLauncher(
     private val context: Context,
     httpClient: OkHttpClient,
     private val apkVerified: Boolean = true,
-) :
-    ReleaseApkLauncher(context, httpClient, Dispatchers.Unconfined, Dispatchers.Unconfined) {
+) : ReleaseApkLauncher(context, httpClient, Dispatchers.Unconfined, Dispatchers.Unconfined) {
     override fun verifyDownloadedApk(apkFile: File): Boolean = apkVerified
 
     override fun hasEnoughDiskSpace(): Boolean = true

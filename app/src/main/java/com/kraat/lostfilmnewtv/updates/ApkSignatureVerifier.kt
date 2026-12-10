@@ -42,7 +42,9 @@ internal object ApkSignatureVerifier {
         if (installedCerts.isNotEmpty() && archiveCerts.matches(installedCerts)) {
             return true
         }
-        if (installedSigning != null && archiveSigning != null &&
+        if (
+            installedSigning != null &&
+            archiveSigning != null &&
             installedSigning.hasPastSigningCertificates()
         ) {
             val past = installedSigning.signingCertificateHistory
@@ -63,7 +65,9 @@ internal object ApkSignatureVerifier {
             ?.map { it.toByteArray() }
             ?.toSet()
             .orEmpty()
-        if (legacyPast.isNotEmpty() && archiveCerts.isNotEmpty() &&
+        if (
+            legacyPast.isNotEmpty() &&
+            archiveCerts.isNotEmpty() &&
             archiveCerts.all { candidate -> legacyPast.containsBytes(candidate) }
         ) {
             return true

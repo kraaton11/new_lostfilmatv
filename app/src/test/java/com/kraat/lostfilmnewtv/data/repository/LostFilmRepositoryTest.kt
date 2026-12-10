@@ -23,6 +23,7 @@ import com.kraat.lostfilmnewtv.data.model.SeriesStatus
 import com.kraat.lostfilmnewtv.data.model.TorrentLink
 import com.kraat.lostfilmnewtv.data.model.WatchHistoryFilter
 import com.kraat.lostfilmnewtv.data.network.LostFilmHttpClient
+import com.kraat.lostfilmnewtv.data.parser.BASE_URL
 import com.kraat.lostfilmnewtv.data.parser.LostFilmBaseUrl
 import com.kraat.lostfilmnewtv.data.parser.LostFilmDetailsParser
 import com.kraat.lostfilmnewtv.data.parser.LostFilmListParser
@@ -488,7 +489,7 @@ class LostFilmRepositoryTest {
     fun loadDetailsPreview_refreshesAndCachesEpisodeDescriptionFromLostFilm() = runTest {
         val detailsUrl = "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/"
         val html = fixture("series-details.html")
-        val parsed = LostFilmDetailsParser().parseSeries(html, detailsUrl, NOW)
+        val parsed = LostFilmDetailsParser { BASE_URL }.parseSeries(html, detailsUrl, NOW)
         releaseDao.upsertDetails(parsed.copy(episodeOverviewSource = null).toEntity())
         var requests = 0
         val repository = createRepository(
@@ -518,7 +519,7 @@ class LostFilmRepositoryTest {
         val url = "https://www.lostfilm.today/movies/Irreversible"
         val film = fixture("movie-details.html")
         val torrent = TorrentLink("1080p", "https://example.test/movie.torrent")
-        val cached = LostFilmDetailsParser().parseMovie(film, url, NOW)
+        val cached = LostFilmDetailsParser { BASE_URL }.parseMovie(film, url, NOW)
             .copy(torrentLinks = listOf(torrent))
         releaseDao.upsertDetails(ReleaseDetailsEntity.fromModel(cached))
         var fetches = 0
@@ -545,7 +546,7 @@ class LostFilmRepositoryTest {
     fun loadDetailsPreview_replacesFreshCachedTmdbArtwork() = runTest {
         val detailsUrl = "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/"
         val html = fixture("series-details.html")
-        val parsed = LostFilmDetailsParser().parseSeries(html, detailsUrl, NOW)
+        val parsed = LostFilmDetailsParser { BASE_URL }.parseSeries(html, detailsUrl, NOW)
         releaseDao.upsertDetails(
             parsed.copy(
                 posterUrl = "https://image.tmdb.org/t/p/w500/legacy.jpg",
@@ -754,7 +755,7 @@ class LostFilmRepositoryTest {
     @Test
     fun loadDetails_refreshesGenericCachedVariantIntoMultipleQualities() = runTest {
         val detailsUrl = "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/"
-        val parsed = LostFilmDetailsParser().parseSeries(
+        val parsed = LostFilmDetailsParser { BASE_URL }.parseSeries(
             html = fixture("series-details.html"),
             detailsUrl = detailsUrl,
             fetchedAt = NOW - 1_000L,
@@ -785,7 +786,7 @@ class LostFilmRepositoryTest {
     @Test
     fun refreshDetailsExtras_loadsTorrentLinks() = runTest {
         val detailsUrl = "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/"
-        val previewDetails = LostFilmDetailsParser().parseSeries(
+        val previewDetails = LostFilmDetailsParser { BASE_URL }.parseSeries(
             html = fixture("series-details.html"),
             detailsUrl = detailsUrl,
             fetchedAt = NOW - 1_000L,
@@ -2501,7 +2502,7 @@ class LostFilmRepositoryTest {
     }
 
     private suspend fun seedPage(pageNumber: Int, fetchedAt: Long) {
-        val parsed = LostFilmListParser().parse(
+        val parsed = LostFilmListParser { BASE_URL }.parse(
             html = fixture("new-page-1.html"),
             pageNumber = pageNumber,
             fetchedAt = fetchedAt,
@@ -2519,7 +2520,7 @@ class LostFilmRepositoryTest {
     }
 
     private suspend fun seedDetails(detailsUrl: String, fetchedAt: Long) {
-        val parsed = LostFilmDetailsParser().parseSeries(
+        val parsed = LostFilmDetailsParser { BASE_URL }.parseSeries(
             html = fixture("series-details.html"),
             detailsUrl = detailsUrl,
             fetchedAt = fetchedAt,

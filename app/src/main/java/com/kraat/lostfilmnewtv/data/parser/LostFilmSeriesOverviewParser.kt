@@ -16,7 +16,7 @@ private val overviewParagraphBreakRegex = Regex(
     RegexOption.IGNORE_CASE,
 )
 
-class LostFilmSeriesOverviewParser(private val baseUrl: () -> String = { BASE_URL }) {
+class LostFilmSeriesOverviewParser(private val baseUrl: () -> String) {
     fun parse(html: String, seriesUrl: String): SeriesOverview {
         val document = Jsoup.parse(html, baseUrl())
         val leftBox = document.selectFirst(".details-pane .left-box")

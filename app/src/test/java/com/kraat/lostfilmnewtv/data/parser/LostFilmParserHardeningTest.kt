@@ -1,5 +1,6 @@
 package com.kraat.lostfilmnewtv.data.parser
 
+import com.kraat.lostfilmnewtv.data.parser.BASE_URL
 import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -20,7 +21,7 @@ class LostFilmParserHardeningTest {
         val html = """<div class="serials-list"><div class="row"><span>Нет ссылки</span></div></div>"""
 
         val error = assertThrows(LostFilmMarkupException::class.java) {
-            LostFilmListParser().parse(html, pageNumber = 1)
+            LostFilmListParser { BASE_URL }.parse(html, pageNumber = 1)
         }
 
         // Должна ловиться существующими catch (IOException) в репозитории.
@@ -31,7 +32,7 @@ class LostFilmParserHardeningTest {
     fun listParser_returnsEmptyListForGenuinelyEmptyPage() {
         val html = """<div class="serials-list"></div>"""
 
-        assertTrue(LostFilmListParser().parse(html, pageNumber = 9).isEmpty())
+        assertTrue(LostFilmListParser { BASE_URL }.parse(html, pageNumber = 9).isEmpty())
     }
 
     @Test
@@ -45,7 +46,7 @@ class LostFilmParserHardeningTest {
             </div></div>
         """.trimIndent()
 
-        val item = LostFilmListParser().parse(html, pageNumber = 1).single()
+        val item = LostFilmListParser { BASE_URL }.parse(html, pageNumber = 1).single()
 
         assertEquals(3 to 7, item.seasonNumber to item.episodeNumber)
     }
@@ -65,7 +66,9 @@ class LostFilmParserHardeningTest {
             </table></div>
         """.trimIndent()
 
-        val episodes = LostFilmSeasonEpisodesParser().parseGuide(html).flatMap { it.episodes }
+        val episodes = LostFilmSeasonEpisodesParser {
+            BASE_URL
+        }.parseGuide(html).flatMap { it.episodes }
 
         assertEquals(listOf(2, 3), episodes.map { it.episodeNumber })
         assertEquals(listOf("", "05.03.2026"), episodes.map { it.releaseDateRu })
@@ -81,7 +84,7 @@ class LostFilmParserHardeningTest {
                     <td class="delta"><span data-released="01.01.2026"></span></td></tr>
             </table></div>
         """.trimIndent()
-        val parser = LostFilmSeasonEpisodesParser()
+        val parser = LostFilmSeasonEpisodesParser { BASE_URL }
         val watched = setOf("555")
 
         val guideEpisode = parser.parseGuide(html, watched).single().episodes.single()
@@ -119,7 +122,7 @@ class LostFilmParserHardeningTest {
             </div>
         """.trimIndent()
 
-        val month = LostFilmScheduleParser().parse(html)
+        val month = LostFilmScheduleParser { BASE_URL }.parse(html)
 
         assertEquals(listOf("Нормальная дата"), month.days.flatMap { it.items }.map { it.title })
     }
@@ -129,7 +132,9 @@ class LostFilmParserHardeningTest {
     @Test
     fun catalogJson_throwsMarkupExceptionForHtmlInsteadOfJson() {
         val error = assertThrows(LostFilmMarkupException::class.java) {
-            LostFilmSeriesCatalogParser().parseSearchJson("<html>captcha</html>", pageNumber = 1)
+            LostFilmSeriesCatalogParser {
+                BASE_URL
+            }.parseSearchJson("<html>captcha</html>", pageNumber = 1)
         }
 
         assertTrue(error is IOException)
@@ -138,13 +143,15 @@ class LostFilmParserHardeningTest {
     @Test
     fun catalogJson_throwsMarkupExceptionForNonObjectRoot() {
         assertThrows(LostFilmMarkupException::class.java) {
-            LostFilmSeriesCatalogParser().parseSearchJson("[]", pageNumber = 1)
+            LostFilmSeriesCatalogParser { BASE_URL }.parseSearchJson("[]", pageNumber = 1)
         }
     }
 
     @Test
     fun catalogJson_treatsNonArrayDataAsEmpty() {
-        val items = LostFilmSeriesCatalogParser().parseSearchJson("""{"data":{}}""", pageNumber = 1)
+        val items = LostFilmSeriesCatalogParser {
+            BASE_URL
+        }.parseSearchJson("""{"data":{}}""", pageNumber = 1)
 
         assertTrue(items.isEmpty())
     }
@@ -159,7 +166,7 @@ class LostFilmParserHardeningTest {
             </div>
         """.trimIndent()
 
-        val overview = LostFilmSeriesOverviewParser().parse(html, "/series/Test")
+        val overview = LostFilmSeriesOverviewParser { BASE_URL }.parse(html, "/series/Test")
 
         assertEquals("Драма", overview.genresRu)
     }
@@ -170,12 +177,17 @@ class LostFilmParserHardeningTest {
     fun torrentRedirect_decodesHtmlEscapedAmpersands() {
         val html = """<a href="/V/?c=1&amp;s=2&amp;e=3">скачать</a>"""
 
-        assertEquals("$BASE_URL/V/?c=1&s=2&e=3", LostFilmDetailsParser().parseTorrentRedirect(html))
+        assertEquals(
+            "$BASE_URL/V/?c=1&s=2&e=3",
+            LostFilmDetailsParser {
+                BASE_URL
+            }.parseTorrentRedirect(html),
+        )
     }
 
     @Test
     fun ajaxSessionToken_survivesNestedObjectsAndBracesInStrings() {
-        val parser = LostFilmDetailsParser()
+        val parser = LostFilmDetailsParser { BASE_URL }
 
         assertEquals(
             "tok-123",
@@ -194,7 +206,7 @@ class LostFilmParserHardeningTest {
 
     @Test
     fun parseSeries_documentOverloadMatchesStringOverload() {
-        val parser = LostFilmDetailsParser()
+        val parser = LostFilmDetailsParser { BASE_URL }
         val url = "/series/Test/season_2/episode_4/"
         val html = """<div class="breadcrumbs-pane"><a href="/series/Test/">Тест</a></div>"""
 
@@ -220,7 +232,7 @@ class LostFilmParserHardeningTest {
             </div>
         """.trimIndent()
 
-        val series = LostFilmFavoriteSeriesParser().parse(html)
+        val series = LostFilmFavoriteSeriesParser { BASE_URL }.parse(html)
 
         assertEquals(1, series.size)
         assertEquals("Альфа", series.single().titleRu)

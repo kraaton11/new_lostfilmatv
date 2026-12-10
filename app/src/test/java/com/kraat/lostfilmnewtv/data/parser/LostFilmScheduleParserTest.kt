@@ -1,13 +1,14 @@
 package com.kraat.lostfilmnewtv.data.parser
 
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
+import com.kraat.lostfilmnewtv.data.parser.BASE_URL
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LostFilmScheduleParserTest {
-    private val parser = LostFilmScheduleParser()
+    private val parser = LostFilmScheduleParser { BASE_URL }
 
     @Test
     fun parse_readsDaysAndItemsFromScheduleTable() {

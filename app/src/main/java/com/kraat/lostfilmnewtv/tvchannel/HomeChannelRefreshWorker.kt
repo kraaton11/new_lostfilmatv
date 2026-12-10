@@ -25,7 +25,7 @@ class HomeChannelRefreshWorker @AssistedInject constructor(
         throw exception
     } catch (_: IOException) {
         Result.retry()
-    } catch (_: Exception) {
+    } catch (_: RuntimeException) {
         Result.success()
     }
 }

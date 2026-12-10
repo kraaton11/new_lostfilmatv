@@ -40,7 +40,7 @@ class HomeChannelBackgroundScheduler(
                     )
                 }
             }
-        } catch (error: Exception) {
+        } catch (error: RuntimeException) {
             Log.e(TAG, "Failed to sync home channel schedule", error)
         }
     }
@@ -68,7 +68,7 @@ class HomeChannelBackgroundScheduler(
                     )
                 }
             }
-        } catch (error: Exception) {
+        } catch (error: RuntimeException) {
             Log.e(TAG, "Failed to request immediate home channel refresh", error)
         }
     }

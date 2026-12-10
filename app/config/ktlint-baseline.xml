@@ -122,7 +122,7 @@
     <file name="src/main/java/com/kraat/lostfilmnewtv/ui/settings/SettingsViewModel.kt">
         <error line="111" column="101" source="standard:max-line-length" />
         <error line="114" column="101" source="standard:max-line-length" />
-        <error line="526" column="101" source="standard:max-line-length" />
+        <error line="528" column="101" source="standard:max-line-length" />
     </file>
     <file name="src/main/java/com/kraat/lostfilmnewtv/ui/settings/UpdatesSettingsSection.kt">
         <error line="126" column="101" source="standard:max-line-length" />
@@ -132,56 +132,56 @@
         <error line="110" column="101" source="standard:max-line-length" />
     </file>
     <file name="src/test/java/com/kraat/lostfilmnewtv/data/parser/LostFilmDetailsParserTest.kt">
-        <error line="152" column="101" source="standard:max-line-length" />
+        <error line="153" column="101" source="standard:max-line-length" />
     </file>
     <file name="src/test/java/com/kraat/lostfilmnewtv/data/parser/LostFilmParserHardeningTest.kt">
-        <error line="20" column="101" source="standard:max-line-length" />
+        <error line="21" column="101" source="standard:max-line-length" />
     </file>
     <file name="src/test/java/com/kraat/lostfilmnewtv/data/parser/LostFilmParserRegressionTest.kt">
-        <error line="103" column="101" source="standard:max-line-length" />
+        <error line="106" column="101" source="standard:max-line-length" />
     </file>
     <file name="src/test/java/com/kraat/lostfilmnewtv/data/parser/LostFilmSeriesOverviewParserTest.kt">
-        <error line="98" column="101" source="standard:max-line-length" />
+        <error line="99" column="101" source="standard:max-line-length" />
     </file>
     <file name="src/test/java/com/kraat/lostfilmnewtv/data/repository/LostFilmRepositoryTest.kt">
-        <error line="184" column="101" source="standard:max-line-length" />
-        <error line="765" column="101" source="standard:max-line-length" />
-        <error line="876" column="101" source="standard:max-line-length" />
+        <error line="185" column="101" source="standard:max-line-length" />
+        <error line="766" column="101" source="standard:max-line-length" />
         <error line="877" column="101" source="standard:max-line-length" />
-        <error line="922" column="101" source="standard:max-line-length" />
+        <error line="878" column="101" source="standard:max-line-length" />
         <error line="923" column="101" source="standard:max-line-length" />
-        <error line="968" column="101" source="standard:max-line-length" />
+        <error line="924" column="101" source="standard:max-line-length" />
         <error line="969" column="101" source="standard:max-line-length" />
-        <error line="1165" column="101" source="standard:max-line-length" />
-        <error line="1183" column="100" source="standard:max-line-length" />
-        <error line="1203" column="101" source="standard:max-line-length" />
-        <error line="1209" column="100" source="standard:max-line-length" />
-        <error line="1276" column="100" source="standard:max-line-length" />
-        <error line="1296" column="101" source="standard:max-line-length" />
-        <error line="1302" column="100" source="standard:max-line-length" />
-        <error line="1359" column="101" source="standard:max-line-length" />
-        <error line="1373" column="101" source="standard:max-line-length" />
-        <error line="1417" column="101" source="standard:max-line-length" />
-        <error line="1430" column="101" source="standard:max-line-length" />
-        <error line="1434" column="101" source="standard:max-line-length" />
-        <error line="1485" column="100" source="standard:max-line-length" />
-        <error line="1505" column="101" source="standard:max-line-length" />
-        <error line="1511" column="100" source="standard:max-line-length" />
-        <error line="1531" column="101" source="standard:max-line-length" />
-        <error line="1552" column="100" source="standard:max-line-length" />
-        <error line="1588" column="101" source="standard:max-line-length" />
-        <error line="1667" column="100" source="standard:max-line-length" />
-        <error line="1702" column="100" source="standard:max-line-length" />
-        <error line="1774" column="101" source="standard:max-line-length" />
-        <error line="1780" column="101" source="standard:max-line-length" />
-        <error line="1929" column="101" source="standard:max-line-length" />
-        <error line="2088" column="100" source="standard:max-line-length" />
-        <error line="2126" column="101" source="standard:max-line-length" />
-        <error line="2151" column="101" source="standard:max-line-length" />
-        <error line="2157" column="101" source="standard:max-line-length" />
-        <error line="2212" column="101" source="standard:max-line-length" />
-        <error line="2226" column="101" source="standard:max-line-length" />
-        <error line="2704" column="101" source="standard:max-line-length" />
+        <error line="970" column="101" source="standard:max-line-length" />
+        <error line="1166" column="101" source="standard:max-line-length" />
+        <error line="1184" column="100" source="standard:max-line-length" />
+        <error line="1204" column="101" source="standard:max-line-length" />
+        <error line="1210" column="100" source="standard:max-line-length" />
+        <error line="1277" column="100" source="standard:max-line-length" />
+        <error line="1297" column="101" source="standard:max-line-length" />
+        <error line="1303" column="100" source="standard:max-line-length" />
+        <error line="1360" column="101" source="standard:max-line-length" />
+        <error line="1374" column="101" source="standard:max-line-length" />
+        <error line="1418" column="101" source="standard:max-line-length" />
+        <error line="1431" column="101" source="standard:max-line-length" />
+        <error line="1435" column="101" source="standard:max-line-length" />
+        <error line="1486" column="100" source="standard:max-line-length" />
+        <error line="1506" column="101" source="standard:max-line-length" />
+        <error line="1512" column="100" source="standard:max-line-length" />
+        <error line="1532" column="101" source="standard:max-line-length" />
+        <error line="1553" column="100" source="standard:max-line-length" />
+        <error line="1589" column="101" source="standard:max-line-length" />
+        <error line="1668" column="100" source="standard:max-line-length" />
+        <error line="1703" column="100" source="standard:max-line-length" />
+        <error line="1775" column="101" source="standard:max-line-length" />
+        <error line="1781" column="101" source="standard:max-line-length" />
+        <error line="1930" column="101" source="standard:max-line-length" />
+        <error line="2089" column="100" source="standard:max-line-length" />
+        <error line="2127" column="101" source="standard:max-line-length" />
+        <error line="2152" column="101" source="standard:max-line-length" />
+        <error line="2158" column="101" source="standard:max-line-length" />
+        <error line="2213" column="101" source="standard:max-line-length" />
+        <error line="2227" column="101" source="standard:max-line-length" />
+        <error line="2705" column="101" source="standard:max-line-length" />
     </file>
     <file name="src/test/java/com/kraat/lostfilmnewtv/navigation/AppNavGraphTorrServeTest.kt">
         <error line="520" column="101" source="standard:max-line-length" />

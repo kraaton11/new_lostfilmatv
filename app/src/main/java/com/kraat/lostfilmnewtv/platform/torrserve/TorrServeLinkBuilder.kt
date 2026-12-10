@@ -11,7 +11,7 @@ class TorrServeLinkBuilder : TorrServeSourceBuilder {
                 try {
                     val uri = java.net.URI(trimmed)
                     uri.host?.isNotBlank() == true
-                } catch (e: Exception) {
+                } catch (_: java.net.URISyntaxException) {
                     false
                 }
             }

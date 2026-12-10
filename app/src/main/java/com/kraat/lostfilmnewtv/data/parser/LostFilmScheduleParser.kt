@@ -29,7 +29,7 @@ private val monthNumbers = mapOf(
     "декабрь" to 12,
 )
 
-class LostFilmScheduleParser(private val baseUrl: () -> String = { BASE_URL }) {
+class LostFilmScheduleParser(private val baseUrl: () -> String) {
     fun parse(html: String): ScheduleMonth {
         val document = Jsoup.parse(html, baseUrl())
         val title = document.selectFirst(".schedule-list-page .active-month")
@@ -106,10 +106,10 @@ class LostFilmScheduleParser(private val baseUrl: () -> String = { BASE_URL }) {
             val dateLabel = dateMatch.value.normalizeText()
 
             val targetUrl = listOfNotNull(
-                row.selectFirst("td.beta")?.onclickGoToUrl(),
-                row.selectFirst("td.gamma")?.onclickGoToUrl(),
-                delta.onclickGoToUrl(),
-                alpha.onclickGoToUrl(),
+                row.selectFirst("td.beta")?.onclickGoToUrl(baseUrl()),
+                row.selectFirst("td.gamma")?.onclickGoToUrl(baseUrl()),
+                delta.onclickGoToUrl(baseUrl()),
+                alpha.onclickGoToUrl(baseUrl()),
             ).firstOrNull().orEmpty()
             val kind = when {
                 targetUrl.contains("/movies/", ignoreCase = true) -> ReleaseKind.MOVIE
@@ -242,10 +242,10 @@ private fun safeLocalDate(year: Int, month: Int, day: Int): LocalDate? = try {
     null
 }
 
-private fun Element.onclickGoToUrl(): String = goToUrlRegex.find(attr("onclick"))
+private fun Element.onclickGoToUrl(baseUrl: String): String = goToUrlRegex.find(attr("onclick"))
     ?.groupValues
     ?.getOrNull(1)
-    ?.let(::resolveUrl)
+    ?.let { resolveUrl(it, baseUrl) }
     .orEmpty()
 
 private fun String.toCompactEpisodeLabel(): String {

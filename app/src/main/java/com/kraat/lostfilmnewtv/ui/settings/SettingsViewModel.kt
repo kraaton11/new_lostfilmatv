@@ -386,7 +386,9 @@ class SettingsViewModel @Inject constructor(
                 CacheClearState.CLEARED
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (_: Exception) {
+            } catch (_: IOException) {
+                CacheClearState.FAILED
+            } catch (_: RuntimeException) {
                 CacheClearState.FAILED
             }
             _uiState.update { it.copy(cacheClearState = result) }

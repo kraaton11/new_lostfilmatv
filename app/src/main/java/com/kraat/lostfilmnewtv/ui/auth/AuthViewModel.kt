@@ -114,7 +114,10 @@ class AuthViewModel @Inject constructor(
                 }
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Exception) {
+            } catch (e: IOException) {
+                logger.e(TAG, "Password login failed", e)
+                current.copy(submitting = false, message = "Не удалось войти. Попробуйте ещё раз")
+            } catch (e: RuntimeException) {
                 logger.e(TAG, "Password login failed", e)
                 current.copy(submitting = false, message = "Не удалось войти. Попробуйте ещё раз")
             }
@@ -133,7 +136,9 @@ class AuthViewModel @Inject constructor(
         authRepository.loadCaptcha()
     } catch (e: CancellationException) {
         throw e
-    } catch (_: Exception) {
+    } catch (_: IOException) {
+        null
+    } catch (_: RuntimeException) {
         null
     }
 
@@ -153,7 +158,7 @@ class AuthViewModel @Inject constructor(
                 AuthUiState.RecoverableError(
                     "Телевизор не подключён к локальной сети. Проверьте Wi-Fi или Ethernet и попробуйте снова.",
                 )
-            } catch (e: Exception) {
+            } catch (e: RuntimeException) {
                 logger.e(TAG, "Cannot start LAN login", e)
                 AuthUiState.RecoverableError("Не удалось запустить вход с телефона.")
             }

@@ -2,11 +2,12 @@ package com.kraat.lostfilmnewtv.data.parser
 
 import com.kraat.lostfilmnewtv.data.model.LostFilmSearchItem
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
+import com.kraat.lostfilmnewtv.data.parser.BASE_URL
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class LostFilmSearchParserTest {
-    private val parser = LostFilmSearchParser()
+    private val parser = LostFilmSearchParser { BASE_URL }
 
     @Test
     fun parse_returnsSeriesAndMovies_andIgnoresPeopleRows() {

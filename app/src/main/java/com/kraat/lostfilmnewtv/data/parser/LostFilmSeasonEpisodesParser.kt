@@ -18,7 +18,7 @@ private val ruReleaseDateRegex = Regex("""Ru:\s*(\d{2}\.\d{2}\.\d{4})""")
 private val ruReleaseLabelRegex = Regex("""Ru:\s*(.*?)(?:\s*Eng:|$)""", RegexOption.IGNORE_CASE)
 private val seasonSerialIdRegex = Regex("""\bserial_id\s*=\s*['"](\d+)['"]""")
 
-class LostFilmSeasonEpisodesParser(private val baseUrl: () -> String = { BASE_URL }) {
+class LostFilmSeasonEpisodesParser(private val baseUrl: () -> String) {
     fun parseSerialId(html: String): String? =
         seasonSerialIdRegex.find(html)?.groupValues?.getOrNull(1)
 
@@ -176,7 +176,7 @@ class LostFilmSeasonEpisodesParser(private val baseUrl: () -> String = { BASE_UR
             .mapNotNull { onclick ->
                 goToUrlRegex.find(onclick.orEmpty())?.groupValues?.getOrNull(1)
             }
-            .map(::resolveUrl)
+            .map { resolveUrl(it, baseUrl()) }
             .firstOrNull()
             ?: return null
 

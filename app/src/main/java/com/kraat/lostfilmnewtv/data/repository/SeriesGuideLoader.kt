@@ -91,7 +91,9 @@ internal class SeriesGuideLoader(
             )
         } catch (exception: CancellationException) {
             throw exception
-        } catch (exception: Exception) {
+        } catch (exception: IOException) {
+            SeriesGuideResult.Error(exception.message ?: "Не удалось загрузить гид по сериям")
+        } catch (exception: IllegalStateException) {
             SeriesGuideResult.Error(exception.message ?: "Не удалось загрузить гид по сериям")
         }
     }
@@ -112,7 +114,9 @@ internal class SeriesGuideLoader(
             SeriesOverviewResult.Success(overview = parsedOverview)
         } catch (exception: CancellationException) {
             throw exception
-        } catch (exception: Exception) {
+        } catch (exception: IOException) {
+            SeriesOverviewResult.Error(exception.message ?: "Не удалось загрузить обзор")
+        } catch (exception: IllegalStateException) {
             SeriesOverviewResult.Error(exception.message ?: "Не удалось загрузить обзор")
         }
     }

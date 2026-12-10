@@ -17,7 +17,7 @@ private val yearRegex = Regex("""\b(19|20)\d{2}\b""")
 
 data class ReleaseWatchMarker(val detailsUrl: String, val episodeId: String, val serialId: String)
 
-class LostFilmListParser(private val baseUrl: () -> String = { BASE_URL }) {
+class LostFilmListParser(private val baseUrl: () -> String) {
     fun parse(html: String, pageNumber: Int, fetchedAt: Long = 0L): List<ReleaseSummary> {
         val document = Jsoup.parse(html, baseUrl())
 
@@ -30,7 +30,7 @@ class LostFilmListParser(private val baseUrl: () -> String = { BASE_URL }) {
                     positionInPage = index,
                     fetchedAt = fetchedAt,
                 )
-            } catch (e: Exception) {
+            } catch (e: RuntimeException) {
                 logParserWarning("LostFilmListParser", "Skipping malformed row $index", e)
                 null
             }
@@ -181,7 +181,7 @@ fun String.extractYear(): Int? = yearRegex.find(this)
     ?.value
     ?.toIntOrNull()
 
-fun Element?.absoluteUrl(attributeName: String, baseUrl: String = BASE_URL): String {
+fun Element?.absoluteUrl(attributeName: String, baseUrl: String): String {
     val value = this?.attr("abs:$attributeName").orEmpty()
 
     return resolveUrl(value.ifBlank { this?.attr(attributeName).orEmpty() }, baseUrl)
@@ -190,8 +190,6 @@ fun Element?.absoluteUrl(attributeName: String, baseUrl: String = BASE_URL): Str
 fun Element?.textOrEmpty(): String = this?.text()?.normalizeText().orEmpty()
 
 fun String.normalizeText(): String = trim().replace('\u00A0', ' ')
-
-fun resolveUrl(url: String): String = resolveUrl(url, BASE_URL)
 
 internal fun resolveUrl(url: String, baseUrl: String): String = when {
     url.startsWith(

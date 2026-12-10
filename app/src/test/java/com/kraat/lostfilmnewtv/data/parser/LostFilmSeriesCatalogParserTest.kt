@@ -1,6 +1,7 @@
 package com.kraat.lostfilmnewtv.data.parser
 
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
+import com.kraat.lostfilmnewtv.data.parser.BASE_URL
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -10,7 +11,7 @@ class LostFilmSeriesCatalogParserTest {
     fun parsesSeriesCatalogRows() {
         val html = fixture("series-catalog.html")
 
-        val results = LostFilmSeriesCatalogParser().parse(html, fetchedAt = 42L)
+        val results = LostFilmSeriesCatalogParser { BASE_URL }.parse(html, fetchedAt = 42L)
 
         assertEquals(2, results.size)
 
@@ -47,7 +48,7 @@ class LostFilmSeriesCatalogParserTest {
             }
         """.trimIndent()
 
-        val item = LostFilmSeriesCatalogParser()
+        val item = LostFilmSeriesCatalogParser { BASE_URL }
             .parseSearchJson(json = json, pageNumber = 2, fetchedAt = 43L)
             .single()
 
