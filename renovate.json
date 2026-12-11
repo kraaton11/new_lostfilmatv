@@ -2,5 +2,55 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
     "config:recommended"
+  ],
+  "schedule": [
+    "weekly"
+  ],
+  "platform": "github",
+  "gradle": {
+    "enabled": true
+  },
+  "github-actions": {
+    "enabled": true
+  },
+  "automerge": false,
+  "dependencyDashboard": true,
+  "packageRules": [
+    {
+      "description": "Группа AndroidX: minor и patch обновления одной пачкой",
+      "matchPackageNames": [
+        "androidx.*"
+      ],
+      "groupName": "androidx-libraries",
+      "separateMinorPatch": false,
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ]
+    },
+    {
+      "description": "Kotlin и KSP обновлять группой, версии >= 2.3 пока не трогать",
+      "matchPackageNames": [
+        "org.jetbrains.kotlin*",
+        "com.google.devtools.ksp*"
+      ],
+      "groupName": "kotlin-toolchain",
+      "rangeStrategy": "pin",
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "major"
+      ],
+      "excludeVersion": ">= 2.3.0"
+    },
+    {
+      "description": "AGP, Gradle wrapper и Kotlin обновлять только вручную одной правкой",
+      "matchPackageNames": [
+        "com.android.application",
+        "com.android.library",
+        "org.gradle*"
+      ],
+      "enabled": false
+    }
   ]
 }
