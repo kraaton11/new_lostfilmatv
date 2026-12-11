@@ -11,7 +11,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.updates.UpdateCheckMode
 
 @Composable
@@ -41,17 +43,34 @@ internal fun UpdatesSectionContent(
     val isInstallEnabled by remember(isDownloadingUpdate) {
         derivedStateOf { !isDownloadingUpdate }
     }
+    // Ресурсы и summaryLabel вычисляем безусловно: условные вызовы
+    // stringResource создают группы, которые при смене статуса
+    // сдвигают слоты последующих кнопок.
+    val downloadingProgressText = installDownloadProgress?.let {
+        stringResource(R.string.settings_updates_downloading, it)
+    }
+    val downloadingPlainText = stringResource(R.string.settings_updates_downloading_plain)
+    val modeSummaryText = selectedUpdateMode.summaryLabel()
     val updateStatus = when {
-        isDownloadingUpdate -> installDownloadProgress?.let { "Скачивание обновления… $it%" }
-            ?: "Скачивание обновления…"
-        else -> statusText ?: selectedUpdateMode.summaryLabel()
+        isDownloadingUpdate -> downloadingProgressText ?: downloadingPlainText
+        else -> statusText ?: modeSummaryText
     }
     SettingsOverviewCard(
-        title = "Обновления",
-        subtitle = "Режим проверки и установка новой версии через GitHub.",
+        title = stringResource(R.string.settings_updates_title),
+        subtitle = stringResource(R.string.settings_updates_subtitle),
     ) {
-        SettingsOverviewValue(text = "Установлена версия: $installedVersionText")
-        SettingsOverviewValue(text = "Последняя версия: ${latestVersionText ?: "-"}")
+        SettingsOverviewValue(
+            text = stringResource(
+                R.string.settings_updates_installed_version,
+                installedVersionText,
+            ),
+        )
+        SettingsOverviewValue(
+            text = stringResource(
+                R.string.settings_updates_latest_version,
+                latestVersionText ?: "-",
+            ),
+        )
         SettingsOverviewValue(text = updateStatus)
     }
     Column(
@@ -153,24 +172,29 @@ internal fun UpdatesSectionContent(
         }
     }
 }
+
+@Composable
 private fun UpdateCheckMode.shortLabel(): String = when (this) {
-    UpdateCheckMode.MANUAL -> "Ручная проверка"
-    UpdateCheckMode.QUIET_CHECK -> "Автоматическая проверка"
+    UpdateCheckMode.MANUAL -> stringResource(R.string.settings_updates_manual_mode)
+    UpdateCheckMode.QUIET_CHECK -> stringResource(R.string.settings_updates_auto_mode)
 }
 
+@Composable
 private fun UpdateCheckMode.description(): String = when (this) {
-    UpdateCheckMode.MANUAL -> "Приложение не ищет обновления само."
-    UpdateCheckMode.QUIET_CHECK -> "Тихо проверять и показывать доступную версию."
+    UpdateCheckMode.MANUAL -> stringResource(R.string.settings_updates_manual_desc)
+    UpdateCheckMode.QUIET_CHECK -> stringResource(R.string.settings_updates_auto_desc)
 }
 
+@Composable
 private fun UpdateCheckMode.summaryLabel(): String = when (this) {
-    UpdateCheckMode.MANUAL -> "Ручная проверка"
-    UpdateCheckMode.QUIET_CHECK -> "Автоматическая проверка"
+    UpdateCheckMode.MANUAL -> stringResource(R.string.settings_updates_manual_mode)
+    UpdateCheckMode.QUIET_CHECK -> stringResource(R.string.settings_updates_auto_mode)
 }
 
+@Composable
 internal fun UpdateCheckMode.shortSummary(): String = when (this) {
-    UpdateCheckMode.MANUAL -> "Вручную"
-    UpdateCheckMode.QUIET_CHECK -> "Авто"
+    UpdateCheckMode.MANUAL -> stringResource(R.string.settings_updates_manual_short)
+    UpdateCheckMode.QUIET_CHECK -> stringResource(R.string.settings_updates_auto_short)
 }
 
 internal fun UpdateCheckMode.buttonTag(): String = SettingsFocusTarget.UpdateChannel(this).toTag()

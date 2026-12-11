@@ -37,10 +37,12 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kraat.lostfilmnewtv.BuildConfig
+import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.data.parser.LostFilmBaseUrl
 import com.kraat.lostfilmnewtv.playback.PlaybackQualityPreference
 import com.kraat.lostfilmnewtv.playback.WatchedMarkingMode
@@ -188,9 +190,9 @@ fun SettingsScreen(
 
     val qualitySummary = state.playbackQuality.shortLabel()
     val watchedSummary = when (state.watchedMarkingMode) {
-        WatchedMarkingMode.AUTO -> "авто-отметка"
-        WatchedMarkingMode.ASK_AFTER_RETURN -> "спросить после возврата"
-        WatchedMarkingMode.DISABLED -> "ручная отметка"
+        WatchedMarkingMode.AUTO -> stringResource(R.string.settings_marking_auto_short)
+        WatchedMarkingMode.ASK_AFTER_RETURN -> stringResource(R.string.settings_marking_ask_short)
+        WatchedMarkingMode.DISABLED -> stringResource(R.string.settings_marking_manual_short)
     }
     val playbackSummary = "$qualitySummary · $watchedSummary"
     val updateSummary = updateSummary(
@@ -203,7 +205,14 @@ fun SettingsScreen(
     )
     val channelSummary = state.channelMode.shortLabel()
     val serverSummary = activeLostFilmHost.substringAfter("://").removePrefix("www.")
-    val accountSummary = if (isAuthenticated) "Вход выполнен" else "Без входа"
+    val accountSummary =
+        stringResource(
+            if (isAuthenticated) {
+                R.string.settings_account_signed_in
+            } else {
+                R.string.settings_account_signed_out
+            },
+        )
     val aboutSummary = BuildConfig.VERSION_NAME
 
     Column(
@@ -214,7 +223,7 @@ fun SettingsScreen(
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(
-            text = "Настройки",
+            text = stringResource(R.string.settings_title),
             color = TextPrimary,
             style = LostFilmTypography.ScreenTitle,
         )
@@ -442,25 +451,25 @@ fun SettingsScreen(
 private fun SettingsRemoteHints(contentHasFocus: Boolean, focusedAction: SettingsFocusTarget?) {
     val hints = when {
         !contentHasFocus -> listOf(
-            "↑ ↓" to "Перейти к разделу",
-            "OK / →" to "Открыть раздел",
-            "Назад" to "Выйти",
+            "↑ ↓" to stringResource(R.string.settings_hint_navigate),
+            "OK / →" to stringResource(R.string.settings_hint_open_section),
+            "Назад" to stringResource(R.string.settings_hint_exit),
         )
         focusedAction is SettingsFocusTarget.PlaybackQuality -> listOf(
-            "← →" to "Переместить фокус",
-            "OK" to "Выбрать",
-            "Назад" to "К разделам",
+            "← →" to stringResource(R.string.settings_hint_move_focus),
+            "OK" to stringResource(R.string.settings_hint_select),
+            "Назад" to stringResource(R.string.settings_hint_to_sections),
         )
         focusedAction == SettingsFocusTarget.TorrServeBaseUrl ||
             focusedAction == SettingsFocusTarget.TorrServeLogin ||
             focusedAction == SettingsFocusTarget.TorrServePassword ||
             focusedAction == SettingsFocusTarget.LostFilmHost -> listOf(
-            "↑ ↓" to "По настройкам",
-            "Назад" to "Закрыть клавиатуру или вернуться к разделам",
+            "↑ ↓" to stringResource(R.string.settings_hint_settings_nav),
+            "Назад" to stringResource(R.string.settings_hint_close_keyboard),
         )
         else -> listOf(
-            "OK" to "Выбрать",
-            "Назад" to "К разделам",
+            "OK" to stringResource(R.string.settings_hint_select),
+            "Назад" to stringResource(R.string.settings_hint_to_sections),
         )
     }
 
@@ -482,13 +491,41 @@ private fun SettingsRemoteHints(contentHasFocus: Boolean, focusedAction: Setting
     }
 }
 
-enum class SettingsSection(val railTitle: String, val tag: String, val summaryTag: String) {
-    PLAYBACK("Воспроизведение", "settings-section-playback", "settings-section-playback-summary"),
-    INTERFACE("Интерфейс", "settings-section-interface", "settings-section-interface-summary"),
-    SOURCE("Источник и аккаунт", "settings-section-source", "settings-section-source-summary"),
-    CHANNEL("Канал Android TV", "settings-section-channel", "settings-section-channel-summary"),
-    UPDATES("Обновления", "settings-section-updates", "settings-section-updates-summary"),
-    ABOUT("О приложении", "settings-section-about", "settings-section-about-summary"),
+enum class SettingsSection(
+    @androidx.annotation.StringRes val railTitleRes: Int,
+    val tag: String,
+    val summaryTag: String,
+) {
+    PLAYBACK(
+        R.string.settings_section_playback,
+        "settings-section-playback",
+        "settings-section-playback-summary",
+    ),
+    INTERFACE(
+        R.string.settings_section_interface,
+        "settings-section-interface",
+        "settings-section-interface-summary",
+    ),
+    SOURCE(
+        R.string.settings_section_source,
+        "settings-section-source",
+        "settings-section-source-summary",
+    ),
+    CHANNEL(
+        R.string.settings_section_channel,
+        "settings-section-channel",
+        "settings-section-channel-summary",
+    ),
+    UPDATES(
+        R.string.settings_section_updates,
+        "settings-section-updates",
+        "settings-section-updates-summary",
+    ),
+    ABOUT(
+        R.string.settings_section_about,
+        "settings-section-about",
+        "settings-section-about-summary",
+    ),
     ;
 
     companion object {
@@ -528,17 +565,17 @@ private fun SettingsSectionRail(
         ) {
             sections.forEachIndexed { index, section ->
                 if (section == SettingsSection.PLAYBACK && showGroupLabels) {
-                    SettingsGroupLabel("ПРИЛОЖЕНИЕ")
+                    SettingsGroupLabel(stringResource(R.string.settings_group_app))
                 }
                 if (section == SettingsSection.CHANNEL) {
                     if (showGroupLabels) {
-                        SettingsGroupLabel("СИСТЕМА")
+                        SettingsGroupLabel(stringResource(R.string.settings_group_system))
                     } else {
                         Spacer(Modifier.height(4.dp))
                     }
                 }
                 SettingsTvButton(
-                    text = section.railTitle,
+                    text = stringResource(section.railTitleRes),
                     iconPath = section.iconPath(),
                     summary = when (section) {
                         SettingsSection.PLAYBACK -> playbackSummary
@@ -670,6 +707,7 @@ private fun targetContentTag(
     }
 }
 
+@Composable
 private fun updateSummary(
     updateMode: UpdateCheckMode,
     statusText: String?,
@@ -677,10 +715,22 @@ private fun updateSummary(
     isDownloadingUpdate: Boolean,
     installDownloadProgress: Int?,
     installUrl: String?,
-): String = when {
-    isDownloadingUpdate -> installDownloadProgress?.let { "Скачивание $it%" } ?: "Скачивание"
-    isCheckingForUpdates -> "Проверяем..."
-    !statusText.isNullOrBlank() -> statusText
-    !installUrl.isNullOrBlank() -> "Доступно обновление"
-    else -> updateMode.shortSummary()
+): String {
+    // Ресурсы и shortSummary вычисляем безусловно: условные вызовы
+    // stringResource создают группы, которые при смене статуса
+    // сдвигают слоты последующих элементов.
+    val downloadingProgressText = installDownloadProgress?.let {
+        stringResource(R.string.settings_download_progress, it)
+    }
+    val downloadingPlainText = stringResource(R.string.settings_download_plain)
+    val checkingText = stringResource(R.string.settings_updates_checking)
+    val updateAvailableText = stringResource(R.string.settings_updates_available)
+    val modeSummaryText = updateMode.shortSummary()
+    return when {
+        isDownloadingUpdate -> downloadingProgressText ?: downloadingPlainText
+        isCheckingForUpdates -> checkingText
+        !statusText.isNullOrBlank() -> statusText
+        !installUrl.isNullOrBlank() -> updateAvailableText
+        else -> modeSummaryText
+    }
 }

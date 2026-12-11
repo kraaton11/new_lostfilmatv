@@ -26,9 +26,11 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.playback.WatchedMarkingMode
 import com.kraat.lostfilmnewtv.ui.home.requestFocusWhenReady
 import com.kraat.lostfilmnewtv.ui.theme.HomeAccentGold
@@ -97,8 +99,13 @@ internal fun TorrServeSettingsSection(
             !isCheckingTorrServe && torrServeStatusText != null -> colors.statusDanger
             else -> colors.textMuted
         }
+        // Ресурс вычисляем безусловно: условный вызов stringResource создаёт
+        // группу, которая при вводе адреса сдвигает слоты последующих элементов.
+        val enterAddressText = stringResource(R.string.settings_torrserve_enter_address)
         SettingsOverviewCard(
-            title = normalizeTorrServeBaseUrl(torrServeBaseUrl) ?: "Укажите адрес TorrServe",
+            title =
+            normalizeTorrServeBaseUrl(torrServeBaseUrl)
+                ?: enterAddressText,
             tag = "settings-torrserve-overview",
             modifier = Modifier.background(HomePanelSurface, LostFilmShapes.Medium).padding(8.dp),
         ) {
@@ -107,23 +114,30 @@ internal fun TorrServeSettingsSection(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Canvas(Modifier.size(8.dp)) { drawCircle(statusColor) }
+                // Ресурсы вычисляем безусловно: условные вызовы stringResource
+                // создают группы, которые при смене статуса сдвигают слоты кнопок.
+                val checkingText = stringResource(R.string.settings_torrserve_checking)
+                val connectedText = stringResource(R.string.settings_torrserve_connected)
+                val uncheckedText = stringResource(R.string.settings_torrserve_address_unchecked)
                 val status = when {
-                    isCheckingTorrServe -> "Проверяем подключение…"
+                    isCheckingTorrServe -> checkingText
                     torrServeStatusText != null -> torrServeStatusText
-                    isTorrServeConnected -> "Подключён"
-                    else -> "Адрес ещё не проверен"
+                    isTorrServeConnected -> connectedText
+                    else -> uncheckedText
                 }
                 SettingsOverviewValue(text = status)
             }
             if (isTorrServeClientAvailable == false) {
-                SettingsOverviewValue(text = "Клиент TorrServe на ТВ недоступен")
+                SettingsOverviewValue(
+                    text = stringResource(R.string.settings_torrserve_client_unavailable_value),
+                )
             }
             if (!expanded && hasUnsavedTorrServeChanges) {
-                SettingsOverviewValue(text = "Есть несохранённые изменения")
+                SettingsOverviewValue(text = stringResource(R.string.settings_unsaved_changes))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 SettingsRowButton(
-                    title = "Проверить",
+                    title = stringResource(R.string.settings_torrserve_check_title),
                     value = "",
                     onClick = onCheckTorrServeClick,
                     tag = check.toTag(),
@@ -138,7 +152,7 @@ internal fun TorrServeSettingsSection(
                     },
                 )
                 SettingsRowButton(
-                    title = "С телефона",
+                    title = stringResource(R.string.settings_torrserve_from_phone),
                     value = "",
                     onClick = onStartPhoneAddressInput,
                     tag = phone.toTag(),
@@ -153,7 +167,13 @@ internal fun TorrServeSettingsSection(
                     },
                 )
                 SettingsRowButton(
-                    title = if (expanded) "Свернуть" else "Настроить",
+                    title = stringResource(
+                        if (expanded) {
+                            R.string.settings_torrserve_collapse
+                        } else {
+                            R.string.settings_torrserve_configure
+                        },
+                    ),
                     value = "",
                     onClick = {
                         requester(configure).requestFocus()
@@ -194,7 +214,7 @@ internal fun TorrServeSettingsSection(
                 SettingsTextField(
                     value = torrServeBaseUrl,
                     onValueChange = onTorrServeBaseUrlChanged,
-                    label = "Адрес TorrServe",
+                    label = stringResource(R.string.settings_torrserve_address_label),
                     tag = address.toTag(),
                     onFocused = { onActionFocused(address) },
                     modifier = fieldFocus(
@@ -206,7 +226,7 @@ internal fun TorrServeSettingsSection(
                 SettingsTextField(
                     value = torrServeLogin,
                     onValueChange = onTorrServeLoginChanged,
-                    label = "Логин",
+                    label = stringResource(R.string.settings_torrserve_login_label),
                     tag = login.toTag(),
                     onFocused = { onActionFocused(login) },
                     modifier = fieldFocus(login, address, password),
@@ -214,7 +234,7 @@ internal fun TorrServeSettingsSection(
                 SettingsTextField(
                     value = torrServePassword,
                     onValueChange = onTorrServePasswordChanged,
-                    label = "Пароль",
+                    label = stringResource(R.string.settings_torrserve_password_label),
                     tag = password.toTag(),
                     onFocused = { onActionFocused(password) },
                     modifier = fieldFocus(password, login, visibility),
@@ -222,7 +242,7 @@ internal fun TorrServeSettingsSection(
                     showPassword = showPassword,
                 )
                 SettingsRowButton(
-                    title = "Показывать пароль",
+                    title = stringResource(R.string.settings_torrserve_show_password),
                     value = "",
                     toggle = true,
                     isSelected = showPassword,
@@ -236,12 +256,12 @@ internal fun TorrServeSettingsSection(
                     },
                 )
                 if (hasUnsavedTorrServeChanges) {
-                    SettingsOverviewValue(text = "Есть несохранённые изменения")
+                    SettingsOverviewValue(text = stringResource(R.string.settings_unsaved_changes))
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     SettingsRowButton(
-                        title = "Сохранить",
-                        description = "Применить настройки и проверить подключение.",
+                        title = stringResource(R.string.settings_action_save),
+                        description = stringResource(R.string.settings_torrserve_save_desc),
                         value = "",
                         onClick = {
                             showPassword = false
@@ -257,8 +277,8 @@ internal fun TorrServeSettingsSection(
                             },
                     )
                     SettingsRowButton(
-                        title = "Сбросить",
-                        description = "Вернуть настройки по умолчанию.",
+                        title = stringResource(R.string.settings_action_reset),
+                        description = stringResource(R.string.settings_torrserve_reset_desc),
                         value = "",
                         onClick = {
                             showPassword = false
