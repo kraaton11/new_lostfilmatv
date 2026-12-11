@@ -102,9 +102,6 @@
     <file name="src/main/java/com/kraat/lostfilmnewtv/ui/home/HomeStatePanels.kt">
         <error line="188" column="101" source="standard:max-line-length" />
     </file>
-    <file name="src/main/java/com/kraat/lostfilmnewtv/ui/home/HomeViewModel.kt">
-        <error line="805" column="101" source="standard:max-line-length" />
-    </file>
     <file name="src/main/java/com/kraat/lostfilmnewtv/ui/settings/AccountSettingsSection.kt">
         <error line="37" column="101" source="standard:max-line-length" />
     </file>

@@ -182,7 +182,7 @@ class HomeViewModel @Inject constructor(
             restartFavorites = { updateSelection ->
                 restartFavorites(updateSelection = updateSelection)
             },
-            onEndReached = { onEndReached() },
+            onEndReached = { pagingCoordinator.onEndReached() },
         )
     }
 
@@ -231,129 +231,30 @@ class HomeViewModel @Inject constructor(
         cancelCatalog = { mode -> catalogLoader.cancel(mode) },
     )
 
+    private val pagingCoordinator = HomePagingCoordinator(
+        uiState = _uiState,
+        loadPage = { pageNumber, isPagingRequest -> loadPage(pageNumber, isPagingRequest) },
+        loadMovies = { pageNumber, isPagingRequest ->
+            catalogLoader.loadMovies(pageNumber, isPagingRequest)
+        },
+        loadSeriesCatalog = { pageNumber, isPagingRequest ->
+            catalogLoader.loadSeriesCatalog(pageNumber, isPagingRequest)
+        },
+        loadFavorites = { pageNumber, isPagingRequest ->
+            loadFavorites(pageNumber, isPagingRequest)
+        },
+        loadNewFavorites = { interactionCoordinator.loadNewFavorites() },
+    )
+
     fun onStart() = lifecycleCoordinator.onStart(initialSelectedMode)
 
     fun onResume() = lifecycleCoordinator.onResume()
 
-    fun onRetry() {
-        when (_uiState.value.selectedMode) {
-            HomeFeedMode.Favorites -> {
-                if (_uiState.value.showFavoriteSeries) {
-                    loadFavorites()
-                    return
-                }
-                val md = _uiState.value.modeData(HomeFeedMode.Favorites)
-                if (md.pagingErrorMessage == null ||
-                    md.isPaging ||
-                    !md.hasNextPage ||
-                    md.contentState !is HomeModeContentState.Content
-                ) {
-                    return
-                }
-                loadFavorites(pageNumber = md.nextPage, isPagingRequest = true)
-            }
-            HomeFeedMode.Movies -> {
-                catalogLoader.loadMovies(pageNumber = 1, isPagingRequest = false)
-                return
-            }
-            HomeFeedMode.Series -> {
-                catalogLoader.loadSeriesCatalog(pageNumber = 1, isPagingRequest = false)
-                return
-            }
-            HomeFeedMode.AllNew -> {
-                if (_uiState.value.newFavoritesStatus is HomeModeContentState.Error) {
-                    interactionCoordinator.loadNewFavorites()
-                    return
-                }
-            }
-        }
-        loadPage(pageNumber = 1, isPagingRequest = false)
-        catalogLoader.loadMovies(pageNumber = 1, isPagingRequest = false)
-        catalogLoader.loadSeriesCatalog(pageNumber = 1, isPagingRequest = false)
-        loadFavorites()
-    }
+    fun onRetry() = pagingCoordinator.onRetry()
 
-    fun onPagingRetry() {
-        val state = _uiState.value
-        val mode = state.selectedMode
-        val md = state.modeData(mode)
-        when (mode) {
-            HomeFeedMode.AllNew -> {
-                if (md.pagingErrorMessage == null ||
-                    md.isPaging ||
-                    state.isInitialLoading ||
-                    !md.hasNextPage
-                ) {
-                    return
-                }
-                loadPage(pageNumber = md.nextPage, isPagingRequest = true)
-            }
-            HomeFeedMode.Movies -> {
-                if (md.pagingErrorMessage == null || md.isPaging || !md.hasNextPage) return
-                catalogLoader.loadMovies(pageNumber = md.nextPage, isPagingRequest = true)
-            }
-            HomeFeedMode.Favorites -> {
-                if (md.pagingErrorMessage == null ||
-                    md.isPaging ||
-                    !md.hasNextPage ||
-                    md.contentState !is HomeModeContentState.Content
-                ) {
-                    return
-                }
-                loadFavorites(pageNumber = md.nextPage, isPagingRequest = true)
-            }
-            HomeFeedMode.Series -> {
-                if (md.pagingErrorMessage == null || md.isPaging || !md.hasNextPage) return
-                catalogLoader.loadSeriesCatalog(pageNumber = md.nextPage, isPagingRequest = true)
-            }
-        }
-    }
+    fun onPagingRetry() = pagingCoordinator.onPagingRetry()
 
-    fun onEndReached() {
-        val state = _uiState.value
-        val mode = state.selectedMode
-        val md = state.modeData(mode)
-        when (mode) {
-            HomeFeedMode.AllNew -> {
-                if (state.isInitialLoading ||
-                    md.isPaging ||
-                    !state.canPageNewFeed ||
-                    state.fullScreenErrorMessage != null
-                ) {
-                    return
-                }
-                loadPage(pageNumber = md.nextPage, isPagingRequest = true)
-            }
-            HomeFeedMode.Movies -> {
-                if (md.isPaging ||
-                    !md.hasNextPage ||
-                    md.contentState !is HomeModeContentState.Content
-                ) {
-                    return
-                }
-                catalogLoader.loadMovies(pageNumber = md.nextPage, isPagingRequest = true)
-            }
-            HomeFeedMode.Favorites -> {
-                if (md.isPaging ||
-                    !md.hasNextPage ||
-                    md.pagingErrorMessage != null ||
-                    md.contentState !is HomeModeContentState.Content
-                ) {
-                    return
-                }
-                loadFavorites(pageNumber = md.nextPage, isPagingRequest = true)
-            }
-            HomeFeedMode.Series -> {
-                if (md.isPaging ||
-                    !md.hasNextPage ||
-                    md.contentState !is HomeModeContentState.Content
-                ) {
-                    return
-                }
-                catalogLoader.loadSeriesCatalog(pageNumber = md.nextPage, isPagingRequest = true)
-            }
-        }
-    }
+    fun onEndReached() = pagingCoordinator.onEndReached()
 
     suspend fun loadReleasePreview(detailsUrl: String): HomeReleasePreview =
         previewLoader.loadReleasePreview(detailsUrl)

@@ -6,11 +6,11 @@
     <ID>ComplexCondition:HomeRail.kt$(!shouldRequestFocus &amp;&amp; !hasReturnFocusRequest) || targetRequester == null || targetIndex &lt; 0</ID>
     <ID>ComplexCondition:HomeCatalogLoader.kt$HomeCatalogLoader$isFavorites &amp;&amp; ( !state.showFavoriteSeries || !current.isVisible || currentFavoritesRequestToken() != requestToken )</ID>
     <ID>CyclomaticComplexMethod:HomeCatalogLoader.kt$HomeCatalogLoader$private fun loadCatalogPage(mode: HomeFeedMode, pageNumber: Int, isPagingRequest: Boolean)</ID>
-    <ID>ComplexCondition:HomeViewModel.kt$HomeViewModel$md.isPaging || !md.hasNextPage || md.pagingErrorMessage != null || md.contentState !is HomeModeContentState.Content</ID>
-    <ID>ComplexCondition:HomeViewModel.kt$HomeViewModel$md.pagingErrorMessage == null || md.isPaging || !md.hasNextPage || md.contentState !is HomeModeContentState.Content</ID>
-    <ID>ComplexCondition:HomeViewModel.kt$HomeViewModel$md.pagingErrorMessage == null || md.isPaging || state.isInitialLoading || !md.hasNextPage</ID>
+    <ID>ComplexCondition:HomePagingCoordinator.kt$HomePagingCoordinator$md.isPaging || !md.hasNextPage || md.pagingErrorMessage != null || md.contentState !is HomeModeContentState.Content</ID>
+    <ID>ComplexCondition:HomePagingCoordinator.kt$HomePagingCoordinator$md.pagingErrorMessage == null || md.isPaging || !md.hasNextPage || md.contentState !is HomeModeContentState.Content</ID>
+    <ID>ComplexCondition:HomePagingCoordinator.kt$HomePagingCoordinator$md.pagingErrorMessage == null || md.isPaging || state.isInitialLoading || !md.hasNextPage</ID>
     <ID>ComplexCondition:HomeViewModel.kt$HomeViewModel$started &amp;&amp; state.isFavoritesRailVisible &amp;&amp; !state.showFavoriteSeries &amp;&amp; state.favoriteReleaseFilter != ReleaseWatchFilter.All</ID>
-    <ID>ComplexCondition:HomeViewModel.kt$HomeViewModel$state.isInitialLoading || md.isPaging || !state.canPageNewFeed || state.fullScreenErrorMessage != null</ID>
+    <ID>ComplexCondition:HomePagingCoordinator.kt$HomePagingCoordinator$state.isInitialLoading || md.isPaging || !state.canPageNewFeed || state.fullScreenErrorMessage != null</ID>
     <ID>ComplexCondition:HomeViewModel.kt$HomeViewModel$state.selectedMode != HomeFeedMode.AllNew || state.newReleaseFilter == ReleaseWatchFilter.All || !state.canPageNewFeed || data.isPaging || data.contentState !is HomeModeContentState.Content || data.pagingErrorMessage != null</ID>
     <ID>ComplexCondition:LostFilmAccountRequests.kt$url == null || !url.isHttps || url.origin() !in allowedOrigins || url.username.isNotEmpty() || url.password.isNotEmpty()</ID>
     <ID>ComplexCondition:PosterImage.kt$fillLandscapeBackground &amp;&amp; size != null &amp;&amp; size.width &gt; size.height &amp;&amp; bitmap != null</ID>
@@ -33,9 +33,9 @@
     <ID>CyclomaticComplexMethod:HomeScreen.kt$@Composable fun HomeScreen( state: HomeUiState = demoHomeUiState(), actions: HomeActions = HomeActions(), services: HomeScreenServices = HomeScreenServices(), savedAppUpdate: SavedAppUpdate? = null, isUpdateDownloading: Boolean = false, updateDownloadProgress: Int? = null, )</ID>
     <ID>CyclomaticComplexMethod:HomeScreenTest.kt$HomeScreenTest$@Test @OptIn(ExperimentalTestApi::class) fun homeScreen_sharedReleaseAcrossModes_returnsFocusToRememberedAllNewPoster()</ID>
     <ID>CyclomaticComplexMethod:HomeScreenTest.kt$HomeScreenTest$@Test fun modeToggle_switchesBetweenAllNewAndFavorites_withoutRenderingSecondRail()</ID>
-    <ID>CyclomaticComplexMethod:HomeViewModel.kt$HomeViewModel$fun onEndReached()</ID>
+    <ID>CyclomaticComplexMethod:HomePagingCoordinator.kt$HomePagingCoordinator$internal fun onEndReached()</ID>
     <ID>CyclomaticComplexMethod:HomeLifecycleCoordinator.kt$HomeLifecycleCoordinator$internal fun onHomeModeVisibilityChanged(mode: HomeFeedMode, isVisible: Boolean)</ID>
-    <ID>CyclomaticComplexMethod:HomeViewModel.kt$HomeViewModel$fun onPagingRetry()</ID>
+    <ID>CyclomaticComplexMethod:HomePagingCoordinator.kt$HomePagingCoordinator$internal fun onPagingRetry()</ID>
     <ID>CyclomaticComplexMethod:LanHttpServer.kt$LanHttpServer$private fun parseRequest(readByte: () -&gt; Int): Request</ID>
     <ID>CyclomaticComplexMethod:LostFilmDetailsParser.kt$LostFilmDetailsParser$fun parseFavoriteMetadata(document: Document): FavoriteMetadata?</ID>
     <ID>CyclomaticComplexMethod:LostFilmDetailsParser.kt$LostFilmDetailsParser$fun parseWatchedState(html: String): Boolean?</ID>
@@ -332,10 +332,10 @@
     <ID>ReturnCount:HomeFeedState.kt$internal fun List&lt;HomeContentRail&gt;.matchesHomeRailInputs(state: HomeUiState): Boolean</ID>
     <ID>ReturnCount:HomeFeedState.kt$internal fun applyOptimisticFavoriteChange( currentFavoriteItems: List&lt;ReleaseSummary&gt;, allNewItems: List&lt;ReleaseSummary&gt;, detailsUrl: String, isFavorite: Boolean, ): List&lt;ReleaseSummary&gt;</ID>
     <ID>ReturnCount:HomeFeedState.kt$private fun List&lt;HomeContentRail&gt;.matchesRail( index: Int, railId: String, items: List&lt;ReleaseSummary&gt;, ): Boolean</ID>
-    <ID>ReturnCount:HomeViewModel.kt$HomeViewModel$fun onEndReached()</ID>
-    <ID>ReturnCount:HomeViewModel.kt$HomeViewModel$fun onPagingRetry()</ID>
+    <ID>ReturnCount:HomePagingCoordinator.kt$HomePagingCoordinator$internal fun onEndReached()</ID>
+    <ID>ReturnCount:HomePagingCoordinator.kt$HomePagingCoordinator$internal fun onPagingRetry()</ID>
     <ID>ReturnCount:HomeLifecycleCoordinator.kt$HomeLifecycleCoordinator$internal fun onResume()</ID>
-    <ID>ReturnCount:HomeViewModel.kt$HomeViewModel$fun onRetry()</ID>
+    <ID>ReturnCount:HomePagingCoordinator.kt$HomePagingCoordinator$internal fun onRetry()</ID>
     <ID>ReturnCount:LanHttpServer.kt$LanHttpServer.Request$fun readForm(): Map&lt;String, List&lt;String&gt;&gt;?</ID>
     <ID>ReturnCount:LostFilmArtwork.kt$fun lostFilmArtworkPath(raw: String?, baseUrl: String): String?</ID>
     <ID>ReturnCount:LostFilmArtwork.kt$internal fun lostFilmPortraitUrl( raw: String, baseUrl: String, preferSeriesPortrait: Boolean = false, episodeSeason: Int? = null, ): String?</ID>
