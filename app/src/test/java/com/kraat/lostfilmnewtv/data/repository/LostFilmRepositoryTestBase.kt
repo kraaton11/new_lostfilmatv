@@ -43,8 +43,12 @@ abstract class LostFilmRepositoryTestBase {
     protected lateinit var releaseDao: ReleaseDao
     protected lateinit var favoritesRepository: FavoritesRepository
 
+    protected var currentNow: Long = NOW
+        private set
+
     @Before
     fun setUp() {
+        currentNow = NOW
         database = Room.inMemoryDatabaseBuilder(
             ApplicationProvider.getApplicationContext(),
             LostFilmDatabase::class.java,
@@ -116,7 +120,7 @@ abstract class LostFilmRepositoryTestBase {
             releaseDao = releaseDao,
             cachePreferences = cachePreferences,
             hasAuthenticatedSession = { isAuthenticated },
-            clock = { now },
+            clock = { currentNow },
         )
         return LostFilmRepositoryImpl(
             httpClient = fakeHttpClient,
@@ -129,6 +133,10 @@ abstract class LostFilmRepositoryTestBase {
             favoritesRepository = dagger.internal.DoubleCheck.lazy { favoritesRepository },
             clock = { now },
         )
+    }
+
+    protected fun advanceClockBy(deltaMillis: Long) {
+        currentNow += deltaMillis
     }
 
     protected suspend fun seedStaleFavorite(existingUrl: String) {

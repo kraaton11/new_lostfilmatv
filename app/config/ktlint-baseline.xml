@@ -31,8 +31,8 @@
         <error line="36" column="101" source="standard:max-line-length" />
     </file>
     <file name="src/main/java/com/kraat/lostfilmnewtv/data/repository/FavoritesRepository.kt">
-        <error line="288" column="101" source="standard:max-line-length" />
-        <error line="380" column="101" source="standard:max-line-length" />
+        <error line="298" column="101" source="standard:max-line-length" />
+        <error line="390" column="101" source="standard:max-line-length" />
     </file>
     <file name="src/main/java/com/kraat/lostfilmnewtv/data/repository/SeriesGuideLoader.kt">
         <error line="47" column="101" source="standard:max-line-length" />
@@ -149,41 +149,41 @@
         <error line="369" column="101" source="standard:max-line-length" />
     </file>
     <file name="src/test/java/com/kraat/lostfilmnewtv/data/repository/LostFilmRepositoryFavoritesFeedTest.kt">
-        <error line="118" column="101" source="standard:max-line-length" />
-        <error line="136" column="100" source="standard:max-line-length" />
-        <error line="156" column="101" source="standard:max-line-length" />
-        <error line="162" column="100" source="standard:max-line-length" />
-        <error line="229" column="100" source="standard:max-line-length" />
-        <error line="249" column="101" source="standard:max-line-length" />
-        <error line="255" column="100" source="standard:max-line-length" />
-        <error line="312" column="101" source="standard:max-line-length" />
-        <error line="326" column="101" source="standard:max-line-length" />
-        <error line="370" column="101" source="standard:max-line-length" />
-        <error line="383" column="101" source="standard:max-line-length" />
-        <error line="387" column="101" source="standard:max-line-length" />
-        <error line="438" column="100" source="standard:max-line-length" />
-        <error line="458" column="101" source="standard:max-line-length" />
-        <error line="464" column="100" source="standard:max-line-length" />
-        <error line="484" column="101" source="standard:max-line-length" />
-        <error line="505" column="100" source="standard:max-line-length" />
-        <error line="541" column="101" source="standard:max-line-length" />
-        <error line="620" column="100" source="standard:max-line-length" />
-        <error line="655" column="100" source="standard:max-line-length" />
-        <error line="727" column="101" source="standard:max-line-length" />
-        <error line="733" column="101" source="standard:max-line-length" />
-        <error line="882" column="101" source="standard:max-line-length" />
-        <error line="1016" column="100" source="standard:max-line-length" />
-        <error line="1054" column="101" source="standard:max-line-length" />
-        <error line="1079" column="101" source="standard:max-line-length" />
-        <error line="1085" column="101" source="standard:max-line-length" />
-        <error line="1140" column="101" source="standard:max-line-length" />
-        <error line="1154" column="101" source="standard:max-line-length" />
+        <error line="119" column="101" source="standard:max-line-length" />
+        <error line="137" column="100" source="standard:max-line-length" />
+        <error line="157" column="101" source="standard:max-line-length" />
+        <error line="163" column="100" source="standard:max-line-length" />
+        <error line="230" column="100" source="standard:max-line-length" />
+        <error line="250" column="101" source="standard:max-line-length" />
+        <error line="256" column="100" source="standard:max-line-length" />
+        <error line="313" column="101" source="standard:max-line-length" />
+        <error line="327" column="101" source="standard:max-line-length" />
+        <error line="371" column="101" source="standard:max-line-length" />
+        <error line="384" column="101" source="standard:max-line-length" />
+        <error line="388" column="101" source="standard:max-line-length" />
+        <error line="439" column="100" source="standard:max-line-length" />
+        <error line="459" column="101" source="standard:max-line-length" />
+        <error line="465" column="100" source="standard:max-line-length" />
+        <error line="485" column="101" source="standard:max-line-length" />
+        <error line="506" column="100" source="standard:max-line-length" />
+        <error line="542" column="101" source="standard:max-line-length" />
+        <error line="621" column="100" source="standard:max-line-length" />
+        <error line="656" column="100" source="standard:max-line-length" />
+        <error line="728" column="101" source="standard:max-line-length" />
+        <error line="734" column="101" source="standard:max-line-length" />
+        <error line="883" column="101" source="standard:max-line-length" />
+        <error line="1017" column="100" source="standard:max-line-length" />
+        <error line="1055" column="101" source="standard:max-line-length" />
+        <error line="1080" column="101" source="standard:max-line-length" />
+        <error line="1086" column="101" source="standard:max-line-length" />
+        <error line="1141" column="101" source="standard:max-line-length" />
+        <error line="1155" column="101" source="standard:max-line-length" />
     </file>
     <file name="src/test/java/com/kraat/lostfilmnewtv/data/repository/LostFilmRepositoryFeedTest.kt">
         <error line="121" column="101" source="standard:max-line-length" />
     </file>
     <file name="src/test/java/com/kraat/lostfilmnewtv/data/repository/LostFilmRepositoryTestBase.kt">
-        <error line="290" column="101" source="standard:max-line-length" />
+        <error line="298" column="101" source="standard:max-line-length" />
     </file>
     <file name="src/test/java/com/kraat/lostfilmnewtv/data/repository/LostFilmRepositoryWatchedFavoriteTest.kt">
         <error line="85" column="101" source="standard:max-line-length" />

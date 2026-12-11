@@ -17,6 +17,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.last
@@ -1185,6 +1186,180 @@ class LostFilmRepositoryFavoritesFeedTest : LostFilmRepositoryTestBase() {
                 "https://www.lostfilm.today/series/beta/season_3/episode_1/",
             ),
             roomItems.map { it.detailsUrl },
+        )
+    }
+
+    // Shared scenario for the published-today cache tests: Alpha has a same-day episode whose
+    // publication check is served by [todayHandler]; Beta has a regular earlier episode.
+    private fun publishedTodayCacheRepository(
+        todayDetailRequests: AtomicInteger,
+        todayHandler: () -> String,
+    ) = createRepository(
+        pageHandler = { fixture("new-page-1.html") },
+        accountPageHandler = { path ->
+            when (path) {
+                "/my/type_1" -> favoriteSeriesAccountPageHtml()
+                else -> error("Unexpected account path $path")
+            }
+        },
+        detailsHandler = { requestedUrl ->
+            when (requestedUrl) {
+                "https://www.lostfilm.today/series/alpha" -> "<html><body></body></html>"
+                "https://www.lostfilm.today/series/alpha/seasons" ->
+                    favoriteSeriesSeasonsPageHtml(
+                        seriesSlug = "alpha",
+                        serialId = "1001",
+                        episodes = listOf(
+                            SeasonEpisodeRow(
+                                seasonNumber = 1,
+                                episodeNumber = 2,
+                                episodeTitle = "Alpha Episode",
+                                releaseDateRu = "15.03.2026",
+                                episodeId = "1001001002",
+                            ),
+                        ),
+                    )
+                "https://www.lostfilm.today/series/alpha/season_1/episode_2/" -> {
+                    todayDetailRequests.incrementAndGet()
+                    todayHandler()
+                }
+                "https://www.lostfilm.today/series/beta" -> "<html><body></body></html>"
+                "https://www.lostfilm.today/series/beta/seasons" ->
+                    favoriteSeriesSeasonsPageHtml(
+                        seriesSlug = "beta",
+                        serialId = "2003",
+                        episodes = listOf(
+                            SeasonEpisodeRow(
+                                seasonNumber = 3,
+                                episodeNumber = 1,
+                                episodeTitle = "Beta Episode",
+                                releaseDateRu = "14.03.2026",
+                                episodeId = "2003003001",
+                            ),
+                        ),
+                    )
+                else -> error("Unexpected details request: $requestedUrl")
+            }
+        },
+        isAuthenticated = true,
+    )
+
+    private fun FavoriteReleasesResult.Success.todayItemOrNull() = items.firstOrNull {
+        it.detailsUrl == "https://www.lostfilm.today/series/alpha/season_1/episode_2/"
+    }
+
+    @Test
+    fun loadFavoriteReleases_reusesPublishedTodayCache_withinTtl() = runTest {
+        val todayDetailRequests = AtomicInteger(0)
+        // The episode stays unreleased on the "server", so a repeat detail request would be
+        // visible in the counter; the second pass must be served from the in-memory cache.
+        publishedTodayCacheRepository(
+            todayDetailRequests = todayDetailRequests,
+            todayHandler = { seriesEpisodeDetailsHtml(playEpisodeId = null) },
+        )
+
+        val first = favoritesRepository.observeFavoriteReleases().last()
+            as FavoriteReleasesResult.Success
+        assertNull(first.todayItemOrNull())
+        assertEquals(1, todayDetailRequests.get())
+
+        val second = favoritesRepository.observeFavoriteReleases().last()
+            as FavoriteReleasesResult.Success
+        assertNull(second.todayItemOrNull())
+        assertEquals(1, todayDetailRequests.get())
+    }
+
+    @Test
+    fun loadFavoriteReleases_refetchesPublishedTodayAfterTtlExpires() = runTest {
+        val todayDetailRequests = AtomicInteger(0)
+        var released = false
+        publishedTodayCacheRepository(
+            todayDetailRequests = todayDetailRequests,
+            todayHandler = {
+                seriesEpisodeDetailsHtml(
+                    playEpisodeId = if (released) "1001001002" else null,
+                )
+            },
+        )
+
+        val first = favoritesRepository.observeFavoriteReleases().last()
+            as FavoriteReleasesResult.Success
+        assertNull(first.todayItemOrNull())
+        assertEquals(1, todayDetailRequests.get())
+
+        released = true
+        val tooEarly = favoritesRepository.observeFavoriteReleases().last()
+            as FavoriteReleasesResult.Success
+        assertNull(tooEarly.todayItemOrNull())
+        assertEquals(1, todayDetailRequests.get())
+
+        advanceClockBy(31 * 60 * 1000L)
+        val afterExpiry = favoritesRepository.observeFavoriteReleases().last()
+            as FavoriteReleasesResult.Success
+        assertNotNull(afterExpiry.todayItemOrNull())
+        assertEquals(2, todayDetailRequests.get())
+    }
+
+    @Test
+    fun loadFavoriteReleases_publishedTodayNetworkErrorIsNotCached() = runTest {
+        val todayDetailRequests = AtomicInteger(0)
+        var released = false
+        var networkFails = true
+        publishedTodayCacheRepository(
+            todayDetailRequests = todayDetailRequests,
+            todayHandler = {
+                if (networkFails) {
+                    throw IOException("offline")
+                }
+                seriesEpisodeDetailsHtml(
+                    playEpisodeId = if (released) "1001001002" else null,
+                )
+            },
+        )
+
+        val firstResults = favoritesRepository.observeFavoriteReleases().toList()
+        val first = firstResults.last() as FavoriteReleasesResult.Partial
+        assertNull(
+            first.items.firstOrNull {
+                it.detailsUrl == "https://www.lostfilm.today/series/alpha/season_1/episode_2/"
+            },
+        )
+        assertEquals(1, todayDetailRequests.get())
+
+        networkFails = false
+        released = true
+        val second = favoritesRepository.observeFavoriteReleases().last()
+            as FavoriteReleasesResult.Success
+        assertNotNull(second.todayItemOrNull())
+        assertEquals(2, todayDetailRequests.get())
+    }
+
+    @Test
+    fun loadFavoriteReleases_publishedTodayErrorKeepsPartialResultAndStaleRoomCache() = runTest {
+        val previousUrl = "https://www.lostfilm.today/series/previous/season_1/episode_1/"
+        seedStaleFavorite(previousUrl)
+        val todayDetailRequests = AtomicInteger(0)
+        publishedTodayCacheRepository(
+            todayDetailRequests = todayDetailRequests,
+            todayHandler = { throw IOException("offline") },
+        )
+
+        val results = favoritesRepository.observeFavoriteReleases().toList()
+        val last = results.last()
+        assertTrue(last is FavoriteReleasesResult.Partial)
+        last as FavoriteReleasesResult.Partial
+        assertTrue(last.items.any { it.detailsUrl == previousUrl })
+        assertTrue(
+            last.items.any {
+                it.detailsUrl == "https://www.lostfilm.today/series/beta/season_3/episode_1/"
+            },
+        )
+        // The incomplete pass must not refresh the Room cache timestamp to now: partial
+        // persists write fetchedAt = now - ROOM_FRESH, so the snapshot stays stale and the
+        // next observe() re-runs the fan-out instead of serving it as fresh.
+        assertEquals(
+            NOW - 15 * 60 * 1000L,
+            releaseDao.getFavoriteReleaseCacheMetadata()?.fetchedAt,
         )
     }
 }
