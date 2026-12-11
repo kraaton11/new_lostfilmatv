@@ -1,5 +1,5 @@
-import java.time.Instant
-import java.time.ZoneOffset
+import java.time.LocalDateTime
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Base64
 
@@ -126,10 +126,12 @@ android {
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
+            // Локальное время сборки: по версии сразу видно, когда собран APK
+            // (раньше стоял UTC, из-за чего время расходилось с поясом ТВ на 2 часа).
             versionNameSuffix =
                 "-debug-${DateTimeFormatter.ofPattern(
-                    "yyyyMMdd-HHmm",
-                ).withZone(ZoneOffset.UTC).format(Instant.now())}"
+                    "yyyy-MM-dd HH:mm",
+                ).format(LocalDateTime.now(ZoneId.systemDefault()))}"
         }
         release {
             // Enable release shrinking to reduce APK size and strip unused bytecode/resources.
