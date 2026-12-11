@@ -22,7 +22,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35])
+@Config(sdk = [36])
 class TorrServeTorrentDownloaderTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
 

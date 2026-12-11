@@ -33,7 +33,7 @@ private class FakeLauncher(private val success: Boolean) : TorrServeUrlLauncher 
 }
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35])
+@Config(sdk = [36])
 class TorrServeActionHandlerTest {
 
     @Test

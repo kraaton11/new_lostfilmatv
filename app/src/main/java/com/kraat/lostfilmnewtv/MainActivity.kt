@@ -1,5 +1,6 @@
 package com.kraat.lostfilmnewtv
 
+import android.annotation.SuppressLint
 import android.os.Bundle
 import android.util.Log
 import android.view.KeyEvent
@@ -163,6 +164,11 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    // Long-press Back-to-exit is a TV-remote behaviour, not gesture navigation:
+    // predictive-back callbacks cannot observe long-presses, so keep the key interception
+    // and silence the lint check that recommends migrating gesture handling to callbacks.
+    @SuppressLint("GestureBackNavigation")
+    @Suppress("ReturnCount")
     internal fun handleBackHold(event: KeyEvent): Boolean {
         if (event.keyCode != KeyEvent.KEYCODE_BACK) return false
         if (isFinishing) return true

@@ -357,7 +357,6 @@
     <ID>ReturnCount:LostFilmSeasonEpisodesParser.kt$LostFilmSeasonEpisodesParser$private fun parseFavoriteEpisodeRow( row: Element, series: FavoriteSeriesRef, posterUrl: String?, fetchedAt: Long, watchedEpisodeIds: Set&lt;String&gt;, ): ReleaseSummary?</ID>
     <ID>ReturnCount:LostFilmSeasonEpisodesParser.kt$private fun Element?.releaseDateRu(): String?</ID>
     <ID>ReturnCount:LostFilmSeriesCatalogParser.kt$LostFilmSeriesCatalogParser$private fun parseRow(row: Element, positionInPage: Int, fetchedAt: Long): ReleaseSummary?</ID>
-    <ID>ReturnCount:MainActivity.kt$MainActivity$internal fun handleBackHold(event: KeyEvent): Boolean</ID>
     <ID>ReturnCount:MovieOverviewScreen.kt$private fun String.chunkForMovieReading(maxChars: Int): List&lt;String&gt;</ID>
     <ID>ReturnCount:PhoneAddressServer.kt$PhoneAddressServer.Session$private fun acceptAddress(request: Request): Response</ID>
     <ID>ReturnCount:PhoneLoginServer.kt$PhoneLoginServer.Server$override fun serve(request: Request): Response</ID>
