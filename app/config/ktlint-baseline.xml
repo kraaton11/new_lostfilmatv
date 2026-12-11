@@ -43,14 +43,6 @@
     <file name="src/main/java/com/kraat/lostfilmnewtv/di/AppModule.kt">
         <error line="223" column="101" source="standard:max-line-length" />
     </file>
-    <file name="src/main/java/com/kraat/lostfilmnewtv/navigation/AppDestination.kt">
-        <error line="25" column="19" source="standard:property-naming" />
-        <error line="33" column="19" source="standard:property-naming" />
-        <error line="41" column="19" source="standard:property-naming" />
-        <error line="49" column="19" source="standard:property-naming" />
-        <error line="57" column="19" source="standard:property-naming" />
-        <error line="58" column="27" source="standard:property-naming" />
-    </file>
     <file name="src/main/java/com/kraat/lostfilmnewtv/navigation/AppNavGraph.kt">
         <error line="182" column="101" source="standard:max-line-length" />
         <error line="187" column="101" source="standard:max-line-length" />
@@ -108,14 +100,6 @@
     <file name="src/main/java/com/kraat/lostfilmnewtv/ui/settings/SettingsRoute.kt">
         <error line="67" column="101" source="standard:max-line-length" />
     </file>
-    <file name="src/main/java/com/kraat/lostfilmnewtv/ui/settings/SettingsScreen.kt">
-        <error line="364" column="101" source="standard:max-line-length" />
-        <error line="365" column="101" source="standard:max-line-length" />
-        <error line="366" column="101" source="standard:max-line-length" />
-        <error line="367" column="101" source="standard:max-line-length" />
-        <error line="390" column="101" source="standard:max-line-length" />
-        <error line="646" column="101" source="standard:max-line-length" />
-    </file>
     <file name="src/main/java/com/kraat/lostfilmnewtv/ui/settings/SettingsViewModel.kt">
         <error line="109" column="101" source="standard:max-line-length" />
         <error line="112" column="101" source="standard:max-line-length" />
@@ -145,50 +129,11 @@
     <file name="src/test/java/com/kraat/lostfilmnewtv/data/repository/LostFilmRepositoryDetailsTest.kt">
         <error line="369" column="101" source="standard:max-line-length" />
     </file>
-    <file name="src/test/java/com/kraat/lostfilmnewtv/data/repository/LostFilmRepositoryFavoritesFeedTest.kt">
-        <error line="119" column="101" source="standard:max-line-length" />
-        <error line="137" column="100" source="standard:max-line-length" />
-        <error line="157" column="101" source="standard:max-line-length" />
-        <error line="163" column="100" source="standard:max-line-length" />
-        <error line="230" column="100" source="standard:max-line-length" />
-        <error line="250" column="101" source="standard:max-line-length" />
-        <error line="256" column="100" source="standard:max-line-length" />
-        <error line="313" column="101" source="standard:max-line-length" />
-        <error line="327" column="101" source="standard:max-line-length" />
-        <error line="371" column="101" source="standard:max-line-length" />
-        <error line="384" column="101" source="standard:max-line-length" />
-        <error line="388" column="101" source="standard:max-line-length" />
-        <error line="439" column="100" source="standard:max-line-length" />
-        <error line="459" column="101" source="standard:max-line-length" />
-        <error line="465" column="100" source="standard:max-line-length" />
-        <error line="485" column="101" source="standard:max-line-length" />
-        <error line="506" column="100" source="standard:max-line-length" />
-        <error line="542" column="101" source="standard:max-line-length" />
-        <error line="621" column="100" source="standard:max-line-length" />
-        <error line="656" column="100" source="standard:max-line-length" />
-        <error line="728" column="101" source="standard:max-line-length" />
-        <error line="734" column="101" source="standard:max-line-length" />
-        <error line="883" column="101" source="standard:max-line-length" />
-        <error line="1017" column="100" source="standard:max-line-length" />
-        <error line="1055" column="101" source="standard:max-line-length" />
-        <error line="1080" column="101" source="standard:max-line-length" />
-        <error line="1086" column="101" source="standard:max-line-length" />
-        <error line="1141" column="101" source="standard:max-line-length" />
-        <error line="1155" column="101" source="standard:max-line-length" />
-    </file>
     <file name="src/test/java/com/kraat/lostfilmnewtv/data/repository/LostFilmRepositoryFeedTest.kt">
         <error line="121" column="101" source="standard:max-line-length" />
     </file>
     <file name="src/test/java/com/kraat/lostfilmnewtv/data/repository/LostFilmRepositoryTestBase.kt">
         <error line="298" column="101" source="standard:max-line-length" />
-    </file>
-    <file name="src/test/java/com/kraat/lostfilmnewtv/data/repository/LostFilmRepositoryWatchedFavoriteTest.kt">
-        <error line="85" column="101" source="standard:max-line-length" />
-        <error line="86" column="101" source="standard:max-line-length" />
-        <error line="131" column="101" source="standard:max-line-length" />
-        <error line="132" column="101" source="standard:max-line-length" />
-        <error line="177" column="101" source="standard:max-line-length" />
-        <error line="178" column="101" source="standard:max-line-length" />
     </file>
     <file name="src/test/java/com/kraat/lostfilmnewtv/navigation/AppNavGraphTorrServeTest.kt">
         <error line="520" column="101" source="standard:max-line-length" />
@@ -210,25 +155,8 @@
         <error line="286" column="101" source="standard:max-line-length" />
         <error line="289" column="101" source="standard:max-line-length" />
     </file>
-    <file name="src/test/java/com/kraat/lostfilmnewtv/ui/home/HomeViewModelLifecycleTest.kt">
-        <error line="115" column="101" source="standard:max-line-length" />
-        <error line="153" column="101" source="standard:max-line-length" />
-        <error line="258" column="101" source="standard:max-line-length" />
-        <error line="291" column="101" source="standard:max-line-length" />
-        <error line="302" column="101" source="standard:max-line-length" />
-        <error line="310" column="101" source="standard:max-line-length" />
-        <error line="337" column="101" source="standard:max-line-length" />
-        <error line="349" column="101" source="standard:max-line-length" />
-    </file>
     <file name="src/test/java/com/kraat/lostfilmnewtv/ui/home/HomeViewModelModesFocusTest.kt">
-        <error line="59" column="101" source="standard:max-line-length" />
-        <error line="137" column="101" source="standard:max-line-length" />
-        <error line="186" column="101" source="standard:max-line-length" />
-        <error line="214" column="101" source="standard:max-line-length" />
-        <error line="222" column="101" source="standard:max-line-length" />
-        <error line="340" column="101" source="standard:max-line-length" />
-        <error line="348" column="101" source="standard:max-line-length" />
-        <error line="359" column="101" source="standard:max-line-length" />
+        <error line="367" column="101" source="standard:max-line-length" />
     </file>
     <file name="src/test/java/com/kraat/lostfilmnewtv/ui/home/HomeViewModelPagingTest.kt">
         <error line="39" column="101" source="standard:max-line-length" />

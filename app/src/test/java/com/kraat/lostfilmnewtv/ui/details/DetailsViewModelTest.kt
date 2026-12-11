@@ -52,7 +52,7 @@ class DetailsViewModelTest {
             },
             savedStateHandle = SavedStateHandle(
                 mapOf(
-                    AppDestination.Details.detailsUrlArg to
+                    AppDestination.Details.DETAILS_URL_ARG to
                         "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/",
                 ),
             ),
@@ -88,7 +88,7 @@ class DetailsViewModelTest {
             authRepository = DetailsTestAuthRepository(),
             savedStateHandle = SavedStateHandle(
                 mapOf(
-                    AppDestination.Details.detailsUrlArg to
+                    AppDestination.Details.DETAILS_URL_ARG to
                         "https://www.lostfilm.today/movies/Irreversible",
                 ),
             ),
@@ -123,7 +123,7 @@ class DetailsViewModelTest {
             authRepository = DetailsTestAuthRepository(),
             savedStateHandle = SavedStateHandle(
                 mapOf(
-                    AppDestination.Details.detailsUrlArg to
+                    AppDestination.Details.DETAILS_URL_ARG to
                         "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/",
                 ),
             ),
@@ -151,7 +151,7 @@ class DetailsViewModelTest {
             authRepository = DetailsTestAuthRepository(),
             savedStateHandle = SavedStateHandle(
                 mapOf(
-                    AppDestination.Details.detailsUrlArg to
+                    AppDestination.Details.DETAILS_URL_ARG to
                         "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/",
                 ),
             ),
@@ -211,7 +211,7 @@ class DetailsViewModelTest {
             authRepository = DetailsTestAuthRepository(),
             savedStateHandle = SavedStateHandle(
                 mapOf(
-                    AppDestination.Details.detailsUrlArg to
+                    AppDestination.Details.DETAILS_URL_ARG to
                         "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/",
                 ),
             ),
@@ -266,7 +266,7 @@ class DetailsViewModelTest {
             authRepository = DetailsTestAuthRepository(),
             savedStateHandle = SavedStateHandle(
                 mapOf(
-                    AppDestination.Details.detailsUrlArg to
+                    AppDestination.Details.DETAILS_URL_ARG to
                         "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/",
                 ),
             ),
@@ -320,7 +320,7 @@ class DetailsViewModelTest {
             authRepository = DetailsTestAuthRepository(),
             savedStateHandle = SavedStateHandle(
                 mapOf(
-                    AppDestination.Details.detailsUrlArg to
+                    AppDestination.Details.DETAILS_URL_ARG to
                         "https://www.lostfilm.today/movies/Irreversible",
                 ),
             ),
@@ -361,7 +361,7 @@ class DetailsViewModelTest {
             authRepository = DetailsTestAuthRepository(),
             savedStateHandle = SavedStateHandle(
                 mapOf(
-                    AppDestination.Details.detailsUrlArg to
+                    AppDestination.Details.DETAILS_URL_ARG to
                         "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/",
                 ),
             ),
@@ -400,7 +400,7 @@ class DetailsViewModelTest {
             authRepository = DetailsTestAuthRepository(),
             savedStateHandle = SavedStateHandle(
                 mapOf(
-                    AppDestination.Details.detailsUrlArg to
+                    AppDestination.Details.DETAILS_URL_ARG to
                         "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/",
                 ),
             ),
@@ -444,7 +444,7 @@ class DetailsViewModelTest {
             authRepository = DetailsTestAuthRepository(),
             savedStateHandle = SavedStateHandle(
                 mapOf(
-                    AppDestination.Details.detailsUrlArg to
+                    AppDestination.Details.DETAILS_URL_ARG to
                         "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/",
                 ),
             ),
@@ -491,7 +491,7 @@ class DetailsViewModelTest {
             authRepository = DetailsTestAuthRepository(),
             savedStateHandle = SavedStateHandle(
                 mapOf(
-                    AppDestination.Details.detailsUrlArg to
+                    AppDestination.Details.DETAILS_URL_ARG to
                         "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/",
                 ),
             ),
@@ -532,7 +532,7 @@ class DetailsViewModelTest {
                 authRepository = DetailsTestAuthRepository(false),
                 savedStateHandle = SavedStateHandle(
                     mapOf(
-                        AppDestination.Details.detailsUrlArg to
+                        AppDestination.Details.DETAILS_URL_ARG to
                             "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/",
                     ),
                 ),
@@ -587,7 +587,7 @@ class DetailsViewModelTest {
                 authRepository = authRepository,
                 savedStateHandle = SavedStateHandle(
                     mapOf(
-                        AppDestination.Details.detailsUrlArg to detailsUrl,
+                        AppDestination.Details.DETAILS_URL_ARG to detailsUrl,
                     ),
                 ),
                 ioDispatcher = dispatcher,

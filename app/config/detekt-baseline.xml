@@ -119,7 +119,8 @@
     <ID>LongMethod:HomeViewModelPagingTest.kt$HomeViewModelPagingTest$@Test fun homeChannelSync_doesNotBlockFeedWhileItRuns()</ID>
     <ID>LongMethod:HomeViewModelPagingTest.kt$HomeViewModelPagingTest$@Test fun paging_cancelsFirstPageStream_soLatePosterEmissionCannotRevertItems()</ID>
     <ID>LongMethod:LostFilmListParser.kt$LostFilmListParser$private fun parseRow( row: Element, pageNumber: Int, positionInPage: Int, fetchedAt: Long, ): ReleaseSummary?</ID>
-    <ID>LongMethod:LostFilmRepositoryFavoritesFeedTest.kt$LostFilmRepositoryFavoritesFeedTest$@Test fun loadFavoriteReleases_buildsFeedFromFavoriteSeriesSeasons_insteadOfGenericMyNewMoviesBlock()</ID>
+    <ID>LongMethod:LostFilmRepositoryFavoritesFeedTest.kt$LostFilmRepositoryFavoritesFeedTest$@Test fun loadFavoriteReleases_buildsFeedFromFavoriteSeriesSeasons()</ID>
+    <ID>LongMethod:LostFilmRepositoryFavoritesFeedTest.kt$LostFilmRepositoryFavoritesFeedTest$@Test fun loadFavoriteReleases_persistsToRoomCache_afterSuccessfulFanOut()</ID>
     <ID>LongMethod:LostFilmRepositoryFavoritesFeedTest.kt$LostFilmRepositoryFavoritesFeedTest$@Test fun loadFavoriteReleases_ignoresSameDayEpisodesWithoutPlayEpisodeId()</ID>
     <ID>LongMethod:LostFilmRepositoryFavoritesFeedTest.kt$LostFilmRepositoryFavoritesFeedTest$@Test fun loadFavoriteReleases_includesPublishedEpisodeAndExcludesFutureEpisodeAtMoscowMidnight()</ID>
     <ID>LongMethod:LostFilmRepositoryFavoritesFeedTest.kt$LostFilmRepositoryFavoritesFeedTest$@Test fun loadFavoriteReleases_keepsOnlyLatestSeasonPerSeries()</ID>

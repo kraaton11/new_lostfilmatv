@@ -116,25 +116,25 @@ class LostFilmRepositoryFavoritesFeedTest : LostFilmRepositoryTestBase() {
     }
 
     @Test
-    fun loadFavoriteReleases_buildsFeedFromFavoriteSeriesSeasons_insteadOfGenericMyNewMoviesBlock() =
-        runTest {
-            val accountRequests = mutableListOf<String>()
-            val detailsRequests = ConcurrentLinkedQueue<String>()
-            val repository = createRepository(
-                pageHandler = { fixture("new-page-1.html") },
-                accountPageHandler = { path ->
-                    accountRequests += path
-                    when (path) {
-                        "/my/type_1" -> favoriteSeriesAccountPageHtml()
-                        else -> error("Unexpected account path $path")
-                    }
-                },
-                detailsHandler = { requestedUrl ->
-                    detailsRequests += requestedUrl
-                    when (requestedUrl) {
-                        "https://www.lostfilm.today/series/alpha" -> "<html><body></body></html>"
+    fun loadFavoriteReleases_buildsFeedFromFavoriteSeriesSeasons() = runTest {
+        val accountRequests = mutableListOf<String>()
+        val detailsRequests = ConcurrentLinkedQueue<String>()
+        val repository = createRepository(
+            pageHandler = { fixture("new-page-1.html") },
+            accountPageHandler = { path ->
+                accountRequests += path
+                when (path) {
+                    "/my/type_1" -> favoriteSeriesAccountPageHtml()
+                    else -> error("Unexpected account path $path")
+                }
+            },
+            detailsHandler = { requestedUrl ->
+                detailsRequests += requestedUrl
+                when (requestedUrl) {
+                    "https://www.lostfilm.today/series/alpha" -> "<html><body></body></html>"
 
-                        "https://www.lostfilm.today/series/alpha/seasons" -> favoriteSeriesSeasonsPageHtml(
+                    "https://www.lostfilm.today/series/alpha/seasons" ->
+                        favoriteSeriesSeasonsPageHtml(
                             seriesSlug = "alpha",
                             serialId = "1001",
                             episodes = listOf(
@@ -154,13 +154,15 @@ class LostFilmRepositoryFavoritesFeedTest : LostFilmRepositoryTestBase() {
                                 ),
                             ),
                         )
-                        "https://www.lostfilm.today/series/alpha/season_1/episode_2/" -> seriesEpisodeDetailsHtml(
+                    "https://www.lostfilm.today/series/alpha/season_1/episode_2/" ->
+                        seriesEpisodeDetailsHtml(
                             playEpisodeId = "1001001002",
                         )
 
-                        "https://www.lostfilm.today/series/beta" -> "<html><body></body></html>"
+                    "https://www.lostfilm.today/series/beta" -> "<html><body></body></html>"
 
-                        "https://www.lostfilm.today/series/beta/seasons" -> favoriteSeriesSeasonsPageHtml(
+                    "https://www.lostfilm.today/series/beta/seasons" ->
+                        favoriteSeriesSeasonsPageHtml(
                             seriesSlug = "beta",
                             serialId = "2003",
                             episodes = listOf(
@@ -174,43 +176,43 @@ class LostFilmRepositoryFavoritesFeedTest : LostFilmRepositoryTestBase() {
                             ),
                         )
 
-                        else -> error("Unexpected details request: $requestedUrl")
-                    }
-                },
-                isAuthenticated = true,
-            )
+                    else -> error("Unexpected details request: $requestedUrl")
+                }
+            },
+            isAuthenticated = true,
+        )
 
-            val result = favoritesRepository.observeFavoriteReleases().last()
+        val result = favoritesRepository.observeFavoriteReleases().last()
 
-            assertTrue(result is FavoriteReleasesResult.Success)
-            result as FavoriteReleasesResult.Success
-            assertEquals(listOf("/my/type_1"), accountRequests)
-            assertEquals(
-                listOf(
-                    "https://www.lostfilm.today/series/alpha/seasons",
-                    "https://www.lostfilm.today/series/alpha",
-                    "https://www.lostfilm.today/series/beta/seasons",
-                    "https://www.lostfilm.today/series/beta",
-                    "https://www.lostfilm.today/series/alpha/season_1/episode_2/",
-                ).sorted(),
-                detailsRequests.sorted(),
-            )
-            val feedDetails = result.items.map { it.detailsUrl }
-            assertEquals(3, feedDetails.size)
-            assertEquals(2, result.favoriteSeriesCount)
-            assertTrue(
-                feedDetails.contains("https://www.lostfilm.today/series/alpha/season_1/episode_2/"),
-            )
-            assertTrue(
-                feedDetails.contains("https://www.lostfilm.today/series/beta/season_3/episode_1/"),
-            )
-            assertEquals(listOf("Alpha", "Beta", "Alpha"), result.items.map { it.titleRu })
-            assertEquals(
-                "https://www.lostfilm.today/series/alpha/additional/episode_3/",
-                result.items.last().detailsUrl,
-            )
-            assertEquals("", result.items.last().releaseDateRu)
-        }
+        assertTrue(result is FavoriteReleasesResult.Success)
+        result as FavoriteReleasesResult.Success
+        assertEquals(listOf("/my/type_1"), accountRequests)
+        assertEquals(
+            listOf(
+                "https://www.lostfilm.today/series/alpha/seasons",
+                "https://www.lostfilm.today/series/alpha",
+                "https://www.lostfilm.today/series/beta/seasons",
+                "https://www.lostfilm.today/series/beta",
+                "https://www.lostfilm.today/series/alpha/season_1/episode_2/",
+            ).sorted(),
+            detailsRequests.sorted(),
+        )
+        val feedDetails = result.items.map { it.detailsUrl }
+        assertEquals(3, feedDetails.size)
+        assertEquals(2, result.favoriteSeriesCount)
+        assertTrue(
+            feedDetails.contains("https://www.lostfilm.today/series/alpha/season_1/episode_2/"),
+        )
+        assertTrue(
+            feedDetails.contains("https://www.lostfilm.today/series/beta/season_3/episode_1/"),
+        )
+        assertEquals(listOf("Alpha", "Beta", "Alpha"), result.items.map { it.titleRu })
+        assertEquals(
+            "https://www.lostfilm.today/series/alpha/additional/episode_3/",
+            result.items.last().detailsUrl,
+        )
+        assertEquals("", result.items.last().releaseDateRu)
+    }
 
     @Test
     fun loadFavoriteReleases_includesPublishedEpisodeAndExcludesFutureEpisodeAtMoscowMidnight() =
@@ -227,45 +229,48 @@ class LostFilmRepositoryFavoritesFeedTest : LostFilmRepositoryTestBase() {
                     when (requestedUrl) {
                         "https://www.lostfilm.today/series/alpha" -> "<html><body></body></html>"
 
-                        "https://www.lostfilm.today/series/alpha/seasons" -> favoriteSeriesSeasonsPageHtml(
-                            seriesSlug = "alpha",
-                            serialId = "1001",
-                            episodes = listOf(
-                                SeasonEpisodeRow(
-                                    seasonNumber = 1,
-                                    episodeNumber = 3,
-                                    episodeTitle = "Future Episode",
-                                    releaseDateRu = "16.03.2026",
-                                    episodeId = "1001001003",
+                        "https://www.lostfilm.today/series/alpha/seasons" ->
+                            favoriteSeriesSeasonsPageHtml(
+                                seriesSlug = "alpha",
+                                serialId = "1001",
+                                episodes = listOf(
+                                    SeasonEpisodeRow(
+                                        seasonNumber = 1,
+                                        episodeNumber = 3,
+                                        episodeTitle = "Future Episode",
+                                        releaseDateRu = "16.03.2026",
+                                        episodeId = "1001001003",
+                                    ),
+                                    SeasonEpisodeRow(
+                                        seasonNumber = 1,
+                                        episodeNumber = 2,
+                                        episodeTitle = "Released Episode",
+                                        releaseDateRu = "15.03.2026",
+                                        episodeId = "1001001002",
+                                    ),
                                 ),
-                                SeasonEpisodeRow(
-                                    seasonNumber = 1,
-                                    episodeNumber = 2,
-                                    episodeTitle = "Released Episode",
-                                    releaseDateRu = "15.03.2026",
-                                    episodeId = "1001001002",
-                                ),
-                            ),
-                        )
-                        "https://www.lostfilm.today/series/alpha/season_1/episode_2/" -> seriesEpisodeDetailsHtml(
-                            playEpisodeId = "1001001002",
-                        )
+                            )
+                        "https://www.lostfilm.today/series/alpha/season_1/episode_2/" ->
+                            seriesEpisodeDetailsHtml(
+                                playEpisodeId = "1001001002",
+                            )
 
                         "https://www.lostfilm.today/series/beta" -> "<html><body></body></html>"
 
-                        "https://www.lostfilm.today/series/beta/seasons" -> favoriteSeriesSeasonsPageHtml(
-                            seriesSlug = "beta",
-                            serialId = "2003",
-                            episodes = listOf(
-                                SeasonEpisodeRow(
-                                    seasonNumber = 3,
-                                    episodeNumber = 1,
-                                    episodeTitle = "Beta Episode",
-                                    releaseDateRu = "13.03.2026",
-                                    episodeId = "2003003001",
+                        "https://www.lostfilm.today/series/beta/seasons" ->
+                            favoriteSeriesSeasonsPageHtml(
+                                seriesSlug = "beta",
+                                serialId = "2003",
+                                episodes = listOf(
+                                    SeasonEpisodeRow(
+                                        seasonNumber = 3,
+                                        episodeNumber = 1,
+                                        episodeTitle = "Beta Episode",
+                                        releaseDateRu = "13.03.2026",
+                                        episodeId = "2003003001",
+                                    ),
                                 ),
-                            ),
-                        )
+                            )
 
                         else -> error("Unexpected details request: $requestedUrl")
                     }
@@ -310,33 +315,35 @@ class LostFilmRepositoryFavoritesFeedTest : LostFilmRepositoryTestBase() {
             detailsHandler = { requestedUrl ->
                 when (requestedUrl) {
                     "https://www.lostfilm.today/series/alpha" -> "<html><body></body></html>"
-                    "https://www.lostfilm.today/series/alpha/seasons" -> favoriteSeriesSeasonsPageHtml(
-                        seriesSlug = "alpha",
-                        serialId = "1001",
-                        episodes = listOf(
-                            SeasonEpisodeRow(
-                                seasonNumber = 1,
-                                episodeNumber = 2,
-                                episodeTitle = "Unknown Date Episode",
-                                releaseDateRu = "скоро",
-                                episodeId = "1001001002",
+                    "https://www.lostfilm.today/series/alpha/seasons" ->
+                        favoriteSeriesSeasonsPageHtml(
+                            seriesSlug = "alpha",
+                            serialId = "1001",
+                            episodes = listOf(
+                                SeasonEpisodeRow(
+                                    seasonNumber = 1,
+                                    episodeNumber = 2,
+                                    episodeTitle = "Unknown Date Episode",
+                                    releaseDateRu = "скоро",
+                                    episodeId = "1001001002",
+                                ),
                             ),
-                        ),
-                    )
+                        )
                     "https://www.lostfilm.today/series/beta" -> "<html><body></body></html>"
-                    "https://www.lostfilm.today/series/beta/seasons" -> favoriteSeriesSeasonsPageHtml(
-                        seriesSlug = "beta",
-                        serialId = "2003",
-                        episodes = listOf(
-                            SeasonEpisodeRow(
-                                seasonNumber = 3,
-                                episodeNumber = 1,
-                                episodeTitle = "Beta Episode",
-                                releaseDateRu = "14.03.2026",
-                                episodeId = "2003003001",
+                    "https://www.lostfilm.today/series/beta/seasons" ->
+                        favoriteSeriesSeasonsPageHtml(
+                            seriesSlug = "beta",
+                            serialId = "2003",
+                            episodes = listOf(
+                                SeasonEpisodeRow(
+                                    seasonNumber = 3,
+                                    episodeNumber = 1,
+                                    episodeTitle = "Beta Episode",
+                                    releaseDateRu = "14.03.2026",
+                                    episodeId = "2003003001",
+                                ),
                             ),
-                        ),
-                    )
+                        )
                     else -> error("Unexpected details request: $requestedUrl")
                 }
             },
@@ -368,36 +375,39 @@ class LostFilmRepositoryFavoritesFeedTest : LostFilmRepositoryTestBase() {
                 detailsRequests += requestedUrl
                 when (requestedUrl) {
                     "https://www.lostfilm.today/series/alpha" -> "<html><body></body></html>"
-                    "https://www.lostfilm.today/series/alpha/seasons" -> favoriteSeriesSeasonsPageHtml(
-                        seriesSlug = "alpha",
-                        serialId = "1001",
-                        episodes = listOf(
-                            SeasonEpisodeRow(
-                                seasonNumber = 1,
-                                episodeNumber = 2,
-                                episodeTitle = "Not Yet Released Today",
-                                releaseDateRu = "15.03.2026",
-                                episodeId = "1001001002",
+                    "https://www.lostfilm.today/series/alpha/seasons" ->
+                        favoriteSeriesSeasonsPageHtml(
+                            seriesSlug = "alpha",
+                            serialId = "1001",
+                            episodes = listOf(
+                                SeasonEpisodeRow(
+                                    seasonNumber = 1,
+                                    episodeNumber = 2,
+                                    episodeTitle = "Not Yet Released Today",
+                                    releaseDateRu = "15.03.2026",
+                                    episodeId = "1001001002",
+                                ),
                             ),
-                        ),
-                    )
-                    "https://www.lostfilm.today/series/alpha/season_1/episode_2/" -> seriesEpisodeDetailsHtml(
-                        playEpisodeId = null,
-                    )
+                        )
+                    "https://www.lostfilm.today/series/alpha/season_1/episode_2/" ->
+                        seriesEpisodeDetailsHtml(
+                            playEpisodeId = null,
+                        )
                     "https://www.lostfilm.today/series/beta" -> "<html><body></body></html>"
-                    "https://www.lostfilm.today/series/beta/seasons" -> favoriteSeriesSeasonsPageHtml(
-                        seriesSlug = "beta",
-                        serialId = "2003",
-                        episodes = listOf(
-                            SeasonEpisodeRow(
-                                seasonNumber = 3,
-                                episodeNumber = 1,
-                                episodeTitle = "Released Episode",
-                                releaseDateRu = "14.03.2026",
-                                episodeId = "2003003001",
+                    "https://www.lostfilm.today/series/beta/seasons" ->
+                        favoriteSeriesSeasonsPageHtml(
+                            seriesSlug = "beta",
+                            serialId = "2003",
+                            episodes = listOf(
+                                SeasonEpisodeRow(
+                                    seasonNumber = 3,
+                                    episodeNumber = 1,
+                                    episodeTitle = "Released Episode",
+                                    releaseDateRu = "14.03.2026",
+                                    episodeId = "2003003001",
+                                ),
                             ),
-                        ),
-                    )
+                        )
                     else -> error("Unexpected details request: $requestedUrl")
                 }
             },
@@ -436,45 +446,48 @@ class LostFilmRepositoryFavoritesFeedTest : LostFilmRepositoryTestBase() {
                 when (requestedUrl) {
                     "https://www.lostfilm.today/series/alpha" -> "<html><body></body></html>"
 
-                    "https://www.lostfilm.today/series/alpha/seasons" -> favoriteSeriesSeasonsPageHtml(
-                        seriesSlug = "alpha",
-                        serialId = "1072",
-                        episodes = listOf(
-                            SeasonEpisodeRow(
-                                seasonNumber = 1,
-                                episodeNumber = 2,
-                                episodeTitle = "Alpha Episode",
-                                releaseDateRu = "15.03.2026",
-                                episodeId = "1072001002",
+                    "https://www.lostfilm.today/series/alpha/seasons" ->
+                        favoriteSeriesSeasonsPageHtml(
+                            seriesSlug = "alpha",
+                            serialId = "1072",
+                            episodes = listOf(
+                                SeasonEpisodeRow(
+                                    seasonNumber = 1,
+                                    episodeNumber = 2,
+                                    episodeTitle = "Alpha Episode",
+                                    releaseDateRu = "15.03.2026",
+                                    episodeId = "1072001002",
+                                ),
+                                SeasonEpisodeRow(
+                                    seasonNumber = 1,
+                                    episodeNumber = 1,
+                                    episodeTitle = "Pilot",
+                                    releaseDateRu = "14.03.2026",
+                                    episodeId = "1072001001",
+                                ),
                             ),
-                            SeasonEpisodeRow(
-                                seasonNumber = 1,
-                                episodeNumber = 1,
-                                episodeTitle = "Pilot",
-                                releaseDateRu = "14.03.2026",
-                                episodeId = "1072001001",
-                            ),
-                        ),
-                    )
-                    "https://www.lostfilm.today/series/alpha/season_1/episode_2/" -> seriesEpisodeDetailsHtml(
-                        playEpisodeId = "1072001002",
-                    )
+                        )
+                    "https://www.lostfilm.today/series/alpha/season_1/episode_2/" ->
+                        seriesEpisodeDetailsHtml(
+                            playEpisodeId = "1072001002",
+                        )
 
                     "https://www.lostfilm.today/series/beta" -> "<html><body></body></html>"
 
-                    "https://www.lostfilm.today/series/beta/seasons" -> favoriteSeriesSeasonsPageHtml(
-                        seriesSlug = "beta",
-                        serialId = "2088",
-                        episodes = listOf(
-                            SeasonEpisodeRow(
-                                seasonNumber = 3,
-                                episodeNumber = 1,
-                                episodeTitle = "Beta Episode",
-                                releaseDateRu = "13.03.2026",
-                                episodeId = "2088003001",
+                    "https://www.lostfilm.today/series/beta/seasons" ->
+                        favoriteSeriesSeasonsPageHtml(
+                            seriesSlug = "beta",
+                            serialId = "2088",
+                            episodes = listOf(
+                                SeasonEpisodeRow(
+                                    seasonNumber = 3,
+                                    episodeNumber = 1,
+                                    episodeTitle = "Beta Episode",
+                                    releaseDateRu = "13.03.2026",
+                                    episodeId = "2088003001",
+                                ),
                             ),
-                        ),
-                    )
+                        )
 
                     else -> error("Unexpected details request: $requestedUrl")
                 }
@@ -482,7 +495,11 @@ class LostFilmRepositoryFavoritesFeedTest : LostFilmRepositoryTestBase() {
             watchedEpisodeMarksHandler = { serialId ->
                 watchedMarksRequests += serialId
                 when (serialId) {
-                    "1072" -> if (pilotWatched) """["1072001002","1072001001"]""" else """["1072001002"]"""
+                    "1072" -> if (pilotWatched) {
+                        """["1072001002","1072001001"]"""
+                    } else {
+                        """["1072001002"]"""
+                    }
                     "2088" -> "[]"
                     else -> error("Unexpected serial id $serialId")
                 }
@@ -503,7 +520,8 @@ class LostFilmRepositoryFavoritesFeedTest : LostFilmRepositoryTestBase() {
         pilotWatched = true
         favoritesRepository.invalidateCache()
 
-        val refreshed = favoritesRepository.observeFavoriteReleases().last() as FavoriteReleasesResult.Success
+        val refreshed = favoritesRepository.observeFavoriteReleases().last()
+            as FavoriteReleasesResult.Success
         assertTrue(
             refreshed.items.first {
                 it.detailsUrl.endsWith("/season_1/episode_1/")
@@ -539,19 +557,20 @@ class LostFilmRepositoryFavoritesFeedTest : LostFilmRepositoryTestBase() {
             detailsHandler = { requestedUrl ->
                 detailsRequests += requestedUrl
                 when (requestedUrl) {
-                    "https://www.lostfilm.today/series/marshals/seasons" -> favoriteSeriesSeasonsPageHtml(
-                        seriesSlug = "marshals",
-                        serialId = "1072",
-                        episodes = listOf(
-                            SeasonEpisodeRow(
-                                seasonNumber = 1,
-                                episodeNumber = 4,
-                                episodeTitle = "The Gathering Storm",
-                                releaseDateRu = "15.02.2026",
-                                episodeId = "1072001004",
+                    "https://www.lostfilm.today/series/marshals/seasons" ->
+                        favoriteSeriesSeasonsPageHtml(
+                            seriesSlug = "marshals",
+                            serialId = "1072",
+                            episodes = listOf(
+                                SeasonEpisodeRow(
+                                    seasonNumber = 1,
+                                    episodeNumber = 4,
+                                    episodeTitle = "The Gathering Storm",
+                                    releaseDateRu = "15.02.2026",
+                                    episodeId = "1072001004",
+                                ),
                             ),
-                        ),
-                    )
+                        )
                     "https://www.lostfilm.today/series/marshals" -> error(
                         "Series root request should be skipped when marks exist",
                     )
@@ -618,44 +637,46 @@ class LostFilmRepositoryFavoritesFeedTest : LostFilmRepositoryTestBase() {
                             ),
                         )
 
-                        "https://www.lostfilm.today/series/marshals/seasons" -> favoriteSeriesSeasonsPageHtml(
-                            seriesSlug = "marshals",
-                            serialId = "1072",
-                            episodes = listOf(
-                                SeasonEpisodeRow(
-                                    seasonNumber = 1,
-                                    episodeNumber = 4,
-                                    episodeTitle = "The Gathering Storm",
-                                    releaseDateRu = "15.03.2026",
-                                    episodeId = "1072001004",
+                        "https://www.lostfilm.today/series/marshals/seasons" ->
+                            favoriteSeriesSeasonsPageHtml(
+                                seriesSlug = "marshals",
+                                serialId = "1072",
+                                episodes = listOf(
+                                    SeasonEpisodeRow(
+                                        seasonNumber = 1,
+                                        episodeNumber = 4,
+                                        episodeTitle = "The Gathering Storm",
+                                        releaseDateRu = "15.03.2026",
+                                        episodeId = "1072001004",
+                                    ),
+                                    SeasonEpisodeRow(
+                                        seasonNumber = 1,
+                                        episodeNumber = 3,
+                                        episodeTitle = "Road to Nowhere",
+                                        releaseDateRu = "14.03.2026",
+                                        episodeId = "1072001003",
+                                    ),
+                                    SeasonEpisodeRow(
+                                        seasonNumber = 1,
+                                        episodeNumber = 2,
+                                        episodeTitle = "Zone of Death",
+                                        releaseDateRu = "10.03.2026",
+                                        episodeId = "1072001002",
+                                    ),
+                                    SeasonEpisodeRow(
+                                        seasonNumber = 1,
+                                        episodeNumber = 1,
+                                        episodeTitle = "Riya Wicioni",
+                                        releaseDateRu = "04.03.2026",
+                                        episodeId = "1072001001",
+                                    ),
                                 ),
-                                SeasonEpisodeRow(
-                                    seasonNumber = 1,
-                                    episodeNumber = 3,
-                                    episodeTitle = "Road to Nowhere",
-                                    releaseDateRu = "14.03.2026",
-                                    episodeId = "1072001003",
-                                ),
-                                SeasonEpisodeRow(
-                                    seasonNumber = 1,
-                                    episodeNumber = 2,
-                                    episodeTitle = "Zone of Death",
-                                    releaseDateRu = "10.03.2026",
-                                    episodeId = "1072001002",
-                                ),
-                                SeasonEpisodeRow(
-                                    seasonNumber = 1,
-                                    episodeNumber = 1,
-                                    episodeTitle = "Riya Wicioni",
-                                    releaseDateRu = "04.03.2026",
-                                    episodeId = "1072001001",
-                                ),
-                            ),
-                        )
+                            )
 
-                        "https://www.lostfilm.today/series/marshals/season_1/episode_4/" -> seriesEpisodeDetailsHtml(
-                            playEpisodeId = "1072001004",
-                        )
+                        "https://www.lostfilm.today/series/marshals/season_1/episode_4/" ->
+                            seriesEpisodeDetailsHtml(
+                                playEpisodeId = "1072001004",
+                            )
                         else -> error("Unexpected details request: $requestedUrl")
                     }
                 },
@@ -725,17 +746,19 @@ class LostFilmRepositoryFavoritesFeedTest : LostFilmRepositoryTestBase() {
             detailsHandler = { requestedUrl ->
                 when (requestedUrl) {
                     "https://www.lostfilm.today/series/alpha" -> "<html><body></body></html>"
-                    "https://www.lostfilm.today/series/alpha/seasons" -> favoriteSeriesSeasonsPageHtml(
-                        seriesSlug = "alpha",
-                        serialId = "1001",
-                        episodes = alphaEpisodes,
-                    )
+                    "https://www.lostfilm.today/series/alpha/seasons" ->
+                        favoriteSeriesSeasonsPageHtml(
+                            seriesSlug = "alpha",
+                            serialId = "1001",
+                            episodes = alphaEpisodes,
+                        )
                     "https://www.lostfilm.today/series/beta" -> "<html><body></body></html>"
-                    "https://www.lostfilm.today/series/beta/seasons" -> favoriteSeriesSeasonsPageHtml(
-                        seriesSlug = "beta",
-                        serialId = "2003",
-                        episodes = emptyList(),
-                    )
+                    "https://www.lostfilm.today/series/beta/seasons" ->
+                        favoriteSeriesSeasonsPageHtml(
+                            seriesSlug = "beta",
+                            serialId = "2003",
+                            episodes = emptyList(),
+                        )
                     else -> error("Unexpected details request: $requestedUrl")
                 }
             },
@@ -880,7 +903,8 @@ class LostFilmRepositoryFavoritesFeedTest : LostFilmRepositoryTestBase() {
         )
 
         assertTrue(
-            favoritesRepository.observeFavoriteReleases().last() is FavoriteReleasesResult.Unavailable,
+            favoritesRepository.observeFavoriteReleases().last() is
+                FavoriteReleasesResult.Unavailable,
         )
         assertTrue(cancelled)
         assertNull(releaseDao.getFavoriteReleaseCacheMetadata())
@@ -1014,7 +1038,8 @@ class LostFilmRepositoryFavoritesFeedTest : LostFilmRepositoryTestBase() {
             cachePreferences = preferences,
         )
 
-        val result = favoritesRepository.observeFavoriteReleases().last() as FavoriteReleasesResult.Success
+        val result = favoritesRepository.observeFavoriteReleases().last()
+            as FavoriteReleasesResult.Success
 
         assertEquals(0, result.favoriteSeriesCount)
     }
@@ -1052,7 +1077,8 @@ class LostFilmRepositoryFavoritesFeedTest : LostFilmRepositoryTestBase() {
         assertTrue(first.hasNextPage)
         assertEquals(listOf(61), second.items.map { it.episodeNumber })
         assertFalse(second.hasNextPage)
-        val all = favoritesRepository.observeFavoriteReleases().last() as FavoriteReleasesResult.Success
+        val all = favoritesRepository.observeFavoriteReleases().last()
+            as FavoriteReleasesResult.Success
         assertEquals((1..30).toList(), all.items.map { it.episodeNumber })
         val watched = favoritesRepository.observeFavoriteReleases(
             filter = ReleaseWatchFilter.Watched,
@@ -1077,13 +1103,15 @@ class LostFilmRepositoryFavoritesFeedTest : LostFilmRepositoryTestBase() {
                 itemCount = 0,
             ),
         )
-        val previous = favoritesRepository.observeFavoriteReleases().last() as FavoriteReleasesResult.Success
+        val previous = favoritesRepository.observeFavoriteReleases().last()
+            as FavoriteReleasesResult.Success
         assertEquals(7, previous.favoriteSeriesCount)
 
         favoritesRepository.changeSession {}
 
         assertEquals(null, releaseDao.getFavoriteReleaseCacheMetadata())
-        val current = favoritesRepository.observeFavoriteReleases().last() as FavoriteReleasesResult.Success
+        val current = favoritesRepository.observeFavoriteReleases().last()
+            as FavoriteReleasesResult.Success
         assertEquals(0, current.favoriteSeriesCount)
         assertTrue(current.items.isEmpty())
     }
@@ -1138,33 +1166,35 @@ class LostFilmRepositoryFavoritesFeedTest : LostFilmRepositoryTestBase() {
             detailsHandler = { requestedUrl ->
                 when (requestedUrl) {
                     "https://www.lostfilm.today/series/alpha" -> "<html><body></body></html>"
-                    "https://www.lostfilm.today/series/alpha/seasons" -> favoriteSeriesSeasonsPageHtml(
-                        seriesSlug = "alpha",
-                        serialId = "1001",
-                        episodes = listOf(
-                            SeasonEpisodeRow(
-                                seasonNumber = 1,
-                                episodeNumber = 2,
-                                episodeTitle = "Alpha Episode",
-                                releaseDateRu = "14.03.2026",
-                                episodeId = "1001001002",
+                    "https://www.lostfilm.today/series/alpha/seasons" ->
+                        favoriteSeriesSeasonsPageHtml(
+                            seriesSlug = "alpha",
+                            serialId = "1001",
+                            episodes = listOf(
+                                SeasonEpisodeRow(
+                                    seasonNumber = 1,
+                                    episodeNumber = 2,
+                                    episodeTitle = "Alpha Episode",
+                                    releaseDateRu = "14.03.2026",
+                                    episodeId = "1001001002",
+                                ),
                             ),
-                        ),
-                    )
+                        )
                     "https://www.lostfilm.today/series/beta" -> "<html><body></body></html>"
-                    "https://www.lostfilm.today/series/beta/seasons" -> favoriteSeriesSeasonsPageHtml(
-                        seriesSlug = "beta",
-                        serialId = "2003",
-                        episodes = listOf(
-                            SeasonEpisodeRow(
-                                seasonNumber = 3,
-                                episodeNumber = 1,
-                                episodeTitle = "Beta Episode",
-                                releaseDateRu = "13.03.2026",
-                                episodeId = "2003003001",
+                    "https://www.lostfilm.today/series/beta/seasons" ->
+                        favoriteSeriesSeasonsPageHtml(
+                            seriesSlug = "beta",
+                            serialId = "2003",
+                            episodes = listOf(
+                                SeasonEpisodeRow(
+                                    seasonNumber = 3,
+                                    episodeNumber = 1,
+                                    episodeTitle = "Beta Episode",
+                                    releaseDateRu = "13.03.2026",
+                                    episodeId = "2003003001",
+                                ),
                             ),
-                        ),
-                    )
+                        )
                     else -> error("Unexpected details request: $requestedUrl")
                 }
             },

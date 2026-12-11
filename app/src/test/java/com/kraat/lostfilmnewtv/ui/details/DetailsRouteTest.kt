@@ -667,7 +667,7 @@ class DetailsRouteTest {
             authRepository = authRepository,
             savedStateHandle = SavedStateHandle(
                 mapOf(
-                    AppDestination.Details.detailsUrlArg to detailsUrl,
+                    AppDestination.Details.DETAILS_URL_ARG to detailsUrl,
                 ),
             ),
             ioDispatcher = Dispatchers.Unconfined,
@@ -748,7 +748,7 @@ private fun routeViewModel(
     authRepository = DetailsTestAuthRepository(isAuthenticated),
     savedStateHandle = SavedStateHandle(
         mapOf(
-            AppDestination.Details.detailsUrlArg to detailsUrl,
+            AppDestination.Details.DETAILS_URL_ARG to detailsUrl,
         ),
     ),
     ioDispatcher = Dispatchers.Unconfined,

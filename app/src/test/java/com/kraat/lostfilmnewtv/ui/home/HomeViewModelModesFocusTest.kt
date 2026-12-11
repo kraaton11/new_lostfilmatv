@@ -56,7 +56,8 @@ class HomeViewModelModesFocusTest {
                     pageNumber = 1,
                     items = listOf(
                         homeSummary(
-                            detailsUrl = "https://www.lostfilm.today/series/main/season_1/episode_1/",
+                            detailsUrl =
+                            "https://www.lostfilm.today/series/main/season_1/episode_1/",
                         ),
                     ),
                     hasNextPage = false,
@@ -134,7 +135,8 @@ class HomeViewModelModesFocusTest {
                         pageNumber = 1,
                         items = listOf(
                             homeSummary(
-                                detailsUrl = "https://www.lostfilm.today/series/main/season_1/episode_1/",
+                                detailsUrl =
+                                "https://www.lostfilm.today/series/main/season_1/episode_1/",
                             ),
                         ),
                         hasNextPage = false,
@@ -183,7 +185,8 @@ class HomeViewModelModesFocusTest {
                         pageNumber = 1,
                         items = listOf(
                             homeSummary(
-                                detailsUrl = "https://www.lostfilm.today/series/main/season_1/episode_1/",
+                                detailsUrl =
+                                "https://www.lostfilm.today/series/main/season_1/episode_1/",
                             ),
                         ),
                         hasNextPage = false,
@@ -211,7 +214,7 @@ class HomeViewModelModesFocusTest {
         }
 
     @Test
-    fun onStart_withPersistedFavoritesMode_andMissingSession_keepsFavoritesSelectedInLoginRequiredState() =
+    fun onStart_withPersistedFavoritesMode_andMissingSession_staysInLoginRequiredState() =
         runTest(dispatcher) {
             val repository = FakeHomeLostFilmRepository(
                 pageResults = mapOf(
@@ -219,7 +222,8 @@ class HomeViewModelModesFocusTest {
                         pageNumber = 1,
                         items = listOf(
                             homeSummary(
-                                detailsUrl = "https://www.lostfilm.today/series/main/season_1/episode_1/",
+                                detailsUrl =
+                                "https://www.lostfilm.today/series/main/season_1/episode_1/",
                             ),
                         ),
                         hasNextPage = false,
@@ -337,7 +341,7 @@ class HomeViewModelModesFocusTest {
     }
 
     @Test
-    fun onFavoritesModeAvailabilityChanged_whenFavoritesSelected_fallsBackToAllNew_andPersistsFallback() =
+    fun onFavoritesModeAvailabilityChanged_whenFavoritesSelected_fallsBackToAllNew() =
         runTest(dispatcher) {
             val repository = FakeHomeLostFilmRepository(
                 pageResults = mapOf(
@@ -345,7 +349,8 @@ class HomeViewModelModesFocusTest {
                         pageNumber = 1,
                         items = listOf(
                             homeSummary(
-                                detailsUrl = "https://www.lostfilm.today/series/main/season_1/episode_1/",
+                                detailsUrl =
+                                "https://www.lostfilm.today/series/main/season_1/episode_1/",
                             ),
                         ),
                         hasNextPage = false,
@@ -356,7 +361,8 @@ class HomeViewModelModesFocusTest {
                     FavoriteReleasesResult.Success(
                         listOf(
                             homeSummary(
-                                detailsUrl = "https://www.lostfilm.today/series/favorite/season_4/episode_7/",
+                                detailsUrl =
+                                "https://www.lostfilm.today/series/favorite/season_4/episode_7/",
                                 titleRu = "Любимый сериал",
                             ),
                         ),
