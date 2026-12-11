@@ -4,7 +4,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.Operation
 import androidx.work.WorkManager
-import com.kraat.lostfilmnewtv.data.network.LostFilmMirrorChecker
+import com.kraat.lostfilmnewtv.data.mirror.LostFilmMirrorChecker
 import com.kraat.lostfilmnewtv.data.repository.AppCacheCleaner
 import com.kraat.lostfilmnewtv.data.security.testKeystoreCipher
 import com.kraat.lostfilmnewtv.data.settings.PhoneAddressServer

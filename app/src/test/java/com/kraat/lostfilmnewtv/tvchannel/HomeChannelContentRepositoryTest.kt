@@ -1,10 +1,10 @@
 package com.kraat.lostfilmnewtv.tvchannel
 
 import com.kraat.lostfilmnewtv.data.db.ReleaseSummaryEntity
+import com.kraat.lostfilmnewtv.data.mirror.LostFilmBaseUrl
 import com.kraat.lostfilmnewtv.data.model.FavoriteReleasesResult
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
 import com.kraat.lostfilmnewtv.data.model.ReleaseSummary
-import com.kraat.lostfilmnewtv.data.parser.LostFilmBaseUrl
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

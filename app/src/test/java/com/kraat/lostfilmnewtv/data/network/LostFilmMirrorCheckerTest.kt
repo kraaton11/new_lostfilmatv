@@ -1,5 +1,6 @@
 package com.kraat.lostfilmnewtv.data.network
 
+import com.kraat.lostfilmnewtv.data.mirror.LostFilmMirrorChecker
 import java.io.IOException
 import kotlinx.coroutines.test.runTest
 import okhttp3.OkHttpClient

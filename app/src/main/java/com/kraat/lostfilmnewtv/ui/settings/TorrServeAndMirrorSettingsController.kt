@@ -1,7 +1,7 @@
 package com.kraat.lostfilmnewtv.ui.settings
 
-import com.kraat.lostfilmnewtv.data.network.LostFilmMirrorChecker
-import com.kraat.lostfilmnewtv.data.parser.LostFilmBaseUrl
+import com.kraat.lostfilmnewtv.data.mirror.LostFilmBaseUrl
+import com.kraat.lostfilmnewtv.data.mirror.LostFilmMirrorChecker
 import com.kraat.lostfilmnewtv.playback.PlaybackPreferencesStore
 import com.kraat.lostfilmnewtv.tvchannel.AndroidTvChannelMode
 import kotlinx.coroutines.CancellationException

@@ -630,7 +630,8 @@ private fun EpisodeRow(
                     ),
                 contentAlignment = Alignment.Center,
             ) {
-                val specialLabel = stringResource(R.string.guide_special_episode, episode.episodeNumber)
+                val specialLabel =
+                    stringResource(R.string.guide_special_episode, episode.episodeNumber)
                 Text(
                     text = if (isSpecialEpisode) {
                         specialLabel

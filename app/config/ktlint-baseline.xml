@@ -73,7 +73,7 @@
         <error line="48" column="101" source="standard:max-line-length" />
     </file>
     <file name="src/main/java/com/kraat/lostfilmnewtv/ui/guide/SeriesGuideScreen.kt">
-        <error line="718" column="101" source="standard:max-line-length" />
+        <error line="720" column="101" source="standard:max-line-length" />
     </file>
     <file name="src/main/java/com/kraat/lostfilmnewtv/ui/home/HomeFavoritesLoader.kt">
         <error line="55" column="101" source="standard:max-line-length" />
@@ -127,8 +127,8 @@
         <error line="183" column="101" source="standard:max-line-length" />
     </file>
     <file name="src/main/java/com/kraat/lostfilmnewtv/ui/settings/UpdatesSettingsSection.kt">
-        <error line="140" column="101" source="standard:max-line-length" />
-        <error line="143" column="101" source="standard:max-line-length" />
+        <error line="145" column="101" source="standard:max-line-length" />
+        <error line="148" column="101" source="standard:max-line-length" />
     </file>
     <file name="src/test/java/com/kraat/lostfilmnewtv/data/db/Migration21To22Test.kt">
         <error line="110" column="101" source="standard:max-line-length" />

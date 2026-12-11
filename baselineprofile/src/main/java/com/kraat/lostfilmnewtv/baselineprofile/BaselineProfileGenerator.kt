@@ -54,7 +54,7 @@ class BaselineProfileGenerator {
             }
 
             // Открытие деталей первого сфокусированного релиза и возврат.
-            device.pressCenter()
+            device.pressDPadCenter()
             device.waitForWindowUpdate(null, TIMEOUT_MS)
             device.pressBack()
             device.waitForWindowUpdate(null, TIMEOUT_MS)

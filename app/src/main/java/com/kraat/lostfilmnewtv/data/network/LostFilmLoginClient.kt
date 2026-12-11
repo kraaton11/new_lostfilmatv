@@ -1,8 +1,8 @@
 package com.kraat.lostfilmnewtv.data.network
 
+import com.kraat.lostfilmnewtv.data.mirror.LostFilmBaseUrl
 import com.kraat.lostfilmnewtv.data.model.LostFilmCookie
 import com.kraat.lostfilmnewtv.data.model.LostFilmSession
-import com.kraat.lostfilmnewtv.data.parser.LostFilmBaseUrl
 import java.io.IOException
 import java.net.URLEncoder
 import kotlinx.coroutines.Dispatchers

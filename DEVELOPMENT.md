@@ -45,10 +45,13 @@ Debug APK использует пакет `com.kraat.lostfilmnewtv.debug` и у�
 
 ### Основные команды
 
-Проверки на pull request и push в `main`:
+Проверки на pull request и push в `main` (CI `pull-request-checks`, job `verify`):
 
 ```bash
-./gradlew testDebugUnitTest lint
+./gradlew --no-parallel testDebugUnitTest :app:koverHtmlReportDebug :app:koverXmlReportDebug :app:koverVerify
+./gradlew --no-parallel :app:ktlintCheck :app:detekt
+./gradlew --no-parallel lint
+./gradlew --no-parallel assembleRelease
 ```
 
 Отдельные команды:
@@ -57,8 +60,9 @@ Debug APK использует пакет `com.kraat.lostfilmnewtv.debug` и у�
 # Unit-тесты
 ./gradlew :app:testDebugUnitTest
 
-# Линтер
-./gradlew :app:lint
+# Линтеры и покрытие
+./gradlew :app:lint :app:ktlintCheck :app:detekt
+./gradlew :app:koverVerify
 
 # Сборка debug APK
 ./gradlew assembleDebug
@@ -130,7 +134,7 @@ new_lostfilmatv/
 │   ├── src/main/
 │   │   ├── java/com/kraat/lostfilmnewtv/
 │   │   │   ├── ui/               Compose UI компоненты
-│   │   │   ├── data/             Репозитории, сетевые клиенты, модели, парсеры и БД
+│   │   │   ├── data/             Репозитории, сетевые клиенты, модели, парсеры, зеркало и БД
 │   │   │   ├── navigation/       Маршруты приложения
 │   │   │   ├── platform/         Интеграция с TorrServe
 │   │   │   ├── tvchannel/        Канал на главном экране Android TV
@@ -155,7 +159,7 @@ new_lostfilmatv/
 1. Форкните репозиторий
 2. Создайте feature-ветку (`git checkout -b feature/amazing-feature`)
 3. Внесите изменения
-4. Убедитесь, что проходят тесты и линтер: `./gradlew testDebugUnitTest lint`
+4. Убедитесь, что проходят проверки из раздела «Основные команды» (unit-тесты с Kover, ktlint, detekt, lint)
 5. Закоммитьте изменения (`git commit -m 'Add amazing feature'`)
 6. Запушьте в ветку (`git push origin feature/amazing-feature`)
 7. Откройте Pull Request
@@ -173,8 +177,11 @@ new_lostfilmatv/
 
 ## CI/CD
 
-- `pull-request-checks` запускает JVM unit-тесты debug и Android Lint на pull request в `main` и push в `main`.
+- `pull-request-checks` на pull request и push в `main`: unit-тесты с Kover (порог покрытия), ktlint, detekt, Android Lint и сборка unsigned release APK. Дополнительно запускается Android TV smoke-тест на эмуляторе.
+- На push в `main` и при ручном запуске (`workflow_dispatch`) вместо smoke запускается полный набор instrumented-тестов Android TV; ручной запуск дополнительно проверяет API 34.
 - `release` запускается вручную через **Run workflow**, собирает подписанный APK и публикует его в GitHub Releases.
+
+Baseline-профиль генерируется модулем `:baselineprofile` на подключённом Android TV устройстве: `./gradlew :baselineprofile:generateBaselineProfile`.
 
 ## Дополнительная документация
 
