@@ -360,6 +360,9 @@ class SettingsScreenFocusTest {
         clear.assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
         composeRule.onNodeWithText("Кеш очищен.").assertIsDisplayed()
         clear.assertIsFocused().performKeyInput { pressKey(Key.DirectionDown) }
+        // Between Clear cache and the GitHub link sits Send diagnostics (feat/diagnostics-screen).
+        composeRule.onNodeWithTag("settings-diagnostics").assertIsFocused()
+            .performKeyInput { pressKey(Key.DirectionDown) }
         composeRule.onNodeWithTag("settings-about-github-link").assertIsFocused()
     }
 
