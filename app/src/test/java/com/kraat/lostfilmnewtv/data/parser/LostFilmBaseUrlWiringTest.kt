@@ -68,8 +68,10 @@ class LostFilmBaseUrlWiringTest {
             "https://www.lostfilm.today/V/?id=1",
             resolveUrl("https://www.lostfilm.today/V/?id=1", baseUrl),
         )
+        // Title pages are rewritten onto the selected mirror by path shape,
+        // whatever host a saved link originally carried.
         assertEquals(
-            "https://external.example/movies/x/",
+            "https://www.lostfilm.download/movies/x/",
             resolveUrl("https://external.example/movies/x/", baseUrl),
         )
     }

@@ -58,7 +58,10 @@ class LostFilmPortraitTest {
                 preferSeriesPortrait = true,
             ),
         )
-        assertNull(
+        // Host no longer gates the path: a stored image from any previously selected
+        // mirror is resolved onto the current one by path shape alone.
+        assertEquals(
+            "$mirror/Static/Images/362/Posters/shmoster_s10.jpg",
             lostFilmPortraitUrl(
                 "https://example.com/Static/Images/362/Posters/image_s10.jpg",
                 mirror,
