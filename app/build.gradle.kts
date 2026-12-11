@@ -137,6 +137,12 @@ android {
             isShrinkResources = true
             if (hasReleaseSigning) {
                 signingConfig = signingConfigs.getByName("release")
+            } else {
+                // Без ключа локальный release-APK unsigned и не устанавливается
+                // на устройство — а именно его собирает baselineprofile-плагин
+                // (вариант nonMinifiedRelease) при генерации профиля. Debug-подпись
+                // здесь нужна только для локальной генерации, не для публикации.
+                signingConfig = signingConfigs.getByName("debug")
             }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
