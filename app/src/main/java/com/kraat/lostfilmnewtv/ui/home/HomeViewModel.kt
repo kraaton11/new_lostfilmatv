@@ -29,7 +29,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private const val HOME_RESUME_REFRESH_INTERVAL_MS = 30 * 60 * 1000L
 private const val NEW_FAVORITES_MIN_ITEMS = 7
 private const val NEW_FAVORITES_PREFETCH_ITEMS = 3
 
@@ -176,56 +175,51 @@ class HomeViewModel @Inject constructor(
     private var lastAllNewRefreshAt = 0L
     private var favoriteSessionRevision = favoritesRepository.sessionRevision
 
-    fun onStart() {
-        if (started) {
+    private val lifecycleCoordinator = HomeLifecycleCoordinator(
+        preferencesStore = preferencesStore,
+        scope = viewModelScope,
+        ioDispatcher = ioDispatcher,
+        uiState = _uiState,
+        resolveSelection = { it.resolveSelection() },
+        clock = { clock() },
+        isStarted = { started },
+        markStarted = { started = true },
+        lastAllNewRefreshAt = { lastAllNewRefreshAt },
+        isAllNewLoading = { feedLoader.isActive() },
+        refreshFavoritesIfSessionChanged = {
             if (favoriteSessionRevision != favoritesRepository.sessionRevision) {
                 onFavoriteContentInvalidated()
             }
-            onResume()
-            return
-        }
-        started = true
-        if (initialSelectedMode !in _uiState.value.availableModes) {
-            viewModelScope.launch(ioDispatcher) {
-                preferencesStore.writeHomeSelectedFeedMode(HomeFeedMode.AllNew)
+        },
+        restartFavorites = { updateSelection ->
+            restartFavorites(updateSelection = updateSelection)
+        },
+        loadFirstPage = { loadPage(pageNumber = 1, isPagingRequest = false) },
+        loadNewFavoritesOnFirstStart = {
+            if (_uiState.value.newReleaseFilter == ReleaseWatchFilter.Favorites) {
+                loadNewFavorites(firstPageLoad = feedLoads[FeedLoad.AllNew])
             }
-        }
-        loadPage(pageNumber = 1, isPagingRequest = false)
-        if (_uiState.value.newReleaseFilter == ReleaseWatchFilter.Favorites) {
-            loadNewFavorites(firstPageLoad = feedLoads[FeedLoad.AllNew])
-        }
-        if (_uiState.value.isMoviesModeVisible) {
-            catalogLoader.loadMovies(pageNumber = 1, isPagingRequest = false)
-        }
-        if (_uiState.value.isSeriesModeVisible) {
-            catalogLoader.loadSeriesCatalog(
-                pageNumber = 1,
-                isPagingRequest = false,
-            )
-        }
-        if (_uiState.value.isFavoritesRailVisible) loadFavorites()
-    }
-
-    fun onResume() {
-        if (!started) return
-        val showFavoriteSeries = preferencesStore.readHomeFavoriteSeriesEnabled()
-        if (_uiState.value.showFavoriteSeries != showFavoriteSeries) {
-            restartFavorites { it.copy(showFavoriteSeries = showFavoriteSeries) }
-        }
-        val now = clock()
-        val state = _uiState.value
-        if (state.newReleaseFilter == ReleaseWatchFilter.Favorites) {
-            val today = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault()).toLocalDate()
-            if (today != state.newFavoritesToday) {
-                _uiState.update { it.copy(newFavoritesToday = today).resolveSelection() }
+        },
+        loadCatalogForMode = { mode ->
+            when (mode) {
+                HomeFeedMode.Movies -> catalogLoader.loadMovies(
+                    pageNumber = 1,
+                    isPagingRequest = false,
+                )
+                HomeFeedMode.Series -> catalogLoader.loadSeriesCatalog(
+                    pageNumber = 1,
+                    isPagingRequest = false,
+                )
+                else -> Unit
             }
-        }
-        if (feedLoads[FeedLoad.AllNew]?.isActive == true) return
+        },
+        loadFavorites = { loadFavorites() },
+        cancelCatalog = { mode -> catalogLoader.cancel(mode) },
+    )
 
-        if (now - lastAllNewRefreshAt < HOME_RESUME_REFRESH_INTERVAL_MS) return
+    fun onStart() = lifecycleCoordinator.onStart(initialSelectedMode)
 
-        loadPage(pageNumber = 1, isPagingRequest = false)
-    }
+    fun onResume() = lifecycleCoordinator.onResume()
 
     fun onRetry() {
         when (_uiState.value.selectedMode) {
@@ -396,76 +390,14 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    fun onFavoritesRailVisibilityChanged(isVisible: Boolean) {
+    fun onFavoritesRailVisibilityChanged(isVisible: Boolean) =
         onHomeModeVisibilityChanged(HomeFeedMode.Favorites, isVisible)
-    }
 
-    fun onHomeModeVisibilityChanged(mode: HomeFeedMode, isVisible: Boolean) {
-        if (mode == HomeFeedMode.AllNew) return
-        if (_uiState.value.modeData(mode).isVisible == isVisible) return
+    fun onHomeModeVisibilityChanged(mode: HomeFeedMode, isVisible: Boolean) =
+        lifecycleCoordinator.onHomeModeVisibilityChanged(mode, isVisible)
 
-        when (mode) {
-            HomeFeedMode.Favorites -> viewModelScope.launch(ioDispatcher) {
-                preferencesStore.writeHomeFavoritesRailEnabled(isVisible)
-            }
-            HomeFeedMode.Movies -> viewModelScope.launch(ioDispatcher) {
-                preferencesStore.writeHomeMoviesEnabled(isVisible)
-            }
-            HomeFeedMode.Series -> viewModelScope.launch(ioDispatcher) {
-                preferencesStore.writeHomeSeriesEnabled(isVisible)
-            }
-            HomeFeedMode.AllNew -> Unit
-        }
-
-        catalogLoader.cancel(mode)
-        val shouldPersistFallback = _uiState.value.selectedMode == mode && !isVisible
-        _uiState.update { state ->
-            val selectedMode = if (state.selectedMode == mode &&
-                !isVisible
-            ) {
-                HomeFeedMode.AllNew
-            } else {
-                state.selectedMode
-            }
-            state.copy(selectedMode = selectedMode).updateMode(mode) { md ->
-                if (isVisible) {
-                    md.copy(isVisible = true)
-                } else {
-                    md.copy(
-                        items = emptyList(),
-                        contentState = HomeModeContentState.Empty,
-                        isVisible = false,
-                    )
-                }
-            }.resolveSelection()
-        }
-        if (shouldPersistFallback) {
-            viewModelScope.launch(ioDispatcher) {
-                preferencesStore.writeHomeSelectedFeedMode(HomeFeedMode.AllNew)
-            }
-        }
-        if (started && isVisible) {
-            when (mode) {
-                HomeFeedMode.Favorites -> loadFavorites()
-                HomeFeedMode.Movies -> catalogLoader.loadMovies(
-                    pageNumber = 1,
-                    isPagingRequest = false,
-                )
-                HomeFeedMode.Series -> catalogLoader.loadSeriesCatalog(
-                    pageNumber = 1,
-                    isPagingRequest = false,
-                )
-                HomeFeedMode.AllNew -> Unit
-            }
-        }
-    }
-
-    fun onHomeMenuLabelsVisibilityChanged(isVisible: Boolean) {
-        viewModelScope.launch(ioDispatcher) {
-            preferencesStore.writeHomeMenuLabelsEnabled(isVisible)
-        }
-        _uiState.update { it.copy(isHomeMenuLabelsEnabled = isVisible) }
-    }
+    fun onHomeMenuLabelsVisibilityChanged(isVisible: Boolean) =
+        lifecycleCoordinator.onHomeMenuLabelsVisibilityChanged(isVisible)
 
     fun onFavoriteContentInvalidated() {
         if (!started) return

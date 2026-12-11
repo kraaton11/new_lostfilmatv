@@ -27,6 +27,8 @@ internal class HomeFeedLoader(
 ) {
     private var loadJob: Job? = null
 
+    internal fun isActive(): Boolean = loadJob?.isActive == true
+
     internal fun loadPage(pageNumber: Int, isPagingRequest: Boolean) {
         if (pageNumber == 1 && !isPagingRequest) {
             observeAllNewPage()

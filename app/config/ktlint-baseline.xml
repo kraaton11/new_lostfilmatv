@@ -79,8 +79,8 @@
         <error line="55" column="101" source="standard:max-line-length" />
     </file>
     <file name="src/main/java/com/kraat/lostfilmnewtv/ui/home/HomeFeedLoader.kt">
-        <error line="151" column="101" source="standard:max-line-length" />
-        <error line="156" column="101" source="standard:max-line-length" />
+        <error line="153" column="101" source="standard:max-line-length" />
+        <error line="158" column="101" source="standard:max-line-length" />
     </file>
     <file name="src/main/java/com/kraat/lostfilmnewtv/ui/home/HomeHeader.kt">
         <error line="224" column="101" source="standard:max-line-length" />

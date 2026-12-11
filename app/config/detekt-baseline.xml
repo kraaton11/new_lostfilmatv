@@ -34,7 +34,7 @@
     <ID>CyclomaticComplexMethod:HomeScreenTest.kt$HomeScreenTest$@Test @OptIn(ExperimentalTestApi::class) fun homeScreen_sharedReleaseAcrossModes_returnsFocusToRememberedAllNewPoster()</ID>
     <ID>CyclomaticComplexMethod:HomeScreenTest.kt$HomeScreenTest$@Test fun modeToggle_switchesBetweenAllNewAndFavorites_withoutRenderingSecondRail()</ID>
     <ID>CyclomaticComplexMethod:HomeViewModel.kt$HomeViewModel$fun onEndReached()</ID>
-    <ID>CyclomaticComplexMethod:HomeViewModel.kt$HomeViewModel$fun onHomeModeVisibilityChanged(mode: HomeFeedMode, isVisible: Boolean)</ID>
+    <ID>CyclomaticComplexMethod:HomeLifecycleCoordinator.kt$HomeLifecycleCoordinator$internal fun onHomeModeVisibilityChanged(mode: HomeFeedMode, isVisible: Boolean)</ID>
     <ID>CyclomaticComplexMethod:HomeViewModel.kt$HomeViewModel$fun onPagingRetry()</ID>
     <ID>CyclomaticComplexMethod:LanHttpServer.kt$LanHttpServer$private fun parseRequest(readByte: () -&gt; Int): Request</ID>
     <ID>CyclomaticComplexMethod:LostFilmDetailsParser.kt$LostFilmDetailsParser$fun parseFavoriteMetadata(document: Document): FavoriteMetadata?</ID>
@@ -334,7 +334,7 @@
     <ID>ReturnCount:HomeFeedState.kt$private fun List&lt;HomeContentRail&gt;.matchesRail( index: Int, railId: String, items: List&lt;ReleaseSummary&gt;, ): Boolean</ID>
     <ID>ReturnCount:HomeViewModel.kt$HomeViewModel$fun onEndReached()</ID>
     <ID>ReturnCount:HomeViewModel.kt$HomeViewModel$fun onPagingRetry()</ID>
-    <ID>ReturnCount:HomeViewModel.kt$HomeViewModel$fun onResume()</ID>
+    <ID>ReturnCount:HomeLifecycleCoordinator.kt$HomeLifecycleCoordinator$internal fun onResume()</ID>
     <ID>ReturnCount:HomeViewModel.kt$HomeViewModel$fun onRetry()</ID>
     <ID>ReturnCount:LanHttpServer.kt$LanHttpServer.Request$fun readForm(): Map&lt;String, List&lt;String&gt;&gt;?</ID>
     <ID>ReturnCount:LostFilmArtwork.kt$fun lostFilmArtworkPath(raw: String?, baseUrl: String): String?</ID>
