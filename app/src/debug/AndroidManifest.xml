@@ -3,8 +3,12 @@
     Debug-манифест больше не переопределяет android:name Application.
     Подмена зависимостей в тестах — через @TestInstallIn Hilt-модули.
 -->
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <application
+        android:label="LF.Tv debug"
+        android:icon="@drawable/ic_launcher_debug"
+        tools:replace="android:label,android:icon">
         <activity
             android:name=".TestHiltActivity"
             android:exported="false" />
