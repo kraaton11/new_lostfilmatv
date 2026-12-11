@@ -282,7 +282,7 @@ class DetailsScreenTest {
                     favoriteTargetId = 915,
                     isFavorite = false,
                 ),
-                favoriteActionLabel = "Добавить в избранное",
+                favoriteActionLabelRes = com.kraat.lostfilmnewtv.R.string.details_add_to_favorites,
                 isFavoriteActionEnabled = true,
             ),
             availableTorrentRowsCount = 1,
@@ -303,7 +303,7 @@ class DetailsScreenTest {
         composeRule.setDetailsContent(
             state = DetailsUiState(
                 details = detailsWithRows(listOf(playbackRow)),
-                favoriteActionLabel = "Войдите в LostFilm",
+                favoriteActionLabelRes = com.kraat.lostfilmnewtv.R.string.details_sign_in_required_short,
                 isFavoriteActionEnabled = false,
             ),
             isAuthenticated = false,

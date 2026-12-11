@@ -11,8 +11,10 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.kraat.lostfilmnewtv.BuildConfig
+import com.kraat.lostfilmnewtv.R
 
 @Composable
 internal fun AboutSettingsSection(
@@ -25,11 +27,15 @@ internal fun AboutSettingsSection(
     SettingsOptionsSection {
         val context = LocalContext.current
         SettingsOverviewCard(
-            title = "О приложении",
-            subtitle = "Неофициальный клиент LostFilm для Android TV.",
+            title = stringResource(R.string.settings_about_title),
+            subtitle = stringResource(R.string.settings_about_subtitle),
         ) {
             SettingsOverviewValue(
-                text = "Версия: ${BuildConfig.VERSION_NAME} (сборка ${BuildConfig.VERSION_CODE})",
+                text = stringResource(
+                    R.string.settings_about_version,
+                    BuildConfig.VERSION_NAME,
+                    BuildConfig.VERSION_CODE,
+                ),
             )
         }
         Column(modifier = Modifier.focusGroup(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -37,12 +43,14 @@ internal fun AboutSettingsSection(
             val gitHubTag = SettingsFocusTarget.AboutGitHubLink.toTag()
             val telegramTag = SettingsFocusTarget.AboutTelegramLink.toTag()
             SettingsRowButton(
-                title = "Очистить кеш",
+                title = stringResource(R.string.settings_clear_cache_title),
                 description = when (cacheClearState) {
-                    CacheClearState.IDLE -> "Удалить временные данные релизов и постеры."
-                    CacheClearState.CLEARING -> "Очищаем кеш…"
-                    CacheClearState.CLEARED -> "Кеш очищен."
-                    CacheClearState.FAILED -> "Не удалось полностью очистить кеш. Можно повторить."
+                    CacheClearState.IDLE -> stringResource(R.string.settings_clear_cache_idle_desc)
+                    CacheClearState.CLEARING -> stringResource(
+                        R.string.settings_clear_cache_running,
+                    )
+                    CacheClearState.CLEARED -> stringResource(R.string.settings_clear_cache_done)
+                    CacheClearState.FAILED -> stringResource(R.string.settings_clear_cache_failed)
                 },
                 value = "",
                 onClick = onClearCache,
@@ -57,9 +65,9 @@ internal fun AboutSettingsSection(
                     },
             )
             SettingsRowButton(
-                title = "Исходный код на GitHub",
-                description = "Репозиторий kraaton11/new_lostfilmatv",
-                value = "Открыть",
+                title = stringResource(R.string.settings_about_source_code),
+                description = stringResource(R.string.settings_about_repo_desc),
+                value = stringResource(R.string.action_open),
                 onClick = {
                     context.startActivity(
                         Intent(
@@ -81,9 +89,9 @@ internal fun AboutSettingsSection(
                     },
             )
             SettingsRowButton(
-                title = "Telegram-канал",
+                title = stringResource(R.string.settings_about_telegram),
                 description = "t.me/lostfilmatv_new",
-                value = "Открыть",
+                value = stringResource(R.string.action_open),
                 onClick = {
                     context.startActivity(
                         Intent(

@@ -769,7 +769,7 @@ fun HomeScreen(
 internal data class CatalogSortOption(
     val sort: CatalogSort,
     val key: RemoteColorKey,
-    val label: String,
+    @androidx.annotation.StringRes val labelRes: Int,
 )
 
 internal fun Modifier.loopingTitle(): Modifier = basicMarquee(

@@ -8,7 +8,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.kraat.lostfilmnewtv.R
 
 @Composable
 internal fun HomeScreenSettingsSection(
@@ -28,13 +30,13 @@ internal fun HomeScreenSettingsSection(
 ) {
     SettingsOptionsSection {
         SettingsOverviewCard(
-            title = "Главный экран",
-            subtitle = "Вкладки и подписи в боковом меню.",
+            title = stringResource(R.string.settings_home_title),
+            subtitle = stringResource(R.string.settings_home_subtitle),
         )
         Column(modifier = Modifier.focusGroup(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             SettingsRowButton(
-                title = "Вкладка Избранное",
-                description = "Показывает отдельную вкладку с сохраненными релизами.",
+                title = stringResource(R.string.settings_home_favorites_tab_title),
+                description = stringResource(R.string.settings_home_favorites_tab_desc),
                 value = "",
                 toggle = true,
                 onClick = {
@@ -60,9 +62,15 @@ internal fun HomeScreenSettingsSection(
                     },
             )
             SettingsRowButton(
-                title = "Вид избранного",
-                description = "Во вкладке «Избранное» режим также меняется кнопками CH+ и CH−.",
-                value = if (showFavoriteSeries) "По сериалам" else "По эпизодам",
+                title = stringResource(R.string.settings_home_favorites_view_title),
+                description = stringResource(R.string.settings_home_favorites_view_desc),
+                value = stringResource(
+                    if (showFavoriteSeries) {
+                        R.string.home_favorites_by_series
+                    } else {
+                        R.string.home_favorites_by_episode
+                    },
+                ),
                 onClick = { onFavoriteSeriesSelected(!showFavoriteSeries) },
                 tag = SettingsFocusTarget.HomeFavoritesView.toTag(),
                 onFocused = { onActionFocused(SettingsFocusTarget.HomeFavoritesView) },
@@ -81,8 +89,8 @@ internal fun HomeScreenSettingsSection(
                     },
             )
             SettingsRowButton(
-                title = "Фильмы",
-                description = "Показывает вкладку с фильмами LostFilm.",
+                title = stringResource(R.string.settings_home_movies_title),
+                description = stringResource(R.string.settings_home_movies_desc),
                 value = "",
                 toggle = true,
                 onClick = {
@@ -109,8 +117,8 @@ internal fun HomeScreenSettingsSection(
                     },
             )
             SettingsRowButton(
-                title = "Сериалы",
-                description = "Показывает вкладку общего каталога сериалов.",
+                title = stringResource(R.string.settings_home_series_title),
+                description = stringResource(R.string.settings_home_series_desc),
                 value = "",
                 toggle = true,
                 onClick = {
@@ -137,8 +145,8 @@ internal fun HomeScreenSettingsSection(
                     },
             )
             SettingsRowButton(
-                title = "Автосворачивание меню",
-                description = "Боковое меню сворачивается до иконок, когда фокус уходит с него.",
+                title = stringResource(R.string.settings_home_auto_collapse_title),
+                description = stringResource(R.string.settings_home_auto_collapse_desc),
                 value = "",
                 toggle = true,
                 onClick = {

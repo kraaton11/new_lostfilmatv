@@ -279,14 +279,20 @@ class DetailsViewModelTest {
         runCurrent()
 
         assertEquals(true, viewModel.uiState.value.isFavoriteMutationInFlight)
-        assertEquals("Сохраняем...", viewModel.uiState.value.favoriteActionLabel)
+        assertEquals(
+            com.kraat.lostfilmnewtv.R.string.details_saving,
+            viewModel.uiState.value.favoriteActionLabelRes,
+        )
         assertEquals(false, viewModel.uiState.value.isFavoriteActionEnabled)
 
         favoriteResult.complete(FavoriteMutationResult.Updated)
         advanceUntilIdle()
 
         assertEquals(true, viewModel.uiState.value.details?.isFavorite)
-        assertEquals("Убрать из избранного", viewModel.uiState.value.favoriteActionLabel)
+        assertEquals(
+            com.kraat.lostfilmnewtv.R.string.details_remove_from_favorites,
+            viewModel.uiState.value.favoriteActionLabelRes,
+        )
         assertEquals(false, viewModel.uiState.value.isFavoriteMutationInFlight)
     }
 
@@ -327,7 +333,10 @@ class DetailsViewModelTest {
         advanceUntilIdle()
 
         assertEquals(true, viewModel.uiState.value.details?.isFavorite)
-        assertEquals("Убрать из избранного", viewModel.uiState.value.favoriteActionLabel)
+        assertEquals(
+            com.kraat.lostfilmnewtv.R.string.details_remove_from_favorites,
+            viewModel.uiState.value.favoriteActionLabelRes,
+        )
         assertEquals(false, viewModel.uiState.value.isFavoriteMutationInFlight)
     }
 
@@ -363,7 +372,10 @@ class DetailsViewModelTest {
         advanceUntilIdle()
 
         assertEquals(true, viewModel.uiState.value.isWatched)
-        assertEquals("Просмотрено", viewModel.uiState.value.watchedActionLabel)
+        assertEquals(
+            com.kraat.lostfilmnewtv.R.string.details_watched_done,
+            viewModel.uiState.value.watchedActionLabelRes,
+        )
         assertEquals(true, viewModel.uiState.value.isWatchedActionEnabled)
     }
 
@@ -401,7 +413,10 @@ class DetailsViewModelTest {
         advanceUntilIdle()
 
         assertEquals(true, viewModel.uiState.value.isWatched)
-        assertEquals("Просмотрено", viewModel.uiState.value.watchedActionLabel)
+        assertEquals(
+            com.kraat.lostfilmnewtv.R.string.details_watched_done,
+            viewModel.uiState.value.watchedActionLabelRes,
+        )
         assertEquals(false, viewModel.uiState.value.isWatchedMutationInFlight)
     }
 
@@ -442,8 +457,14 @@ class DetailsViewModelTest {
         advanceUntilIdle()
 
         assertEquals(true, viewModel.uiState.value.details?.isFavorite)
-        assertEquals("Убрать из избранного", viewModel.uiState.value.favoriteActionLabel)
-        assertEquals("Не удалось обновить избранное", viewModel.uiState.value.favoriteStatusMessage)
+        assertEquals(
+            com.kraat.lostfilmnewtv.R.string.details_remove_from_favorites,
+            viewModel.uiState.value.favoriteActionLabelRes,
+        )
+        assertEquals(
+            com.kraat.lostfilmnewtv.R.string.details_favorite_update_failed,
+            viewModel.uiState.value.favoriteStatusMessageRes,
+        )
     }
 
     @Test
@@ -482,7 +503,10 @@ class DetailsViewModelTest {
         viewModel.onFavoriteClick()
         advanceUntilIdle()
 
-        assertEquals("Войдите в LostFilm", viewModel.uiState.value.favoriteActionLabel)
+        assertEquals(
+            com.kraat.lostfilmnewtv.R.string.details_sign_in_required_short,
+            viewModel.uiState.value.favoriteActionLabelRes,
+        )
         assertEquals(false, viewModel.uiState.value.isFavoriteActionEnabled)
         assertEquals(false, viewModel.uiState.value.isFavoriteMutationInFlight)
     }
@@ -518,7 +542,10 @@ class DetailsViewModelTest {
             viewModel.onStart()
             advanceUntilIdle()
 
-            assertEquals("Войдите в LostFilm", viewModel.uiState.value.favoriteActionLabel)
+            assertEquals(
+                com.kraat.lostfilmnewtv.R.string.details_sign_in_required_short,
+                viewModel.uiState.value.favoriteActionLabelRes,
+            )
             assertEquals(false, viewModel.uiState.value.isFavoriteActionEnabled)
         }
 
@@ -568,13 +595,19 @@ class DetailsViewModelTest {
 
             viewModel.onStart()
             advanceUntilIdle()
-            assertEquals("Войдите в LostFilm", viewModel.uiState.value.favoriteActionLabel)
+            assertEquals(
+                com.kraat.lostfilmnewtv.R.string.details_sign_in_required_short,
+                viewModel.uiState.value.favoriteActionLabelRes,
+            )
 
             authRepository.setAuthenticated(true)
             advanceUntilIdle()
 
             assertEquals(listOf(detailsUrl, detailsUrl), repository.loadedDetailsUrls)
-            assertEquals("Добавить в избранное", viewModel.uiState.value.favoriteActionLabel)
+            assertEquals(
+                com.kraat.lostfilmnewtv.R.string.details_add_to_favorites,
+                viewModel.uiState.value.favoriteActionLabelRes,
+            )
             assertEquals(true, viewModel.uiState.value.isFavoriteActionEnabled)
 
             authRepository.logout()

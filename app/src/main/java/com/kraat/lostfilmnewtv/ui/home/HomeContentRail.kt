@@ -1,5 +1,6 @@
 package com.kraat.lostfilmnewtv.ui.home
 
+import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.data.model.ReleaseSummary
 
 const val HOME_RAIL_ALL_NEW = "all-new"
@@ -9,7 +10,11 @@ const val HOME_RAIL_SERIES = "series"
 
 private const val HOME_ITEM_KEY_SEPARATOR = "::"
 
-data class HomeContentRail(val id: String, val title: String, val items: List<ReleaseSummary>)
+data class HomeContentRail(
+    val id: String,
+    @androidx.annotation.StringRes val titleRes: Int,
+    val items: List<ReleaseSummary>,
+)
 
 fun homeItemKey(railId: String, detailsUrl: String): String =
     "$railId$HOME_ITEM_KEY_SEPARATOR$detailsUrl"
@@ -19,7 +24,7 @@ internal fun fallbackHomeRails(items: List<ReleaseSummary>): List<HomeContentRai
     return listOf(
         HomeContentRail(
             id = HOME_RAIL_ALL_NEW,
-            title = "Новые релизы",
+            titleRes = R.string.home_new_releases,
             items = items,
         ),
     )
@@ -38,28 +43,28 @@ internal fun buildHomeRails(
     if (items.isNotEmpty()) {
         rails += HomeContentRail(
             id = HOME_RAIL_ALL_NEW,
-            title = "Новые релизы",
+            titleRes = R.string.home_new_releases,
             items = items,
         )
     }
     if (isFavoritesRailVisible && favoriteItems.isNotEmpty()) {
         rails += HomeContentRail(
             id = HOME_RAIL_FAVORITES,
-            title = "Избранное",
+            titleRes = R.string.watch_filter_favorites,
             items = favoriteItems,
         )
     }
     if (isMoviesVisible && movieItems.isNotEmpty()) {
         rails += HomeContentRail(
             id = HOME_RAIL_MOVIES,
-            title = "Фильмы",
+            titleRes = R.string.home_movies,
             items = movieItems,
         )
     }
     if (isSeriesVisible && seriesItems.isNotEmpty()) {
         rails += HomeContentRail(
             id = HOME_RAIL_SERIES,
-            title = "Сериалы",
+            titleRes = R.string.settings_home_series_title,
             items = seriesItems,
         )
     }

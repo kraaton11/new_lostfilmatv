@@ -26,11 +26,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.data.model.SeriesOverview
 import com.kraat.lostfilmnewtv.ui.components.TvStatePanel
 import com.kraat.lostfilmnewtv.ui.components.resolveArtworkForDisplay
@@ -131,8 +133,8 @@ private fun OverviewErrorState(message: String, onRetry: () -> Unit) {
             style = LostFilmTypography.StateMessage,
         )
         OverviewActionButton(
-            label = "Повторить",
-            subtitle = "Повторить загрузку",
+            label = stringResource(R.string.overview_retry_label),
+            subtitle = stringResource(R.string.overview_retry_subtitle),
             onClick = onRetry,
         )
     }
@@ -142,7 +144,7 @@ private fun OverviewErrorState(message: String, onRetry: () -> Unit) {
 private fun OverviewEmptyState() {
     OverviewCenteredStatePanel {
         Text(
-            text = "Обзор сериала пока недоступен",
+            text = stringResource(R.string.overview_series_unavailable),
             color = TextPrimary,
             style = LostFilmTypography.StateMessage,
         )
@@ -165,13 +167,15 @@ private fun OverviewCenteredStatePanel(content: @Composable ColumnScope.() -> Un
 @Composable
 private fun OverviewContent(overview: SeriesOverview?) {
     val safeOverview = overview ?: return
-    val sections = remember(safeOverview) {
+    val descriptionTitle = stringResource(R.string.overview_description_label)
+    val plotTitle = stringResource(R.string.overview_series_plot_title)
+    val sections = remember(safeOverview, descriptionTitle, plotTitle) {
         buildList {
             if (!safeOverview.descriptionRu.isNullOrBlank()) {
                 add(
                     OverviewSection(
                         key = "description",
-                        title = "Описание",
+                        title = descriptionTitle,
                         body = safeOverview.descriptionRu,
                         tag = "series-overview-description",
                     ),
@@ -181,7 +185,7 @@ private fun OverviewContent(overview: SeriesOverview?) {
                 add(
                     OverviewSection(
                         key = "plot",
-                        title = "Сюжет",
+                        title = plotTitle,
                         body = safeOverview.plotRu,
                         tag = "series-overview-plot",
                     ),

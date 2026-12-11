@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.selected
@@ -43,6 +44,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.ui.theme.DetailsAccentBlue
 import com.kraat.lostfilmnewtv.ui.theme.DetailsAccentGold
 import com.kraat.lostfilmnewtv.ui.theme.DetailsAccentGoldFocus
@@ -215,8 +217,9 @@ private fun StageButtonIcon(
     label: String,
     tint: Color,
 ) {
+    val fallbackDescription = stringResource(R.string.details_quality_content_description)
     val modifier = Modifier.size(if (isPrimary) 32.dp else 18.dp).semantics {
-        contentDescription = label.ifBlank { "Выбор качества" }
+        contentDescription = label.ifBlank { fallbackDescription }
     }
     if (isPrimary && actionType != DetailsStageActionType.OPEN_AUTH) {
         PrimaryPlayIcon(tint = DetailsAccentGold, modifier = modifier)

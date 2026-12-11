@@ -36,6 +36,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowDialog
 
 @RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "ru")
 class SettingsScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
@@ -615,7 +616,7 @@ class SettingsScreenTest {
     }
 
     @Test
-    @Config(qualifiers = "w853dp-h480dp-land-hdpi")
+    @Config(qualifiers = "ru-w853dp-h480dp-land-hdpi")
     fun settingsScreen_showsSixSectionsAt720p() {
         composeRule.setContent {
             LostFilmTheme {

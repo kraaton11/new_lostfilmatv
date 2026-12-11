@@ -15,7 +15,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.ui.auth.QrCodeGenerator
 import com.kraat.lostfilmnewtv.ui.components.TvDialog
 import com.kraat.lostfilmnewtv.ui.components.tvPanelSurface
@@ -42,39 +44,59 @@ internal fun PhoneAddressDialog(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                if (isMirror) "Ввести адрес зеркала с телефона" else "Ввести адрес с телефона",
+                stringResource(
+                    if (isMirror) {
+                        R.string.phone_mirror_input_title
+                    } else {
+                        R.string.settings_torrserve_input_by_phone
+                    },
+                ),
                 color = TextPrimary,
                 style = LostFilmTypography.PanelTitle,
             )
-            when (state) {
-                PhoneAddressInput.Starting -> Text("Открываем форму…", color = TextPrimary)
-                is PhoneAddressInput.Error -> Text(state.message, color = TextPrimary)
-                is PhoneAddressInput.Waiting -> {
-                    Text(
-                        "Подключите телефон к той же сети, что и ТВ, и отсканируйте QR-код.",
-                        color = TextPrimary,
-                    )
-                    val qr =
-                        remember(state.url) { QrCodeGenerator.generateImageBitmap(state.url, 320) }
-                    Image(
-                        bitmap = qr,
-                        contentDescription = if (isMirror) {
-                            "QR-код для ввода адреса зеркала LostFilm"
-                        } else {
-                            "QR-код для ввода адреса TorrServe"
-                        },
-                        modifier = Modifier.size(172.dp).testTag("settings-phone-address-qr"),
-                    )
-                }
-                else -> Unit
-            }
+            PhoneAddressStateContent(state = state, isMirror = isMirror)
             SettingsRowButton(
-                title = if (state is PhoneAddressInput.Error) "Закрыть" else "Отмена",
+                title = stringResource(
+                    if (state is PhoneAddressInput.Error) {
+                        R.string.action_close
+                    } else {
+                        R.string.action_cancel
+                    },
+                ),
                 value = "",
                 onClick = onClose,
                 tag = "settings-phone-address-close",
                 modifier = Modifier.focusRequester(closeRequester),
             )
         }
+    }
+}
+
+@Composable
+private fun PhoneAddressStateContent(state: PhoneAddressInput, isMirror: Boolean) {
+    when (state) {
+        PhoneAddressInput.Starting -> Text(
+            stringResource(R.string.phone_address_opening_form),
+            color = TextPrimary,
+        )
+        is PhoneAddressInput.Error -> Text(state.message, color = TextPrimary)
+        is PhoneAddressInput.Waiting -> {
+            Text(
+                stringResource(R.string.phone_connect_same_network),
+                color = TextPrimary,
+            )
+            val qr =
+                remember(state.url) { QrCodeGenerator.generateImageBitmap(state.url, 320) }
+            Image(
+                bitmap = qr,
+                contentDescription = if (isMirror) {
+                    stringResource(R.string.phone_mirror_qr_description)
+                } else {
+                    stringResource(R.string.phone_torrserve_qr_description)
+                },
+                modifier = Modifier.size(172.dp).testTag("settings-phone-address-qr"),
+            )
+        }
+        else -> Unit
     }
 }

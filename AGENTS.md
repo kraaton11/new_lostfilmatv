@@ -42,7 +42,7 @@ docs/                       Дополнительная документаци�
 | Зависимость | Версия |
 |---|---|
 | JDK | 17 (Temurin) |
-| Android SDK | compileSdk 35, minSdk 28 |
+| Android SDK | compileSdk 37, targetSdk 35, minSdk 28 |
 | Gradle | через wrapper `./gradlew` |
 
 Не вызывай `gradle` напрямую — только `./gradlew`.
@@ -82,7 +82,7 @@ Debug-сборка использует пакет `com.kraat.lostfilmnewtv.debu
 
 ## CI (GitHub Actions)
 
-**`pull-request-checks`** — срабатывает на push/PR в `main`, устанавливает JDK 17 и запускает `testDebugUnitTest lint`.
+**`pull-request-checks`** — срабатывает на push/PR в `main` и при ручном запуске (`workflow_dispatch`), устанавливает JDK 17 и запускает проверки `verify` (тесты, ktlint, detekt, lint, сборку release) и Android TV smoke-тест.
 
 **`release`** — запускается вручную через Run workflow, создаёт подписанный release APK и GitHub Release.
 

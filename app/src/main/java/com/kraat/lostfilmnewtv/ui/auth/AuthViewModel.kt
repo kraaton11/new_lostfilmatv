@@ -2,6 +2,7 @@ package com.kraat.lostfilmnewtv.ui.auth
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.data.auth.AuthRepositoryContract
 import com.kraat.lostfilmnewtv.data.auth.PasswordLoginResult
 import com.kraat.lostfilmnewtv.data.auth.PhoneLoginServer
@@ -69,12 +70,12 @@ class AuthViewModel @Inject constructor(
         val current = _uiState.value as? AuthUiState.EnterCredentials ?: return
         if (current.submitting) return
         if (email.isBlank() || password.isEmpty()) {
-            _uiState.value = current.copy(message = "Введите e-mail и пароль")
+            _uiState.value = current.copy(messageRes = R.string.auth_error_enter_credentials)
             return
         }
         authJob?.cancel()
         authJob = viewModelScope.launch(ioDispatcher) {
-            _uiState.value = current.copy(submitting = true, message = null)
+            _uiState.value = current.copy(submitting = true, messageRes = null)
             _uiState.value = try {
                 when (
                     authRepository.loginWithPassword(
@@ -88,11 +89,11 @@ class AuthViewModel @Inject constructor(
                     PasswordLoginResult.Authenticated -> AuthUiState.Authenticated
                     PasswordLoginResult.NeedCaptcha -> AuthUiState.EnterCredentials(
                         captchaImage = loadCaptchaOrNull(),
-                        message = "Введите код с картинки",
+                        messageRes = R.string.auth_error_enter_captcha,
                     )
                     PasswordLoginResult.WrongCaptcha -> AuthUiState.EnterCredentials(
                         captchaImage = loadCaptchaOrNull(),
-                        message = "Неверный код с картинки",
+                        messageRes = R.string.auth_error_invalid_captcha,
                     )
                     PasswordLoginResult.InvalidCredentials -> AuthUiState.EnterCredentials(
                         captchaImage = if (current.captchaImage !=
@@ -102,24 +103,27 @@ class AuthViewModel @Inject constructor(
                         } else {
                             null
                         },
-                        message = "Неверный e-mail или пароль",
+                        messageRes = R.string.auth_error_invalid_credentials,
                     )
                     PasswordLoginResult.VerificationFailed ->
-                        current.copy(submitting = false, message = "Не удалось подтвердить вход")
+                        current.copy(
+                            submitting = false,
+                            messageRes = R.string.auth_error_verification_failed,
+                        )
                     PasswordLoginResult.NetworkError ->
                         current.copy(
                             submitting = false,
-                            message = "Проблема с сетью. Попробуйте ещё раз",
+                            messageRes = R.string.auth_error_network,
                         )
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: IOException) {
                 logger.e(TAG, "Password login failed", e)
-                current.copy(submitting = false, message = "Не удалось войти. Попробуйте ещё раз")
+                current.copy(submitting = false, messageRes = R.string.auth_error_generic)
             } catch (e: RuntimeException) {
                 logger.e(TAG, "Password login failed", e)
-                current.copy(submitting = false, message = "Не удалось войти. Попробуйте ещё раз")
+                current.copy(submitting = false, messageRes = R.string.auth_error_generic)
             }
         }
     }
@@ -156,18 +160,18 @@ class AuthViewModel @Inject constructor(
             } catch (e: IOException) {
                 logger.e(TAG, "Cannot start LAN login", e)
                 AuthUiState.RecoverableError(
-                    "Телевизор не подключён к локальной сети. Проверьте Wi-Fi или Ethernet и попробуйте снова.",
+                    R.string.auth_error_no_lan,
                 )
             } catch (e: RuntimeException) {
                 logger.e(TAG, "Cannot start LAN login", e)
-                AuthUiState.RecoverableError("Не удалось запустить вход с телефона.")
+                AuthUiState.RecoverableError(R.string.auth_error_phone_login_failed)
             }
             if (!_uiState.compareAndSet(AuthUiState.CreatingCode, result)) return@launch
             val waiting = result as? AuthUiState.WaitingForPhoneLan ?: return@launch
             delay(PhoneLoginServer.LOGIN_TTL_MS)
             _uiState.compareAndSet(
                 waiting,
-                AuthUiState.Expired("Ссылка устарела. Получите новый QR-код."),
+                AuthUiState.Expired(R.string.auth_link_expired),
             )
         }
     }

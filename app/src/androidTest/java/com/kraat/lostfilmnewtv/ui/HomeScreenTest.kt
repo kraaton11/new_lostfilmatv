@@ -743,7 +743,7 @@ private fun seededModeState(): HomeUiState {
         rails = listOf(
             HomeContentRail(
                 id = HOME_RAIL_ALL_NEW,
-                title = "Новые релизы",
+                titleRes = com.kraat.lostfilmnewtv.R.string.home_new_releases,
                 items = listOf(first),
             ),
         ),

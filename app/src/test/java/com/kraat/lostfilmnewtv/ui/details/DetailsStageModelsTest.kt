@@ -25,10 +25,13 @@ class DetailsStageModelsTest {
         )
 
         assertEquals("row-1", ui.activeRowId)
-        assertEquals("Смотреть", ui.primaryAction.label)
+        assertEquals(
+            DetailsUiText.Res(com.kraat.lostfilmnewtv.R.string.details_action_watch),
+            ui.primaryAction.label,
+        )
         assertEquals("row-1", ui.primaryAction.rowId)
         assertEquals("720p", ui.primaryAction.qualityLabel)
-        assertEquals("720p", ui.primaryAction.subtitle)
+        assertEquals(DetailsUiText.Literal("720p"), ui.primaryAction.subtitle)
         assertEquals(DetailsStageActionType.OPEN_TORRSERVE, ui.primaryAction.actionType)
     }
 
@@ -56,7 +59,12 @@ class DetailsStageModelsTest {
                 it.rowId
             },
         )
-        assertEquals(listOf("1080p", "720p"), ui.overflowActions.map { it.label })
+        assertEquals(
+            listOf(DetailsUiText.Literal("1080p"), DetailsUiText.Literal("720p")),
+            ui.overflowActions.map {
+                it.label
+            },
+        )
         assertEquals(emptyList<DetailsStageActionUiModel>(), buildUi(false, rows).overflowActions)
         assertEquals(
             emptyList<DetailsStageActionUiModel>(),
@@ -82,8 +90,11 @@ class DetailsStageModelsTest {
             isTorrServeBusy = false,
         )
 
-        assertEquals("Войти в LostFilm", ui.primaryAction.label)
-        assertEquals("", ui.primaryAction.subtitle)
+        assertEquals(
+            DetailsUiText.Res(com.kraat.lostfilmnewtv.R.string.details_sign_in_to_lostfilm),
+            ui.primaryAction.label,
+        )
+        assertEquals(DetailsUiText.Literal(""), ui.primaryAction.subtitle)
         assertEquals(DetailsStageActionType.OPEN_AUTH, ui.primaryAction.actionType)
         assertEquals(true, ui.primaryAction.enabled)
         assertEquals(
@@ -107,8 +118,11 @@ class DetailsStageModelsTest {
         )
 
         assertEquals(null, ui.activeRowId)
-        assertEquals("Войти в LostFilm", ui.primaryAction.label)
-        assertEquals("", ui.primaryAction.subtitle)
+        assertEquals(
+            DetailsUiText.Res(com.kraat.lostfilmnewtv.R.string.details_sign_in_to_lostfilm),
+            ui.primaryAction.label,
+        )
+        assertEquals(DetailsUiText.Literal(""), ui.primaryAction.subtitle)
         assertEquals(DetailsStageActionType.OPEN_AUTH, ui.primaryAction.actionType)
         assertEquals(true, ui.primaryAction.enabled)
         assertEquals(
@@ -127,7 +141,7 @@ class DetailsStageModelsTest {
                 details = seriesDetails(),
                 isWatched = false,
                 isWatchedActionEnabled = true,
-                watchedActionLabel = "Не просмотрено",
+                watchedActionLabelRes = com.kraat.lostfilmnewtv.R.string.details_not_watched_label,
             ),
             isAuthenticated = true,
             availableTorrentRowsCount = 1,
@@ -169,7 +183,7 @@ class DetailsStageModelsTest {
                 details = seriesDetails(),
                 isWatched = true,
                 isWatchedActionEnabled = true,
-                watchedActionLabel = "Просмотрено",
+                watchedActionLabelRes = com.kraat.lostfilmnewtv.R.string.details_watched_done,
             ),
             isAuthenticated = true,
             availableTorrentRowsCount = 1,
@@ -194,7 +208,7 @@ class DetailsStageModelsTest {
                     favoriteTargetId = 915,
                     isFavorite = false,
                 ),
-                favoriteActionLabel = "Добавить в избранное",
+                favoriteActionLabelRes = com.kraat.lostfilmnewtv.R.string.details_add_to_favorites,
                 isFavoriteActionEnabled = true,
             ),
             isAuthenticated = true,
@@ -208,7 +222,10 @@ class DetailsStageModelsTest {
             it.actionType ==
                 DetailsStageActionType.TOGGLE_FAVORITE
         }
-        assertEquals("В избранное", action.label)
+        assertEquals(
+            DetailsUiText.Res(com.kraat.lostfilmnewtv.R.string.details_add_to_favorites),
+            action.label,
+        )
         assertEquals(
             false,
             ui.overflowActions.any { it.actionType == DetailsStageActionType.TOGGLE_FAVORITE },
@@ -336,7 +353,10 @@ class DetailsStageModelsTest {
         assertEquals(null, ui.activeRowId)
         assertEquals(DetailsStageActionType.NONE, ui.primaryAction.actionType)
         assertEquals(false, ui.primaryAction.enabled)
-        assertEquals("Смотреть", ui.primaryAction.label)
+        assertEquals(
+            DetailsUiText.Res(com.kraat.lostfilmnewtv.R.string.details_action_watch),
+            ui.primaryAction.label,
+        )
         assertEquals("1 сезон · 5 серия", ui.heroMetaLine)
         assertEquals(
             true,

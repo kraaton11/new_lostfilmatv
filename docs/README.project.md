@@ -172,10 +172,10 @@ TV: автоматически получает сессию и сохраняе
 | **HTML-парсинг** | Jsoup |
 | **База данных** | Room (SQLite) |
 | **Фоновые задачи** | WorkManager |
-| **Авторизация** | EncryptedSharedPreferences (AES-256-GCM) |
+| **Авторизация** | Зашифрованный файл сессии (AtomicFile, AES-256-GCM, Android Keystore) |
 | **Изображения** | Coil |
 | **Сериализация** | kotlinx.serialization |
-| **Вход с телефона** | Встроенный HTTP-сервер NanoHTTPD |
+| **Вход с телефона** | Встроенный HTTP-сервер LanHttpServer |
 
 ---
 

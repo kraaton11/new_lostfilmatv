@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <baseline version="1.0">
     <file name="src/androidTest/java/com/kraat/lostfilmnewtv/ui/DetailsScreenTest.kt">
+        <error line="306" column="101" source="standard:max-line-length" />
         <error line="416" column="13" source="standard:function-literal" />
         <error line="416" column="18" source="standard:function-literal" />
         <error line="471" column="19" source="standard:property-naming" />
@@ -63,19 +64,16 @@
         <error line="12" column="1" source="standard:no-wildcard-imports" />
     </file>
     <file name="src/main/java/com/kraat/lostfilmnewtv/ui/components/PosterCard.kt">
-        <error line="222" column="101" source="standard:max-line-length" />
+        <error line="224" column="101" source="standard:max-line-length" />
     </file>
     <file name="src/main/java/com/kraat/lostfilmnewtv/ui/details/DetailsStageButton.kt">
-        <error line="166" column="101" source="standard:max-line-length" />
+        <error line="168" column="101" source="standard:max-line-length" />
     </file>
     <file name="src/main/java/com/kraat/lostfilmnewtv/ui/details/DetailsTvPanels.kt">
-        <error line="46" column="101" source="standard:max-line-length" />
-    </file>
-    <file name="src/main/java/com/kraat/lostfilmnewtv/ui/details/DetailsViewModel.kt">
-        <error line="181" column="101" source="standard:max-line-length" />
+        <error line="48" column="101" source="standard:max-line-length" />
     </file>
     <file name="src/main/java/com/kraat/lostfilmnewtv/ui/guide/SeriesGuideScreen.kt">
-        <error line="711" column="101" source="standard:max-line-length" />
+        <error line="718" column="101" source="standard:max-line-length" />
     </file>
     <file name="src/main/java/com/kraat/lostfilmnewtv/ui/home/HomeFavoritesLoader.kt">
         <error line="55" column="101" source="standard:max-line-length" />
@@ -85,12 +83,11 @@
         <error line="156" column="101" source="standard:max-line-length" />
     </file>
     <file name="src/main/java/com/kraat/lostfilmnewtv/ui/home/HomeHeader.kt">
-        <error line="121" column="101" source="standard:max-line-length" />
-        <error line="217" column="101" source="standard:max-line-length" />
-        <error line="295" column="101" source="standard:max-line-length" />
-        <error line="375" column="101" source="standard:max-line-length" />
-        <error line="400" column="101" source="standard:max-line-length" />
+        <error line="224" column="101" source="standard:max-line-length" />
+        <error line="302" column="101" source="standard:max-line-length" />
+        <error line="382" column="101" source="standard:max-line-length" />
         <error line="409" column="101" source="standard:max-line-length" />
+        <error line="418" column="101" source="standard:max-line-length" />
     </file>
     <file name="src/main/java/com/kraat/lostfilmnewtv/ui/home/HomeHero.kt">
         <error line="237" column="101" source="standard:max-line-length" />
@@ -109,18 +106,18 @@
         <error line="805" column="101" source="standard:max-line-length" />
     </file>
     <file name="src/main/java/com/kraat/lostfilmnewtv/ui/settings/AccountSettingsSection.kt">
-        <error line="32" column="101" source="standard:max-line-length" />
+        <error line="37" column="101" source="standard:max-line-length" />
     </file>
     <file name="src/main/java/com/kraat/lostfilmnewtv/ui/settings/SettingsRoute.kt">
         <error line="67" column="101" source="standard:max-line-length" />
     </file>
     <file name="src/main/java/com/kraat/lostfilmnewtv/ui/settings/SettingsScreen.kt">
-        <error line="346" column="101" source="standard:max-line-length" />
-        <error line="347" column="101" source="standard:max-line-length" />
-        <error line="348" column="101" source="standard:max-line-length" />
-        <error line="349" column="101" source="standard:max-line-length" />
-        <error line="372" column="101" source="standard:max-line-length" />
-        <error line="600" column="101" source="standard:max-line-length" />
+        <error line="355" column="101" source="standard:max-line-length" />
+        <error line="356" column="101" source="standard:max-line-length" />
+        <error line="357" column="101" source="standard:max-line-length" />
+        <error line="358" column="101" source="standard:max-line-length" />
+        <error line="381" column="101" source="standard:max-line-length" />
+        <error line="637" column="101" source="standard:max-line-length" />
     </file>
     <file name="src/main/java/com/kraat/lostfilmnewtv/ui/settings/SettingsViewModel.kt">
         <error line="109" column="101" source="standard:max-line-length" />
@@ -130,8 +127,8 @@
         <error line="183" column="101" source="standard:max-line-length" />
     </file>
     <file name="src/main/java/com/kraat/lostfilmnewtv/ui/settings/UpdatesSettingsSection.kt">
-        <error line="126" column="101" source="standard:max-line-length" />
-        <error line="129" column="101" source="standard:max-line-length" />
+        <error line="140" column="101" source="standard:max-line-length" />
+        <error line="143" column="101" source="standard:max-line-length" />
     </file>
     <file name="src/test/java/com/kraat/lostfilmnewtv/data/db/Migration21To22Test.kt">
         <error line="110" column="101" source="standard:max-line-length" />
@@ -203,12 +200,12 @@
         <error line="3" column="1" source="standard:no-wildcard-imports" />
     </file>
     <file name="src/test/java/com/kraat/lostfilmnewtv/ui/home/HomeScreenTest.kt">
-        <error line="729" column="101" source="standard:max-line-length" />
-        <error line="1617" column="101" source="standard:max-line-length" />
-        <error line="1629" column="101" source="standard:max-line-length" />
-        <error line="1641" column="101" source="standard:max-line-length" />
-        <error line="1765" column="19" source="standard:property-naming" />
+        <error line="730" column="101" source="standard:max-line-length" />
+        <error line="1618" column="101" source="standard:max-line-length" />
+        <error line="1630" column="101" source="standard:max-line-length" />
+        <error line="1642" column="101" source="standard:max-line-length" />
         <error line="1766" column="19" source="standard:property-naming" />
+        <error line="1767" column="19" source="standard:property-naming" />
     </file>
     <file name="src/test/java/com/kraat/lostfilmnewtv/ui/home/HomeViewModelFavoritesTest.kt">
         <error line="35" column="101" source="standard:max-line-length" />
@@ -240,7 +237,7 @@
         <error line="39" column="101" source="standard:max-line-length" />
     </file>
     <file name="src/test/java/com/kraat/lostfilmnewtv/ui/settings/SettingsScreenTest.kt">
-        <error line="339" column="101" source="standard:max-line-length" />
+        <error line="340" column="101" source="standard:max-line-length" />
     </file>
     <file name="src/test/java/com/kraat/lostfilmnewtv/ui/settings/SettingsViewModelTest.kt">
         <error line="672" column="101" source="standard:max-line-length" />

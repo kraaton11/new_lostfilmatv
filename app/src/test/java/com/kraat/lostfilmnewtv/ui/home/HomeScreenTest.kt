@@ -36,6 +36,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "ru")
 class HomeScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
@@ -86,7 +87,7 @@ class HomeScreenTest {
     }
 
     @Test
-    @Config(qualifiers = "w1366dp-h768dp-land")
+    @Config(qualifiers = "ru-w1366dp-h768dp-land")
     fun homeScreen_placesUpdateActionBeforeFavoritesAndSearch() {
         val allNewItems = listOf(
             release(
@@ -693,7 +694,7 @@ class HomeScreenTest {
     }
 
     @Test
-    @Config(qualifiers = "w1366dp-h768dp-land")
+    @Config(qualifiers = "ru-w1366dp-h768dp-land")
     fun homeScreen_settingsAction_staysHorizontalInTvViewport_andKeepsHeroStageVisible() {
         composeRule.setContent {
             LostFilmTheme {
@@ -724,7 +725,7 @@ class HomeScreenTest {
     }
 
     @Test
-    @Config(qualifiers = "w1366dp-h768dp-land")
+    @Config(qualifiers = "ru-w1366dp-h768dp-land")
     fun homeScreen_longEpisodeTitle_staysOnOneLine_withReleaseMetadata() {
         val longEpisodeTitle = "Когда слишком много правды, она перестает помещаться в одну строку и начинает бороться за место на экране"
 
@@ -753,7 +754,7 @@ class HomeScreenTest {
     }
 
     @Test
-    @Config(qualifiers = "w1366dp-h768dp-land")
+    @Config(qualifiers = "ru-w1366dp-h768dp-land")
     fun homeScreen_shortEpisodeTitle_keepsComfortableBottomInsetInsideHeroStage() {
         composeRule.setContent {
             LostFilmTheme {
@@ -790,7 +791,7 @@ class HomeScreenTest {
     }
 
     @Test
-    @Config(qualifiers = "w1366dp-h768dp-land")
+    @Config(qualifiers = "ru-w1366dp-h768dp-land")
     fun homeScreen_newReleasesLabelBothPostersWithoutRequiringFocus() {
         composeRule.setContent {
             LostFilmTheme {
@@ -1361,7 +1362,7 @@ class HomeScreenTest {
 
     @Test
     @OptIn(ExperimentalTestApi::class)
-    @Config(qualifiers = "w1280dp-h720dp-land")
+    @Config(qualifiers = "ru-w1280dp-h720dp-land")
     fun homeScreen_moviesCarouselSitsBelowSelectedFilmInformation() {
         val movies = List(2) { index ->
             release(
@@ -1444,7 +1445,7 @@ class HomeScreenTest {
 
     @Test
     @OptIn(ExperimentalTestApi::class)
-    @Config(qualifiers = "w1280dp-h720dp-land")
+    @Config(qualifiers = "ru-w1280dp-h720dp-land")
     fun homeScreen_seriesCarouselUpdatesInfoAndOpensEpisodeGuide() {
         val series = List(2) { index ->
             release(

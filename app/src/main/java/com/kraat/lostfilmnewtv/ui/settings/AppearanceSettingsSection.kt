@@ -18,9 +18,11 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
+import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.ui.components.TvDialog
 import com.kraat.lostfilmnewtv.ui.components.tvPanelSurface
 import com.kraat.lostfilmnewtv.ui.home.requestFocusWhenReady
@@ -48,7 +50,7 @@ internal fun AppearanceSettingsSection(
 
     SettingsOptionsSection {
         SettingsRowButton(
-            title = "Выбрать тему",
+            title = stringResource(R.string.settings_theme_pick_title),
             value = selectedTheme.label(),
             tag = target.toTag(),
             onClick = { isPickerOpen = true },
@@ -98,7 +100,7 @@ private fun ThemePickerDialog(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text(
-                "Выбор темы",
+                stringResource(R.string.settings_theme_picker_title),
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurface,
             )
@@ -132,13 +134,14 @@ private fun ThemePickerDialog(
     }
 }
 
+@Composable
 internal fun AppTheme.label(): String = when (this) {
-    AppTheme.CLASSIC -> "Золотой час"
+    AppTheme.CLASSIC -> stringResource(R.string.settings_theme_golden_hour)
     AppTheme.AMOLED -> "AMOLED"
-    AppTheme.BLUE -> "Синяя"
+    AppTheme.BLUE -> stringResource(R.string.settings_theme_blue)
     AppTheme.NEON -> "Neon"
-    AppTheme.GRAPHITE -> "Графит"
-    AppTheme.EMERALD -> "Изумруд"
-    AppTheme.RED_VELVET -> "Красный бархат"
-    AppTheme.PORCELAIN -> "Фарфор"
+    AppTheme.GRAPHITE -> stringResource(R.string.settings_theme_graphite)
+    AppTheme.EMERALD -> stringResource(R.string.settings_theme_emerald)
+    AppTheme.RED_VELVET -> stringResource(R.string.settings_theme_red_velvet)
+    AppTheme.PORCELAIN -> stringResource(R.string.settings_theme_porcelain)
 }

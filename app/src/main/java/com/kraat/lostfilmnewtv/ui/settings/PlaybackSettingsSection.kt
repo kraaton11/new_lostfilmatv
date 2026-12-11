@@ -13,7 +13,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.playback.PlaybackQualityPreference
 import com.kraat.lostfilmnewtv.playback.WatchedMarkingMode
 import com.kraat.lostfilmnewtv.ui.theme.HomeAccentGold
@@ -36,7 +38,7 @@ internal fun PlaybackSettingsSection(
 
     SettingsOptionsSection {
         Column(modifier = Modifier.focusGroup(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            SettingsGroupLabel("КАЧЕСТВО ПО УМОЛЧАНИЮ", HomeAccentGold)
+            SettingsGroupLabel(stringResource(R.string.settings_quality_title), HomeAccentGold)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 qualityOptions.forEachIndexed { index, quality ->
                     val target = SettingsFocusTarget.PlaybackQuality(quality)
@@ -72,18 +74,25 @@ internal fun PlaybackSettingsSection(
                     )
                 }
             }
-            SettingsGroupLabel("ОТМЕТКА ПРОСМОТРЕННОГО", HomeAccentGold)
+            SettingsGroupLabel(
+                stringResource(R.string.settings_watched_marking_title),
+                HomeAccentGold,
+            )
             val modes = WatchedMarkingMode.entries
             modes.forEachIndexed { index, mode ->
                 val target = SettingsFocusTarget.WatchedMarking(mode)
                 val tag = target.toTag()
                 val requester = contentRequesters.getValue(tag)
                 val (title, description) = when (mode) {
-                    WatchedMarkingMode.AUTO -> "Авто" to "Отмечать при запуске плеера"
+                    WatchedMarkingMode.AUTO -> stringResource(R.string.settings_marking_auto) to
+                        stringResource(R.string.settings_marking_auto_desc)
                     WatchedMarkingMode.ASK_AFTER_RETURN ->
-                        "Спросить после возврата" to
-                            "Показывать вопрос после возврата из плеера"
-                    WatchedMarkingMode.DISABLED -> "Выкл" to "Отмечать вручную в карточке"
+                        stringResource(R.string.settings_marking_ask) to
+                            stringResource(R.string.settings_marking_ask_desc)
+                    WatchedMarkingMode.DISABLED -> stringResource(
+                        R.string.settings_marking_disabled,
+                    ) to
+                        stringResource(R.string.settings_marking_disabled_desc)
                 }
                 SettingsRowButton(
                     title = title,
@@ -124,16 +133,18 @@ internal fun PlaybackSettingsSection(
     }
 }
 
+@Composable
 internal fun PlaybackQualityPreference.shortLabel(): String = when (this) {
     PlaybackQualityPreference.Q1080 -> "1080p"
     PlaybackQualityPreference.Q720 -> "720p"
     PlaybackQualityPreference.Q480 -> "480p"
 }
 
+@Composable
 private fun PlaybackQualityPreference.description(): String = when (this) {
-    PlaybackQualityPreference.Q1080 -> "Максимум"
-    PlaybackQualityPreference.Q720 -> "Баланс"
-    PlaybackQualityPreference.Q480 -> "Экономия"
+    PlaybackQualityPreference.Q1080 -> stringResource(R.string.settings_quality_maximum)
+    PlaybackQualityPreference.Q720 -> stringResource(R.string.settings_quality_balanced)
+    PlaybackQualityPreference.Q480 -> stringResource(R.string.settings_quality_economy)
 }
 
 internal fun PlaybackQualityPreference.buttonTag(): String =

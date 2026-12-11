@@ -19,7 +19,7 @@ import org.robolectric.annotation.Config
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35])
+@Config(sdk = [35], qualifiers = "ru")
 class HomeViewModelFavoritesTest {
     private val dispatcher = StandardTestDispatcher()
 

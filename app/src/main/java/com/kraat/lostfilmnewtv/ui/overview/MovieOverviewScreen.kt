@@ -26,11 +26,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.data.model.ReleaseDetails
 import com.kraat.lostfilmnewtv.ui.components.TvStatePanel
 import com.kraat.lostfilmnewtv.ui.components.resolveArtworkForDisplay
@@ -130,7 +132,10 @@ private fun MovieOverviewErrorState(message: String, onRetry: () -> Unit) {
                 contentColor = LocalLostFilmColors.current.onAccent,
             ),
         ) {
-            Text(text = "Повторить", fontWeight = FontWeight.SemiBold)
+            Text(
+                text = stringResource(R.string.overview_retry_label),
+                fontWeight = FontWeight.SemiBold,
+            )
         }
     }
 }
@@ -139,7 +144,7 @@ private fun MovieOverviewErrorState(message: String, onRetry: () -> Unit) {
 private fun MovieOverviewEmptyState() {
     MovieOverviewCenteredStatePanel {
         Text(
-            text = "Описание фильма пока недоступно",
+            text = stringResource(R.string.overview_movie_unavailable),
             color = TextPrimary,
             style = LostFilmTypography.StateMessage,
         )
@@ -162,8 +167,14 @@ private fun MovieOverviewCenteredStatePanel(content: @Composable ColumnScope.() 
 @Composable
 private fun MovieOverviewContent(details: ReleaseDetails?) {
     val safeDetails = details ?: return
-    val blocks = remember(safeDetails.episodeOverviewRu) {
-        movieOverviewReadingBlocks(safeDetails.episodeOverviewRu.orEmpty())
+    val descriptionHeading = stringResource(R.string.overview_description_label)
+    val plotHeading = stringResource(R.string.overview_movie_plot_heading)
+    val blocks = remember(safeDetails.episodeOverviewRu, descriptionHeading, plotHeading) {
+        movieOverviewReadingBlocks(
+            rawDescription = safeDetails.episodeOverviewRu.orEmpty(),
+            descriptionHeading = descriptionHeading,
+            plotHeading = plotHeading,
+        )
     }
     val heroRequester = remember { FocusRequester() }
 
@@ -191,7 +202,9 @@ private fun MovieOverviewContent(details: ReleaseDetails?) {
                 facts = listOfNotNull(
                     safeDetails.originalReleaseYear?.toString(),
                     safeDetails.movieMetadata?.genres?.joinToString(", "),
-                    safeDetails.movieMetadata?.durationMinutes?.let { "$it мин" },
+                    safeDetails.movieMetadata?.durationMinutes?.let {
+                        stringResource(R.string.release_duration_minutes, it)
+                    },
                     safeDetails.movieMetadata?.imdbRating?.let { "IMDb $it" },
                     safeDetails.releaseDateRu,
                 ).filter { it.isNotBlank() },
@@ -205,7 +218,7 @@ private fun MovieOverviewContent(details: ReleaseDetails?) {
         if (blocks.isEmpty()) {
             item(key = "empty-description") {
                 Text(
-                    text = "Описание фильма пока недоступно",
+                    text = stringResource(R.string.overview_movie_unavailable),
                     color = DetailsTextSecondary,
                     fontSize = 18.sp,
                     modifier = Modifier.testTag("movie-overview-description-empty"),
@@ -226,7 +239,11 @@ private fun MovieOverviewContent(details: ReleaseDetails?) {
     }
 }
 
-internal fun movieOverviewReadingBlocks(rawDescription: String): List<MovieOverviewBlock> {
+internal fun movieOverviewReadingBlocks(
+    rawDescription: String,
+    descriptionHeading: String = "Описание",
+    plotHeading: String = "Сюжет",
+): List<MovieOverviewBlock> {
     val description = rawDescription.replace(movieOverviewWhitespaceRegex, " ").trim()
     val heading = moviePlotHeadingRegex.find(description)
     val plot = heading?.let { description.substring(it.range.last + 1).trim() }.orEmpty()
@@ -237,8 +254,8 @@ internal fun movieOverviewReadingBlocks(rawDescription: String): List<MovieOverv
     }
 
     return listOf(
-        Triple("description", "Описание", introduction),
-        Triple("plot", "Сюжет", plot),
+        Triple("description", descriptionHeading, introduction),
+        Triple("plot", plotHeading, plot),
     ).flatMap { (section, title, body) ->
         body.chunkForMovieReading(maxChars = 520).mapIndexed { index, chunk ->
             MovieOverviewBlock(
