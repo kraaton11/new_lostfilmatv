@@ -106,6 +106,9 @@ jobs:
           target: android-tv
           arch: x86
           profile: tv_1080p
+          # Эмулятор по умолчанию en-US, а instrumented-тесты ищут русские строки
+          # из values/ (коммит 997c582). Явно поднимаем ru-RU перед тестами.
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -locale ru-RU
           script: >-
             ./gradlew --no-parallel :app:connectedDebugAndroidTest
             -Pandroid.testInstrumentationRunnerArguments.class=com.kraat.lostfilmnewtv.ui.AnonymousBrowsingSmokeTest
@@ -119,6 +122,7 @@ jobs:
           target: android-tv
           arch: x86
           profile: tv_1080p
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -locale ru-RU
           script: ./gradlew --no-parallel :app:connectedDebugAndroidTest
 
       - name: Upload Android TV test results
