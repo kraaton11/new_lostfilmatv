@@ -231,6 +231,13 @@
     <string name="settings_about_version">Версия: %1$s (сборка %2$d)</string>
     <string name="settings_clear_cache_idle_desc">Удалить временные данные релизов и постеры.</string>
     <string name="settings_about_repo_desc">Репозиторий kraaton11/new_lostfilmatv</string>
+    <string name="settings_send_diagnostics_title">Отправить диагностику</string>
+    <string name="settings_send_diagnostics_action">Отправить</string>
+    <string name="settings_send_diagnostics_chooser">Отправить диагностику</string>
+    <string name="settings_send_diagnostics_idle_desc">Версия, зеркало и последние строки лога — без сессий и паролей.</string>
+    <string name="settings_send_diagnostics_collecting">Собираем диагностику…</string>
+    <string name="settings_send_diagnostics_ready_desc">Готово к отправке.</string>
+    <string name="settings_send_diagnostics_failed">Не удалось собрать диагностику. Попробуйте ещё раз.</string>
     <string name="action_open">Открыть</string>
     <string name="settings_home_favorites_view_title">Вид избранного</string>
     <string name="settings_home_favorites_view_desc">Во вкладке «Избранное» режим также меняется кнопками CH+ и CH−.</string>

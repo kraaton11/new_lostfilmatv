@@ -16,10 +16,13 @@ import androidx.compose.ui.unit.dp
 import com.kraat.lostfilmnewtv.BuildConfig
 import com.kraat.lostfilmnewtv.R
 
+@Suppress("LongParameterList", "LongMethod")
 @Composable
 internal fun AboutSettingsSection(
     cacheClearState: CacheClearState,
+    diagnosticsState: DiagnosticsState,
     onClearCache: () -> Unit,
+    onSendDiagnostics: () -> Unit,
     railRequester: FocusRequester,
     contentRequesters: Map<String, FocusRequester>,
     onActionFocused: (SettingsFocusTarget) -> Unit,
@@ -40,6 +43,7 @@ internal fun AboutSettingsSection(
         }
         Column(modifier = Modifier.focusGroup(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             val clearCacheTag = SettingsFocusTarget.ClearCache.toTag()
+            val diagnosticsTag = SettingsFocusTarget.Diagnostics.toTag()
             val gitHubTag = SettingsFocusTarget.AboutGitHubLink.toTag()
             val telegramTag = SettingsFocusTarget.AboutTelegramLink.toTag()
             SettingsRowButton(
@@ -61,6 +65,34 @@ internal fun AboutSettingsSection(
                     .focusProperties {
                         left = railRequester
                         up = railRequester
+                        down = contentRequesters.getValue(diagnosticsTag)
+                    },
+            )
+            SettingsRowButton(
+                title = stringResource(R.string.settings_send_diagnostics_title),
+                description = when (diagnosticsState) {
+                    DiagnosticsState.IDLE -> stringResource(
+                        R.string.settings_send_diagnostics_idle_desc,
+                    )
+                    DiagnosticsState.COLLECTING -> stringResource(
+                        R.string.settings_send_diagnostics_collecting,
+                    )
+                    DiagnosticsState.READY -> stringResource(
+                        R.string.settings_send_diagnostics_ready_desc,
+                    )
+                    DiagnosticsState.FAILED -> stringResource(
+                        R.string.settings_send_diagnostics_failed,
+                    )
+                },
+                value = stringResource(R.string.settings_send_diagnostics_action),
+                onClick = onSendDiagnostics,
+                tag = diagnosticsTag,
+                onFocused = { onActionFocused(SettingsFocusTarget.Diagnostics) },
+                modifier = Modifier
+                    .focusRequester(contentRequesters.getValue(diagnosticsTag))
+                    .focusProperties {
+                        left = railRequester
+                        up = contentRequesters.getValue(clearCacheTag)
                         down = contentRequesters.getValue(gitHubTag)
                     },
             )
@@ -84,7 +116,7 @@ internal fun AboutSettingsSection(
                     .focusRequester(contentRequesters.getValue(gitHubTag))
                     .focusProperties {
                         left = railRequester
-                        up = contentRequesters.getValue(clearCacheTag)
+                        up = contentRequesters.getValue(diagnosticsTag)
                         down = contentRequesters.getValue(telegramTag)
                     },
             )

@@ -36,6 +36,7 @@ sealed class SettingsFocusTarget {
     data class WatchedMarking(val mode: WatchedMarkingMode) : SettingsFocusTarget()
     data object AccountAuth : SettingsFocusTarget()
     data object ClearCache : SettingsFocusTarget()
+    data object Diagnostics : SettingsFocusTarget()
     data object AboutGitHubLink : SettingsFocusTarget()
     data object AboutTelegramLink : SettingsFocusTarget()
 }
@@ -81,6 +82,7 @@ fun SettingsFocusTarget.toTag(): String = when (this) {
     )}"
     SettingsFocusTarget.AccountAuth -> "settings-account-auth-action"
     SettingsFocusTarget.ClearCache -> "settings-clear-cache"
+    SettingsFocusTarget.Diagnostics -> "settings-diagnostics"
     SettingsFocusTarget.AboutGitHubLink -> "settings-about-github-link"
     SettingsFocusTarget.AboutTelegramLink -> "settings-about-telegram-link"
 }
