@@ -46,6 +46,7 @@ private const val FAVORITE_REFRESH_TIMEOUT_MS = 60_000L
 private const val FAVORITE_RELEASES_MAX_SEASONS_PER_SERIES = 1
 private const val FAVORITE_RELEASES_CACHE_TTL_MS = 2 * 60 * 1000L
 private const val FAVORITE_RELEASES_ROOM_FRESH_MS = 15 * 60 * 1000L
+private const val FAVORITE_PUBLISHED_TODAY_CACHE_TTL_MS = 30 * 60 * 1000L
 
 interface FavoritesRepository {
     val sessionRevision: Long
@@ -93,6 +94,15 @@ class FavoritesRepositoryImpl(
     private val watchedMarksCache = ConcurrentHashMap<String, WatchedMarksCacheEntry>()
 
     private data class WatchedMarksCacheEntry(val watchedIds: Set<String>, val fetchedAt: Long)
+
+    // Cache of "released today" checks to avoid repetitive detail requests on every refresh
+    private val publishedTodayCache = ConcurrentHashMap<String, PublishedTodayCacheEntry>()
+
+    private data class PublishedTodayCacheEntry(
+        val published: Boolean,
+        val checkedDate: LocalDate,
+        val fetchedAt: Long,
+    )
 
     private data class FavoriteReleasesCache(
         val allItems: List<ReleaseSummary>,
@@ -413,22 +423,28 @@ class FavoritesRepositoryImpl(
             item to parseFavoriteReleaseDate(item.releaseDateRu)
         }
         val todaysItems = datedItems.filter { (_, date) -> date == today }
-        val publishedToday = coroutineScope {
+        data class TodayCheckResult(val detailsUrl: String, val published: Boolean?)
+        val todayChecks = coroutineScope {
             todaysItems.map { (item, _) ->
                 async {
                     favoriteRefreshRequests.withPermit {
-                        if (isFavoriteReleasePublishedToday(
+                        TodayCheckResult(
+                            detailsUrl = item.detailsUrl,
+                            published = isFavoriteReleasePublishedToday(
                                 item.detailsUrl,
-                            )
-                        ) {
-                            item.detailsUrl
-                        } else {
-                            null
-                        }
+                                today,
+                                generation,
+                            ),
+                        )
                     }
                 }
-            }.awaitAll().filterNotNull().toSet()
+            }.awaitAll()
         }
+        val publishedToday = todayChecks.filter { it.published == true }
+            .map { it.detailsUrl }.toSet()
+        // A failed "published today" check must not mark the pass as complete: the missing
+        // verdict is retried on the next pass instead of being cached as "not published".
+        val hasIncompleteTodayCheck = todayChecks.any { it.published == null }
         val allItems = datedItems
             .filter { (item, date) ->
                 item.detailsUrl in publishedToday ||
@@ -445,12 +461,13 @@ class FavoritesRepositoryImpl(
         return AllFavoriteReleasesFetch(
             allItems = allItems,
             favoriteSeriesCount = favoriteSeries.size,
-            isComplete = seriesResults.all { it.loaded },
+            isComplete = seriesResults.all { it.loaded } && !hasIncompleteTodayCheck,
         )
     }
 
     private suspend fun invalidateFavoriteReleasesCache() = favoriteReleasesCacheMutex.withLock {
         watchedMarksCache.clear()
+        publishedTodayCache.clear()
         clearFavoriteReleasesCache()
     }
 
@@ -464,6 +481,7 @@ class FavoritesRepositoryImpl(
         favoriteReleasesCacheMutex.withLock {
             sessionGeneration++
             watchedMarksCache.clear()
+            publishedTodayCache.clear()
             clearFavoriteReleasesCache()
             change()
         }
@@ -552,11 +570,39 @@ class FavoritesRepositoryImpl(
         .atZone(ZoneId.of("Europe/Moscow"))
         .toLocalDate()
 
-    private suspend fun isFavoriteReleasePublishedToday(detailsUrl: String): Boolean = try {
-        val detailsHtml = httpClient.fetchDetails(resolveUrl(detailsUrl, mirror.get()))
-        detailsParser.parsePlayEpisodeId(detailsHtml) != null
-    } catch (e: IOException) {
-        Log.w(TAG, "Failed to check if favorite release is published today", e)
-        false
+    // Returns true/false on a successful check (result is cached for the TTL), or null when the
+    // check could not be completed (network error or stale session); null is never cached.
+    private suspend fun isFavoriteReleasePublishedToday(
+        detailsUrl: String,
+        today: LocalDate,
+        generation: Long,
+    ): Boolean? {
+        val cacheEntry = favoriteReleasesCacheMutex.withLock {
+            if (generation != sessionGeneration) return@withLock null
+            publishedTodayCache[detailsUrl]
+        }
+        val isFreshCacheHit = cacheEntry != null &&
+            cacheEntry.checkedDate == today &&
+            (clock() - cacheEntry.fetchedAt) < FAVORITE_PUBLISHED_TODAY_CACHE_TTL_MS
+        return if (isFreshCacheHit) {
+            cacheEntry.published
+        } else {
+            val published = try {
+                val detailsHtml = httpClient.fetchDetails(resolveUrl(detailsUrl, mirror.get()))
+                detailsParser.parsePlayEpisodeId(detailsHtml) != null
+            } catch (e: IOException) {
+                Log.w(TAG, "Failed to check if favorite release is published today", e)
+                null
+            }
+            if (published != null) {
+                favoriteReleasesCacheMutex.withLock {
+                    if (generation == sessionGeneration) {
+                        publishedTodayCache[detailsUrl] =
+                            PublishedTodayCacheEntry(published, today, clock())
+                    }
+                }
+            }
+            published
+        }
     }
 }
