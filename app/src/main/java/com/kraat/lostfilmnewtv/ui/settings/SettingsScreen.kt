@@ -361,10 +361,14 @@ fun SettingsScreen(
                                 isHomeSeriesEnabled = state.isHomeSeriesEnabled,
                                 isHomeMenuLabelsEnabled = state.isHomeMenuLabelsEnabled,
                                 onFavoriteSeriesSelected = actions.onFavoriteSeriesSelected,
-                                onHomeFavoritesRailVisibilitySelected = actions.onHomeFavoritesRailVisibilitySelected,
-                                onHomeMoviesVisibilitySelected = actions.onHomeMoviesVisibilitySelected,
-                                onHomeSeriesVisibilitySelected = actions.onHomeSeriesVisibilitySelected,
-                                onHomeMenuLabelsVisibilitySelected = actions.onHomeMenuLabelsVisibilitySelected,
+                                onHomeFavoritesRailVisibilitySelected =
+                                actions.onHomeFavoritesRailVisibilitySelected,
+                                onHomeMoviesVisibilitySelected =
+                                actions.onHomeMoviesVisibilitySelected,
+                                onHomeSeriesVisibilitySelected =
+                                actions.onHomeSeriesVisibilitySelected,
+                                onHomeMenuLabelsVisibilitySelected =
+                                actions.onHomeMenuLabelsVisibilitySelected,
                                 railRequester = railRequesters.getValue(SettingsSection.INTERFACE),
                                 contentRequesters = contentRequesters,
                                 onActionFocused = rememberAction,
@@ -387,7 +391,8 @@ fun SettingsScreen(
                                 isLostFilmAutomaticMirror = state.isLostFilmAutomaticMirror,
                                 onCheckLostFilmHostClick = actions.onCheckLostFilmHostClick,
                                 onSelectLostFilmMirror = actions.onSelectLostFilmMirror,
-                                onToggleLostFilmAutomaticMirror = actions.onToggleLostFilmAutomaticMirror,
+                                onToggleLostFilmAutomaticMirror =
+                                actions.onToggleLostFilmAutomaticMirror,
                                 onLostFilmHostChanged = actions.onLostFilmHostChanged,
                                 onSaveLostFilmHostClick = actions.onSaveLostFilmHostClick,
                                 onResetLostFilmHostClick = actions.onResetLostFilmHostClick,
@@ -643,7 +648,8 @@ private fun SettingsSectionRail(
 
 private fun SettingsSection.iconPath(): String = when (this) {
     SettingsSection.PLAYBACK -> "M8 4 L20 12 L8 20 Z"
-    SettingsSection.SOURCE -> "M3 12 A9 9 0 1 0 21 12 A9 9 0 1 0 3 12 M3 12 H21 M12 3 C7 6 7 18 12 21 C17 18 17 6 12 3"
+    SettingsSection.SOURCE ->
+        "M3 12 A9 9 0 1 0 21 12 A9 9 0 1 0 3 12 M3 12 H21 M12 3 C7 6 7 18 12 21 C17 18 17 6 12 3"
     SettingsSection.INTERFACE -> "M12 3 A9 9 0 1 0 21 12 A9 9 0 0 0 12 3 M12 3 V21"
     SettingsSection.CHANNEL -> "M3 4 H21 V17 H3 Z M8 21 H16"
     SettingsSection.UPDATES -> "M20 8 A9 9 0 1 0 21 14 M20 3 V9 H14"

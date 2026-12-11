@@ -216,7 +216,7 @@ class DetailsViewModel @Inject constructor(
 
     private fun loadDetails() {
         val detailsUrl = savedStateHandle.get<String>(
-            AppDestination.Details.detailsUrlArg,
+            AppDestination.Details.DETAILS_URL_ARG,
         ).orEmpty()
         val requestToken = ++loadRequestToken
         loadJob?.cancel()

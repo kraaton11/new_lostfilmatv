@@ -236,16 +236,20 @@ fun AppNavGraph(initialDetailsUrl: String? = null) {
         composable(
             route = AppDestination.Details.route,
             arguments = listOf(
-                navArgument(AppDestination.Details.detailsUrlArg) { type = NavType.StringType },
+                navArgument(AppDestination.Details.DETAILS_URL_ARG) { type = NavType.StringType },
             ),
         ) { backStackEntry ->
             val detailsUrl = Uri.decode(
-                backStackEntry.arguments?.getString(AppDestination.Details.detailsUrlArg).orEmpty(),
+                backStackEntry.arguments?.getString(
+                    AppDestination.Details.DETAILS_URL_ARG,
+                ).orEmpty(),
             )
             DetailsRoute(
                 detailsUrl = detailsUrl,
-                preferredPlaybackQuality = appGraphEntryPoint.playbackPreferencesStore().readDefaultQuality(),
-                watchedMarkingMode = appGraphEntryPoint.playbackPreferencesStore().readWatchedMarkingMode(),
+                preferredPlaybackQuality =
+                appGraphEntryPoint.playbackPreferencesStore().readDefaultQuality(),
+                watchedMarkingMode =
+                appGraphEntryPoint.playbackPreferencesStore().readWatchedMarkingMode(),
                 actionHandler = appGraphEntryPoint.torrServeActionHandler(),
                 linkBuilder = appGraphEntryPoint.torrServeLinkBuilder(),
                 onWatchedStateChanged = { url, isWatched ->
@@ -288,7 +292,7 @@ fun AppNavGraph(initialDetailsUrl: String? = null) {
         composable(
             route = AppDestination.SeriesOverview.route,
             arguments = listOf(
-                navArgument(AppDestination.SeriesOverview.detailsUrlArg) {
+                navArgument(AppDestination.SeriesOverview.DETAILS_URL_ARG) {
                     type = NavType.StringType
                 },
             ),
@@ -300,7 +304,7 @@ fun AppNavGraph(initialDetailsUrl: String? = null) {
         composable(
             route = AppDestination.MovieOverview.route,
             arguments = listOf(
-                navArgument(AppDestination.MovieOverview.detailsUrlArg) {
+                navArgument(AppDestination.MovieOverview.DETAILS_URL_ARG) {
                     type = NavType.StringType
                 },
             ),
@@ -312,7 +316,9 @@ fun AppNavGraph(initialDetailsUrl: String? = null) {
         composable(
             route = AppDestination.SeriesGuide.route,
             arguments = listOf(
-                navArgument(AppDestination.SeriesGuide.detailsUrlArg) { type = NavType.StringType },
+                navArgument(AppDestination.SeriesGuide.DETAILS_URL_ARG) {
+                    type = NavType.StringType
+                },
             ),
         ) {
             SeriesGuideRoute(
@@ -432,14 +438,14 @@ fun AppNavGraph(initialDetailsUrl: String? = null) {
         composable(
             route = AppDestination.Auth.route,
             arguments = listOf(
-                navArgument(AppDestination.Auth.autoStartArg) {
+                navArgument(AppDestination.Auth.AUTO_START_ARG) {
                     type = NavType.BoolType
                     defaultValue = false
                 },
             ),
         ) { backStackEntry ->
             val autoStart =
-                backStackEntry.arguments?.getBoolean(AppDestination.Auth.autoStartArg) ?: false
+                backStackEntry.arguments?.getBoolean(AppDestination.Auth.AUTO_START_ARG) ?: false
             AuthScreen(
                 viewModel = authViewModel,
                 autoStart = autoStart,

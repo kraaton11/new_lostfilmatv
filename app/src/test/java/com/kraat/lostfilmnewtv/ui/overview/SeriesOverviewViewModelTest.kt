@@ -130,7 +130,7 @@ class SeriesOverviewViewModelTest {
         SeriesOverviewViewModel(
             repository = repository,
             savedStateHandle = SavedStateHandle(
-                mapOf(AppDestination.SeriesOverview.detailsUrlArg to DETAILS_URL),
+                mapOf(AppDestination.SeriesOverview.DETAILS_URL_ARG to DETAILS_URL),
             ),
             ioDispatcher = dispatcher,
         )

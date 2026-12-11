@@ -42,7 +42,7 @@ class SeriesOverviewViewModel @Inject constructor(
 
     private fun loadOverview() {
         val detailsUrl = savedStateHandle.get<String>(
-            AppDestination.SeriesOverview.detailsUrlArg,
+            AppDestination.SeriesOverview.DETAILS_URL_ARG,
         ).orEmpty()
         val requestToken = ++loadRequestToken
         loadJob?.cancel()

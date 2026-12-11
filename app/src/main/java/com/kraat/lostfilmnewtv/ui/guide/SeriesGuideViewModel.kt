@@ -46,7 +46,7 @@ class SeriesGuideViewModel @Inject constructor(
 
     private fun loadGuide() {
         val detailsUrl = savedStateHandle.get<String>(
-            AppDestination.SeriesGuide.detailsUrlArg,
+            AppDestination.SeriesGuide.DETAILS_URL_ARG,
         ).orEmpty()
         val requestToken = ++loadRequestToken
         loadJob?.cancel()

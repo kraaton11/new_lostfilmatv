@@ -145,7 +145,7 @@ private fun routeViewModel(
 ): SeriesGuideViewModel = SeriesGuideViewModel(
     repository = repository,
     savedStateHandle = SavedStateHandle(
-        mapOf(AppDestination.SeriesGuide.detailsUrlArg to detailsUrl),
+        mapOf(AppDestination.SeriesGuide.DETAILS_URL_ARG to detailsUrl),
     ),
     ioDispatcher = Dispatchers.Unconfined,
 )

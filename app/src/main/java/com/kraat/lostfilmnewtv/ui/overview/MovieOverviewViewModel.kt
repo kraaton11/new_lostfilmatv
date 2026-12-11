@@ -43,7 +43,7 @@ class MovieOverviewViewModel @Inject constructor(
 
     private fun loadOverview() {
         val detailsUrl = savedStateHandle.get<String>(
-            AppDestination.MovieOverview.detailsUrlArg,
+            AppDestination.MovieOverview.DETAILS_URL_ARG,
         ).orEmpty()
         val requestToken = ++loadRequestToken
         loadJob?.cancel()

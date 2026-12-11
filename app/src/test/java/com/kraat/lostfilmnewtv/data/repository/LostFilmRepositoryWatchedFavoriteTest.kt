@@ -82,8 +82,10 @@ class LostFilmRepositoryWatchedFavoriteTest : LostFilmRepositoryTestBase() {
 
                     2 -> fixture("series-details.html")
                         .replace(
-                            oldValue = """<div class="isawthat-btn " title="Пометить серию как просмотренную"""",
-                            newValue = """<div class="isawthat-btn checked" title="Серия просмотрена"""",
+                            oldValue = """<div class="isawthat-btn " title="Пометить серию """ +
+                                """как просмотренную""",
+                            newValue = """<div class="isawthat-btn checked" title="Серия """ +
+                                """просмотрена""",
                         )
                         .replace(
                             oldValue = "Серия не просмотрена</div>",
@@ -128,8 +130,10 @@ class LostFilmRepositoryWatchedFavoriteTest : LostFilmRepositoryTestBase() {
                             """.trimIndent(),
                         )
                         .replace(
-                            oldValue = """<div class="isawthat-btn " title="Пометить серию как просмотренную"""",
-                            newValue = """<div class="isawthat-btn checked" title="Серия просмотрена"""",
+                            oldValue = """<div class="isawthat-btn " title="Пометить серию """ +
+                                """как просмотренную""",
+                            newValue = """<div class="isawthat-btn checked" title="Серия """ +
+                                """просмотрена""",
                         )
                         .replace(
                             oldValue = "Серия не просмотрена</div>",
@@ -174,8 +178,10 @@ class LostFilmRepositoryWatchedFavoriteTest : LostFilmRepositoryTestBase() {
             detailsHandler = {
                 fixture("series-details.html")
                     .replace(
-                        oldValue = """<div class="isawthat-btn " title="Пометить серию как просмотренную"""",
-                        newValue = """<div class="isawthat-btn checked" title="Серия просмотрена"""",
+                        oldValue = """<div class="isawthat-btn " title="Пометить серию """ +
+                            """как просмотренную""",
+                        newValue = """<div class="isawthat-btn checked" title="Серия """ +
+                            """просмотрена""",
                     )
                     .replace(
                         oldValue = "Серия не просмотрена</div>",
