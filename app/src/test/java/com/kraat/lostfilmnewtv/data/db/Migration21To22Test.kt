@@ -32,7 +32,7 @@ private const val TMDB_POSTER = "https://image.tmdb.org/t/p/w780/poster.jpg"
 private const val KP_POSTER = "https://st.kp.yandex.net/images/film_big/79920.jpg"
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35])
+@Config(sdk = [36])
 class Migration21To22Test {
     @Test
     fun migrate_addsSourceColumn_defaultingExistingRowsToTmdb() {

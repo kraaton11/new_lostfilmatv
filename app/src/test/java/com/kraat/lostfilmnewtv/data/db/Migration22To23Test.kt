@@ -17,7 +17,7 @@ import org.robolectric.annotation.Config
  * Все остальные таблицы и данные обязаны остаться нетронутыми.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35])
+@Config(sdk = [36])
 class Migration22To23Test {
 
     @Test

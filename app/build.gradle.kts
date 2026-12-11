@@ -2,6 +2,7 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Base64
+import org.gradle.jvm.toolchain.JavaLanguageVersion
 
 plugins {
     alias(libs.plugins.android.application)
@@ -106,7 +107,7 @@ android {
     defaultConfig {
         applicationId = "com.kraat.lostfilmnewtv"
         minSdk = 28
-        targetSdk = 35
+        targetSdk = 36
         versionCode = releaseVersionCodeProvider.get().toInt()
         versionName = releaseVersionNameProvider.get()
         testInstrumentationRunner = "com.kraat.lostfilmnewtv.HiltTestRunner"
@@ -188,6 +189,17 @@ android {
             isIncludeAndroidResources = true
         }
     }
+}
+
+// Robolectric SDK 36 (targetSdk 36) requires a Java 21 runtime for unit tests,
+// while the app itself targets JVM 17. Run test tasks on a Java 21 toolchain
+// when one is available; Gradle auto-provisions it otherwise.
+tasks.withType<Test>().configureEach {
+    javaLauncher.set(
+        javaToolchains.launcherFor {
+            languageVersion.set(JavaLanguageVersion.of(21))
+        },
+    )
 }
 
 dependencies {

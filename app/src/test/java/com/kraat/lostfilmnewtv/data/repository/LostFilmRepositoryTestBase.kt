@@ -35,7 +35,7 @@ internal const val SIX_HOURS_MS = 6 * 60 * 60 * 1000L
 internal const val SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000L
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35])
+@Config(sdk = [36])
 abstract class LostFilmRepositoryTestBase {
     protected val mirror = LostFilmBaseUrl()
 
