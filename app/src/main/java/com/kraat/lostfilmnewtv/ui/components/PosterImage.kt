@@ -1,7 +1,6 @@
 package com.kraat.lostfilmnewtv.ui.components
 
 import android.graphics.Bitmap
-import android.graphics.drawable.BitmapDrawable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,9 +19,10 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.ScaleFactor
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
-import coil.compose.AsyncImagePainter
-import coil.request.ImageRequest
+import coil3.compose.AsyncImage
+import coil3.compose.AsyncImagePainter
+import coil3.request.ImageRequest
+import coil3.toBitmap
 import com.kraat.lostfilmnewtv.R
 import kotlin.math.roundToInt
 
@@ -69,7 +69,7 @@ fun PosterImage(
             }
         }
     }
-    val bitmap = (success?.result?.drawable as? BitmapDrawable)?.bitmap
+    val bitmap = success?.result?.image?.let { it.toBitmap(it.width, it.height) }
 
     Box(modifier, contentAlignment = Alignment.Center) {
         if (fillLandscapeBackground && size != null && size.width > size.height && bitmap != null) {

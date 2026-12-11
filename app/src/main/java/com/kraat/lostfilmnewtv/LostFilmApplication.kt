@@ -2,10 +2,13 @@ package com.kraat.lostfilmnewtv
 
 import android.app.Application
 import androidx.work.Configuration
-import coil.ImageLoader
-import coil.ImageLoaderFactory
-import coil.disk.DiskCache
-import coil.memory.MemoryCache
+import coil3.ImageLoader
+import coil3.SingletonImageLoader
+import coil3.disk.DiskCache
+import coil3.disk.directory
+import coil3.memory.MemoryCache
+import coil3.network.NetworkFetcher
+import coil3.network.okhttp.asNetworkClient
 import com.kraat.lostfilmnewtv.data.db.LostFilmDatabase
 import com.kraat.lostfilmnewtv.data.mirror.LostFilmBaseUrl
 import com.kraat.lostfilmnewtv.data.network.LostFilmPortraitInterceptor
@@ -24,7 +27,7 @@ import okhttp3.OkHttpClient
 class LostFilmApplication :
     Application(),
     Configuration.Provider,
-    ImageLoaderFactory {
+    SingletonImageLoader.Factory {
 
     @Inject
     lateinit var workerConfiguration: Configuration
@@ -70,20 +73,26 @@ class LostFilmApplication :
         }
     }
 
-    override fun newImageLoader(): ImageLoader = ImageLoader.Builder(this)
-        .callFactory { okHttpClient.get() }
-        .memoryCache {
-            MemoryCache.Builder(this)
-                .maxSizePercent(0.25)
-                .build()
-        }
-        .diskCache {
-            DiskCache.Builder()
-                .directory(cacheDir.resolve("coil_image_cache"))
-                .maxSizePercent(0.05)
-                .build()
-        }
-        .components { add(LostFilmPortraitInterceptor { lostFilmMirror.get() }) }
-        .crossfade(false)
-        .build()
+    override fun newImageLoader(context: android.content.Context): ImageLoader =
+        ImageLoader.Builder(context)
+            .components {
+                add(
+                    NetworkFetcher.Factory(
+                        networkClient = { okHttpClient.get().asNetworkClient() },
+                    ),
+                )
+                add(LostFilmPortraitInterceptor { lostFilmMirror.get() })
+            }
+            .memoryCache {
+                MemoryCache.Builder()
+                    .maxSizePercent(context, 0.25)
+                    .build()
+            }
+            .diskCache {
+                DiskCache.Builder()
+                    .directory(cacheDir.resolve("coil_image_cache"))
+                    .maxSizePercent(0.05)
+                    .build()
+            }
+            .build()
 }

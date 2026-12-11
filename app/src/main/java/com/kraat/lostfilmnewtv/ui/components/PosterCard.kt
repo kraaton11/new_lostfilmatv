@@ -30,7 +30,7 @@ import androidx.tv.material3.Border
 import androidx.tv.material3.Card
 import androidx.tv.material3.CardDefaults
 import androidx.tv.material3.Glow
-import coil.request.ImageRequest
+import coil3.request.ImageRequest
 import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
 import com.kraat.lostfilmnewtv.data.model.ReleaseSummary
@@ -260,7 +260,9 @@ private fun rememberPosterImageRequest(
         ImageRequest.Builder(context)
             .data(posterUrl)
             .apply {
-                if (preferSeriesPortrait) setParameter(PREFER_SERIES_PORTRAIT, true)
+                if (preferSeriesPortrait) {
+                    extras.set(PREFER_SERIES_PORTRAIT, true)
+                }
             }
             // Decode near the rendered card size instead of the full remote poster.
             .size(targetWidthPx, targetHeightPx)
