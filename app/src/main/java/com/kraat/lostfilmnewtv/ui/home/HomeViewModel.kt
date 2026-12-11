@@ -26,7 +26,6 @@ import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -142,6 +141,8 @@ class HomeViewModel @Inject constructor(
         continueFilteredFeed = { visibleCount -> continueFilteredNewFeed(visibleCount) },
     )
 
+    private val catalogLoader: HomeCatalogLoader
+
     private val favoritesLoader = HomeFavoritesLoader(
         favoritesRepository = favoritesRepository,
         scope = viewModelScope,
@@ -150,10 +151,26 @@ class HomeViewModel @Inject constructor(
         resolveSelection = { it.resolveSelection() },
         focusTracker = focusTracker,
         loadSeriesCatalog = { pageNumber, isPaging, mode ->
-            loadSeriesCatalog(pageNumber, isPaging, mode)
+            catalogLoader.loadSeriesCatalog(pageNumber, isPaging, mode)
         },
         isFavoritesRailVisible = { _uiState.value.isFavoritesRailVisible },
     )
+
+    init {
+        catalogLoader = HomeCatalogLoader(
+            repository = repository,
+            preferencesStore = preferencesStore,
+            scope = viewModelScope,
+            ioDispatcher = ioDispatcher,
+            uiState = _uiState,
+            resolveSelection = { it.resolveSelection() },
+            currentFavoritesRequestToken = { favoriteRequestToken },
+            nextFavoritesRequestToken = {
+                favoritesLoader.requestToken++
+                ++favoriteRequestToken
+            },
+        )
+    }
 
     private var lastAllNewRefreshAt = 0L
     private var favoriteSessionRevision = favoritesRepository.sessionRevision
@@ -176,9 +193,11 @@ class HomeViewModel @Inject constructor(
         if (_uiState.value.newReleaseFilter == ReleaseWatchFilter.Favorites) {
             loadNewFavorites(firstPageLoad = feedLoads[FeedLoad.AllNew])
         }
-        if (_uiState.value.isMoviesModeVisible) loadMovies(pageNumber = 1, isPagingRequest = false)
+        if (_uiState.value.isMoviesModeVisible) {
+            catalogLoader.loadMovies(pageNumber = 1, isPagingRequest = false)
+        }
         if (_uiState.value.isSeriesModeVisible) {
-            loadSeriesCatalog(
+            catalogLoader.loadSeriesCatalog(
                 pageNumber = 1,
                 isPagingRequest = false,
             )
@@ -225,11 +244,11 @@ class HomeViewModel @Inject constructor(
                 loadFavorites(pageNumber = md.nextPage, isPagingRequest = true)
             }
             HomeFeedMode.Movies -> {
-                loadMovies(pageNumber = 1, isPagingRequest = false)
+                catalogLoader.loadMovies(pageNumber = 1, isPagingRequest = false)
                 return
             }
             HomeFeedMode.Series -> {
-                loadSeriesCatalog(pageNumber = 1, isPagingRequest = false)
+                catalogLoader.loadSeriesCatalog(pageNumber = 1, isPagingRequest = false)
                 return
             }
             HomeFeedMode.AllNew -> {
@@ -240,8 +259,8 @@ class HomeViewModel @Inject constructor(
             }
         }
         loadPage(pageNumber = 1, isPagingRequest = false)
-        loadMovies(pageNumber = 1, isPagingRequest = false)
-        loadSeriesCatalog(pageNumber = 1, isPagingRequest = false)
+        catalogLoader.loadMovies(pageNumber = 1, isPagingRequest = false)
+        catalogLoader.loadSeriesCatalog(pageNumber = 1, isPagingRequest = false)
         loadFavorites()
     }
 
@@ -262,7 +281,7 @@ class HomeViewModel @Inject constructor(
             }
             HomeFeedMode.Movies -> {
                 if (md.pagingErrorMessage == null || md.isPaging || !md.hasNextPage) return
-                loadMovies(pageNumber = md.nextPage, isPagingRequest = true)
+                catalogLoader.loadMovies(pageNumber = md.nextPage, isPagingRequest = true)
             }
             HomeFeedMode.Favorites -> {
                 if (md.pagingErrorMessage == null ||
@@ -276,7 +295,7 @@ class HomeViewModel @Inject constructor(
             }
             HomeFeedMode.Series -> {
                 if (md.pagingErrorMessage == null || md.isPaging || !md.hasNextPage) return
-                loadSeriesCatalog(pageNumber = md.nextPage, isPagingRequest = true)
+                catalogLoader.loadSeriesCatalog(pageNumber = md.nextPage, isPagingRequest = true)
             }
         }
     }
@@ -303,7 +322,7 @@ class HomeViewModel @Inject constructor(
                 ) {
                     return
                 }
-                loadMovies(pageNumber = md.nextPage, isPagingRequest = true)
+                catalogLoader.loadMovies(pageNumber = md.nextPage, isPagingRequest = true)
             }
             HomeFeedMode.Favorites -> {
                 if (md.isPaging ||
@@ -322,7 +341,7 @@ class HomeViewModel @Inject constructor(
                 ) {
                     return
                 }
-                loadSeriesCatalog(pageNumber = md.nextPage, isPagingRequest = true)
+                catalogLoader.loadSeriesCatalog(pageNumber = md.nextPage, isPagingRequest = true)
             }
         }
     }
@@ -445,12 +464,7 @@ class HomeViewModel @Inject constructor(
             HomeFeedMode.AllNew -> Unit
         }
 
-        when (mode) {
-            HomeFeedMode.Favorites -> feedLoads[FeedLoad.Favorites]?.cancel()
-            HomeFeedMode.Movies -> feedLoads[FeedLoad.Movies]?.cancel()
-            HomeFeedMode.Series -> feedLoads[FeedLoad.Series]?.cancel()
-            else -> Unit
-        }
+        catalogLoader.cancel(mode)
         val shouldPersistFallback = _uiState.value.selectedMode == mode && !isVisible
         _uiState.update { state ->
             val selectedMode = if (state.selectedMode == mode &&
@@ -480,8 +494,14 @@ class HomeViewModel @Inject constructor(
         if (started && isVisible) {
             when (mode) {
                 HomeFeedMode.Favorites -> loadFavorites()
-                HomeFeedMode.Movies -> loadMovies(pageNumber = 1, isPagingRequest = false)
-                HomeFeedMode.Series -> loadSeriesCatalog(pageNumber = 1, isPagingRequest = false)
+                HomeFeedMode.Movies -> catalogLoader.loadMovies(
+                    pageNumber = 1,
+                    isPagingRequest = false,
+                )
+                HomeFeedMode.Series -> catalogLoader.loadSeriesCatalog(
+                    pageNumber = 1,
+                    isPagingRequest = false,
+                )
                 HomeFeedMode.AllNew -> Unit
             }
         }
@@ -500,7 +520,7 @@ class HomeViewModel @Inject constructor(
         if (_uiState.value.newReleaseFilter == ReleaseWatchFilter.Favorites) loadNewFavorites()
         favoriteRequestToken++
         favoritesLoader.requestToken++
-        feedLoads[FeedLoad.Favorites]?.cancel()
+        catalogLoader.cancel(HomeFeedMode.Favorites)
         _uiState.update { state ->
             state.copy(favoriteSeriesCount = null)
                 .updateMode(HomeFeedMode.Favorites) {
@@ -515,7 +535,7 @@ class HomeViewModel @Inject constructor(
         if (_uiState.value.isFavoritesRailVisible) loadFavorites()
         val series = _uiState.value.modeData(HomeFeedMode.Series)
         if (series.isVisible && series.seriesStatus == SeriesStatus.Favorites) {
-            loadSeriesCatalog(pageNumber = 1, isPagingRequest = false)
+            catalogLoader.loadSeriesCatalog(pageNumber = 1, isPagingRequest = false)
         }
     }
 
@@ -544,7 +564,7 @@ class HomeViewModel @Inject constructor(
         if (_uiState.value.isFavoritesRailVisible) loadFavorites(retainVisibleItemsOnFailure = true)
         val series = _uiState.value.modeData(HomeFeedMode.Series)
         if (series.isVisible && series.seriesStatus == SeriesStatus.Favorites) {
-            loadSeriesCatalog(pageNumber = 1, isPagingRequest = false)
+            catalogLoader.loadSeriesCatalog(pageNumber = 1, isPagingRequest = false)
         }
     }
 
@@ -721,7 +741,7 @@ class HomeViewModel @Inject constructor(
             }
             restartFavorites(sort = sort)
         } else {
-            restartCatalog(mode, sort, data.seriesStatus)
+            catalogLoader.restartCatalog(mode, sort, data.seriesStatus)
         }
     }
 
@@ -735,104 +755,6 @@ class HomeViewModel @Inject constructor(
             data.catalogSort == CatalogSort.CompletionDate -> CatalogSort.Newest
             else -> data.catalogSort
         }
-        restartCatalog(HomeFeedMode.Series, sort, status)
-    }
-
-    private fun restartCatalog(mode: HomeFeedMode, sort: CatalogSort, status: SeriesStatus) {
-        when (mode) {
-            HomeFeedMode.Movies -> feedLoads[FeedLoad.Movies]?.cancel()
-            HomeFeedMode.Series -> feedLoads[FeedLoad.Series]?.cancel()
-            else -> return
-        }
-        viewModelScope.launch(ioDispatcher) {
-            preferencesStore.writeCatalogSelection(mode, sort, status)
-        }
-        _uiState.update {
-            it.copy(rememberedItemKeyByMode = it.rememberedItemKeyByMode - mode)
-                .updateMode(mode) { data ->
-                    HomeModeData(
-                        isVisible = data.isVisible,
-                        catalogSort = sort,
-                        seriesStatus = status,
-                    )
-                }
-                .resolveSelection()
-        }
-        when (mode) {
-            HomeFeedMode.Movies -> loadMovies(pageNumber = 1, isPagingRequest = false)
-            HomeFeedMode.Series -> loadSeriesCatalog(pageNumber = 1, isPagingRequest = false)
-            else -> Unit
-        }
-    }
-
-    private fun loadMovies(pageNumber: Int, isPagingRequest: Boolean) {
-        loadCatalogPage(HomeFeedMode.Movies, pageNumber, isPagingRequest)
-    }
-
-    private fun loadSeriesCatalog(
-        pageNumber: Int,
-        isPagingRequest: Boolean,
-        mode: HomeFeedMode = HomeFeedMode.Series,
-    ) {
-        loadCatalogPage(mode, pageNumber, isPagingRequest)
-    }
-
-    private fun loadCatalogPage(mode: HomeFeedMode, pageNumber: Int, isPagingRequest: Boolean) {
-        val feed = when (mode) {
-            HomeFeedMode.Movies -> FeedLoad.Movies
-            HomeFeedMode.Series -> FeedLoad.Series
-            HomeFeedMode.Favorites -> FeedLoad.Favorites
-            else -> return
-        }
-        val selection = _uiState.value.modeData(mode)
-        val isMovies = mode == HomeFeedMode.Movies
-        val isFavorites = mode == HomeFeedMode.Favorites
-        val requestToken = if (isFavorites) {
-            favoritesLoader.requestToken++
-            ++favoriteRequestToken
-        } else {
-            null
-        }
-        val status = if (isFavorites) SeriesStatus.Favorites else selection.seriesStatus
-        if (!isPagingRequest) {
-            feedLoads[feed]?.cancel()
-        }
-        _uiState.update { state ->
-            state.updateMode(mode) { data ->
-                data.copy(
-                    isPaging = isPagingRequest,
-                    pagingErrorMessage = null,
-                    contentState = if (isPagingRequest) data.contentState else HomeModeContentState.Loading,
-                )
-            }
-        }
-        feedLoads[feed] = viewModelScope.launch(ioDispatcher) {
-            val result = if (isMovies) {
-                repository.loadMovies(pageNumber, selection.catalogSort)
-            } else {
-                repository.loadSeriesCatalog(pageNumber, selection.catalogSort, status)
-            }
-            ensureActive()
-            _uiState.update { state ->
-                val current = state.modeData(mode)
-                if (isFavorites &&
-                    (
-                        !state.showFavoriteSeries ||
-                            !current.isVisible ||
-                            favoriteRequestToken != requestToken
-                        )
-                ) {
-                    return@update state
-                }
-                if (current.catalogSort != selection.catalogSort ||
-                    (!isMovies && current.seriesStatus != selection.seriesStatus)
-                ) {
-                    return@update state
-                }
-                state.updateMode(mode) {
-                    it.applyCatalogPage(result, isPagingRequest, allowLoginRequired = !isMovies)
-                }.resolveSelection()
-            }
-        }
+        catalogLoader.restartCatalog(HomeFeedMode.Series, sort, status)
     }
 }

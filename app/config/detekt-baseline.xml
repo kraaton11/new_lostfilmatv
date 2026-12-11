@@ -4,7 +4,8 @@
   <CurrentIssues>
     <ID>ComplexCondition:DetailsRoute.kt$prompt != null &amp;&amp; resumeCount &gt; prompt.resumeCountAtLaunch &amp;&amp; isAuthenticated &amp;&amp; state.isWatched != true</ID>
     <ID>ComplexCondition:HomeRail.kt$(!shouldRequestFocus &amp;&amp; !hasReturnFocusRequest) || targetRequester == null || targetIndex &lt; 0</ID>
-    <ID>ComplexCondition:HomeViewModel.kt$HomeViewModel$isFavorites &amp;&amp; ( !state.showFavoriteSeries || !current.isVisible || favoriteRequestToken != requestToken )</ID>
+    <ID>ComplexCondition:HomeCatalogLoader.kt$HomeCatalogLoader$isFavorites &amp;&amp; ( !state.showFavoriteSeries || !current.isVisible || currentFavoritesRequestToken() != requestToken )</ID>
+    <ID>CyclomaticComplexMethod:HomeCatalogLoader.kt$HomeCatalogLoader$private fun loadCatalogPage(mode: HomeFeedMode, pageNumber: Int, isPagingRequest: Boolean)</ID>
     <ID>ComplexCondition:HomeViewModel.kt$HomeViewModel$md.isPaging || !md.hasNextPage || md.pagingErrorMessage != null || md.contentState !is HomeModeContentState.Content</ID>
     <ID>ComplexCondition:HomeViewModel.kt$HomeViewModel$md.pagingErrorMessage == null || md.isPaging || !md.hasNextPage || md.contentState !is HomeModeContentState.Content</ID>
     <ID>ComplexCondition:HomeViewModel.kt$HomeViewModel$md.pagingErrorMessage == null || md.isPaging || state.isInitialLoading || !md.hasNextPage</ID>
@@ -35,7 +36,6 @@
     <ID>CyclomaticComplexMethod:HomeViewModel.kt$HomeViewModel$fun onEndReached()</ID>
     <ID>CyclomaticComplexMethod:HomeViewModel.kt$HomeViewModel$fun onHomeModeVisibilityChanged(mode: HomeFeedMode, isVisible: Boolean)</ID>
     <ID>CyclomaticComplexMethod:HomeViewModel.kt$HomeViewModel$fun onPagingRetry()</ID>
-    <ID>CyclomaticComplexMethod:HomeViewModel.kt$HomeViewModel$private fun loadCatalogPage(mode: HomeFeedMode, pageNumber: Int, isPagingRequest: Boolean)</ID>
     <ID>CyclomaticComplexMethod:LanHttpServer.kt$LanHttpServer$private fun parseRequest(readByte: () -&gt; Int): Request</ID>
     <ID>CyclomaticComplexMethod:LostFilmDetailsParser.kt$LostFilmDetailsParser$fun parseFavoriteMetadata(document: Document): FavoriteMetadata?</ID>
     <ID>CyclomaticComplexMethod:LostFilmDetailsParser.kt$LostFilmDetailsParser$fun parseWatchedState(html: String): Boolean?</ID>
