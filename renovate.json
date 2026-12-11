@@ -4,7 +4,7 @@
     "config:recommended"
   ],
   "schedule": [
-    "weekly"
+    "before 5am on monday"
   ],
   "platform": "github",
   "gradle": {
@@ -22,11 +22,7 @@
         "androidx.*"
       ],
       "groupName": "androidx-libraries",
-      "separateMinorPatch": false,
-      "matchUpdateTypes": [
-        "minor",
-        "patch"
-      ]
+      "separateMinorPatch": false
     },
     {
       "description": "Kotlin и KSP обновлять группой, версии >= 2.3 пока не трогать",
@@ -36,12 +32,9 @@
       ],
       "groupName": "kotlin-toolchain",
       "rangeStrategy": "pin",
-      "matchUpdateTypes": [
-        "minor",
-        "patch",
-        "major"
-      ],
-      "excludeVersion": ">= 2.3.0"
+      "excludeVersions": [
+        ">= 2.3.0"
+      ]
     },
     {
       "description": "AGP, Gradle wrapper и Kotlin обновлять только вручную одной правкой",
