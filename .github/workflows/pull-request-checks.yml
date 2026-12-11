@@ -109,14 +109,13 @@ jobs:
           # Эмулятор по умолчанию en-US (флаг -locale эмулятор не знает), а
           # instrumented-тесты ищут русские строки из values/ (коммит 997c582).
           # Выставляем ru-RU через adb перед запуском тестов.
-          script: >-
+          script: |
             adb shell settings put system system_locales ru-RU
             adb shell setprop persist.sys.locale ru-RU
             adb shell stop
             adb shell start
             adb wait-for-device
-            ./gradlew --no-parallel :app:connectedDebugAndroidTest
-            -Pandroid.testInstrumentationRunnerArguments.class=com.kraat.lostfilmnewtv.ui.AnonymousBrowsingSmokeTest
+            ./gradlew --no-parallel :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.kraat.lostfilmnewtv.ui.AnonymousBrowsingSmokeTest
 
       - name: Run full Android TV instrumented tests (main)
         if: github.event_name != 'pull_request'
@@ -127,7 +126,7 @@ jobs:
           target: android-tv
           arch: x86
           profile: tv_1080p
-          script: >-
+          script: |
             adb shell settings put system system_locales ru-RU
             adb shell setprop persist.sys.locale ru-RU
             adb shell stop
