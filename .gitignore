@@ -31,3 +31,7 @@ keystore.properties
 
 # Local helper to sync workspace to X99 (WSL)
 /sync-to-x99.sh
+
+# Local Claude Code settings and helper scripts (were only in global gitignore / info/exclude)
+/.claude/settings.local.json
+/scripts/
