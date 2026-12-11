@@ -111,6 +111,9 @@ class SettingsViewModel @Inject constructor(
         MutableSharedFlow<Boolean>(extraBufferCapacity = 1)
     val homeMenuLabelsVisibilityEvents: SharedFlow<Boolean> = _homeMenuLabelsVisibilityEvents.asSharedFlow()
 
+    private val _diagnosticsReports = MutableSharedFlow<String>(extraBufferCapacity = 1)
+    val diagnosticsReports: SharedFlow<String> = _diagnosticsReports.asSharedFlow()
+
     private val torrServeController = TorrServeAndMirrorSettingsController(
         preferencesStore = preferencesStore,
         torrServeEndpointChecker = torrServeEndpointChecker,
@@ -390,6 +393,42 @@ class SettingsViewModel @Inject constructor(
         phoneAddressJob?.cancel()
         phoneAddressJob = null
         _uiState.update { it.copy(phoneAddressInput = PhoneAddressInput.Idle) }
+    }
+
+    fun sendDiagnostics() {
+        if (_uiState.value.diagnosticsState == DiagnosticsState.COLLECTING) return
+        _uiState.update { it.copy(diagnosticsState = DiagnosticsState.COLLECTING) }
+        viewModelScope.launch {
+            val report = try {
+                withContext(ioDispatcher) {
+                    DiagnosticsReport.build(
+                        DiagnosticsReport.Input(
+                            appVersionName = BuildConfig.VERSION_NAME,
+                            appVersionCode = BuildConfig.VERSION_CODE,
+                            lostFilmMirror = lostFilmMirror.get(),
+                            torrServeBaseUrl = preferencesStore.readTorrServeBaseUrl(),
+                            androidRelease = android.os.Build.VERSION.RELEASE.orEmpty(),
+                            androidSdkInt = android.os.Build.VERSION.SDK_INT,
+                            deviceManufacturer = android.os.Build.MANUFACTURER.orEmpty(),
+                            deviceModel = android.os.Build.MODEL.orEmpty(),
+                            logLines = LogcatDiagnosticsLogSource.readLastLines(
+                                DiagnosticsReport.MAX_LOG_LINES,
+                            ),
+                        ),
+                    )
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                null
+            }
+            if (report == null) {
+                _uiState.update { it.copy(diagnosticsState = DiagnosticsState.FAILED) }
+            } else {
+                _uiState.update { it.copy(diagnosticsState = DiagnosticsState.READY) }
+                _diagnosticsReports.tryEmit(report)
+            }
+        }
     }
 
     fun clearCache() {

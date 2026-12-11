@@ -45,6 +45,7 @@ data class SettingsUiState(
     val phoneAddressSection: SettingsSection = SettingsSection.PLAYBACK,
     val phoneAddressInput: PhoneAddressInput = PhoneAddressInput.Idle,
     val cacheClearState: CacheClearState = CacheClearState.IDLE,
+    val diagnosticsState: DiagnosticsState = DiagnosticsState.IDLE,
 )
 
 sealed interface PhoneAddressInput {
@@ -59,5 +60,12 @@ enum class CacheClearState {
     IDLE,
     CLEARING,
     CLEARED,
+    FAILED,
+}
+
+enum class DiagnosticsState {
+    IDLE,
+    COLLECTING,
+    READY,
     FAILED,
 }

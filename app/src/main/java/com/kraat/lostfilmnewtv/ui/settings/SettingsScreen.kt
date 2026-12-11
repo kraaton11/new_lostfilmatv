@@ -131,6 +131,7 @@ fun SettingsScreen(
             put(SettingsFocusTarget.InstallUpdate.toTag(), FocusRequester())
             put(SettingsFocusTarget.AccountAuth.toTag(), FocusRequester())
             put(SettingsFocusTarget.ClearCache.toTag(), FocusRequester())
+            put(SettingsFocusTarget.Diagnostics.toTag(), FocusRequester())
             put(SettingsFocusTarget.AboutGitHubLink.toTag(), FocusRequester())
             put(SettingsFocusTarget.AboutTelegramLink.toTag(), FocusRequester())
         }
@@ -445,7 +446,9 @@ fun SettingsScreen(
 
                         SettingsSection.ABOUT -> AboutSettingsSection(
                             cacheClearState = state.cacheClearState,
+                            diagnosticsState = state.diagnosticsState,
                             onClearCache = actions.onClearCache,
+                            onSendDiagnostics = actions.onSendDiagnostics,
                             railRequester = railRequesters.getValue(SettingsSection.ABOUT),
                             contentRequesters = contentRequesters,
                             onActionFocused = rememberAction,
