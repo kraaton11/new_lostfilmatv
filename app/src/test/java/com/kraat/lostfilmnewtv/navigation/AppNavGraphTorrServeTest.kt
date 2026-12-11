@@ -85,7 +85,7 @@ import org.robolectric.annotation.Config
 
 @HiltAndroidTest
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35])
+@Config(sdk = [35], qualifiers = "ru")
 class AppNavGraphTorrServeTest {
 
     @get:Rule(order = 0)

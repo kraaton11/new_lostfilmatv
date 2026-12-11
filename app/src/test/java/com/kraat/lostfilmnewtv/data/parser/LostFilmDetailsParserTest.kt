@@ -1,6 +1,7 @@
 package com.kraat.lostfilmnewtv.data.parser
 
 import com.kraat.lostfilmnewtv.data.model.FavoriteTargetKind
+import com.kraat.lostfilmnewtv.data.parser.BASE_URL
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -10,7 +11,7 @@ import org.junit.Test
 class LostFilmDetailsParserTest {
     @Test
     fun parsesEpisodePlotFromDescriptionBlock() {
-        val details = LostFilmDetailsParser().parseSeries(
+        val details = LostFilmDetailsParser { BASE_URL }.parseSeries(
             """
             <meta name="description" content="Страница эпизода, новости и комментарии">
             <div class="text-block description">
@@ -26,7 +27,7 @@ class LostFilmDetailsParserTest {
 
     @Test
     fun parses_series_details_withRuDateOnly() {
-        val details = LostFilmDetailsParser().parseSeries(
+        val details = LostFilmDetailsParser { BASE_URL }.parseSeries(
             fixture("series-details.html"),
             "/series/9-1-1/season_9/episode_13/",
         )
@@ -41,7 +42,7 @@ class LostFilmDetailsParserTest {
 
     @Test
     fun parses_movie_details_withoutSeasonOrEpisode() {
-        val details = LostFilmDetailsParser().parseMovie(
+        val details = LostFilmDetailsParser { BASE_URL }.parseMovie(
             fixture("movie-details.html"),
             "/movies/Irreversible",
         )
@@ -64,7 +65,7 @@ class LostFilmDetailsParserTest {
 
     @Test
     fun parsesSeriesPlayEpisodeId() {
-        val details = LostFilmDetailsParser().parseSeries(
+        val details = LostFilmDetailsParser { BASE_URL }.parseSeries(
             fixture("series-details.html"),
             "/series/9-1-1/season_9/episode_13/",
         )
@@ -74,7 +75,7 @@ class LostFilmDetailsParserTest {
 
     @Test
     fun parsesAdditionalEpisodeDetails_withoutSeasonNumber() {
-        val details = LostFilmDetailsParser().parseSeries(
+        val details = LostFilmDetailsParser { BASE_URL }.parseSeries(
             fixture("series-details.html"),
             "/series/The_Bear/additional/episode_1/",
         )
@@ -98,7 +99,7 @@ class LostFilmDetailsParserTest {
             </html>
         """.trimIndent()
 
-        val status = LostFilmDetailsParser().parseSeriesStatus(html)
+        val status = LostFilmDetailsParser { BASE_URL }.parseSeriesStatus(html)
 
         assertEquals("Идет 1 сезон. Следующая серия: 12 апреля 2026 года", status)
     }
@@ -115,7 +116,7 @@ class LostFilmDetailsParserTest {
             </html>
         """.trimIndent()
 
-        val token = LostFilmDetailsParser().parseAjaxSessionToken(html)
+        val token = LostFilmDetailsParser { BASE_URL }.parseAjaxSessionToken(html)
 
         assertEquals("ajax-session-token", token)
     }
@@ -136,14 +137,14 @@ class LostFilmDetailsParserTest {
             </html>
         """.trimIndent()
 
-        val token = LostFilmDetailsParser().parseAjaxSessionToken(html)
+        val token = LostFilmDetailsParser { BASE_URL }.parseAjaxSessionToken(html)
 
         assertEquals("ajax-session-token", token)
     }
 
     @Test
     fun parsesWatchedState_fromDetailsButton() {
-        val parser = LostFilmDetailsParser()
+        val parser = LostFilmDetailsParser { BASE_URL }
 
         assertFalse(parser.parseWatchedState(fixture("series-details.html"))!!)
 
@@ -172,7 +173,7 @@ class LostFilmDetailsParserTest {
             </html>
         """.trimIndent()
 
-        val favorite = LostFilmDetailsParser().parseFavoriteMetadata(html)
+        val favorite = LostFilmDetailsParser { BASE_URL }.parseFavoriteMetadata(html)
 
         assertEquals(915, favorite?.targetId)
         assertEquals(FavoriteTargetKind.SERIES, favorite?.targetKind)
@@ -191,7 +192,7 @@ class LostFilmDetailsParserTest {
             </html>
         """.trimIndent()
 
-        val favorite = LostFilmDetailsParser().parseFavoriteMetadata(html)
+        val favorite = LostFilmDetailsParser { BASE_URL }.parseFavoriteMetadata(html)
 
         assertEquals(1080, favorite?.targetId)
         assertEquals(FavoriteTargetKind.MOVIE, favorite?.targetKind)
@@ -210,7 +211,7 @@ class LostFilmDetailsParserTest {
             </html>
         """.trimIndent()
 
-        val favorite = LostFilmDetailsParser().parseFavoriteMetadata(html)
+        val favorite = LostFilmDetailsParser { BASE_URL }.parseFavoriteMetadata(html)
 
         assertEquals(42, favorite?.targetId)
         assertEquals(FavoriteTargetKind.SERIES, favorite?.targetKind)
@@ -229,7 +230,7 @@ class LostFilmDetailsParserTest {
             </html>
         """.trimIndent()
 
-        val favorite = LostFilmDetailsParser().parseFavoriteMetadata(html)
+        val favorite = LostFilmDetailsParser { BASE_URL }.parseFavoriteMetadata(html)
 
         assertEquals(42, favorite?.targetId)
         assertEquals(FavoriteTargetKind.SERIES, favorite?.targetKind)
@@ -238,7 +239,7 @@ class LostFilmDetailsParserTest {
 
     @Test
     fun parsesTorrentRedirectLink() {
-        val link = LostFilmDetailsParser().parseTorrentRedirect(
+        val link = LostFilmDetailsParser { BASE_URL }.parseTorrentRedirect(
             fixture("torrent-redirect.html"),
         )
 
@@ -250,7 +251,7 @@ class LostFilmDetailsParserTest {
 
     @Test
     fun parsesTorrentLinksWithQualityLabels() {
-        val links = LostFilmDetailsParser().parseTorrentLinks(
+        val links = LostFilmDetailsParser { BASE_URL }.parseTorrentLinks(
             fixture("torrent-links.html"),
         )
 
@@ -268,7 +269,7 @@ class LostFilmDetailsParserTest {
 
     @Test
     fun parsesTorrentOptionsFromVPage() {
-        val links = LostFilmDetailsParser().parseTorrentLinks(
+        val links = LostFilmDetailsParser { BASE_URL }.parseTorrentLinks(
             fixture("torrent-options-page.html"),
         )
 
@@ -285,7 +286,7 @@ class LostFilmDetailsParserTest {
 
     @Test
     fun parsesRedirectPageAsGenericVariantForExpansion() {
-        val links = LostFilmDetailsParser().parseTorrentLinks(
+        val links = LostFilmDetailsParser { BASE_URL }.parseTorrentLinks(
             fixture("torrent-redirect.html"),
         )
 

@@ -1,6 +1,6 @@
 package com.kraat.lostfilmnewtv.ui.settings
 
-import com.kraat.lostfilmnewtv.data.parser.LostFilmBaseUrl
+import com.kraat.lostfilmnewtv.data.mirror.LostFilmBaseUrl
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -26,6 +26,19 @@ class LostFilmHostNormalizationTest {
     @Test
     fun keepsPort() {
         assertEquals("https://example.com:8443", normalizeLostFilmHost("https://example.com:8443/"))
+    }
+
+    @Test
+    fun acceptsCustomMirrorHosts() {
+        assertEquals("https://lostfilm.one", normalizeLostFilmHost("lostfilm.one"))
+        assertEquals("https://www.lostfilm.one", normalizeLostFilmHost("https://www.lostfilm.one/"))
+        assertEquals("https://lostfilm.one:8443", normalizeLostFilmHost("lostfilm.one:8443"))
+    }
+
+    @Test
+    fun rejectsPathAndEmbeddedCredentials() {
+        assertNull(normalizeLostFilmHost("https://lostfilm.one/browse/"))
+        assertNull(normalizeLostFilmHost("https://user:pass@lostfilm.one"))
     }
 
     @Test

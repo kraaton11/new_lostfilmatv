@@ -4,7 +4,7 @@ import org.jsoup.Jsoup
 
 data class FavoriteSeriesRef(val titleRu: String, val posterUrl: String, val seriesUrl: String)
 
-class LostFilmFavoriteSeriesParser(private val baseUrl: () -> String = { BASE_URL }) {
+class LostFilmFavoriteSeriesParser(private val baseUrl: () -> String) {
     fun parse(html: String): List<FavoriteSeriesRef> {
         val document = Jsoup.parse(html, baseUrl())
 

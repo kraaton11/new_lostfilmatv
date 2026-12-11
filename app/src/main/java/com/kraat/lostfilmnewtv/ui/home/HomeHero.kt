@@ -237,7 +237,10 @@ internal fun HomeRailSectionHeader(
             if (showFavoriteSeries) R.string.home_favorites_by_series else R.string.home_favorites_by_episode,
         )
         HomeFeedMode.Movies -> stringResource(R.string.home_movies)
-        HomeFeedMode.Series -> stringResource(R.string.home_series_with_status, seriesStatus.label)
+        HomeFeedMode.Series -> stringResource(
+            R.string.home_series_with_status,
+            stringResource(seriesStatus.labelRes),
+        )
     }
     val countLabel = when (selectedMode) {
         HomeFeedMode.Favorites -> favoriteSeriesCount?.formatFavoriteSeriesCount()
@@ -268,18 +271,11 @@ internal fun HomeRailSectionHeader(
 }
 
 @Composable
-private fun Int.formatFavoriteSeriesCount(): String {
-    val absCount = kotlin.math.abs(this)
-    val lastTwoDigits = absCount % 100
-    val lastDigit = absCount % 10
-    val label = when {
-        lastTwoDigits in 11..14 -> R.string.home_favorite_series_count_many
-        lastDigit == 1 -> R.string.home_favorite_series_count_one
-        lastDigit in 2..4 -> R.string.home_favorite_series_count_few
-        else -> R.string.home_favorite_series_count_many
-    }
-    return stringResource(label, this)
-}
+private fun Int.formatFavoriteSeriesCount(): String = androidx.compose.ui.res.pluralStringResource(
+    id = R.plurals.home_favorite_series_count,
+    count = this,
+    this,
+)
 
 @Composable
 internal fun HomeBackdrop(backdropPath: String?) {

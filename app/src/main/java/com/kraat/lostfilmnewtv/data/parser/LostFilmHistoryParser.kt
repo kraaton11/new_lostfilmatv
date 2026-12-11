@@ -4,7 +4,7 @@ import com.kraat.lostfilmnewtv.data.model.WatchHistoryEntry
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.jsoup.Jsoup
 
-class LostFilmHistoryParser(private val baseUrl: () -> String = { BASE_URL }) {
+class LostFilmHistoryParser(private val baseUrl: () -> String) {
     fun parse(html: String): List<WatchHistoryEntry>? {
         val list = Jsoup.parse(html, baseUrl()).selectFirst(".serials-list-box") ?: return null
         return list.select(".serial-box").mapNotNull { box ->

@@ -1,5 +1,6 @@
 package com.kraat.lostfilmnewtv.data.parser
 
+import com.kraat.lostfilmnewtv.data.parser.BASE_URL
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -52,7 +53,7 @@ class LostFilmSeriesOverviewParserTest {
             </html>
         """.trimIndent()
 
-        val overview = LostFilmSeriesOverviewParser().parse(
+        val overview = LostFilmSeriesOverviewParser { BASE_URL }.parse(
             html = html,
             seriesUrl = "/series/The_Boys/",
         )
@@ -84,7 +85,7 @@ class LostFilmSeriesOverviewParserTest {
             </div>
         """.trimIndent()
 
-        val overview = LostFilmSeriesOverviewParser().parse(html, "/series/12_12_12/")
+        val overview = LostFilmSeriesOverviewParser { BASE_URL }.parse(html, "/series/12_12_12/")
 
         assertEquals(
             "Отсюда и три сюжетные линии.\n\nГерои наблюдают за сюжетом с разных сторон.",
@@ -97,7 +98,7 @@ class LostFilmSeriesOverviewParserTest {
     fun keepsInlinePlotWordInDescriptionWhenThereIsNoHeading() {
         val html = """<meta name="description" content="Сюжет сериала начинается со знакомства героев." />"""
 
-        val overview = LostFilmSeriesOverviewParser().parse(html, "/series/Example/")
+        val overview = LostFilmSeriesOverviewParser { BASE_URL }.parse(html, "/series/Example/")
 
         assertEquals("Сюжет сериала начинается со знакомства героев.", overview.descriptionRu)
         assertNull(overview.plotRu)
@@ -124,7 +125,7 @@ class LostFilmSeriesOverviewParserTest {
             </html>
         """.trimIndent()
 
-        val overview = LostFilmSeriesOverviewParser().parse(
+        val overview = LostFilmSeriesOverviewParser { BASE_URL }.parse(
             html = html,
             seriesUrl = "/series/The_Boys/",
         )

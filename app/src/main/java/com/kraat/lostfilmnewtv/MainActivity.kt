@@ -34,7 +34,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.tv.material3.Button
-import com.kraat.lostfilmnewtv.data.parser.LostFilmBaseUrl
+import com.kraat.lostfilmnewtv.data.mirror.LostFilmBaseUrl
 import com.kraat.lostfilmnewtv.navigation.AppLaunchTarget
 import com.kraat.lostfilmnewtv.navigation.AppNavGraph
 import com.kraat.lostfilmnewtv.tvchannel.HomeChannelBackgroundScheduler
@@ -44,6 +44,7 @@ import com.kraat.lostfilmnewtv.ui.theme.ThemeController
 import com.kraat.lostfilmnewtv.updates.AppUpdateBackgroundScheduler
 import dagger.Lazy
 import dagger.hilt.android.AndroidEntryPoint
+import java.io.IOException
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -78,7 +79,10 @@ class MainActivity : ComponentActivity() {
                     StartupState.Ready(controller)
                 } catch (failure: CancellationException) {
                     throw failure
-                } catch (failure: Exception) {
+                } catch (failure: IOException) {
+                    Log.e("MainActivity", "Could not initialize settings", failure)
+                    StartupState.Failed
+                } catch (failure: IllegalStateException) {
                     Log.e("MainActivity", "Could not initialize settings", failure)
                     StartupState.Failed
                 }
@@ -144,7 +148,10 @@ class MainActivity : ComponentActivity() {
                     (application as? LostFilmApplication)?.awaitSettings()
                 } catch (failure: CancellationException) {
                     throw failure
-                } catch (failure: Exception) {
+                } catch (failure: IOException) {
+                    Log.e("MainActivity", "Could not load settings for background refresh", failure)
+                    return@launch
+                } catch (failure: IllegalStateException) {
                     Log.e("MainActivity", "Could not load settings for background refresh", failure)
                     return@launch
                 }

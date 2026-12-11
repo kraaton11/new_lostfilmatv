@@ -2,13 +2,14 @@ package com.kraat.lostfilmnewtv.di
 
 import android.content.Context
 import com.kraat.lostfilmnewtv.data.auth.EncryptedSessionStore
+import com.kraat.lostfilmnewtv.data.mirror.LostFilmBaseUrl
 import com.kraat.lostfilmnewtv.data.network.LostFilmConcurrencyLimits.LOSTFILM_MAX_CONCURRENT_REQUESTS
 import com.kraat.lostfilmnewtv.data.network.LostFilmHttpClient
 import com.kraat.lostfilmnewtv.data.network.LostFilmLoginClient
 import com.kraat.lostfilmnewtv.data.network.OkHttpLostFilmHttpClient
+import com.kraat.lostfilmnewtv.data.network.accountOrigins
 import com.kraat.lostfilmnewtv.data.network.requireLostFilmAccountUrl
 import com.kraat.lostfilmnewtv.data.network.withLostFilmAccountRedirectGuard
-import com.kraat.lostfilmnewtv.data.parser.LostFilmBaseUrl
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -106,7 +107,7 @@ object NetworkModule {
         // to another session. Connection pool is still shared via okHttpClient.
         OkHttpLostFilmHttpClient(
             sessionStore = sessionStore,
-            okHttpClient = okHttpClient.withLostFilmAccountRedirectGuard(),
+            okHttpClient = okHttpClient.withLostFilmAccountRedirectGuard { accountOrigins(mirror) },
             mirror = mirror,
         )
 
@@ -116,6 +117,11 @@ object NetworkModule {
         okHttpClient: OkHttpClient,
         mirror: LostFilmBaseUrl,
     ): LostFilmLoginClient = LostFilmLoginClient(okHttpClient) {
-        mirror.get().also { requireLostFilmAccountUrl(it.toHttpUrlOrNull()) }
+        mirror.get().also {
+            requireLostFilmAccountUrl(
+                it.toHttpUrlOrNull(),
+                accountOrigins(mirror),
+            )
+        }
     }
 }

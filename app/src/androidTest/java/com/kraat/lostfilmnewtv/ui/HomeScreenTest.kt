@@ -27,6 +27,7 @@ import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
 import com.kraat.lostfilmnewtv.ui.home.HOME_RAIL_ALL_NEW
 import com.kraat.lostfilmnewtv.ui.home.HOME_RAIL_FAVORITES
 import com.kraat.lostfilmnewtv.ui.home.HOME_RAIL_MOVIES
+import com.kraat.lostfilmnewtv.ui.home.HomeActions
 import com.kraat.lostfilmnewtv.ui.home.HomeContentRail
 import com.kraat.lostfilmnewtv.ui.home.HomeFeedMode
 import com.kraat.lostfilmnewtv.ui.home.HomeModeContentState
@@ -57,7 +58,12 @@ class HomeScreenTest {
         var selectedFilter = ReleaseWatchFilter.All
         composeRule.setContent {
             LostFilmTheme {
-                HomeScreen(state = seededState(), onReleaseFilterSelected = { selectedFilter = it })
+                HomeScreen(
+                    state = seededState(),
+                    actions = HomeActions(
+                        onReleaseFilterSelected = { selectedFilter = it },
+                    ),
+                )
             }
         }
 
@@ -82,12 +88,14 @@ class HomeScreenTest {
             LostFilmTheme {
                 HomeScreen(
                     state = state,
-                    onCatalogSortSelected = { sort ->
-                        state =
-                            state.updateMode(HomeFeedMode.Movies) {
-                                HomeModeData(catalogSort = sort)
-                            }
-                    },
+                    actions = HomeActions(
+                        onCatalogSortSelected = { sort ->
+                            state =
+                                state.updateMode(HomeFeedMode.Movies) {
+                                    HomeModeData(catalogSort = sort)
+                                }
+                        },
+                    ),
                 )
             }
         }
@@ -128,7 +136,12 @@ class HomeScreenTest {
         var selectedSort: CatalogSort? = null
         composeRule.setContent {
             LostFilmTheme(AppTheme.PORCELAIN) {
-                HomeScreen(state = state, onCatalogSortSelected = { selectedSort = it })
+                HomeScreen(
+                    state = state,
+                    actions = HomeActions(
+                        onCatalogSortSelected = { selectedSort = it },
+                    ),
+                )
             }
         }
 
@@ -161,17 +174,19 @@ class HomeScreenTest {
             LostFilmTheme {
                 HomeScreen(
                     state = state,
-                    onFavoriteSeriesSelected = { showSeries ->
-                        state =
-                            state.copy(
-                                showFavoriteSeries = showSeries,
-                            ).updateMode(HomeFeedMode.Favorites) {
-                                it.copy(
-                                    items = emptyList(),
-                                    contentState = HomeModeContentState.Loading,
-                                )
-                            }
-                    },
+                    actions = HomeActions(
+                        onFavoriteSeriesSelected = { showSeries ->
+                            state =
+                                state.copy(
+                                    showFavoriteSeries = showSeries,
+                                ).updateMode(HomeFeedMode.Favorites) {
+                                    it.copy(
+                                        items = emptyList(),
+                                        contentState = HomeModeContentState.Loading,
+                                    )
+                                }
+                        },
+                    ),
                 )
             }
         }
@@ -204,7 +219,9 @@ class HomeScreenTest {
     fun homeScreen_initialFocus_landsOnFirstRailCard() {
         composeRule.setContent {
             LostFilmTheme {
-                HomeScreen(state = seededState())
+                HomeScreen(
+                    state = seededState(),
+                )
             }
         }
 
@@ -223,9 +240,14 @@ class HomeScreenTest {
         var state by mutableStateOf(seededModeState().copy(isHomeMenuLabelsEnabled = false))
         composeRule.setContent {
             LostFilmTheme {
-                HomeScreen(state = state, onModeSelected = {
-                    state = state.copy(selectedMode = it)
-                })
+                HomeScreen(
+                    state = state,
+                    actions = HomeActions(
+                        onModeSelected = {
+                            state = state.copy(selectedMode = it)
+                        },
+                    ),
+                )
             }
         }
         val first = composeRule.onNodeWithTag(posterTag(firstDetailsUrl))
@@ -252,16 +274,18 @@ class HomeScreenTest {
                 var state by remember { mutableStateOf(seededState()) }
                 HomeScreen(
                     state = state,
+                    actions = HomeActions(
+                        onItemFocused = { focusedKey ->
+                            state = state.copy(
+                                selectedItemKey = focusedKey,
+                                selectedItem = state.items.find { it.detailsUrl == focusedKey },
+                            )
+                        },
+                    ),
                     savedAppUpdate = SavedAppUpdate(
                         latestVersion = "0.2.0",
                         apkUrl = "https://example.test/app.apk",
                     ),
-                    onItemFocused = { focusedKey ->
-                        state = state.copy(
-                            selectedItemKey = focusedKey,
-                            selectedItem = state.items.find { it.detailsUrl == focusedKey },
-                        )
-                    },
                 )
             }
         }
@@ -302,12 +326,14 @@ class HomeScreenTest {
                 var state by remember { mutableStateOf(seededState()) }
                 HomeScreen(
                     state = state,
-                    onItemFocused = { focusedKey ->
-                        state = state.copy(
-                            selectedItemKey = focusedKey,
-                            selectedItem = state.items.find { it.detailsUrl == focusedKey },
-                        )
-                    },
+                    actions = HomeActions(
+                        onItemFocused = { focusedKey ->
+                            state = state.copy(
+                                selectedItemKey = focusedKey,
+                                selectedItem = state.items.find { it.detailsUrl == focusedKey },
+                            )
+                        },
+                    ),
                 )
             }
         }
@@ -341,48 +367,50 @@ class HomeScreenTest {
                 var state by remember { mutableStateOf(seededModeState()) }
                 HomeScreen(
                     state = state,
-                    onItemFocused = { focusedKey ->
-                        state = state.copy(
-                            selectedItemKey = focusedKey,
-                            selectedItem = when (state.selectedMode) {
-                                HomeFeedMode.AllNew -> state.items.find {
-                                    it.detailsUrl ==
-                                        focusedKey
-                                }
-                                HomeFeedMode.Favorites -> state.favoriteItems.find {
-                                    it.detailsUrl ==
-                                        focusedKey
-                                }
-                                HomeFeedMode.Movies -> state.movieItems.find {
-                                    it.detailsUrl ==
-                                        focusedKey
-                                }
-                                HomeFeedMode.Series -> state.seriesItems.find {
-                                    it.detailsUrl ==
-                                        focusedKey
-                                }
-                            },
-                        )
-                    },
-                    onModeSelected = { mode ->
-                        state = state.copy(
-                            selectedMode = mode,
-                            selectedItemKey = when (mode) {
-                                HomeFeedMode.AllNew -> firstDetailsUrl
-                                HomeFeedMode.Favorites -> favoriteDetailsUrl
-                                HomeFeedMode.Movies -> firstDetailsUrl
-                                HomeFeedMode.Series -> firstDetailsUrl
-                            },
-                            selectedItem = when (mode) {
-                                HomeFeedMode.AllNew -> state.items.first()
-                                HomeFeedMode.Favorites -> state.favoriteItems.first()
-                                HomeFeedMode.Movies -> state.movieItems.firstOrNull()
-                                    ?: state.items.first()
-                                HomeFeedMode.Series -> state.seriesItems.firstOrNull()
-                                    ?: state.items.first()
-                            },
-                        )
-                    },
+                    actions = HomeActions(
+                        onItemFocused = { focusedKey ->
+                            state = state.copy(
+                                selectedItemKey = focusedKey,
+                                selectedItem = when (state.selectedMode) {
+                                    HomeFeedMode.AllNew -> state.items.find {
+                                        it.detailsUrl ==
+                                            focusedKey
+                                    }
+                                    HomeFeedMode.Favorites -> state.favoriteItems.find {
+                                        it.detailsUrl ==
+                                            focusedKey
+                                    }
+                                    HomeFeedMode.Movies -> state.movieItems.find {
+                                        it.detailsUrl ==
+                                            focusedKey
+                                    }
+                                    HomeFeedMode.Series -> state.seriesItems.find {
+                                        it.detailsUrl ==
+                                            focusedKey
+                                    }
+                                },
+                            )
+                        },
+                        onModeSelected = { mode ->
+                            state = state.copy(
+                                selectedMode = mode,
+                                selectedItemKey = when (mode) {
+                                    HomeFeedMode.AllNew -> firstDetailsUrl
+                                    HomeFeedMode.Favorites -> favoriteDetailsUrl
+                                    HomeFeedMode.Movies -> firstDetailsUrl
+                                    HomeFeedMode.Series -> firstDetailsUrl
+                                },
+                                selectedItem = when (mode) {
+                                    HomeFeedMode.AllNew -> state.items.first()
+                                    HomeFeedMode.Favorites -> state.favoriteItems.first()
+                                    HomeFeedMode.Movies -> state.movieItems.firstOrNull()
+                                        ?: state.items.first()
+                                    HomeFeedMode.Series -> state.seriesItems.firstOrNull()
+                                        ?: state.items.first()
+                                },
+                            )
+                        },
+                    ),
                 )
             }
         }
@@ -438,7 +466,9 @@ class HomeScreenTest {
                         selectedItem = seededModeState().favoriteItems.first(),
                         selectedItemKey = favoriteDetailsUrl,
                     ),
-                    onModeSelected = { mode -> selectedMode = mode },
+                    actions = HomeActions(
+                        onModeSelected = { mode -> selectedMode = mode },
+                    ),
                 )
             }
         }
@@ -495,13 +525,18 @@ class HomeScreenTest {
             LostFilmTheme {
                 HomeScreen(
                     state = state,
-                    onModeSelected = { mode -> state = state.copy(selectedMode = mode) },
-                    onItemFocused = { focusedKey ->
-                        state = state.copy(
-                            selectedItemKey = focusedKey,
-                            selectedItem = state.favoriteItems.find { it.detailsUrl == focusedKey },
-                        )
-                    },
+                    actions = HomeActions(
+                        onModeSelected = { mode -> state = state.copy(selectedMode = mode) },
+                        onItemFocused = { focusedKey ->
+                            state = state.copy(
+                                selectedItemKey = focusedKey,
+                                selectedItem = state.favoriteItems.find {
+                                    it.detailsUrl ==
+                                        focusedKey
+                                },
+                            )
+                        },
+                    ),
                 )
             }
         }
@@ -595,7 +630,9 @@ class HomeScreenTest {
             LostFilmTheme {
                 HomeScreen(
                     state = state,
-                    onModeSelected = { mode -> state = state.copy(selectedMode = mode) },
+                    actions = HomeActions(
+                        onModeSelected = { mode -> state = state.copy(selectedMode = mode) },
+                    ),
                 )
             }
         }
@@ -706,7 +743,7 @@ private fun seededModeState(): HomeUiState {
         rails = listOf(
             HomeContentRail(
                 id = HOME_RAIL_ALL_NEW,
-                title = "Новые релизы",
+                titleRes = com.kraat.lostfilmnewtv.R.string.home_new_releases,
                 items = listOf(first),
             ),
         ),

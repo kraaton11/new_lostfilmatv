@@ -28,3 +28,6 @@ keystore.properties
 /docs/github-setup.md
 /docs/LostFilmNewTV_Documentation.docx
 /docs/mockups/
+
+# Local helper to sync workspace to X99 (WSL)
+/sync-to-x99.sh

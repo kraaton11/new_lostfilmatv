@@ -40,7 +40,7 @@ class HomeChannelSyncManager(
                 // Отмена не должна выглядеть ошибкой канала и обязана дойти до
                 // вызывающего: иначе отменённая синхронизация продолжит работу.
                 throw error
-            } catch (error: Throwable) {
+            } catch (error: Exception) {
                 logger.e(TAG, "Channel sync failed", error)
                 onSyncFailure(error)
             }

@@ -47,11 +47,13 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.request.ImageRequest
+import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
 import com.kraat.lostfilmnewtv.data.model.ScheduleDay
 import com.kraat.lostfilmnewtv.data.model.ScheduleItem
@@ -144,7 +146,7 @@ fun ScheduleScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(
-                text = "Расписание",
+                text = stringResource(R.string.schedule_title),
                 color = TextPrimary,
                 style = LostFilmTypography.ScreenTitle,
             )
@@ -162,11 +164,15 @@ fun ScheduleScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                TvColorKeyLabel("Все", RemoteColorKey.Red, selected = !state.favoritesOnly) {
+                TvColorKeyLabel(
+                    stringResource(R.string.schedule_filter_all),
+                    RemoteColorKey.Red,
+                    selected = !state.favoritesOnly,
+                ) {
                     selectMode(false)
                 }
                 TvColorKeyLabel(
-                    "Избранные сериалы",
+                    stringResource(R.string.schedule_filter_favorites),
                     RemoteColorKey.Green,
                     selected = state.favoritesOnly,
                 ) {
@@ -195,7 +201,10 @@ fun ScheduleScreen(
                                 containerColor = DetailsAccentGold,
                             ),
                         ) {
-                            Text("Повторить", color = LocalLostFilmColors.current.onAccent)
+                            Text(
+                                stringResource(R.string.action_retry),
+                                color = LocalLostFilmColors.current.onAccent,
+                            )
                         }
                     }
                 }
@@ -204,9 +213,9 @@ fun ScheduleScreen(
                     ScheduleCenteredStatePanel {
                         Text(
                             text = if (state.favoritesOnly) {
-                                "В расписании избранных сериалов пока нет релизов"
+                                stringResource(R.string.schedule_empty_favorites)
                             } else {
-                                "В расписании пока нет релизов"
+                                stringResource(R.string.schedule_empty_all)
                             },
                             color = TextPrimary,
                             style = LostFilmTypography.StateMessage,
@@ -238,7 +247,7 @@ fun ScheduleScreen(
                                 strokeWidth = 2.dp,
                             )
                             Text(
-                                text = "Обновляем расписание",
+                                text = stringResource(R.string.schedule_updating),
                                 color = DetailsTextSecondary,
                                 fontSize = 14.sp,
                             )
@@ -439,9 +448,12 @@ private fun ScheduleDaySection(
     }
 }
 
+@Composable
 private fun ScheduleDay.relativeDayLabel(todayDate: LocalDate): String? = when (date) {
-    todayDate -> "Сегодня".takeUnless { dayHasSchedulePeriodLabel() }
-    todayDate.plusDays(1) -> "Завтра".takeUnless { dayHasSchedulePeriodLabel() }
+    todayDate -> stringResource(R.string.schedule_today).takeUnless { dayHasSchedulePeriodLabel() }
+    todayDate.plusDays(1) -> stringResource(R.string.schedule_tomorrow).takeUnless {
+        dayHasSchedulePeriodLabel()
+    }
     else -> null
 }
 
@@ -473,7 +485,15 @@ private fun ScheduleItemRow(
     val episodeLabel = item.episodeLabel?.takeIf { it.isNotBlank() }?.replace('х', '×')
     val episodeTitle = item.episodeTitle?.takeIf { it.isNotBlank() && it != item.title }
     val subtitle = listOfNotNull(episodeLabel, episodeTitle).joinToString(" · ").ifBlank {
-        if (item.kind == ReleaseKind.MOVIE) "Фильм" else "Сериал"
+        stringResource(
+            if (item.kind ==
+                ReleaseKind.MOVIE
+            ) {
+                R.string.schedule_kind_movie
+            } else {
+                R.string.schedule_kind_series
+            },
+        )
     }
     val releaseDate = item.releaseDateLabel?.takeIf { it.isNotBlank() && !it.contains(groupDate) }
     val relativeDate = item.relativeDateLabel?.takeIf { it.isNotBlank() }

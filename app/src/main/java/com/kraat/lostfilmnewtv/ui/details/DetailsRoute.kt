@@ -11,11 +11,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.data.parser.lostFilmArtworkUrl
 import com.kraat.lostfilmnewtv.data.parser.lostFilmPortraitUrl
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeActionHandler
@@ -141,6 +143,8 @@ fun DetailsRoute(
         }
     }
 
+    val connectFailedText = stringResource(R.string.details_torrserve_connect_failed)
+    val openFailedText = stringResource(R.string.details_torrserve_open_failed)
     val handleOpenTorrServe: (String, String) -> Unit = handleOpenTorrServe@{ rowId, url ->
         if (isTorrServeBusy) return@handleOpenTorrServe
         val currentDetails = state.details
@@ -187,11 +191,11 @@ fun DetailsRoute(
                     }
                     TorrServeOpenResult.Unavailable -> TorrServeMessage(
                         rowId,
-                        "Не удалось подключиться к TorrServe",
+                        connectFailedText,
                     )
                     TorrServeOpenResult.LaunchError -> TorrServeMessage(
                         rowId,
-                        "Не удалось открыть TorrServe",
+                        openFailedText,
                     )
                 }
                 if (requestToken == token) torrServeMessage = message

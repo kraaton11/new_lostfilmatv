@@ -38,6 +38,7 @@ import com.kraat.lostfilmnewtv.ui.details.DetailsScreen
 import com.kraat.lostfilmnewtv.ui.details.DetailsTorrentRowUiModel
 import com.kraat.lostfilmnewtv.ui.details.DetailsUiState
 import com.kraat.lostfilmnewtv.ui.details.TorrServeMessage
+import com.kraat.lostfilmnewtv.ui.home.HomeActions
 import com.kraat.lostfilmnewtv.ui.home.HomeModeContentState
 import com.kraat.lostfilmnewtv.ui.home.HomeScreen
 import com.kraat.lostfilmnewtv.ui.home.HomeUiState
@@ -281,7 +282,7 @@ class DetailsScreenTest {
                     favoriteTargetId = 915,
                     isFavorite = false,
                 ),
-                favoriteActionLabel = "Добавить в избранное",
+                favoriteActionLabelRes = com.kraat.lostfilmnewtv.R.string.details_add_to_favorites,
                 isFavoriteActionEnabled = true,
             ),
             availableTorrentRowsCount = 1,
@@ -302,7 +303,7 @@ class DetailsScreenTest {
         composeRule.setDetailsContent(
             state = DetailsUiState(
                 details = detailsWithRows(listOf(playbackRow)),
-                favoriteActionLabel = "Войдите в LostFilm",
+                favoriteActionLabelRes = com.kraat.lostfilmnewtv.R.string.details_sign_in_required_short,
                 isFavoriteActionEnabled = false,
             ),
             isAuthenticated = false,
@@ -339,16 +340,18 @@ class DetailsScreenTest {
                     composable("home") {
                         HomeScreen(
                             state = homeState,
-                            onItemFocused = { focusedKey ->
-                                homeState = homeState.copy(
-                                    selectedItemKey = focusedKey,
-                                    selectedItem = homeState.items.find {
-                                        it.detailsUrl ==
-                                            focusedKey
-                                    },
-                                )
-                            },
-                            onOpenDetails = { navController.navigate("details") },
+                            actions = HomeActions(
+                                onItemFocused = { focusedKey ->
+                                    homeState = homeState.copy(
+                                        selectedItemKey = focusedKey,
+                                        selectedItem = homeState.items.find {
+                                            it.detailsUrl ==
+                                                focusedKey
+                                        },
+                                    )
+                                },
+                                onOpenDetails = { navController.navigate("details") },
+                            ),
                         )
                     }
                     composable("details") {
@@ -409,7 +412,9 @@ private fun AndroidComposeTestRule<*, *>.setDetailsContent(
     state: DetailsUiState,
     isAuthenticated: Boolean = true,
     availableTorrentRowsCount: Int = state.details?.torrentLinks?.size ?: 0,
-    playbackRow: DetailsTorrentRowUiModel? = state.details?.torrentLinks?.firstOrNull()?.let { link ->
+    playbackRow: DetailsTorrentRowUiModel? = state.details?.torrentLinks?.firstOrNull()?.let {
+            link,
+        ->
         row(
             rowId = "row-0",
             label = link.label,

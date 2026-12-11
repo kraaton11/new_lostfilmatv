@@ -51,6 +51,15 @@ kover {
                 )
             }
         }
+        // Порог зафиксирован чуть ниже фактического покрытия на 2026-12-10
+        // (LINE 74.4%, INSTRUCTION 73.2% на debug unit-тестах), чтобы ловить
+        // регрессии, а не шум. Поднимать при росте покрытия.
+        verify {
+            rule {
+                minBound(72, kotlinx.kover.gradle.plugin.dsl.CoverageUnit.LINE)
+                minBound(71, kotlinx.kover.gradle.plugin.dsl.CoverageUnit.INSTRUCTION)
+            }
+        }
     }
 }
 
@@ -200,6 +209,7 @@ dependencies {
     implementation(libs.zxing.core)
     ksp(libs.androidx.room.compiler)
     implementation(libs.hilt.android)
+    implementation(libs.androidx.profileinstaller)
     implementation(libs.hilt.navigation.compose)
     ksp(libs.hilt.android.compiler)
     implementation(libs.hilt.work)

@@ -6,6 +6,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import com.kraat.lostfilmnewtv.data.parser.BASE_URL
 import com.kraat.lostfilmnewtv.data.parser.LostFilmSeasonEpisodesParser
 import com.kraat.lostfilmnewtv.ui.guide.SeriesGuideScreen
 import com.kraat.lostfilmnewtv.ui.guide.SeriesGuideUiState
@@ -21,7 +22,7 @@ class SeriesGuideScreenTest {
     @Test
     fun displaysUndatedSpecialEpisodeAndOpensItsDetails() {
         val path = "/series/Test/additional/episode_3/"
-        val seasons = LostFilmSeasonEpisodesParser().parseGuide(
+        val seasons = LostFilmSeasonEpisodesParser { BASE_URL }.parseGuide(
             """
             <div class="serie-block"><table class="movie-parts-list">
                 <tr><td class="beta" onclick="goTo('$path')"></td>

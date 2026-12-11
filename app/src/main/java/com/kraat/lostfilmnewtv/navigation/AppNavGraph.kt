@@ -24,7 +24,9 @@ import com.kraat.lostfilmnewtv.ui.auth.AuthViewModel
 import com.kraat.lostfilmnewtv.ui.details.DetailsRoute
 import com.kraat.lostfilmnewtv.ui.guide.SeriesGuideRoute
 import com.kraat.lostfilmnewtv.ui.history.HistoryRoute
+import com.kraat.lostfilmnewtv.ui.home.HomeActions
 import com.kraat.lostfilmnewtv.ui.home.HomeScreen
+import com.kraat.lostfilmnewtv.ui.home.HomeScreenServices
 import com.kraat.lostfilmnewtv.ui.home.HomeViewModel
 import com.kraat.lostfilmnewtv.ui.home.NavItem
 import com.kraat.lostfilmnewtv.ui.overview.MovieOverviewRoute
@@ -124,98 +126,106 @@ fun AppNavGraph(initialDetailsUrl: String? = null) {
 
             HomeScreen(
                 state = state,
-                isAuthenticated = isAuthenticated,
-                focusStateFlow = homeViewModel.focusState,
-                onItemFocused = homeViewModel::onItemFocused,
-                loadReleasePreview = homeViewModel::loadReleasePreview,
-                onModeSelected = homeViewModel::onModeSelected,
-                onCatalogSortSelected = homeViewModel::onCatalogSortSelected,
-                onReleaseFilterSelected = homeViewModel::onReleaseFilterSelected,
-                onFavoriteSeriesSelected = homeViewModel::onFavoriteSeriesSelected,
-                onSeriesStatusSelected = homeViewModel::onSeriesStatusSelected,
-                onOpenDetails = { url ->
-                    navController.navigate(AppDestination.Details.createRoute(url))
-                },
-                onOpenSeriesOverview = { url ->
-                    navController.navigate(AppDestination.SeriesOverview.createRoute(url))
-                },
-                onOpenSeriesGuide = { url ->
-                    navController.navigate(AppDestination.SeriesGuide.createRoute(url))
-                },
-                onEndReached = homeViewModel::onEndReached,
-                onRetry = homeViewModel::onRetry,
-                onPagingRetry = homeViewModel::onPagingRetry,
-                onResume = homeViewModel::onResume,
-                selectedNavItem = selectedNavItem,
-                onNavItemSelected = homeViewModel::onNavItemSelected,
-                onNavItemLongClick = { navItem ->
-                    when (navItem) {
-                        NavItem.SEARCH -> navController.navigate(AppDestination.Search.route)
-                        NavItem.SCHEDULE -> navController.navigate(AppDestination.Schedule.route)
-                        NavItem.HISTORY -> navController.navigate(AppDestination.History.route)
-                        NavItem.SETTINGS -> navController.navigate(
-                            AppDestination.Settings.createRoute(),
-                        )
-                        else -> Unit
-                    }
-                },
-                onAuthClick = {
-                    if (isAuthenticated) {
-                        authViewModel.logout()
-                    } else {
-                        navController.navigate(AppDestination.Auth.createRoute())
-                    }
-                },
-                onSearchClick = { navController.navigate(AppDestination.Search.route) },
-                onHistoryClick = { navController.navigate(AppDestination.History.route) },
-                onScheduleClick = { navController.navigate(AppDestination.Schedule.route) },
-                onSettingsClick = { navController.navigate(AppDestination.Settings.createRoute()) },
-                onHomeMenuLabelsVisibilitySelected = homeViewModel::onHomeMenuLabelsVisibilityChanged,
-                onUpdateClick = {
-                    if (savedAppUpdate != null && updateInstallJob?.isActive != true) {
-                        updateInstallJob = scope.launch {
-                            try {
-                                val result = appGraphEntryPoint.appUpdateCoordinator().refreshSavedUpdateState()
-                                val apkUrl = when (result) {
-                                    is AppUpdateRefreshResult.UpdateSaved -> result.savedUpdate.apkUrl
-                                    is AppUpdateRefreshResult.UpToDate -> return@launch
-                                    is AppUpdateRefreshResult.FailedKeptPrevious -> {
-                                        Toast.makeText(
-                                            context,
-                                            result.message,
-                                            Toast.LENGTH_LONG,
-                                        ).show()
-                                        return@launch
-                                    }
-                                    is AppUpdateRefreshResult.FailedEmpty -> {
-                                        Toast.makeText(
-                                            context,
-                                            result.message,
-                                            Toast.LENGTH_LONG,
-                                        ).show()
-                                        return@launch
-                                    }
-                                }
-                                appGraphEntryPoint.releaseApkLauncher().launch(
-                                    apkUrl = apkUrl,
-                                    onDownloadingChange = { isDownloading ->
-                                        isUpdateDownloading = isDownloading
-                                        if (isDownloading) {
-                                            updateDownloadProgress = null
+                services = HomeScreenServices(
+                    isAuthenticated = isAuthenticated,
+                    focusStateFlow = homeViewModel.focusState,
+                    selectedNavItem = selectedNavItem,
+                ),
+                actions = HomeActions(
+                    onItemFocused = homeViewModel::onItemFocused,
+                    loadReleasePreview = homeViewModel::loadReleasePreview,
+                    onModeSelected = homeViewModel::onModeSelected,
+                    onCatalogSortSelected = homeViewModel::onCatalogSortSelected,
+                    onReleaseFilterSelected = homeViewModel::onReleaseFilterSelected,
+                    onFavoriteSeriesSelected = homeViewModel::onFavoriteSeriesSelected,
+                    onSeriesStatusSelected = homeViewModel::onSeriesStatusSelected,
+                    onOpenDetails = { url ->
+                        navController.navigate(AppDestination.Details.createRoute(url))
+                    },
+                    onOpenSeriesOverview = { url ->
+                        navController.navigate(AppDestination.SeriesOverview.createRoute(url))
+                    },
+                    onOpenSeriesGuide = { url ->
+                        navController.navigate(AppDestination.SeriesGuide.createRoute(url))
+                    },
+                    onEndReached = homeViewModel::onEndReached,
+                    onRetry = homeViewModel::onRetry,
+                    onPagingRetry = homeViewModel::onPagingRetry,
+                    onResume = homeViewModel::onResume,
+                    onNavItemSelected = homeViewModel::onNavItemSelected,
+                    onNavItemLongClick = { navItem ->
+                        when (navItem) {
+                            NavItem.SEARCH -> navController.navigate(AppDestination.Search.route)
+                            NavItem.SCHEDULE -> navController.navigate(
+                                AppDestination.Schedule.route,
+                            )
+                            NavItem.HISTORY -> navController.navigate(AppDestination.History.route)
+                            NavItem.SETTINGS -> navController.navigate(
+                                AppDestination.Settings.createRoute(),
+                            )
+                            else -> Unit
+                        }
+                    },
+                    onAuthClick = {
+                        if (isAuthenticated) {
+                            authViewModel.logout()
+                        } else {
+                            navController.navigate(AppDestination.Auth.createRoute())
+                        }
+                    },
+                    onSearchClick = { navController.navigate(AppDestination.Search.route) },
+                    onHistoryClick = { navController.navigate(AppDestination.History.route) },
+                    onScheduleClick = { navController.navigate(AppDestination.Schedule.route) },
+                    onSettingsClick = {
+                        navController.navigate(AppDestination.Settings.createRoute())
+                    },
+                    onHomeMenuLabelsVisibilitySelected = homeViewModel::onHomeMenuLabelsVisibilityChanged,
+                    onUpdateClick = {
+                        if (savedAppUpdate != null && updateInstallJob?.isActive != true) {
+                            updateInstallJob = scope.launch {
+                                try {
+                                    val result = appGraphEntryPoint.appUpdateCoordinator().refreshSavedUpdateState()
+                                    val apkUrl = when (result) {
+                                        is AppUpdateRefreshResult.UpdateSaved -> result.savedUpdate.apkUrl
+                                        is AppUpdateRefreshResult.UpToDate -> return@launch
+                                        is AppUpdateRefreshResult.FailedKeptPrevious -> {
+                                            Toast.makeText(
+                                                context,
+                                                result.message,
+                                                Toast.LENGTH_LONG,
+                                            ).show()
+                                            return@launch
                                         }
-                                    },
-                                    onDownloadProgress = { progress ->
-                                        updateDownloadProgress = progress
-                                    },
-                                )
-                            } finally {
-                                isUpdateDownloading = false
-                                updateDownloadProgress = null
-                                updateInstallJob = null
+                                        is AppUpdateRefreshResult.FailedEmpty -> {
+                                            Toast.makeText(
+                                                context,
+                                                result.message,
+                                                Toast.LENGTH_LONG,
+                                            ).show()
+                                            return@launch
+                                        }
+                                    }
+                                    appGraphEntryPoint.releaseApkLauncher().launch(
+                                        apkUrl = apkUrl,
+                                        onDownloadingChange = { isDownloading ->
+                                            isUpdateDownloading = isDownloading
+                                            if (isDownloading) {
+                                                updateDownloadProgress = null
+                                            }
+                                        },
+                                        onDownloadProgress = { progress ->
+                                            updateDownloadProgress = progress
+                                        },
+                                    )
+                                } finally {
+                                    isUpdateDownloading = false
+                                    updateDownloadProgress = null
+                                    updateInstallJob = null
+                                }
                             }
                         }
-                    }
-                },
+                    },
+                ),
                 savedAppUpdate = savedAppUpdate,
                 isUpdateDownloading = isUpdateDownloading,
                 updateDownloadProgress = updateDownloadProgress,

@@ -36,6 +36,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -45,6 +46,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Border
 import androidx.tv.material3.Button
 import androidx.tv.material3.ButtonDefaults
+import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.data.model.WatchHistoryEntry
 import com.kraat.lostfilmnewtv.data.model.WatchHistoryFilter
 import com.kraat.lostfilmnewtv.ui.components.PosterImage
@@ -73,14 +75,26 @@ private val HistoryRowShape = LostFilmShapes.Small
 private data class HistoryFilterOption(
     val filter: WatchHistoryFilter,
     val key: RemoteColorKey,
-    val label: String,
+    @androidx.annotation.StringRes val labelRes: Int,
 )
 
 private val HistoryFilterOptions = listOf(
-    HistoryFilterOption(WatchHistoryFilter.All, RemoteColorKey.Red, "Все"),
-    HistoryFilterOption(WatchHistoryFilter.Favorites, RemoteColorKey.Green, "Избранные"),
-    HistoryFilterOption(WatchHistoryFilter.Ongoing, RemoteColorKey.Yellow, "Снимающиеся"),
-    HistoryFilterOption(WatchHistoryFilter.Completed, RemoteColorKey.Blue, "Завершённые"),
+    HistoryFilterOption(WatchHistoryFilter.All, RemoteColorKey.Red, R.string.history_filter_all),
+    HistoryFilterOption(
+        WatchHistoryFilter.Favorites,
+        RemoteColorKey.Green,
+        R.string.history_filter_favorites,
+    ),
+    HistoryFilterOption(
+        WatchHistoryFilter.Ongoing,
+        RemoteColorKey.Yellow,
+        R.string.history_filter_ongoing,
+    ),
+    HistoryFilterOption(
+        WatchHistoryFilter.Completed,
+        RemoteColorKey.Blue,
+        R.string.history_filter_completed,
+    ),
 )
 
 @Composable
@@ -138,7 +152,11 @@ internal fun HistoryRoute(
             .padding(ScreenPadding),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text("История", color = TextPrimary, style = LostFilmTypography.ScreenTitle)
+        Text(
+            stringResource(R.string.details_history_title),
+            color = TextPrimary,
+            style = LostFilmTypography.ScreenTitle,
+        )
         if (isAuthenticated) {
             Row(
                 modifier = if (focusFilters) {
@@ -151,7 +169,11 @@ internal fun HistoryRoute(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 HistoryFilterOptions.forEach { option ->
-                    TvColorKeyLabel(option.label, option.key, selectedFilter == option.filter) {
+                    TvColorKeyLabel(
+                        stringResource(option.labelRes),
+                        option.key,
+                        selectedFilter == option.filter,
+                    ) {
                         selectFilter(option.filter)
                     }
                 }
@@ -159,9 +181,13 @@ internal fun HistoryRoute(
         }
         when (state) {
             HistoryState.SignIn -> HistoryStatePanel(
-                "Войдите в LostFilm, чтобы увидеть историю просмотра",
+                stringResource(R.string.history_sign_in_to_see),
             ) {
-                HistoryAction("Войти", onSignIn, Modifier.focusRequester(focusRequester))
+                HistoryAction(
+                    stringResource(R.string.action_sign_in),
+                    onSignIn,
+                    Modifier.focusRequester(focusRequester),
+                )
             }
             HistoryState.Loading -> Box(
                 Modifier.fillMaxSize(),
@@ -169,13 +195,17 @@ internal fun HistoryRoute(
             ) {
                 CircularProgressIndicator(color = DetailsAccentGold)
             }
-            HistoryState.Error -> HistoryStatePanel("Не удалось загрузить историю просмотра") {
-                HistoryAction("Повторить", viewModel::load, Modifier.focusRequester(focusRequester))
+            HistoryState.Error -> HistoryStatePanel(stringResource(R.string.history_load_failed)) {
+                HistoryAction(
+                    stringResource(R.string.action_retry),
+                    viewModel::load,
+                    Modifier.focusRequester(focusRequester),
+                )
             }
             is HistoryState.Loaded -> {
                 val entries = state.entries
                 if (entries.isEmpty()) {
-                    HistoryStatePanel("История просмотра пока пуста")
+                    HistoryStatePanel(stringResource(R.string.history_empty))
                 } else {
                     LaunchedEffect(entries) {
                         val index = entries.indexOfFirst {
@@ -271,7 +301,7 @@ private fun HistoryRow(
                 }
             }
             Text(
-                "Просмотрено ${entry.watchedCount} из ${entry.totalCount}",
+                stringResource(R.string.history_watched_of, entry.watchedCount, entry.totalCount),
                 color = DetailsAccentGold,
                 fontSize = 15.sp,
                 maxLines = 1,

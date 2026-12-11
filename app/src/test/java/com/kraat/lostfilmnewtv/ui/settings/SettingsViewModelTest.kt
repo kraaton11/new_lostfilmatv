@@ -4,7 +4,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.Operation
 import androidx.work.WorkManager
-import com.kraat.lostfilmnewtv.data.network.LostFilmMirrorChecker
+import com.kraat.lostfilmnewtv.data.mirror.LostFilmMirrorChecker
 import com.kraat.lostfilmnewtv.data.repository.AppCacheCleaner
 import com.kraat.lostfilmnewtv.data.security.testKeystoreCipher
 import com.kraat.lostfilmnewtv.data.settings.PhoneAddressServer
@@ -58,7 +58,7 @@ import org.robolectric.shadows.ShadowSystemClock
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35])
+@Config(sdk = [35], qualifiers = "ru")
 class SettingsViewModelTest {
     private val dispatcher = StandardTestDispatcher()
 

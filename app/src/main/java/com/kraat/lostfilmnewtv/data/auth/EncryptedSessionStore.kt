@@ -8,6 +8,7 @@ import com.kraat.lostfilmnewtv.data.security.KeystoreCipher
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
+import java.security.GeneralSecurityException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -15,6 +16,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 
 class EncryptedSessionStore internal constructor(
@@ -44,12 +46,12 @@ class EncryptedSessionStore internal constructor(
         val value = State(session)
         val encrypted = try {
             encrypt(value)
-        } catch (_: Exception) {
+        } catch (_: GeneralSecurityException) {
             // A key can become unusable after a successful read. Retry with a fresh key.
             discard()
             try {
                 encrypt(value)
-            } catch (failure: Exception) {
+            } catch (failure: GeneralSecurityException) {
                 discard()
                 throw IOException("Could not encrypt LostFilm session", failure)
             }
@@ -63,7 +65,9 @@ class EncryptedSessionStore internal constructor(
             try {
                 val expired = current.copy(expired = true)
                 persist(expired, encrypt(expired))
-            } catch (_: Exception) {
+            } catch (_: IOException) {
+                discard()
+            } catch (_: GeneralSecurityException) {
                 discard()
             }
         }
@@ -87,7 +91,20 @@ class EncryptedSessionStore internal constructor(
             state = json.decodeFromString<State>(cipher.decrypt(file.readFully()).decodeToString())
         } catch (_: FileNotFoundException) {
             if (file.baseFile.exists()) discard()
-        } catch (_: Exception) {
+        } catch (_: GeneralSecurityException) {
+            Log.w(TAG, "Saved session is unreadable. Sign in again.")
+            discard()
+        } catch (_: SerializationException) {
+            Log.w(TAG, "Saved session is unreadable. Sign in again.")
+            discard()
+        } catch (_: IOException) {
+            Log.w(TAG, "Saved session is unreadable. Sign in again.")
+            discard()
+        } catch (_: IllegalStateException) {
+            // KeystoreCipher.getKey(create = false) signals a lost key with
+            // IllegalStateException ("Encryption key is missing") — e.g. after
+            // cipher.reset() invalidated the alias. Treat it like any other
+            // unreadable session: discard the file and let the user sign in again.
             Log.w(TAG, "Saved session is unreadable. Sign in again.")
             discard()
         }
@@ -114,7 +131,7 @@ class EncryptedSessionStore internal constructor(
         try {
             stream.write(encrypted)
             file.finishWrite(stream)
-        } catch (failure: Exception) {
+        } catch (failure: IOException) {
             file.failWrite(stream)
             throw failure
         }

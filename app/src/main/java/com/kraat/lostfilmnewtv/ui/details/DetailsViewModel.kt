@@ -3,6 +3,7 @@ package com.kraat.lostfilmnewtv.ui.details
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.data.auth.AuthRepositoryContract
 import com.kraat.lostfilmnewtv.data.model.FavoriteMutationResult
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
@@ -109,7 +110,7 @@ class DetailsViewModel @Inject constructor(
         _uiState.update {
             it.copy(
                 isWatchedMutationInFlight = true,
-                watchedStatusMessage = null,
+                watchedStatusMessageRes = null,
             ).withWatchedPresentation()
         }
 
@@ -126,7 +127,7 @@ class DetailsViewModel @Inject constructor(
                     effectiveWatched == null -> {
                         state.copy(
                             isWatchedMutationInFlight = false,
-                            watchedStatusMessage = "Не удалось обновить статус просмотра",
+                            watchedStatusMessageRes = R.string.details_watched_update_failed,
                         ).withWatchedPresentation()
                     }
 
@@ -136,10 +137,10 @@ class DetailsViewModel @Inject constructor(
                             isWatched = effectiveWatched,
                             isWatchedMutationInFlight = false,
                             watchedContentVersion = state.watchedContentVersion + 1,
-                            watchedStatusMessage = if (effectiveWatched) {
-                                "Отмечено как просмотренное"
+                            watchedStatusMessageRes = if (effectiveWatched) {
+                                R.string.details_marked_watched
                             } else {
-                                "Отмечено как непросмотренное"
+                                R.string.details_marked_unwatched
                             },
                         ).withWatchedPresentation()
                     }
@@ -162,7 +163,7 @@ class DetailsViewModel @Inject constructor(
         _uiState.update {
             it.copy(
                 isFavoriteMutationInFlight = true,
-                favoriteStatusMessage = null,
+                favoriteStatusMessageRes = null,
             ).withFavoritePresentation()
         }
 
@@ -178,7 +179,12 @@ class DetailsViewModel @Inject constructor(
                     state.copy(
                         details = state.details?.copy(isFavorite = targetFavorite),
                         isFavoriteMutationInFlight = false,
-                        favoriteStatusMessage = if (targetFavorite) "Добавлено в избранное" else "Удалено из избранного",
+                        favoriteStatusMessageRes =
+                        if (targetFavorite) {
+                            R.string.details_added_to_favorites
+                        } else {
+                            R.string.details_removed_from_favorites
+                        },
                         favoriteContentVersion = state.favoriteContentVersion + 1,
                     ).withFavoritePresentation()
                 }
@@ -186,7 +192,7 @@ class DetailsViewModel @Inject constructor(
                     state.copy(
                         details = state.details?.copy(isFavorite = targetFavorite),
                         isFavoriteMutationInFlight = false,
-                        favoriteStatusMessage = null,
+                        favoriteStatusMessageRes = null,
                     ).withFavoritePresentation()
                 }
                 is FavoriteMutationResult.RequiresLogin -> {
@@ -194,14 +200,14 @@ class DetailsViewModel @Inject constructor(
                         state.copy(
                             isAuthenticated = false,
                             isFavoriteMutationInFlight = false,
-                            favoriteStatusMessage = result.message,
+                            favoriteStatusMessageRes = R.string.details_sign_in_required_short,
                         ).withFavoritePresentation().withWatchedPresentation()
                     }
                 }
                 is FavoriteMutationResult.Error -> _uiState.update { state ->
                     state.copy(
                         isFavoriteMutationInFlight = false,
-                        favoriteStatusMessage = "Не удалось обновить избранное",
+                        favoriteStatusMessageRes = R.string.details_favorite_update_failed,
                     ).withFavoritePresentation()
                 }
             }
@@ -222,7 +228,7 @@ class DetailsViewModel @Inject constructor(
                 isWatched = null,
                 isWatchedStateLoading = false,
                 isWatchedMutationInFlight = false,
-                watchedStatusMessage = null,
+                watchedStatusMessageRes = null,
             ).withWatchedPresentation()
         }
 
@@ -318,16 +324,16 @@ class DetailsViewModel @Inject constructor(
 
     private fun DetailsUiState.withFavoritePresentation(): DetailsUiState {
         val currentDetails =
-            details ?: return copy(favoriteActionLabel = "", isFavoriteActionEnabled = false)
+            details ?: return copy(favoriteActionLabelRes = 0, isFavoriteActionEnabled = false)
         if (isFavoriteMutationInFlight) {
             return copy(
-                favoriteActionLabel = "Сохраняем...",
+                favoriteActionLabelRes = R.string.details_saving,
                 isFavoriteActionEnabled = false,
             )
         }
         if (!isAuthenticated) {
             return copy(
-                favoriteActionLabel = "Войдите в LostFilm",
+                favoriteActionLabelRes = R.string.details_sign_in_required_short,
                 isFavoriteActionEnabled = false,
             )
         }
@@ -335,21 +341,21 @@ class DetailsViewModel @Inject constructor(
             null
         ) {
             return copy(
-                favoriteActionLabel = "Избранное недоступно",
+                favoriteActionLabelRes = R.string.details_favorites_unavailable,
                 isFavoriteActionEnabled = false,
             )
         }
         return when (currentDetails.isFavorite) {
             true -> copy(
-                favoriteActionLabel = "Убрать из избранного",
+                favoriteActionLabelRes = R.string.details_remove_from_favorites,
                 isFavoriteActionEnabled = true,
             )
             false -> copy(
-                favoriteActionLabel = "Добавить в избранное",
+                favoriteActionLabelRes = R.string.details_add_to_favorites,
                 isFavoriteActionEnabled = true,
             )
             null -> copy(
-                favoriteActionLabel = "Избранное недоступно",
+                favoriteActionLabelRes = R.string.details_favorites_unavailable,
                 isFavoriteActionEnabled = false,
             )
         }
@@ -357,10 +363,10 @@ class DetailsViewModel @Inject constructor(
 
     private fun DetailsUiState.withWatchedPresentation(): DetailsUiState {
         val currentDetails =
-            details ?: return copy(watchedActionLabel = "", isWatchedActionEnabled = false)
+            details ?: return copy(watchedActionLabelRes = 0, isWatchedActionEnabled = false)
         if (!isAuthenticated) {
             return copy(
-                watchedActionLabel = "Войдите в LostFilm",
+                watchedActionLabelRes = R.string.details_sign_in_required_short,
                 isWatchedActionEnabled = false,
             )
         }
@@ -368,26 +374,35 @@ class DetailsViewModel @Inject constructor(
             null
         ) {
             return copy(
-                watchedActionLabel = "Статус недоступен",
+                watchedActionLabelRes = R.string.details_watched_status_unavailable,
                 isWatchedActionEnabled = false,
             )
         }
         if (isWatchedMutationInFlight) {
             return copy(
-                watchedActionLabel = "Сохраняем...",
+                watchedActionLabelRes = R.string.details_saving,
                 isWatchedActionEnabled = false,
             )
         }
         if (isWatchedStateLoading) {
             return copy(
-                watchedActionLabel = "Проверяем статус...",
+                watchedActionLabelRes = R.string.details_checking_status,
                 isWatchedActionEnabled = false,
             )
         }
         return when (isWatched) {
-            true -> copy(watchedActionLabel = "Просмотрено", isWatchedActionEnabled = true)
-            false -> copy(watchedActionLabel = "Не просмотрено", isWatchedActionEnabled = true)
-            null -> copy(watchedActionLabel = "Статус недоступен", isWatchedActionEnabled = false)
+            true -> copy(
+                watchedActionLabelRes = R.string.details_watched_done,
+                isWatchedActionEnabled = true,
+            )
+            false -> copy(
+                watchedActionLabelRes = R.string.details_not_watched_label,
+                isWatchedActionEnabled = true,
+            )
+            null -> copy(
+                watchedActionLabelRes = R.string.details_watched_status_unavailable,
+                isWatchedActionEnabled = false,
+            )
         }
     }
 }

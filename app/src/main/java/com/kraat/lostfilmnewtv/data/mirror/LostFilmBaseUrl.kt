@@ -1,4 +1,4 @@
-package com.kraat.lostfilmnewtv.data.parser
+package com.kraat.lostfilmnewtv.data.mirror
 
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -6,15 +6,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
-
-private val lostFilmMirrorHosts = setOf(
-    "lostfilm.today",
-    "lostfilm.tv",
-    "lostfilm.download",
-)
-
-internal fun String.isKnownLostFilmMirror(): Boolean =
-    removePrefix("www.").removePrefix("static.") in lostFilmMirrorHosts
 
 /** Owns the active mirror for one application component. */
 @Singleton

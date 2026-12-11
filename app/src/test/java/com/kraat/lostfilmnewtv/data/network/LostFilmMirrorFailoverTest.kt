@@ -1,6 +1,6 @@
 package com.kraat.lostfilmnewtv.data.network
 
-import com.kraat.lostfilmnewtv.data.parser.LostFilmBaseUrl
+import com.kraat.lostfilmnewtv.data.mirror.LostFilmBaseUrl
 import java.io.IOException
 import kotlinx.coroutines.runBlocking
 import okhttp3.HttpUrl

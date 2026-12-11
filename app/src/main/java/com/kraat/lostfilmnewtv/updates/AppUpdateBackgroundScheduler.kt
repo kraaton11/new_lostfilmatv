@@ -39,7 +39,7 @@ class AppUpdateBackgroundScheduler(
                     )
                 }
             }
-        } catch (error: Exception) {
+        } catch (error: RuntimeException) {
             Log.e(TAG, "Failed to sync update schedule", error)
         }
     }
@@ -65,7 +65,7 @@ class AppUpdateBackgroundScheduler(
                     )
                 }
             }
-        } catch (error: Exception) {
+        } catch (error: RuntimeException) {
             Log.e(TAG, "Failed to request immediate refresh", error)
         }
     }

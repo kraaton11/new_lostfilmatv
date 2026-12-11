@@ -55,7 +55,7 @@ class AppUpdateRepository(
             installedVersion = installedVersion,
             message = "Не удалось проверить обновления.",
         )
-    } catch (error: Exception) {
+    } catch (error: RuntimeException) {
         Log.e(TAG, "Unexpected error during update check", error)
         AppUpdateInfo.Error(
             installedVersion = installedVersion,

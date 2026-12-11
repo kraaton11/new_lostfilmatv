@@ -18,7 +18,6 @@ env:
 
 jobs:
   verify:
-    if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
 
     steps:
@@ -38,8 +37,17 @@ jobs:
       - name: Ensure Gradle wrapper is executable
         run: chmod +x gradlew
 
+      - name: Check baseline sizes did not grow
+        run: |
+          ktlint_count=$(grep -c '<error' app/config/ktlint-baseline.xml || true)
+          detekt_count=$(grep -c '<ID>' app/config/detekt-baseline.xml || true)
+          echo "ktlint baseline entries: $ktlint_count (max 145)"
+          echo "detekt baseline entries: $detekt_count (max 432)"
+          test "$ktlint_count" -le 145
+          test "$detekt_count" -le 432
+
       - name: Run unit tests and generate coverage
-        run: ./gradlew --no-parallel testDebugUnitTest :app:koverHtmlReportDebug :app:koverXmlReportDebug
+        run: ./gradlew --no-parallel testDebugUnitTest :app:koverHtmlReportDebug :app:koverXmlReportDebug :app:koverVerify
 
       - name: Upload unit test coverage
         uses: actions/upload-artifact@v7
@@ -59,7 +67,9 @@ jobs:
       - name: Build unsigned release APK
         run: ./gradlew --no-parallel assembleRelease
 
-  android-tv-smoke:
+  # Двухуровневая схема без расписания: на PR — только быстрый smoke,
+  # на push в main и при ручном запуске — полный instrumented-набор.
+  android-tv-tests:
     env:
       ANDROID_TV_API: ${{ github.event_name == 'workflow_dispatch' && '34' || '28' }}
     runs-on: ubuntu-latest
@@ -87,7 +97,8 @@ jobs:
       - name: Enable KVM access
         run: sudo chmod a+rw /dev/kvm
 
-      - name: Run navigation smoke tests on Android TV
+      - name: Run navigation smoke tests on Android TV (PR)
+        if: github.event_name == 'pull_request'
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 35
@@ -95,15 +106,32 @@ jobs:
           target: android-tv
           arch: x86
           profile: tv_1080p
+          # Эмулятор по умолчанию en-US, а instrumented-тесты ищут русские строки
+          # из values/ (коммит 997c582). -change-locale перезапускает framework
+          # с ru-RU до старта тестов (флаг -locale эмулятор не знает, setprop
+          # на user-сборке запрещён, settings put локаль процессов не меняет).
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -change-locale ru-RU
           script: >-
             ./gradlew --no-parallel :app:connectedDebugAndroidTest
             -Pandroid.testInstrumentationRunnerArguments.class=com.kraat.lostfilmnewtv.ui.AnonymousBrowsingSmokeTest
+
+      - name: Run full Android TV instrumented tests (main)
+        if: github.event_name != 'pull_request'
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 35
+          system-image-api-level: ${{ env.ANDROID_TV_API }}
+          target: android-tv
+          arch: x86
+          profile: tv_1080p
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -change-locale ru-RU
+          script: ./gradlew --no-parallel :app:connectedDebugAndroidTest
 
       - name: Upload Android TV test results
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
-          name: android-tv-smoke-results-api-${{ env.ANDROID_TV_API }}
+          name: android-tv-results-api-${{ env.ANDROID_TV_API }}-${{ github.event_name }}
           path: |
             app/build/reports/androidTests/connected/debug/
             app/build/outputs/androidTest-results/connected/debug/

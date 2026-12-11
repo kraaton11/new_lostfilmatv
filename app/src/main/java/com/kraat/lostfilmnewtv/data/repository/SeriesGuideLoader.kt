@@ -1,9 +1,9 @@
 package com.kraat.lostfilmnewtv.data.repository
 
 import android.util.Log
+import com.kraat.lostfilmnewtv.data.mirror.LostFilmBaseUrl
 import com.kraat.lostfilmnewtv.data.model.SeriesGuide
 import com.kraat.lostfilmnewtv.data.network.LostFilmHttpClient
-import com.kraat.lostfilmnewtv.data.parser.LostFilmBaseUrl
 import com.kraat.lostfilmnewtv.data.parser.LostFilmSeasonEpisodesParser
 import com.kraat.lostfilmnewtv.data.parser.LostFilmSeriesOverviewParser
 import com.kraat.lostfilmnewtv.data.parser.lostFilmImagePath
@@ -91,7 +91,9 @@ internal class SeriesGuideLoader(
             )
         } catch (exception: CancellationException) {
             throw exception
-        } catch (exception: Exception) {
+        } catch (exception: IOException) {
+            SeriesGuideResult.Error(exception.message ?: "Не удалось загрузить гид по сериям")
+        } catch (exception: IllegalStateException) {
             SeriesGuideResult.Error(exception.message ?: "Не удалось загрузить гид по сериям")
         }
     }
@@ -112,7 +114,9 @@ internal class SeriesGuideLoader(
             SeriesOverviewResult.Success(overview = parsedOverview)
         } catch (exception: CancellationException) {
             throw exception
-        } catch (exception: Exception) {
+        } catch (exception: IOException) {
+            SeriesOverviewResult.Error(exception.message ?: "Не удалось загрузить обзор")
+        } catch (exception: IllegalStateException) {
             SeriesOverviewResult.Error(exception.message ?: "Не удалось загрузить обзор")
         }
     }

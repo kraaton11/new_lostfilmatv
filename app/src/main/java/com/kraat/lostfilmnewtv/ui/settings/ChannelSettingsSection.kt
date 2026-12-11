@@ -8,7 +8,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.tvchannel.AndroidTvChannelMode
 
 @Composable
@@ -23,9 +25,14 @@ internal fun ChannelSettingsSection(
     SettingsOptionsSection {
         SettingsOverviewCard(
             title = "Android TV",
-            subtitle = "Канал с релизами на главном экране Android TV, вне приложения.",
+            subtitle = stringResource(R.string.settings_channel_subtitle),
         ) {
-            SettingsOverviewValue(text = "Сейчас: ${selectedChannelMode.label()}")
+            SettingsOverviewValue(
+                text = stringResource(
+                    R.string.settings_channel_current_prefix,
+                    selectedChannelMode.label(),
+                ),
+            )
         }
         Column(modifier = Modifier.focusGroup(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             channelModes.forEachIndexed { index, mode ->
@@ -62,22 +69,25 @@ internal fun ChannelSettingsSection(
     }
 }
 
+@Composable
 internal fun AndroidTvChannelMode.shortLabel(): String = when (this) {
-    AndroidTvChannelMode.ALL_NEW -> "Все новые релизы"
-    AndroidTvChannelMode.UNWATCHED -> "Только непросмотренные"
-    AndroidTvChannelMode.DISABLED -> "Не показывать"
+    AndroidTvChannelMode.ALL_NEW -> stringResource(R.string.settings_channel_all_new)
+    AndroidTvChannelMode.UNWATCHED -> stringResource(R.string.settings_channel_unwatched_only)
+    AndroidTvChannelMode.DISABLED -> stringResource(R.string.settings_channel_disabled)
 }
 
+@Composable
 private fun AndroidTvChannelMode.description(): String = when (this) {
-    AndroidTvChannelMode.ALL_NEW -> "Публиковать все свежие карточки."
-    AndroidTvChannelMode.UNWATCHED -> "Показывать только то, что еще не отмечено просмотренным."
-    AndroidTvChannelMode.DISABLED -> "Убрать канал приложения с главного экрана TV."
+    AndroidTvChannelMode.ALL_NEW -> stringResource(R.string.settings_channel_all_new_desc)
+    AndroidTvChannelMode.UNWATCHED -> stringResource(R.string.settings_channel_unwatched_desc)
+    AndroidTvChannelMode.DISABLED -> stringResource(R.string.settings_channel_disabled_desc)
 }
 
+@Composable
 private fun AndroidTvChannelMode.label(): String = when (this) {
-    AndroidTvChannelMode.ALL_NEW -> "Все новые релизы"
-    AndroidTvChannelMode.UNWATCHED -> "Только непросмотренные"
-    AndroidTvChannelMode.DISABLED -> "Не показывать"
+    AndroidTvChannelMode.ALL_NEW -> stringResource(R.string.settings_channel_all_new)
+    AndroidTvChannelMode.UNWATCHED -> stringResource(R.string.settings_channel_unwatched_only)
+    AndroidTvChannelMode.DISABLED -> stringResource(R.string.settings_channel_disabled)
 }
 
 internal fun AndroidTvChannelMode.buttonTag(): String =

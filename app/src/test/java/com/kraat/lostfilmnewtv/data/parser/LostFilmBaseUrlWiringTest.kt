@@ -1,5 +1,6 @@
 package com.kraat.lostfilmnewtv.data.parser
 
+import com.kraat.lostfilmnewtv.data.mirror.LostFilmBaseUrl
 import org.jsoup.Jsoup
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -22,6 +23,36 @@ class LostFilmBaseUrlWiringTest {
     }
 
     @Test
+    fun cachedTitleLinksFromCustomMirrorFollowSelectedMirror() {
+        val baseUrl = "https://www.lostfilm.tv"
+
+        assertEquals(
+            "https://www.lostfilm.tv/series/x/?section=1#episode",
+            resolveUrl("https://www.lostfilm.uno/series/x/?section=1#episode", baseUrl),
+        )
+        assertEquals(
+            "https://www.lostfilm.tv/movies/x/",
+            resolveUrl("https://www.lostfilm.uno/movies/x/", baseUrl),
+        )
+        assertEquals(
+            "https://www.lostfilm.uno/V/?id=1",
+            resolveUrl("https://www.lostfilm.uno/V/?id=1", baseUrl),
+        )
+    }
+
+    @Test
+    fun cachedTitleLinksFromLostfilmOneFollowSelectedMirror() {
+        assertEquals(
+            "https://www.lostfilm.tv/series/x/",
+            resolveUrl("https://www.lostfilm.one/series/x/", "https://www.lostfilm.tv"),
+        )
+        assertEquals(
+            "https://www.lostfilm.tv/movies/x/",
+            resolveUrl("https://lostfilm.one/movies/x/", "https://www.lostfilm.tv"),
+        )
+    }
+
+    @Test
     fun cachedTitleLinksFollowSelectedMirror() {
         val mirror = LostFilmBaseUrl()
         mirror.set("https://www.lostfilm.download")
@@ -37,8 +68,10 @@ class LostFilmBaseUrlWiringTest {
             "https://www.lostfilm.today/V/?id=1",
             resolveUrl("https://www.lostfilm.today/V/?id=1", baseUrl),
         )
+        // Title pages are rewritten onto the selected mirror by path shape,
+        // whatever host a saved link originally carried.
         assertEquals(
-            "https://external.example/movies/x/",
+            "https://www.lostfilm.download/movies/x/",
             resolveUrl("https://external.example/movies/x/", baseUrl),
         )
     }

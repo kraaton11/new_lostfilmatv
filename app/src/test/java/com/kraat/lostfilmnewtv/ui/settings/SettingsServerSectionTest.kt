@@ -10,6 +10,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import com.kraat.lostfilmnewtv.playback.PlaybackQualityPreference
 import com.kraat.lostfilmnewtv.tvchannel.AndroidTvChannelMode
+import com.kraat.lostfilmnewtv.ui.settings.SettingsUiState
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmTheme
 import com.kraat.lostfilmnewtv.updates.UpdateCheckMode
 import org.junit.Assert.assertEquals
@@ -18,8 +19,10 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "ru")
 class SettingsServerSectionTest {
 
     @get:Rule
@@ -39,18 +42,21 @@ class SettingsServerSectionTest {
         composeRule.setContent {
             LostFilmTheme {
                 SettingsScreen(
-                    currentSection = SettingsSection.SOURCE,
-                    selectedQuality = PlaybackQualityPreference.Q720,
-                    selectedUpdateMode = UpdateCheckMode.MANUAL,
-                    selectedChannelMode = AndroidTvChannelMode.UNWATCHED,
-                    installedVersionText = "0.1.0",
-                    latestVersionText = null,
-                    statusText = null,
-                    isCheckingForUpdates = false,
-                    installUrl = null,
-                    lostFilmHost = host,
+                    state = SettingsUiState(
+                        currentSection = SettingsSection.SOURCE,
+                        playbackQuality = PlaybackQualityPreference.Q720,
+                        updateMode = UpdateCheckMode.MANUAL,
+                        channelMode = AndroidTvChannelMode.UNWATCHED,
+                        installedVersionText = "0.1.0",
+                        latestVersionText = null,
+                        statusText = null,
+                        isCheckingForUpdates = false,
+                        installUrl = null,
+                        lostFilmHost = host,
+                        appliedLostFilmHost = activeHost,
+                        lostFilmHostStatusText = status,
+                    ),
                     activeLostFilmHost = activeHost,
-                    lostFilmHostStatusText = status,
                     actions = SettingsActions(
                         onQualitySelected = {},
                         onUpdateModeSelected = {},

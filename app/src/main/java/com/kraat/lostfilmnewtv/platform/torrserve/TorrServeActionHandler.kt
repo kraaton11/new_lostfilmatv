@@ -2,6 +2,7 @@ package com.kraat.lostfilmnewtv.platform.torrserve
 
 import android.content.Context
 import android.util.Log
+import java.io.IOException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -29,7 +30,10 @@ class TorrServeActionHandler(
             withContext(ioDispatcher) {
                 torrentDownloader?.prepare(context, builtUrl) ?: builtUrl
             }
-        } catch (error: Exception) {
+        } catch (error: IOException) {
+            Log.w(TAG, "Could not prepare torrent file, falling back to original url", error)
+            builtUrl
+        } catch (error: RuntimeException) {
             Log.w(TAG, "Could not prepare torrent file, falling back to original url", error)
             builtUrl
         }

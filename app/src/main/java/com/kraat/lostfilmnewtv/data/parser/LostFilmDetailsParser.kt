@@ -23,7 +23,7 @@ private val qualityInTitleRegex = Regex("""\b(\d{3,4}p)\b""", RegexOption.IGNORE
 
 internal const val LOSTFILM_OVERVIEW_SOURCE = "LOSTFILM"
 
-class LostFilmDetailsParser(private val baseUrl: () -> String = { BASE_URL }) {
+class LostFilmDetailsParser(private val baseUrl: () -> String) {
     fun parseSeries(html: String, detailsUrl: String, fetchedAt: Long = 0L): ReleaseDetails =
         parseSeries(Jsoup.parse(html, baseUrl()), detailsUrl, fetchedAt)
 

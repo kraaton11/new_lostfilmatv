@@ -1,13 +1,13 @@
 package com.kraat.lostfilmnewtv.data.network
 
 import com.kraat.lostfilmnewtv.data.auth.SessionStore
+import com.kraat.lostfilmnewtv.data.mirror.LostFilmBaseUrl
 import com.kraat.lostfilmnewtv.data.model.CatalogSort
 import com.kraat.lostfilmnewtv.data.model.FavoriteToggleNetworkResult
 import com.kraat.lostfilmnewtv.data.model.LostFilmCookie
 import com.kraat.lostfilmnewtv.data.model.LostFilmSession
 import com.kraat.lostfilmnewtv.data.model.SeriesStatus
 import com.kraat.lostfilmnewtv.data.parser.BASE_URL
-import com.kraat.lostfilmnewtv.data.parser.LostFilmBaseUrl
 import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.cancelAndJoin
@@ -330,25 +330,53 @@ class AuthenticatedLostFilmHttpClientTest {
     }
 
     @Test
-    fun fetchNewPage_rejectsSessionRequestToConfiguredUnknownMirror() = runTest {
+    fun fetchNewPage_sendsSessionCookieToUserConfiguredMirror() = runTest {
+        var capturedRequest: Request? = null
         val client = OkHttpLostFilmHttpClient(
             sessionStore = FakeSessionStore(
                 LostFilmSession(
                     cookies = listOf(
-                        LostFilmCookie("lf_session", "cookie-value", ".lostfilm.today"),
+                        LostFilmCookie("lf_session", "cookie-value", ".lostfilm.uno"),
                     ),
                 ),
             ),
-            okHttpClient = recordingClient { "ok" },
-            mirror = LostFilmBaseUrl().apply { set("https://mirror.example.com") },
+            okHttpClient = recordingClient { request ->
+                capturedRequest = request
+                "<html><div class=\"serials-list\"><div class=\"row\"></div></div></html>"
+            },
+            mirror = LostFilmBaseUrl().apply { set("https://www.lostfilm.uno") },
         )
 
-        try {
-            client.fetchNewPage(1)
-            fail("Expected unknown mirror rejection")
-        } catch (_: IOException) {
-            // Rejected before the HTTP request.
-        }
+        client.fetchNewPage(1)
+
+        val request = requireNotNull(capturedRequest)
+        assertEquals("https://www.lostfilm.uno/new/", request.url.toString())
+        assertEquals("lf_session=cookie-value", request.header("Cookie"))
+    }
+
+    @Test
+    fun fetchNewPage_sendsSessionCookieToCustomMirrorWithNonDefaultPort() = runTest {
+        var capturedRequest: Request? = null
+        val client = OkHttpLostFilmHttpClient(
+            sessionStore = FakeSessionStore(
+                LostFilmSession(
+                    cookies = listOf(
+                        LostFilmCookie("lf_session", "cookie-value", ".lostfilm.one"),
+                    ),
+                ),
+            ),
+            okHttpClient = recordingClient { request ->
+                capturedRequest = request
+                "<html><div class=\"serials-list\"><div class=\"row\"></div></div></html>"
+            },
+            mirror = LostFilmBaseUrl().apply { set("https://lostfilm.one:8443") },
+        )
+
+        client.fetchNewPage(1)
+
+        val request = requireNotNull(capturedRequest)
+        assertEquals("https://lostfilm.one:8443/new/", request.url.toString())
+        assertEquals("lf_session=cookie-value", request.header("Cookie"))
     }
 
     @Test

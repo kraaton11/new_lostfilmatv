@@ -59,48 +59,24 @@ import com.kraat.lostfilmnewtv.ui.theme.HomeTextSecondary
 import com.kraat.lostfilmnewtv.ui.theme.LocalLostFilmColors
 import com.kraat.lostfilmnewtv.updates.SavedAppUpdate
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 @Composable
 fun HomeScreen(
     state: HomeUiState = demoHomeUiState(),
-    isAuthenticated: Boolean = true,
-    externalSelectedItemKey: String? = null,
-    focusStateFlow: StateFlow<HomeFocusState>? = null,
-    onItemFocused: (String) -> Unit = {},
-    onModeSelected: (HomeFeedMode) -> Unit = {},
-    onOpenDetails: (String) -> Unit = {},
-    onOpenSeriesOverview: (String) -> Unit = onOpenDetails,
-    onOpenSeriesGuide: (String) -> Unit = onOpenSeriesOverview,
-    onEndReached: () -> Unit = {},
-    onSearchClick: () -> Unit = {},
-    onScheduleClick: () -> Unit = {},
-    onHistoryClick: () -> Unit = {},
-    onSettingsClick: () -> Unit = {},
-    onUpdateClick: () -> Unit = {},
-    onHomeMenuLabelsVisibilitySelected: (Boolean) -> Unit = {},
-    onAuthClick: () -> Unit = {},
-    onRetry: () -> Unit = {},
-    onPagingRetry: () -> Unit = {},
-    onResume: () -> Unit = {},
-    selectedNavItem: NavItem = NavItem.HOME,
-    onNavItemSelected: (NavItem) -> Unit = {},
-    onNavItemLongClick: (NavItem) -> Unit = {},
+    actions: HomeActions = HomeActions(),
+    services: HomeScreenServices = HomeScreenServices(),
     savedAppUpdate: SavedAppUpdate? = null,
     isUpdateDownloading: Boolean = false,
     updateDownloadProgress: Int? = null,
-    loadReleasePreview: suspend (String) -> HomeReleasePreview = { HomeReleasePreview() },
-    onCatalogSortSelected: (CatalogSort) -> Unit = {},
-    onReleaseFilterSelected: (ReleaseWatchFilter) -> Unit = {},
-    onFavoriteSeriesSelected: (Boolean) -> Unit = {},
-    onSeriesStatusSelected: (SeriesStatus) -> Unit = {},
 ) {
-    val focusState by if (focusStateFlow != null) {
-        focusStateFlow.collectAsStateWithLifecycle()
+    val focusState by if (services.focusStateFlow != null) {
+        services.focusStateFlow.collectAsStateWithLifecycle()
     } else {
-        remember { mutableStateOf(HomeFocusState(selectedItemKey = externalSelectedItemKey)) }
+        remember {
+            mutableStateOf(HomeFocusState(selectedItemKey = services.externalSelectedItemKey))
+        }
     }
     val resolvedExternalSelectedItemKey = focusState.selectedItemKey
 
@@ -145,15 +121,15 @@ fun HomeScreen(
     val isAllNewMode by remember(state.selectedMode) {
         derivedStateOf { state.selectedMode == HomeFeedMode.AllNew }
     }
-    val visibleModes = remember(state.availableModes, isAuthenticated) {
+    val visibleModes = remember(state.availableModes, services.isAuthenticated) {
         HomeFeedMode.entries.filter {
-            it in state.availableModes && (isAuthenticated || it != HomeFeedMode.Favorites)
+            it in state.availableModes && (services.isAuthenticated || it != HomeFeedMode.Favorites)
         }
     }
     val modeSwitchOrder = visibleModes
-    LaunchedEffect(isAuthenticated, state.selectedMode) {
-        if (!isAuthenticated && state.selectedMode == HomeFeedMode.Favorites) {
-            onModeSelected(HomeFeedMode.AllNew)
+    LaunchedEffect(services.isAuthenticated, state.selectedMode) {
+        if (!services.isAuthenticated && state.selectedMode == HomeFeedMode.Favorites) {
+            actions.onModeSelected(HomeFeedMode.AllNew)
         }
     }
     val activeRailId = when (state.selectedMode) {
@@ -201,7 +177,7 @@ fun HomeScreen(
                 startupContentFocusPending = true
                 initialMenuFocusIgnored = false
                 pendingRailMode = null
-                onResume()
+                actions.onResume()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -258,7 +234,7 @@ fun HomeScreen(
     LaunchedEffect(focusedDetailsUrl, lostFilmHost) {
         if (focusedDetailsUrl != null) {
             delay(300)
-            releasePreview = loadReleasePreview(focusedDetailsUrl)
+            releasePreview = actions.loadReleasePreview(focusedDetailsUrl)
         }
     }
     val heroItem = focusedItem?.let { item ->
@@ -270,7 +246,7 @@ fun HomeScreen(
         val nextIndex = (currentIndex + offset + modeSwitchOrder.size) % modeSwitchOrder.size
         val nextMode = modeSwitchOrder[nextIndex]
         pendingRailMode = nextMode
-        onModeSelected(nextMode)
+        actions.onModeSelected(nextMode)
     }
 
     val startupAuxFocusTarget = when (activeModeState) {
@@ -306,14 +282,14 @@ fun HomeScreen(
     fun selectReleaseFilter(filter: ReleaseWatchFilter) {
         if (filter == releaseWatchFilter) return
         focusFilterDuringReload()
-        onReleaseFilterSelected(filter)
+        actions.onReleaseFilterSelected(filter)
     }
 
     fun selectCatalogSort(sort: CatalogSort) {
         if (showSeriesStatuses || sort == activeModeData.catalogSort) return
         if (isFavoriteSeries || isContentRailFocused) focusFilterDuringReload()
         focusedItemKey = null
-        onCatalogSortSelected(sort)
+        actions.onCatalogSortSelected(sort)
     }
 
     fun openSeriesStatuses() {
@@ -329,7 +305,7 @@ fun HomeScreen(
 
     fun switchFavoritesView() {
         focusFilterDuringReload()
-        onFavoriteSeriesSelected(!isFavoriteSeries)
+        actions.onFavoriteSeriesSelected(!isFavoriteSeries)
     }
 
     fun dismissSeriesStatuses() {
@@ -373,7 +349,7 @@ fun HomeScreen(
                         val nextIndex =
                             (seriesStatus.ordinal + channelStep + statuses.size) % statuses.size
                         focusFilterDuringReload()
-                        onSeriesStatusSelected(statuses[nextIndex])
+                        actions.onSeriesStatusSelected(statuses[nextIndex])
                     }
                     return@onPreviewKeyEvent true
                 }
@@ -409,11 +385,11 @@ fun HomeScreen(
             HomeHeader(
                 selectedMode = state.selectedMode,
                 availableModes = visibleModes,
-                isAuthenticated = isAuthenticated,
+                isAuthenticated = services.isAuthenticated,
                 onModeActivated = { mode ->
                     startupContentFocusPending = false
                     isHomeMenuFocused = true
-                    if (mode in visibleModes) onModeSelected(mode)
+                    if (mode in visibleModes) actions.onModeSelected(mode)
                     focusScope.launch {
                         withFrameNanos { }
                         requestFocusWhenReady(modeFocusRequesters.getValue(mode))
@@ -448,14 +424,20 @@ fun HomeScreen(
                         true
                     }
                 },
-                onSearchClick = onSearchClick,
-                onScheduleClick = onScheduleClick,
-                onHistoryClick = onHistoryClick,
-                onSettingsClick = onSettingsClick,
-                onUpdateClick = if (savedAppUpdate != null) onUpdateClick else onRetry,
-                selectedNavItem = selectedNavItem,
-                onNavItemSelected = onNavItemSelected,
-                onNavItemLongClick = onNavItemLongClick,
+                onSearchClick = actions.onSearchClick,
+                onScheduleClick = actions.onScheduleClick,
+                onHistoryClick = actions.onHistoryClick,
+                onSettingsClick = actions.onSettingsClick,
+                onUpdateClick = if (savedAppUpdate !=
+                    null
+                ) {
+                    actions.onUpdateClick
+                } else {
+                    actions.onRetry
+                },
+                selectedNavItem = services.selectedNavItem,
+                onNavItemSelected = actions.onNavItemSelected,
+                onNavItemLongClick = actions.onNavItemLongClick,
                 updateVersionText = savedAppUpdate?.latestVersion,
                 isUpdateDownloading = isUpdateDownloading,
                 updateDownloadProgress = updateDownloadProgress,
@@ -469,7 +451,7 @@ fun HomeScreen(
                 downTarget = contentFocusTarget,
                 showLabels = shouldShowHomeMenuLabels,
                 menuLabelsEnabled = state.isHomeMenuLabelsEnabled,
-                onHomeMenuLabelsVisibilitySelected = onHomeMenuLabelsVisibilitySelected,
+                onHomeMenuLabelsVisibilitySelected = actions.onHomeMenuLabelsVisibilitySelected,
                 isVisualFocusEnabled = !isSwitchingModeFromRail,
                 modifier = Modifier
                     .width(if (shouldShowHomeMenuLabels) ExpandedMenuWidth else CollapsedMenuWidth)
@@ -544,7 +526,7 @@ fun HomeScreen(
                         text = state.fullScreenErrorMessage,
                         isError = true,
                         actionLabel = stringResource(R.string.action_retry),
-                        onAction = onRetry,
+                        onAction = actions.onRetry,
                     )
                 }
 
@@ -565,7 +547,7 @@ fun HomeScreen(
                             message = state.fullScreenErrorMessage,
                             actionLabel = stringResource(R.string.action_retry),
                             actionFocusRequester = retryActionRequester,
-                            onAction = onRetry,
+                            onAction = actions.onRetry,
                             modifier = Modifier.fillMaxWidth().weight(1f).padding(vertical = 8.dp),
                         )
                     }
@@ -639,7 +621,7 @@ fun HomeScreen(
                                                 pendingRailMode = null
                                             }
                                             focusedItemKey = detailsUrl
-                                            onItemFocused(detailsUrl)
+                                            actions.onItemFocused(detailsUrl)
                                         },
                                         onRailFocusChanged = { isFocused ->
                                             isContentRailFocused = isFocused
@@ -648,13 +630,13 @@ fun HomeScreen(
                                             }
                                         },
                                         onOpenDetails = if (isSeriesCatalog || isFavoriteSeries) {
-                                            onOpenSeriesGuide
+                                            actions.onOpenSeriesGuide
                                         } else {
-                                            onOpenDetails
+                                            actions.onOpenDetails
                                         },
                                         onMoveToPreviousMode = { switchModeFromRail(offset = -1) },
                                         onMoveToNextMode = { switchModeFromRail(offset = 1) },
-                                        onEndReached = onEndReached,
+                                        onEndReached = actions.onEndReached,
                                         preferSeriesPortrait = isFavoriteSeries,
                                         favoritePageToLoad = activeModeData.nextPage.takeIf {
                                             isFavorites &&
@@ -721,9 +703,9 @@ fun HomeScreen(
                                         onAction = if (filteredPagingError !=
                                             null
                                         ) {
-                                            onPagingRetry
+                                            actions.onPagingRetry
                                         } else {
-                                            onRetry
+                                            actions.onRetry
                                         },
                                         modifier = Modifier.fillMaxWidth().weight(1f),
                                     )
@@ -734,7 +716,7 @@ fun HomeScreen(
                                         actionLabel = stringResource(R.string.action_sign_in),
                                         actionFocusRequester = loginActionRequester,
                                         actionTestTag = "home-mode-login-action",
-                                        onAction = onAuthClick,
+                                        onAction = actions.onAuthClick,
                                         modifier = Modifier.fillMaxWidth().weight(1f),
                                     )
                                 }
@@ -758,7 +740,7 @@ fun HomeScreen(
                                     text = activePagingErrorMessage,
                                     isError = true,
                                     actionLabel = stringResource(R.string.action_retry),
-                                    onAction = onPagingRetry,
+                                    onAction = actions.onPagingRetry,
                                 )
                             }
                         }
@@ -776,7 +758,7 @@ fun HomeScreen(
                     } else {
                         focusFilterDuringReload()
                         showSeriesStatuses = false
-                        onSeriesStatusSelected(status)
+                        actions.onSeriesStatusSelected(status)
                     }
                 },
             )
@@ -787,7 +769,7 @@ fun HomeScreen(
 internal data class CatalogSortOption(
     val sort: CatalogSort,
     val key: RemoteColorKey,
-    val label: String,
+    @androidx.annotation.StringRes val labelRes: Int,
 )
 
 internal fun Modifier.loopingTitle(): Modifier = basicMarquee(

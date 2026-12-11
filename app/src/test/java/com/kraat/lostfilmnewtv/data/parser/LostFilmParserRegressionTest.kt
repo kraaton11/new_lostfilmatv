@@ -1,5 +1,6 @@
 package com.kraat.lostfilmnewtv.data.parser
 
+import com.kraat.lostfilmnewtv.data.parser.BASE_URL
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -7,7 +8,7 @@ import org.junit.Test
 class LostFilmParserRegressionTest {
     @Test
     fun watchedStateUsesCurrentEpisodeAndRecognizesNegativeCues() {
-        val parser = LostFilmDetailsParser()
+        val parser = LostFilmDetailsParser { BASE_URL }
         for (cue in listOf("Серия не просмотрена", "Непросмотрен")) {
             val html = """
                 <div class="haveseen-btn checked" data-episode="10"></div>
@@ -53,7 +54,9 @@ class LostFilmParserRegressionTest {
             ]}
         """.trimIndent()
 
-        val items = LostFilmSeriesCatalogParser().parseSearchJson(json, 2, favoritesOnly = true)
+        val items = LostFilmSeriesCatalogParser {
+            BASE_URL
+        }.parseSearchJson(json, 2, favoritesOnly = true)
         assertEquals(listOf("Первый", "Второй"), items.map { it.titleRu })
         assertEquals(listOf(6, 7), items.map { it.positionInPage })
         assertEquals(listOf(null, null), items.map { it.episodeTitleRu })
@@ -70,7 +73,7 @@ class LostFilmParserRegressionTest {
                     <td class="delta"><span data-released="01.02.2026"></span></td></tr>
             </table></div>
         """.trimIndent()
-        val parser = LostFilmSeasonEpisodesParser()
+        val parser = LostFilmSeasonEpisodesParser { BASE_URL }
         val guide = parser.parseGuide(html)
         assertEquals(listOf(2, 0), guide.map { it.seasonNumber })
         assertEquals(
@@ -92,7 +95,7 @@ class LostFilmParserRegressionTest {
 
     @Test
     fun listAndDetailsReadEpisodeNumbersFromUrlPath() {
-        val detailsParser = LostFilmDetailsParser()
+        val detailsParser = LostFilmDetailsParser { BASE_URL }
         for ((path, numbers) in listOf(
             "season_2/episode_4" to (2 to 4),
             "additional/episode_3" to (null to 3),
@@ -101,7 +104,7 @@ class LostFilmParserRegressionTest {
             val details = detailsParser.parseSeries("", url)
             assertEquals(numbers, details.seasonNumber to details.episodeNumber)
             val html = """<div class="serials-list"><div class="row"><a class="no-decoration" href="$url"><div class="name-ru">Тест</div></a></div></div>"""
-            val item = LostFilmListParser().parse(html, 1).single()
+            val item = LostFilmListParser { BASE_URL }.parse(html, 1).single()
             assertEquals(numbers, item.seasonNumber to item.episodeNumber)
         }
     }

@@ -19,6 +19,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -26,6 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.ui.components.TvStatePanel
 import com.kraat.lostfilmnewtv.ui.components.tvPanelSurface
 import com.kraat.lostfilmnewtv.ui.theme.DetailsAccentBlue
@@ -95,15 +97,15 @@ internal fun DetailsOverflowActionsPanel(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text(
-                text = "Еще",
+                text = stringResource(R.string.details_more_label),
                 color = TextPrimary,
                 fontSize = DetailsTypography.panelTitle,
                 fontWeight = FontWeight.SemiBold,
             )
             actions.forEachIndexed { index, action ->
                 StageButton(
-                    label = action.label,
-                    subtitle = action.subtitle,
+                    label = action.label.resolve(),
+                    subtitle = action.subtitle.resolve(),
                     onClick = { onActionClick(action) },
                     modifier = Modifier.fillMaxWidth().then(
                         if (index == 0) Modifier.focusRequester(firstActionRequester) else Modifier,

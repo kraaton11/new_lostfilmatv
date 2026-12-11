@@ -125,6 +125,35 @@ class ReleaseApkLauncherTest {
     }
 
     @Test
+    fun launch_rejectsApkWithMismatchedSignatureAndDeletesFile() = runBlocking {
+        val server = MockWebServer()
+        server.enqueue(
+            MockResponse().setBody(
+                java.security.MessageDigest.getInstance("SHA-256")
+                    .digest("fake-apk-payload".encodeToByteArray())
+                    .joinToString("") { "%02x".format(it) } + "  app.apk\n",
+            ),
+        )
+        server.enqueue(MockResponse().setBody("fake-apk-payload"))
+        server.start()
+        val base = ApplicationProvider.getApplicationContext<Context>()
+        val context = RecordingContext(base)
+        val launcher = TestReleaseApkLauncher(
+            context = context,
+            httpClient = OkHttpClient(),
+            apkVerified = false,
+        )
+
+        val result = launcher.launch(server.url("/app.apk").toString())
+
+        assertFalse(result)
+        assertEquals(null, context.startedIntent)
+        val updatesDir = context.cacheDir.resolve("updates")
+        assertTrue(updatesDir.listFiles().orEmpty().isEmpty())
+        server.shutdown()
+    }
+
+    @Test
     fun launch_returnsFalse_whenHttpError() = runBlocking {
         val server = MockWebServer()
         server.enqueue(MockResponse().setResponseCode(404))
@@ -201,8 +230,13 @@ class ReleaseApkLauncherTest {
 /**
  * Robolectric не подставляет meta-data FileProvider; проверяем скачивание и intent без реального FileProvider.
  */
-private class TestReleaseApkLauncher(private val context: Context, httpClient: OkHttpClient) :
-    ReleaseApkLauncher(context, httpClient, Dispatchers.Unconfined, Dispatchers.Unconfined) {
+private class TestReleaseApkLauncher(
+    private val context: Context,
+    httpClient: OkHttpClient,
+    private val apkVerified: Boolean = true,
+) : ReleaseApkLauncher(context, httpClient, Dispatchers.Unconfined, Dispatchers.Unconfined) {
+    override fun verifyDownloadedApk(apkFile: File): Boolean = apkVerified
+
     override fun hasEnoughDiskSpace(): Boolean = true
 
     override fun isAllowedDirectDownloadUrl(url: HttpUrl): Boolean = true

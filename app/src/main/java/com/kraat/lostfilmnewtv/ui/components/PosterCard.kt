@@ -21,6 +21,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -30,6 +31,7 @@ import androidx.tv.material3.Card
 import androidx.tv.material3.CardDefaults
 import androidx.tv.material3.Glow
 import coil.request.ImageRequest
+import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
 import com.kraat.lostfilmnewtv.data.model.ReleaseSummary
 import com.kraat.lostfilmnewtv.data.network.PREFER_SERIES_PORTRAIT
@@ -120,9 +122,9 @@ fun PosterCard(
                 if (item.kind ==
                     ReleaseKind.MOVIE
                 ) {
-                    "Фильм"
+                    stringResource(R.string.poster_movie_label)
                 } else {
-                    item.episodeNumber?.let { "Серия $it" }
+                    item.episodeNumber?.let { stringResource(R.string.poster_episode_label, it) }
                 }
             } else {
                 null
@@ -266,9 +268,15 @@ private fun rememberPosterImageRequest(
     }
 }
 
+@Composable
 private fun seasonEpisodeLabel(item: ReleaseSummary): String? {
-    if (item.kind != ReleaseKind.SERIES) return null
-    val seasonNumber = item.seasonNumber ?: return null
-    val episodeNumber = item.episodeNumber ?: return null
-    return "Сезон $seasonNumber, серия $episodeNumber"
+    val seasonNumber = item.seasonNumber
+    val episodeNumber = item.episodeNumber
+    return if (
+        item.kind == ReleaseKind.SERIES && seasonNumber != null && episodeNumber != null
+    ) {
+        stringResource(R.string.poster_season_episode, seasonNumber, episodeNumber)
+    } else {
+        null
+    }
 }

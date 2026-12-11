@@ -50,6 +50,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -118,14 +119,20 @@ fun HomeHeader(
     val lastModeRequester = if (hasModeToggle) modeFocusRequesters[visibleModes.last()] else null
     val hasUpdate = !updateVersionText.isNullOrBlank()
     val updateActionLabel = when {
-        isUpdateDownloading && updateDownloadProgress != null -> "Скачивание $updateDownloadProgress%"
-        isUpdateDownloading -> "Скачивание"
-        else -> "Обновить"
+        isUpdateDownloading && updateDownloadProgress != null -> stringResource(
+            R.string.home_update_download_progress,
+            updateDownloadProgress,
+        )
+        isUpdateDownloading -> stringResource(R.string.home_update_downloading)
+        else -> stringResource(R.string.home_update_action)
     }
     val updateStatusLabel = when {
-        isUpdateDownloading && updateDownloadProgress != null -> "Загрузка $updateDownloadProgress%"
-        isUpdateDownloading -> "Загрузка"
-        else -> "Можно обновить"
+        isUpdateDownloading && updateDownloadProgress != null -> stringResource(
+            R.string.home_update_progress,
+            updateDownloadProgress,
+        )
+        isUpdateDownloading -> stringResource(R.string.home_update_loading)
+        else -> stringResource(R.string.home_update_available_short)
     }
     val initialFocusRequester = firstModeRequester ?: searchFocusRequester
 
@@ -202,8 +209,8 @@ fun HomeHeader(
             }
 
             HomeHeaderActionButton(
-                label = "Расписание",
-                subtitle = "Календарь",
+                label = stringResource(R.string.home_nav_schedule),
+                subtitle = stringResource(R.string.home_nav_schedule_subtitle),
                 leadingIcon = HeaderActionIcon.Calendar,
                 onClick = {
                     onNavItemSelected(NavItem.SCHEDULE)
@@ -238,8 +245,8 @@ fun HomeHeader(
             )
             if (isAuthenticated) {
                 HomeHeaderActionButton(
-                    label = "История",
-                    subtitle = "Просмотренные сериалы",
+                    label = stringResource(R.string.home_nav_history),
+                    subtitle = stringResource(R.string.home_nav_history_subtitle),
                     leadingIcon = HeaderActionIcon.History,
                     onClick = {
                         onNavItemSelected(NavItem.HISTORY)
@@ -280,8 +287,8 @@ fun HomeHeader(
             }
             MenuDivider()
             HomeHeaderActionButton(
-                label = "Поиск",
-                subtitle = "Сериал или фильм",
+                label = stringResource(R.string.home_nav_search),
+                subtitle = stringResource(R.string.home_nav_search_subtitle),
                 leadingIcon = HeaderActionIcon.Search,
                 onClick = {
                     onNavItemSelected(NavItem.SEARCH)
@@ -360,8 +367,8 @@ fun HomeHeader(
             Spacer(modifier = Modifier.weight(1f))
             MenuDivider()
             HomeHeaderActionButton(
-                label = "Настройки",
-                subtitle = "Приложение",
+                label = stringResource(R.string.home_nav_settings),
+                subtitle = stringResource(R.string.home_nav_settings_subtitle),
                 leadingIcon = HeaderActionIcon.Settings,
                 onClick = {
                     onNavItemSelected(NavItem.SETTINGS)
@@ -395,7 +402,9 @@ fun HomeHeader(
                     },
             )
             HomeHeaderActionButton(
-                label = if (menuLabelsEnabled) "Свернуть" else "Развернуть",
+                label = stringResource(
+                    if (menuLabelsEnabled) R.string.home_nav_collapse else R.string.home_nav_expand,
+                ),
                 subtitle = "",
                 leadingIcon = if (menuLabelsEnabled) HeaderActionIcon.MenuCollapse else HeaderActionIcon.MenuExpand,
                 onClick = {
@@ -830,11 +839,12 @@ private fun HomeHeaderActionButton(
     }
 }
 
+@Composable
 private fun HomeFeedMode.segmentLabel(): String = when (this) {
-    HomeFeedMode.AllNew -> "Новые"
-    HomeFeedMode.Favorites -> "Избранное"
-    HomeFeedMode.Movies -> "Фильмы"
-    HomeFeedMode.Series -> "Сериалы"
+    HomeFeedMode.AllNew -> stringResource(R.string.home_mode_new)
+    HomeFeedMode.Favorites -> stringResource(R.string.home_mode_favorites)
+    HomeFeedMode.Movies -> stringResource(R.string.home_mode_movies)
+    HomeFeedMode.Series -> stringResource(R.string.home_mode_series)
 }
 
 private fun Key.isHeaderInteractionKey(): Boolean = when (this) {

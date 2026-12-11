@@ -18,8 +18,10 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.kraat.lostfilmnewtv.data.parser.LostFilmBaseUrl
+import com.kraat.lostfilmnewtv.R
+import com.kraat.lostfilmnewtv.data.mirror.LostFilmBaseUrl
 import com.kraat.lostfilmnewtv.ui.home.requestFocusWhenReady
 
 @Composable
@@ -55,15 +57,25 @@ internal fun LostFilmServerSettingsSection(
     }
     SettingsOptionsSection {
         SettingsOverviewCard(
-            title = "Зеркало LostFilm",
-            subtitle = "Активный сервер: ${activeLostFilmHost.substringAfter("://")}",
+            title = stringResource(R.string.settings_mirror_title),
+            subtitle = stringResource(
+                R.string.settings_mirror_active_server,
+                activeLostFilmHost.substringAfter("://"),
+            ),
         )
         Column(modifier = Modifier.focusGroup(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             LostFilmBaseUrl.selectableMirrors.forEach { url ->
                 val target = SettingsFocusTarget.LostFilmMirror(url)
+                val mirrorStateText = stringResource(
+                    if (url == activeLostFilmHost) {
+                        R.string.settings_mirror_active
+                    } else {
+                        R.string.settings_empty_value
+                    },
+                )
                 SettingsRowButton(
                     title = url.substringAfter("://").removePrefix("www."),
-                    value = if (url == activeLostFilmHost) "Активен" else "",
+                    value = mirrorStateText,
                     radio = true,
                     isSelected = url == activeLostFilmHost,
                     onClick = { onSelectLostFilmMirror(url) },
@@ -75,9 +87,15 @@ internal fun LostFilmServerSettingsSection(
             }
             val automaticTarget = SettingsFocusTarget.LostFilmAutomaticMirror
             SettingsRowButton(
-                title = "Автопереключение",
-                description = "При сбое загрузки публичных страниц проверить другой сервер.",
-                value = if (isLostFilmAutomaticMirror) "Включено" else "Выключено",
+                title = stringResource(R.string.settings_mirror_auto_title),
+                description = stringResource(R.string.settings_mirror_auto_desc),
+                value = stringResource(
+                    if (isLostFilmAutomaticMirror) {
+                        R.string.settings_mirror_enabled
+                    } else {
+                        R.string.settings_mirror_disabled
+                    },
+                ),
                 toggle = true,
                 isSelected = isLostFilmAutomaticMirror,
                 onClick = onToggleLostFilmAutomaticMirror,
@@ -92,17 +110,26 @@ internal fun LostFilmServerSettingsSection(
             val checkAddress = normalizeLostFilmHost(
                 lostFilmHost,
             )?.substringAfter("://")?.substringAfterLast('@')
+            // Ресурс вычисляем безусловно: условный вызов stringResource создаёт
+            // группу, которая при смене статуса сдвигает слоты последующих кнопок.
+            val uncheckedAddressText = stringResource(R.string.settings_torrserve_address_unchecked)
             val checkStatus =
                 lostFilmHostStatusText ?: if (checkAddress != null && !isCheckingLostFilmHost) {
-                    "Адрес ещё не проверен"
+                    uncheckedAddressText
                 } else {
                     null
                 }
             SettingsRowButton(
-                title = "Проверить доступность",
+                title = stringResource(R.string.settings_mirror_check_title),
                 description = listOfNotNull(checkAddress, checkStatus)
                     .joinToString(" · ").ifBlank { null },
-                value = if (isCheckingLostFilmHost) "Проверяем…" else "",
+                value = stringResource(
+                    if (isCheckingLostFilmHost) {
+                        R.string.settings_mirror_checking_short
+                    } else {
+                        R.string.settings_empty_value
+                    },
+                ),
                 onClick = onCheckLostFilmHostClick,
                 tag = checkTarget.toTag(),
                 onFocused = { onActionFocused(checkTarget) },
@@ -110,7 +137,7 @@ internal fun LostFilmServerSettingsSection(
                     .focusProperties { left = railRequester },
             )
             SettingsRowButton(
-                title = "Ввести адрес с телефона",
+                title = stringResource(R.string.settings_torrserve_input_by_phone),
                 value = "",
                 onClick = onStartPhoneAddressInput,
                 tag = phoneTarget.toTag(),
@@ -121,7 +148,7 @@ internal fun LostFilmServerSettingsSection(
             SettingsTextField(
                 value = lostFilmHost,
                 onValueChange = onLostFilmHostChanged,
-                label = "Свой адрес",
+                label = stringResource(R.string.settings_mirror_custom_address_label),
                 tag = SettingsFocusTarget.LostFilmHost.toTag(),
                 onFocused = { onActionFocused(SettingsFocusTarget.LostFilmHost) },
                 modifier = Modifier
@@ -144,12 +171,14 @@ internal fun LostFilmServerSettingsSection(
             if (lostFilmHost != appliedLostFilmHost &&
                 (normalizeLostFilmHost(lostFilmHost) ?: lostFilmHost.trim()) != appliedLostFilmHost
             ) {
-                SettingsOverviewValue(text = "Адрес изменён. Сохраните, чтобы применить.")
+                SettingsOverviewValue(
+                    text = stringResource(R.string.settings_mirror_changed_unsaved),
+                )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 SettingsRowButton(
-                    title = "Сохранить",
-                    description = "Применить указанный адрес хоста.",
+                    title = stringResource(R.string.settings_action_save),
+                    description = stringResource(R.string.settings_mirror_save_desc),
                     value = "",
                     onClick = onSaveLostFilmHostClick,
                     tag = SettingsFocusTarget.LostFilmHostSave.toTag(),
@@ -167,8 +196,8 @@ internal fun LostFilmServerSettingsSection(
                         },
                 )
                 SettingsRowButton(
-                    title = "Сбросить",
-                    description = "Вернуть адрес по умолчанию (lostfilm.today).",
+                    title = stringResource(R.string.settings_action_reset),
+                    description = stringResource(R.string.settings_mirror_reset_default),
                     value = "",
                     onClick = onResetLostFilmHostClick,
                     tag = SettingsFocusTarget.LostFilmHostReset.toTag(),

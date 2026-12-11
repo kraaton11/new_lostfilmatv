@@ -84,8 +84,8 @@ internal fun DetailsHeroStage(
             DetailsStageActionUiModel(
                 actionId = "more-actions",
                 rowId = null,
-                label = "",
-                subtitle = "",
+                label = DetailsUiText.Literal(""),
+                subtitle = DetailsUiText.Literal(""),
                 actionType = DetailsStageActionType.OPEN_MORE_ACTIONS,
             )
         } else {
@@ -119,8 +119,8 @@ internal fun DetailsHeroStage(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             StageButton(
-                label = stageUi.primaryAction.label,
-                subtitle = stageUi.primaryAction.subtitle,
+                label = stageUi.primaryAction.label.resolve(),
+                subtitle = stageUi.primaryAction.subtitle.resolve(),
                 qualityLabel = stageUi.primaryAction.qualityLabel,
                 onClick = primaryActionClickHandler(
                     action = stageUi.primaryAction,
@@ -144,8 +144,8 @@ internal fun DetailsHeroStage(
             ) {
                 secondaryActions.forEach { action ->
                     StageButton(
-                        label = action.label,
-                        subtitle = action.subtitle,
+                        label = action.label.resolve(),
+                        subtitle = action.subtitle.resolve(),
                         onClick = detailsActionClickHandler(
                             action = action,
                             onWatchedClick = onWatchedClick,

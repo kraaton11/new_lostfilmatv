@@ -1,5 +1,6 @@
 package com.kraat.lostfilmnewtv.platform.torrserve
 
+import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ComponentName
 import android.content.Context
@@ -52,7 +53,9 @@ class TorrServeLauncher(private val mainDispatcher: CoroutineDispatcher = Dispat
             } else {
                 false
             }
-        } catch (e: Exception) {
+        } catch (_: ActivityNotFoundException) {
+            false
+        } catch (_: SecurityException) {
             false
         }
     }

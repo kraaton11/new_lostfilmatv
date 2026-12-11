@@ -64,6 +64,41 @@ class MigrationFromBuild180Test {
                 assertTrue(it.moveToFirst())
                 assertEquals("Episode overview", it.getString(0))
             }
+            // Значимые поля всех пересоздаваемых таблиц переживают миграцию.
+            db.query(
+                "SELECT kind, titleRu, fetchedAt, isWatched, pageNumber, positionInPage " +
+                    "FROM release_summaries WHERE detailsUrl = '/episode'",
+            ).use {
+                assertTrue(it.moveToFirst())
+                assertEquals("SERIES", it.getString(0))
+                assertEquals("Episode", it.getString(1))
+                assertEquals(123L, it.getLong(2))
+                assertEquals(1, it.getInt(3))
+                assertEquals(1, it.getInt(4))
+                assertEquals(0, it.getInt(5))
+            }
+            db.query(
+                "SELECT kind, titleRu, fetchedAt, episodeOverviewRu " +
+                    "FROM release_details WHERE detailsUrl = '/episode'",
+            ).use {
+                assertTrue(it.moveToFirst())
+                assertEquals("SERIES", it.getString(0))
+                assertEquals("Episode", it.getString(1))
+                assertEquals(123L, it.getLong(2))
+                assertEquals("Episode overview", it.getString(3))
+            }
+            db.query(
+                "SELECT kind, titleRu, fetchedAt, isWatched, positionInList " +
+                    "FROM favorite_release_cache WHERE detailsUrl = '/episode'",
+            ).use {
+                assertTrue(it.moveToFirst())
+                assertEquals("SERIES", it.getString(0))
+                assertEquals("Episode", it.getString(1))
+                assertEquals(123L, it.getLong(2))
+                assertEquals(1, it.getInt(3))
+                assertEquals(0, it.getInt(4))
+            }
+            assertFinalSchema(db)
             db.query("SELECT name FROM sqlite_master WHERE name = 'tmdb_poster_mappings'").use {
                 assertFalse(it.moveToFirst())
             }
@@ -114,6 +149,54 @@ class MigrationFromBuild180Test {
             block(database)
         } finally {
             database.close()
+        }
+    }
+
+    /**
+     * Итоговая схема после миграции обязана совпадать с экспортированной схемой v24:
+     * те же колонки каждой таблицы и те же индексы.
+     */
+    private fun assertFinalSchema(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+        val schema = checkNotNull(
+            javaClass.getResourceAsStream(
+                "/${LostFilmDatabase::class.java.name}/24.json",
+            ),
+        ).bufferedReader().use { JSONObject(it.readText()).getJSONObject("database") }
+        val entities = schema.getJSONArray("entities")
+        for (i in 0 until entities.length()) {
+            val entity = entities.getJSONObject(i)
+            val tableName = entity.getString("tableName")
+            val expectedColumns = mutableListOf<String>()
+            val fields = entity.getJSONArray("fields")
+            for (j in 0 until fields.length()) {
+                expectedColumns += fields.getJSONObject(j).getString("columnName")
+            }
+            val actualColumns = mutableListOf<String>()
+            db.query("PRAGMA table_info(`$tableName`)").use { columns ->
+                val nameIndex = columns.getColumnIndexOrThrow("name")
+                while (columns.moveToNext()) {
+                    actualColumns += columns.getString(nameIndex)
+                }
+            }
+            assertEquals(
+                "Колонки таблицы $tableName после миграции расходятся со схемой v24",
+                expectedColumns,
+                actualColumns,
+            )
+            val indices = entity.optJSONArray("indices")
+            if (indices != null) {
+                for (j in 0 until indices.length()) {
+                    val indexName = indices.getJSONObject(j).getString("name")
+                    db.query(
+                        "SELECT name FROM sqlite_master WHERE type = 'index' AND name = '$indexName'",
+                    ).use { indexCursor ->
+                        assertTrue(
+                            "Индекс $indexName должен существовать",
+                            indexCursor.moveToFirst(),
+                        )
+                    }
+                }
+            }
         }
     }
 

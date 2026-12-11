@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -48,6 +49,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.data.model.SPECIAL_EPISODES_SEASON_NUMBER
 import com.kraat.lostfilmnewtv.data.model.SeriesGuideEpisode
 import com.kraat.lostfilmnewtv.data.model.SeriesGuideSeason
@@ -220,8 +222,8 @@ private fun GuideErrorState(message: String, onRetry: () -> Unit) {
                 style = LostFilmTypography.StateMessage,
             )
             GuideActionButton(
-                label = "Повторить",
-                subtitle = "Повторить загрузку",
+                label = stringResource(R.string.guide_retry_label),
+                subtitle = stringResource(R.string.guide_retry_subtitle),
                 onClick = onRetry,
                 modifier = Modifier.focusRequester(retryRequester),
                 isPrimary = true,
@@ -245,13 +247,13 @@ private fun GuideEmptyState(onRetry: () -> Unit) {
     ) {
         GuideCenteredStatePanel {
             Text(
-                text = "Список серий пока недоступен",
+                text = stringResource(R.string.guide_episodes_unavailable),
                 color = TextPrimary,
                 style = LostFilmTypography.StateMessage,
             )
             GuideActionButton(
-                label = "Повторить",
-                subtitle = "Повторить загрузку",
+                label = stringResource(R.string.guide_retry_label),
+                subtitle = stringResource(R.string.guide_retry_subtitle),
                 onClick = onRetry,
                 modifier = Modifier.focusRequester(retryRequester),
                 isPrimary = true,
@@ -410,7 +412,12 @@ private fun SeasonProgressHeader(season: SeriesGuideSeason) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = "${season.displayName()} · просмотрено $watchedCount из $totalCount",
+                text = stringResource(
+                    R.string.guide_season_watched_summary,
+                    season.displayName(),
+                    watchedCount,
+                    totalCount,
+                ),
                 modifier = Modifier
                     .weight(1f)
                     .padding(end = 12.dp),
@@ -491,7 +498,7 @@ private fun SeasonSidebarItem(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = "$watchedCount / $totalCount серий",
+                    text = stringResource(R.string.guide_episode_count, watchedCount, totalCount),
                     color = textColor,
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Medium,
@@ -623,9 +630,11 @@ private fun EpisodeRow(
                     ),
                 contentAlignment = Alignment.Center,
             ) {
+                val specialLabel =
+                    stringResource(R.string.guide_special_episode, episode.episodeNumber)
                 Text(
                     text = if (isSpecialEpisode) {
-                        "Спецэпизод ${episode.episodeNumber}"
+                        specialLabel
                     } else {
                         "S${episode.seasonNumber.toString().padStart(
                             2,
@@ -639,7 +648,7 @@ private fun EpisodeRow(
             }
             Text(
                 text = episode.episodeTitleRu?.takeIf { it.isNotBlank() }
-                    ?: "Серия ${episode.episodeNumber}",
+                    ?: stringResource(R.string.guide_episode_number, episode.episodeNumber),
                 color = TextPrimary,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -749,5 +758,11 @@ private fun guideBackgroundBrush(): Brush = Brush.verticalGradient(
     1f to BackgroundPrimary,
 )
 
-private fun SeriesGuideSeason.displayName(): String =
-    if (seasonNumber == SPECIAL_EPISODES_SEASON_NUMBER) "Спецэпизоды" else "Сезон $seasonNumber"
+@Composable
+private fun SeriesGuideSeason.displayName(): String = if (seasonNumber ==
+    SPECIAL_EPISODES_SEASON_NUMBER
+) {
+    stringResource(R.string.guide_special_episodes)
+} else {
+    stringResource(R.string.guide_season_number, seasonNumber)
+}

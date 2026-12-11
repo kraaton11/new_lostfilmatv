@@ -160,6 +160,10 @@ private fun ContentState(
     torrentRows: List<DetailsTorrentRowUiModel>,
 ) {
     val details = state.details
+    val seasonWord = stringResource(R.string.details_season_word)
+    val episodeWord = stringResource(R.string.details_episode_word)
+    val nextEpisodeTemplate = stringResource(R.string.details_next_episode)
+    val nextEpisodeLowercaseTemplate = stringResource(R.string.details_next_episode_lowercase)
     val stageUi = buildDetailsStageUi(
         state = state,
         isAuthenticated = isAuthenticated,
@@ -169,16 +173,22 @@ private fun ContentState(
         isTorrServeBusy = isTorrServeBusy,
         torrServeMessageText = torrServeMessage?.text,
         torrentRows = torrentRows,
+        seasonWord = seasonWord,
+        episodeWord = episodeWord,
+        nextEpisodeLabel = { date -> nextEpisodeTemplate.format(date) },
+        nextEpisodeLowercaseLabel = { date -> nextEpisodeLowercaseTemplate.format(date) },
     )
 
     val context = LocalContext.current
-    LaunchedEffect(state.watchedStatusMessage) {
-        state.watchedStatusMessage?.takeIf { it.isNotBlank() }?.let {
+    val watchedStatusText = state.watchedStatusMessageRes?.let { stringResource(it) }
+    LaunchedEffect(watchedStatusText) {
+        watchedStatusText?.let {
             Toast.makeText(context, it, Toast.LENGTH_SHORT).show()
         }
     }
-    LaunchedEffect(state.favoriteStatusMessage) {
-        state.favoriteStatusMessage?.takeIf { it.isNotBlank() }?.let {
+    val favoriteStatusText = state.favoriteStatusMessageRes?.let { stringResource(it) }
+    LaunchedEffect(favoriteStatusText) {
+        favoriteStatusText?.let {
             Toast.makeText(context, it, Toast.LENGTH_SHORT).show()
         }
     }

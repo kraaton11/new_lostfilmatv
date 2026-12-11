@@ -3,13 +3,13 @@ package com.kraat.lostfilmnewtv.data.repository
 import android.util.Log
 import com.kraat.lostfilmnewtv.data.db.PageCacheMetadataEntity
 import com.kraat.lostfilmnewtv.data.db.ReleaseDao
+import com.kraat.lostfilmnewtv.data.mirror.LostFilmBaseUrl
 import com.kraat.lostfilmnewtv.data.model.CatalogSort
 import com.kraat.lostfilmnewtv.data.model.PageState
 import com.kraat.lostfilmnewtv.data.model.ReleaseSummary
 import com.kraat.lostfilmnewtv.data.model.SeriesStatus
 import com.kraat.lostfilmnewtv.data.network.LostFilmConcurrencyLimits.WATCHED_MARKS_LOAD_CONCURRENCY
 import com.kraat.lostfilmnewtv.data.network.LostFilmHttpClient
-import com.kraat.lostfilmnewtv.data.parser.LostFilmBaseUrl
 import com.kraat.lostfilmnewtv.data.parser.LostFilmListParser
 import com.kraat.lostfilmnewtv.data.parser.LostFilmSeasonEpisodesParser
 import com.kraat.lostfilmnewtv.data.parser.LostFilmSeriesCatalogParser
@@ -72,12 +72,10 @@ internal class ReleaseFeedLoader(
             )
         } catch (exception: CancellationException) {
             throw exception
-        } catch (exception: Exception) {
-            if (exception is IOException || exception is IllegalStateException) {
-                fallbackPageState(pageNumber, exception)
-            } else {
-                throw exception
-            }
+        } catch (exception: IOException) {
+            fallbackPageState(pageNumber, exception)
+        } catch (exception: IllegalStateException) {
+            fallbackPageState(pageNumber, exception)
         }
     }
 
@@ -113,14 +111,11 @@ internal class ReleaseFeedLoader(
             fetchAndPersistPage(pageNumber)
         } catch (exception: CancellationException) {
             throw exception
-        } catch (exception: Exception) {
-            // Порядок важен: CancellationException — потомок IllegalStateException,
-            // поэтому без первого catch отмена ушла бы в ветку кэша.
-            if (exception is IOException || exception is IllegalStateException) {
-                emit(fallbackPageState(pageNumber, exception))
-            } else {
-                throw exception
-            }
+        } catch (exception: IOException) {
+            emit(fallbackPageState(pageNumber, exception))
+            return@flow
+        } catch (exception: IllegalStateException) {
+            emit(fallbackPageState(pageNumber, exception))
             return@flow
         }
 
@@ -156,15 +151,16 @@ internal class ReleaseFeedLoader(
             )
         } catch (exception: CancellationException) {
             throw exception
-        } catch (exception: Exception) {
-            if (exception is IOException || exception is IllegalStateException) {
-                PageState.Error(
-                    pageNumber = pageNumber,
-                    message = exception.message ?: "Unable to load movies",
-                )
-            } else {
-                throw exception
-            }
+        } catch (exception: IOException) {
+            PageState.Error(
+                pageNumber = pageNumber,
+                message = exception.message ?: "Unable to load movies",
+            )
+        } catch (exception: IllegalStateException) {
+            PageState.Error(
+                pageNumber = pageNumber,
+                message = exception.message ?: "Unable to load movies",
+            )
         }
     }
 
@@ -201,19 +197,24 @@ internal class ReleaseFeedLoader(
             )
         } catch (exception: CancellationException) {
             throw exception
-        } catch (exception: Exception) {
-            if (exception is IOException || exception is IllegalStateException) {
-                PageState.Error(
-                    pageNumber = pageNumber,
-                    message = exception.message ?: "Unable to load series catalog",
-                )
-            } else {
-                PageState.Error(
-                    pageNumber = pageNumber,
-                    message = exception.message ?: "Unable to parse series catalog",
-                    retryable = false,
-                )
-            }
+        } catch (exception: IOException) {
+            PageState.Error(
+                pageNumber = pageNumber,
+                message = exception.message ?: "Unable to load series catalog",
+            )
+        } catch (exception: IllegalStateException) {
+            PageState.Error(
+                pageNumber = pageNumber,
+                message = exception.message ?: "Unable to load series catalog",
+            )
+        } catch (_: RuntimeException) {
+            // Парсинг JSON каталога кидает runtime-исключения на битой вёрстке:
+            // это не сетевая ошибка, повтор бессмысленен.
+            PageState.Error(
+                pageNumber = pageNumber,
+                message = "Unable to parse series catalog",
+                retryable = false,
+            )
         }
     }
 

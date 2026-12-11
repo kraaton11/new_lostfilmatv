@@ -1,5 +1,6 @@
 package com.kraat.lostfilmnewtv.ui.home
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -29,10 +30,12 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.data.model.CatalogSort
 import com.kraat.lostfilmnewtv.data.model.ReleaseSummary
 import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
@@ -48,27 +51,34 @@ import com.kraat.lostfilmnewtv.ui.theme.LostFilmShapes
 import com.kraat.lostfilmnewtv.ui.theme.TextPrimary
 
 internal val catalogSortOptions = listOf(
-    CatalogSortOption(CatalogSort.Added, RemoteColorKey.Red, "По добавлению"),
-    CatalogSortOption(CatalogSort.Newest, RemoteColorKey.Green, "По новизне"),
-    CatalogSortOption(CatalogSort.Alphabetical, RemoteColorKey.Yellow, "По алфавиту"),
-    CatalogSortOption(CatalogSort.Rating, RemoteColorKey.Blue, "По рейтингу"),
+    CatalogSortOption(CatalogSort.Added, RemoteColorKey.Red, R.string.catalog_sort_added),
+    CatalogSortOption(CatalogSort.Newest, RemoteColorKey.Green, R.string.catalog_sort_newest),
+    CatalogSortOption(
+        CatalogSort.Alphabetical,
+        RemoteColorKey.Yellow,
+        R.string.catalog_sort_alphabetical,
+    ),
+    CatalogSortOption(CatalogSort.Rating, RemoteColorKey.Blue, R.string.catalog_sort_rating),
 )
 
 internal val completedSeriesSortOptions = catalogSortOptions.map { option ->
     if (option.sort == CatalogSort.Alphabetical) {
-        option.copy(sort = CatalogSort.CompletionDate, label = "По дате завершения")
+        option.copy(
+            sort = CatalogSort.CompletionDate,
+            labelRes = R.string.catalog_sort_completion_date,
+        )
     } else {
         option
     }
 }
 
-internal val SeriesStatus.label: String
-    get() = when (this) {
-        SeriesStatus.All -> "Все"
-        SeriesStatus.New -> "Новые"
-        SeriesStatus.Ongoing -> "Снимающиеся"
-        SeriesStatus.Completed -> "Завершённые"
-        SeriesStatus.Favorites -> "Избранные"
+internal val SeriesStatus.labelRes: Int
+    @StringRes get() = when (this) {
+        SeriesStatus.All -> R.string.series_status_all
+        SeriesStatus.New -> R.string.series_status_new
+        SeriesStatus.Ongoing -> R.string.series_status_ongoing
+        SeriesStatus.Completed -> R.string.series_status_completed
+        SeriesStatus.Favorites -> R.string.series_status_favorites
     }
 
 @Composable
@@ -89,7 +99,7 @@ internal fun SeriesStatusPicker(selectedStatus: SeriesStatus, onSelected: (Serie
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Text(
-                "Статус сериала",
+                stringResource(R.string.series_status_picker_title),
                 color = TextPrimary,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -122,7 +132,15 @@ internal fun SeriesStatusPicker(selectedStatus: SeriesStatus, onSelected: (Serie
                             if (status == SeriesStatus.entries.last()) down = FocusRequester.Cancel
                         },
                 ) {
-                    Text(if (status == selectedStatus) "${status.label} ✓" else status.label)
+                    Text(
+                        stringResource(status.labelRes) + if (status ==
+                            selectedStatus
+                        ) {
+                            " ✓"
+                        } else {
+                            ""
+                        },
+                    )
                 }
             }
         }
@@ -143,13 +161,18 @@ internal fun CatalogSortLegend(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         options.forEach { option ->
-            TvColorKeyLabel(option.label, option.key, selected = option.sort == selectedSort) {
+            TvColorKeyLabel(
+                stringResource(option.labelRes),
+                option.key,
+                selected =
+                option.sort == selectedSort,
+            ) {
                 onSortSelected(option.sort)
             }
         }
         if (onStatusClick != null) {
             Text(
-                text = "CH± / Page± · Статус",
+                text = stringResource(R.string.catalog_status_shortcut),
                 modifier = Modifier
                     .focusProperties { canFocus = false }
                     .clickable(onClick = onStatusClick)
@@ -165,17 +188,29 @@ internal fun CatalogSortLegend(
 internal data class FavoriteFilterOption(
     val filter: ReleaseWatchFilter,
     val key: RemoteColorKey,
-    val label: String,
+    @StringRes val labelRes: Int,
 )
 
 internal val favoriteFilterOptions = listOf(
-    FavoriteFilterOption(ReleaseWatchFilter.All, RemoteColorKey.Red, "Все"),
-    FavoriteFilterOption(ReleaseWatchFilter.Unwatched, RemoteColorKey.Green, "Непросмотренные"),
-    FavoriteFilterOption(ReleaseWatchFilter.Watched, RemoteColorKey.Yellow, "Просмотренные"),
+    FavoriteFilterOption(ReleaseWatchFilter.All, RemoteColorKey.Red, R.string.watch_filter_all),
+    FavoriteFilterOption(
+        ReleaseWatchFilter.Unwatched,
+        RemoteColorKey.Green,
+        R.string.watch_filter_unwatched,
+    ),
+    FavoriteFilterOption(
+        ReleaseWatchFilter.Watched,
+        RemoteColorKey.Yellow,
+        R.string.watch_filter_watched,
+    ),
 )
 
 internal val newReleaseFilterOptions = favoriteFilterOptions +
-    FavoriteFilterOption(ReleaseWatchFilter.Favorites, RemoteColorKey.Blue, "Избранное")
+    FavoriteFilterOption(
+        ReleaseWatchFilter.Favorites,
+        RemoteColorKey.Blue,
+        R.string.watch_filter_favorites,
+    )
 
 @Composable
 internal fun ReleaseWatchFilterLegend(
@@ -190,7 +225,12 @@ internal fun ReleaseWatchFilterLegend(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         options.forEach { option ->
-            TvColorKeyLabel(option.label, option.key, selected = option.filter == selectedFilter) {
+            TvColorKeyLabel(
+                stringResource(option.labelRes),
+                option.key,
+                selected =
+                option.filter == selectedFilter,
+            ) {
                 onFilterSelected(option.filter)
             }
         }
@@ -208,7 +248,7 @@ internal fun CatalogInfoPanel(
     val facts = listOfNotNull(
         series?.genresRu?.takeIf { it.isNotBlank() }
             ?: metadata?.genres?.joinToString(", ")?.takeIf { it.isNotBlank() },
-        metadata?.durationMinutes?.let { "$it мин" },
+        metadata?.durationMinutes?.let { stringResource(R.string.release_duration_minutes, it) },
         (series?.imdbRating ?: metadata?.imdbRating)?.let { "IMDb $it" },
     ).joinToString("  ·  ")
     val year = if (isSeries) series?.premiereDateRu?.extractYear() else preview.movieYear

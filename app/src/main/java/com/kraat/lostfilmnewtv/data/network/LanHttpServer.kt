@@ -150,7 +150,11 @@ internal abstract class LanHttpServer(private val ip: String, private val port: 
         }
         val response = try {
             serve(request)
-        } catch (_: Exception) {
+        } catch (_: IOException) {
+            response(Status.INTERNAL_ERROR, TEXT, "Request failed")
+        } catch (_: IllegalArgumentException) {
+            response(Status.INTERNAL_ERROR, TEXT, "Request failed")
+        } catch (_: RuntimeException) {
             response(Status.INTERNAL_ERROR, TEXT, "Request failed")
         }
         send(socket, response)

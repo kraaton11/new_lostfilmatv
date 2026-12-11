@@ -7,7 +7,7 @@ import org.jsoup.nodes.Element
 
 private val searchDetailsBreakRegex = Regex("""<br\s*/?>""", setOf(RegexOption.IGNORE_CASE))
 
-class LostFilmSearchParser(private val baseUrl: () -> String = { BASE_URL }) {
+class LostFilmSearchParser(private val baseUrl: () -> String) {
     fun parse(html: String): List<LostFilmSearchItem> {
         val document = Jsoup.parse(html, baseUrl())
 

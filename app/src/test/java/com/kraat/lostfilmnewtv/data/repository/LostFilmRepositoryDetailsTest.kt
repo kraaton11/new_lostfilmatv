@@ -1,0 +1,417 @@
+package com.kraat.lostfilmnewtv.data.repository
+
+import com.kraat.lostfilmnewtv.data.db.ReleaseDetailsEntity
+import com.kraat.lostfilmnewtv.data.model.FavoriteTargetKind
+import com.kraat.lostfilmnewtv.data.model.TorrentLink
+import com.kraat.lostfilmnewtv.data.parser.BASE_URL
+import com.kraat.lostfilmnewtv.data.parser.LostFilmDetailsParser
+import com.kraat.lostfilmnewtv.data.parser.fixture
+import com.kraat.lostfilmnewtv.data.parser.toEntity
+import com.kraat.lostfilmnewtv.data.repository.FavoritesRepository
+import com.kraat.lostfilmnewtv.data.repository.FavoritesRepositoryImpl
+import java.io.IOException
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class LostFilmRepositoryDetailsTest : LostFilmRepositoryTestBase() {
+
+    @Test
+    fun loadDetails_enrichesSeriesWithTorrentLinkFromRedirectPage() = runTest {
+        val repository = createRepository(
+            pageHandler = { fixture("new-page-1.html") },
+            detailsHandler = { requestedUrl ->
+                when (requestedUrl) {
+                    "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/" -> fixture(
+                        "series-details.html",
+                    )
+                    "https://www.lostfilm.today/series/9-1-1/" -> seriesRootPageWithStatusHtml()
+                    else -> error("Unexpected details request: $requestedUrl")
+                }
+            },
+            torrentHandler = { episodeId ->
+                assertEquals("362009013", episodeId)
+                fixture("torrent-redirect.html")
+            },
+            torrentPageHandler = { throw IOException("options page unavailable") },
+        )
+
+        val result = repository.loadDetails(
+            "/series/9-1-1/season_9/episode_13/",
+        ) as DetailsResult.Success
+
+        assertNotNull(result.details.torrentLinks.singleOrNull())
+        assertEquals("Вариант 1", result.details.torrentLinks.single().label)
+        assertEquals(
+            "https://www.lostfilm.today/V/?c=1103&s=1&e=1&u=999999&h=fixturehash&n=1&newbie=&br=&ts=1773683822",
+            result.details.torrentLinks.single().url,
+        )
+    }
+
+    @Test
+    fun loadDetails_enrichesSeriesWithStatusFromSeriesRoot() = runTest {
+        val detailsUrl = "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/"
+        val repository = createRepository(
+            pageHandler = { fixture("new-page-1.html") },
+            detailsHandler = { requestedUrl ->
+                when (requestedUrl) {
+                    detailsUrl -> fixture("series-details.html")
+                    "https://www.lostfilm.today/series/9-1-1/" -> seriesRootPageWithStatusHtml()
+                    else -> error("Unexpected details request: $requestedUrl")
+                }
+            },
+            torrentHandler = { fixture("torrent-redirect.html") },
+            torrentPageHandler = { throw IOException("options page unavailable") },
+        )
+
+        val result = repository.loadDetails(detailsUrl) as DetailsResult.Success
+
+        assertEquals(
+            "Идет 9 сезон. Следующая серия: 21 марта 2026 года",
+            result.details.seriesStatusRu,
+        )
+        assertEquals(
+            "Идет 9 сезон. Следующая серия: 21 марта 2026 года",
+            releaseDao.getReleaseDetails(detailsUrl)?.toModel()?.seriesStatusRu,
+        )
+    }
+
+    @Test
+    fun loadDetails_enrichesSeriesWithMultipleTorrentQualities() = runTest {
+        seedPage(pageNumber = 1, fetchedAt = NOW - 1_000L)
+        val repository = createRepository(
+            pageHandler = { fixture("new-page-1.html") },
+            detailsHandler = { fixture("series-details.html") },
+            torrentHandler = { fixture("torrent-redirect.html") },
+            torrentPageHandler = { fixture("torrent-options-page.html") },
+        )
+
+        val result = repository.loadDetails(
+            "/series/9-1-1/season_9/episode_13/",
+        ) as DetailsResult.Success
+
+        assertEquals("Маменькин сынок", result.details.episodeTitleRu)
+        assertEquals(listOf("SD", "1080p", "720p"), result.details.torrentLinks.map { it.label })
+        assertEquals(3, result.details.torrentLinks.size)
+    }
+
+    @Test
+    fun loadDetails_refreshesFreshCachedDetailsWithTorrentLinkAfterLogin() = runTest {
+        val detailsUrl = "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/"
+        val favoritePageUrl = "https://www.lostfilm.today/series/9-1-1/"
+        seedDetails(detailsUrl = detailsUrl, fetchedAt = NOW - 1_000L)
+        val detailsRequests = mutableListOf<String>()
+        var torrentRequests = 0
+        val repository = createRepository(
+            pageHandler = { fixture("new-page-1.html") },
+            detailsHandler = { requestedUrl ->
+                detailsRequests += requestedUrl
+                when (requestedUrl) {
+                    favoritePageUrl -> seriesFavoritePageHtml(
+                        isFavorite = false,
+                        includeSessionToken = false,
+                    )
+                    else -> error(
+                        "Fresh cached details should not refetch episode HTML: $requestedUrl",
+                    )
+                }
+            },
+            torrentHandler = { episodeId ->
+                torrentRequests += 1
+                assertEquals("362009013", episodeId)
+                fixture("torrent-redirect.html")
+            },
+            torrentPageHandler = { fixture("torrent-options-page.html") },
+            isAuthenticated = true,
+        )
+
+        val result = repository.loadDetails(detailsUrl) as DetailsResult.Success
+
+        assertEquals(listOf(favoritePageUrl), detailsRequests)
+        assertEquals(1, torrentRequests)
+        assertEquals(listOf("SD", "1080p", "720p"), result.details.torrentLinks.map { it.label })
+        assertEquals(
+            listOf("SD", "1080p", "720p"),
+            releaseDao.getReleaseDetails(detailsUrl)?.toModel()?.torrentLinks?.map {
+                it.label
+            },
+        )
+    }
+
+    @Test
+    fun loadDetails_refreshesFreshCachedDetailsWithFavoriteMetadataAfterLogin() = runTest {
+        val detailsUrl = "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/"
+        val favoritePageUrl = "https://www.lostfilm.today/series/9-1-1/"
+        seedDetails(detailsUrl = detailsUrl, fetchedAt = NOW - 1_000L)
+        val detailsRequests = mutableListOf<String>()
+        val repository = createRepository(
+            pageHandler = { fixture("new-page-1.html") },
+            detailsHandler = { requestedUrl ->
+                detailsRequests += requestedUrl
+                when (requestedUrl) {
+                    favoritePageUrl -> seriesFavoritePageHtml(
+                        isFavorite = false,
+                        includeSessionToken = false,
+                    )
+                    else -> error(
+                        "Fresh cached details should not refetch episode HTML: $requestedUrl",
+                    )
+                }
+            },
+            torrentHandler = { fixture("torrent-redirect.html") },
+            torrentPageHandler = { fixture("torrent-options-page.html") },
+            isAuthenticated = true,
+        )
+
+        val result = repository.loadDetails(detailsUrl) as DetailsResult.Success
+
+        assertEquals(listOf(favoritePageUrl), detailsRequests)
+        assertEquals(915, result.details.favoriteTargetId)
+        assertEquals(
+            true,
+            releaseDao.getReleaseDetails(detailsUrl)?.toModel()?.favoriteTargetId == 915,
+        )
+        assertEquals(false, result.details.isFavorite)
+    }
+
+    @Test
+    fun loadDetailsPreview_fallsBackToCachedDetailsAfterSwitchingMirrors() = runTest {
+        val originalMirror = mirror.get()
+        val cachedUrl = "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/"
+        val mirrorUrl = cachedUrl.replace("lostfilm.today", "lostfilm.download")
+        seedDetails(cachedUrl, fetchedAt = NOW)
+        val repository = createRepository(
+            pageHandler = { error("Unexpected list fetch") },
+            detailsHandler = { requestedUrl ->
+                assertEquals(mirrorUrl, requestedUrl)
+                throw IOException("offline")
+            },
+        )
+
+        mirror.set("https://www.lostfilm.download")
+        try {
+            val result = repository.loadDetailsPreview(cachedUrl) as DetailsResult.Success
+            assertEquals("/Static/Images/362/Posters/icon_s9.jpg", result.details.posterUrl)
+            assertTrue(result.isStale)
+        } finally {
+            mirror.set(originalMirror)
+        }
+    }
+
+    @Test
+    fun loadDetailsPreview_refreshesAndCachesEpisodeDescriptionFromLostFilm() = runTest {
+        val detailsUrl = "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/"
+        val html = fixture("series-details.html")
+        val parsed = LostFilmDetailsParser { BASE_URL }.parseSeries(html, detailsUrl, NOW)
+        releaseDao.upsertDetails(parsed.copy(episodeOverviewSource = null).toEntity())
+        var requests = 0
+        val repository = createRepository(
+            pageHandler = { error("Unexpected list fetch") },
+            detailsHandler = {
+                requests++
+                html.replace(
+                    "</body>",
+                    """<div class="text-block description"><div class="body"><div class="body">
+                        |Герои узнают правду.
+                        |</div></div></div></body>
+                    """.trimMargin(),
+                )
+            },
+        )
+
+        val first = repository.loadDetailsPreview(detailsUrl) as DetailsResult.Success
+        val second = repository.loadDetailsPreview(detailsUrl) as DetailsResult.Success
+
+        assertEquals("Герои узнают правду.", first.details.episodeOverviewRu)
+        assertEquals(first.details.episodeOverviewRu, second.details.episodeOverviewRu)
+        assertEquals(1, requests)
+    }
+
+    @Test
+    fun loadDetailsPreview_addsMovieMetadataWithoutReplacingCachedPlaybackLinks() = runTest {
+        val url = "https://www.lostfilm.today/movies/Irreversible"
+        val film = fixture("movie-details.html")
+        val torrent = TorrentLink("1080p", "https://example.test/movie.torrent")
+        val cached = LostFilmDetailsParser { BASE_URL }.parseMovie(film, url, NOW)
+            .copy(torrentLinks = listOf(torrent))
+        releaseDao.upsertDetails(ReleaseDetailsEntity.fromModel(cached))
+        var fetches = 0
+        val repository = createRepository(
+            pageHandler = { error("Unexpected list request") },
+            detailsHandler = {
+                fetches++
+                film
+            },
+        )
+
+        repository.loadDetailsPreview(url)
+        assertEquals(0, fetches)
+        repeat(2) {
+            val preview = repository.loadMovieDetailsPreview(url) as DetailsResult.Success
+            assertEquals(97, preview.details.movieMetadata?.durationMinutes)
+            assertEquals(listOf(torrent), preview.details.torrentLinks)
+        }
+        assertEquals(1, fetches)
+        assertEquals(listOf(torrent), releaseDao.getReleaseDetails(url)?.toModel()?.torrentLinks)
+    }
+
+    @Test
+    fun loadDetailsPreview_replacesFreshCachedTmdbArtwork() = runTest {
+        val detailsUrl = "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/"
+        val html = fixture("series-details.html")
+        val parsed = LostFilmDetailsParser { BASE_URL }.parseSeries(html, detailsUrl, NOW)
+        releaseDao.upsertDetails(
+            parsed.copy(
+                posterUrl = "https://image.tmdb.org/t/p/w500/legacy.jpg",
+                backdropUrl = "https://auth.bazuka.pp.ua/api/tmdb/t/p/w780/legacy.jpg",
+            ).toEntity(),
+        )
+        val repository = createRepository(
+            pageHandler = { error("Unexpected list fetch") },
+            detailsHandler = { html },
+        )
+
+        val result = repository.loadDetailsPreview(detailsUrl) as DetailsResult.Success
+
+        assertEquals("/Static/Images/362/Posters/icon_s9.jpg", result.details.posterUrl)
+        assertEquals("/Static/Images/362/Posters/e_9_13.jpg", result.details.backdropUrl)
+        assertEquals(result.details.posterUrl, releaseDao.getReleaseDetails(detailsUrl)?.posterUrl)
+    }
+
+    @Test
+    fun loadDetails_refreshesFreshCachedDetailsWhenFavoriteStateIsUnknown() = runTest {
+        val detailsUrl = "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/"
+        val favoritePageUrl = "https://www.lostfilm.today/series/9-1-1/"
+        seedDetails(detailsUrl = detailsUrl, fetchedAt = NOW - 1_000L)
+        val cachedDetails = checkNotNull(releaseDao.getReleaseDetails(detailsUrl))
+        releaseDao.upsertDetails(
+            cachedDetails.copy(
+                favoriteTargetId = 915,
+                favoriteTargetKind = FavoriteTargetKind.SERIES.name,
+                isFavorite = null,
+            ),
+        )
+        val detailsRequests = mutableListOf<String>()
+        val repository = createRepository(
+            pageHandler = { fixture("new-page-1.html") },
+            detailsHandler = { requestedUrl ->
+                detailsRequests += requestedUrl
+                when (requestedUrl) {
+                    favoritePageUrl -> seriesFavoritePageHtml(
+                        isFavorite = false,
+                        includeSessionToken = false,
+                    )
+                    else -> error(
+                        "Fresh cached details should not refetch episode HTML: $requestedUrl",
+                    )
+                }
+            },
+            torrentHandler = { fixture("torrent-redirect.html") },
+            torrentPageHandler = { fixture("torrent-options-page.html") },
+            isAuthenticated = true,
+        )
+
+        val result = repository.loadDetails(detailsUrl) as DetailsResult.Success
+
+        assertEquals(listOf(favoritePageUrl), detailsRequests)
+        assertEquals(915, result.details.favoriteTargetId)
+        assertEquals(false, result.details.isFavorite)
+    }
+
+    @Test
+    fun loadDetails_forSeriesWithoutEpisodeFavoriteMetadata_enrichesFromSeriesRootPage() = runTest {
+        val detailsUrl = "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/"
+        val favoritePageUrl = "https://www.lostfilm.today/series/9-1-1/"
+        val detailsRequests = mutableListOf<String>()
+        val repository = createRepository(
+            pageHandler = { fixture("new-page-1.html") },
+            detailsHandler = { requestedUrl ->
+                detailsRequests += requestedUrl
+                when (requestedUrl) {
+                    detailsUrl -> fixture("series-details.html")
+                    favoritePageUrl -> seriesFavoritePageHtml(
+                        isFavorite = false,
+                        includeSessionToken = false,
+                    )
+                    else -> error("Unexpected details request: $requestedUrl")
+                }
+            },
+            torrentHandler = { fixture("torrent-redirect.html") },
+            torrentPageHandler = { fixture("torrent-options-page.html") },
+            isAuthenticated = true,
+        )
+
+        val result = repository.loadDetails(detailsUrl) as DetailsResult.Success
+
+        assertEquals(listOf(detailsUrl, favoritePageUrl), detailsRequests)
+        assertEquals(915, result.details.favoriteTargetId)
+        assertEquals(false, result.details.isFavorite)
+    }
+
+    @Test
+    fun loadDetails_refreshesGenericCachedVariantIntoMultipleQualities() = runTest {
+        val detailsUrl = "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/"
+        val parsed = LostFilmDetailsParser { BASE_URL }.parseSeries(
+            html = fixture("series-details.html"),
+            detailsUrl = detailsUrl,
+            fetchedAt = NOW - 1_000L,
+        ).copy(
+            torrentLinks = listOf(
+                com.kraat.lostfilmnewtv.data.model.TorrentLink(
+                    label = "Вариант 1",
+                    url = "https://www.lostfilm.today/V/?c=1103&s=1&e=1&u=999999&h=fixturehash&n=1&newbie=&br=&ts=1773683822",
+                ),
+            ),
+            seriesStatusRu = "Идет 9 сезон",
+        )
+        releaseDao.upsertDetails(ReleaseDetailsEntity.fromModel(parsed))
+
+        val repository = createRepository(
+            pageHandler = { fixture("new-page-1.html") },
+            detailsHandler = { error("Fresh cached details should not refetch HTML") },
+            torrentHandler = { error("Existing V link should be expanded directly") },
+            torrentPageHandler = { fixture("torrent-options-page.html") },
+            isAuthenticated = false,
+        )
+
+        val result = repository.loadDetails(detailsUrl) as DetailsResult.Success
+
+        assertEquals(listOf("SD", "1080p", "720p"), result.details.torrentLinks.map { it.label })
+    }
+
+    @Test
+    fun refreshDetailsExtras_loadsTorrentLinks() = runTest {
+        val detailsUrl = "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/"
+        val previewDetails = LostFilmDetailsParser { BASE_URL }.parseSeries(
+            html = fixture("series-details.html"),
+            detailsUrl = detailsUrl,
+            fetchedAt = NOW - 1_000L,
+        )
+        val repository = createRepository(
+            pageHandler = { fixture("new-page-1.html") },
+            detailsHandler = { requestedUrl ->
+                when (requestedUrl) {
+                    "https://www.lostfilm.today/series/9-1-1/" -> seriesRootPageWithStatusHtml()
+                    else -> error("Unexpected details request: $requestedUrl")
+                }
+            },
+            torrentHandler = { episodeId ->
+                assertEquals("362009013", episodeId)
+                fixture("torrent-redirect.html")
+            },
+            torrentPageHandler = { fixture("torrent-options-page.html") },
+            isAuthenticated = true,
+        )
+
+        val result = repository.refreshDetailsExtras(previewDetails) as DetailsResult.Success
+
+        assertEquals(listOf("SD", "1080p", "720p"), result.details.torrentLinks.map { it.label })
+    }
+}

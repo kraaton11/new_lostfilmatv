@@ -1,12 +1,13 @@
 package com.kraat.lostfilmnewtv.data.parser
 
+import com.kraat.lostfilmnewtv.data.parser.BASE_URL
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LostFilmSeasonEpisodesParserTest {
-    private val parser = LostFilmSeasonEpisodesParser()
+    private val parser = LostFilmSeasonEpisodesParser { BASE_URL }
 
     @Test
     fun parseSerialId_extractsSeriesIdFromSeasonPageScript() {

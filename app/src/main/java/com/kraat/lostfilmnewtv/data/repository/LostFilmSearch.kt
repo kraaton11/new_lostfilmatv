@@ -39,15 +39,16 @@ internal class LostFilmSearch(
             )
         } catch (exception: CancellationException) {
             throw exception
-        } catch (exception: Exception) {
-            if (exception is IOException || exception is IllegalStateException) {
-                SearchResultsResult.Error(
-                    query = normalizedQuery,
-                    message = exception.message ?: "Не удалось выполнить поиск",
-                )
-            } else {
-                throw exception
-            }
+        } catch (exception: IOException) {
+            SearchResultsResult.Error(
+                query = normalizedQuery,
+                message = exception.message ?: "Не удалось выполнить поиск",
+            )
+        } catch (exception: IllegalStateException) {
+            SearchResultsResult.Error(
+                query = normalizedQuery,
+                message = exception.message ?: "Не удалось выполнить поиск",
+            )
         }
     }
 }

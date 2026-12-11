@@ -1,0 +1,388 @@
+package com.kraat.lostfilmnewtv.ui.home
+
+import androidx.lifecycle.SavedStateHandle
+import com.kraat.lostfilmnewtv.data.model.CatalogSort
+import com.kraat.lostfilmnewtv.data.model.FavoriteReleasesResult
+import com.kraat.lostfilmnewtv.data.model.PageState
+import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
+import com.kraat.lostfilmnewtv.data.model.SeriesStatus
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = "ru")
+class HomeViewModelLifecycleTest {
+    private val dispatcher = StandardTestDispatcher()
+
+    @Test
+    fun recreatedHome_restoresFiltersAndUsesThemForInitialLoads() = runTest(dispatcher) {
+        val favorite =
+            homeSummary(
+                detailsUrl = "https://www.lostfilm.today/series/favorite/season_1/episode_1/",
+            )
+        val repository = FakeHomeLostFilmRepository(
+            pageResults = mapOf(1 to PageState.Content(1, listOf(favorite), false, false)),
+            seriesResults = mutableMapOf(1 to PageState.Content(1, emptyList(), false, false)),
+            favoriteSeriesPaths = setOf("/series/favorite"),
+        )
+        val prefsName = "home-filter-restart-test"
+        val viewModel = createHomeViewModel(
+            repository,
+            SavedStateHandle(),
+            initialFavoritesRailVisible = true,
+            ioDispatcher = dispatcher,
+            clock = { favoritesTestTime },
+            prefsName = prefsName,
+        )
+        viewModel.onReleaseFilterSelected(ReleaseWatchFilter.Favorites)
+        viewModel.onModeSelected(HomeFeedMode.Favorites)
+        viewModel.onReleaseFilterSelected(ReleaseWatchFilter.Watched)
+        viewModel.onModeSelected(HomeFeedMode.Movies)
+        viewModel.onCatalogSortSelected(CatalogSort.Rating)
+        viewModel.onModeSelected(HomeFeedMode.Series)
+        viewModel.onSeriesStatusSelected(SeriesStatus.Completed)
+        viewModel.onModeSelected(HomeFeedMode.AllNew)
+        advanceUntilIdle()
+        // Записи VM идут через реальный IO DataStore; advanceUntilIdle его не ждёт.
+        awaitStoreValue {
+            val store = checkNotNull(lastHomePreferencesStore)
+            store.readReleaseFilter(HomeFeedMode.Favorites) == ReleaseWatchFilter.Watched &&
+                store.readReleaseFilter(HomeFeedMode.AllNew) == ReleaseWatchFilter.Favorites &&
+                store.readCatalogSort(HomeFeedMode.Movies) == CatalogSort.Rating &&
+                store.readSeriesStatus() == SeriesStatus.Completed
+        }
+
+        val freshPageGate = CompletableDeferred<Unit>()
+        val favoritePathsGate = CompletableDeferred<Unit>()
+        val restartedRepository = FakeHomeLostFilmRepository(
+            observePageFlows = mapOf(
+                1 to flow {
+                    emit(PageState.Content(1, listOf(favorite), true, true))
+                    freshPageGate.await()
+                    emit(PageState.Content(1, listOf(favorite), false, false))
+                },
+            ),
+            pageResults = mapOf(2 to PageState.Content(2, listOf(favorite), false, false)),
+            seriesResults = mutableMapOf(1 to PageState.Content(1, emptyList(), false, false)),
+            favoriteSeriesPaths = setOf("/series/favorite"),
+            favoritePathsGate = favoritePathsGate,
+        )
+        val restarted = createHomeViewModel(
+            restartedRepository,
+            SavedStateHandle(),
+            initialFavoritesRailVisible = true,
+            ioDispatcher = dispatcher,
+            clock = { favoritesTestTime },
+            prefsName = prefsName,
+            reusePreferences = true,
+        )
+        restarted.onStart()
+        advanceUntilIdle()
+        favoritePathsGate.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(listOf(1), restartedRepository.observePageCalls)
+        freshPageGate.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(ReleaseWatchFilter.Favorites, restarted.uiState.value.newReleaseFilter)
+        assertEquals(listOf(favorite), restarted.uiState.value.visibleNewItems)
+        assertEquals(ReleaseWatchFilter.Watched, restarted.uiState.value.favoriteReleaseFilter)
+        assertEquals(listOf(CatalogSort.Rating), restartedRepository.movieSorts)
+        assertEquals(listOf(1 to CatalogSort.CompletionDate), restartedRepository.seriesRequests)
+        assertEquals(listOf(SeriesStatus.Completed), restartedRepository.seriesStatuses)
+    }
+
+    @Test
+    fun onResume_refreshesFirstPageAfterInterval() = runTest(dispatcher) {
+        var now = 1_000L
+        val repository = FakeHomeLostFilmRepository(
+            pageResults = mapOf(
+                1 to PageState.Content(
+                    pageNumber = 1,
+                    items = listOf(
+                        homeSummary(
+                            detailsUrl = "https://www.lostfilm.today/series/resume/season_1/episode_1/",
+                        ),
+                    ),
+                    hasNextPage = true,
+                    isStale = false,
+                ),
+            ),
+        )
+        val viewModel = createHomeViewModel(
+            repository = repository,
+            savedStateHandle = SavedStateHandle(),
+            ioDispatcher = dispatcher,
+            clock = { now },
+        )
+
+        viewModel.onStart()
+        advanceUntilIdle()
+        viewModel.onResume()
+        advanceUntilIdle()
+
+        assertEquals(listOf(1), repository.pageRequests)
+
+        now += 30 * 60 * 1000L + 1
+        viewModel.onResume()
+        advanceUntilIdle()
+
+        assertEquals(listOf(1, 1), repository.pageRequests)
+    }
+
+    @Test
+    fun onStart_whenAlreadyStarted_refreshesFirstPageAfterInterval() = runTest(dispatcher) {
+        var now = 1_000L
+        val repository = FakeHomeLostFilmRepository(
+            pageResults = mapOf(
+                1 to PageState.Content(
+                    pageNumber = 1,
+                    items = listOf(
+                        homeSummary(
+                            detailsUrl = "https://www.lostfilm.today/series/return/season_1/episode_1/",
+                        ),
+                    ),
+                    hasNextPage = true,
+                    isStale = false,
+                ),
+            ),
+        )
+        val viewModel = createHomeViewModel(
+            repository = repository,
+            savedStateHandle = SavedStateHandle(),
+            ioDispatcher = dispatcher,
+            clock = { now },
+        )
+
+        viewModel.onStart()
+        advanceUntilIdle()
+        now += 30 * 60 * 1000L + 1
+        viewModel.onStart()
+        advanceUntilIdle()
+
+        assertEquals(listOf(1, 1), repository.pageRequests)
+    }
+
+    @Test
+    fun releaseFilter_skipsPagesWithoutMatchesAndRestoresUnfilteredItems() = runTest(dispatcher) {
+        val first = homeSummary(detailsUrl = "https://www.lostfilm.today/series/first/")
+        val second = homeSummary(detailsUrl = "https://www.lostfilm.today/series/second/")
+        val watched = homeSummary(
+            detailsUrl = "https://www.lostfilm.today/series/third/",
+        ).copy(isWatched = true)
+        val repository = FakeHomeLostFilmRepository(
+            pageResults = mapOf(
+                1 to PageState.Content(1, listOf(first), true, false),
+                2 to PageState.Content(2, listOf(first, second), true, false),
+                3 to PageState.Content(3, listOf(first, second, watched), false, false),
+            ),
+        )
+        val viewModel =
+            createHomeViewModel(repository, SavedStateHandle(), ioDispatcher = dispatcher)
+        viewModel.onStart()
+        advanceUntilIdle()
+
+        viewModel.onReleaseFilterSelected(ReleaseWatchFilter.Watched)
+        advanceUntilIdle()
+
+        assertEquals(listOf(1, 2, 3), repository.pageRequests)
+        assertEquals(listOf(watched), viewModel.uiState.value.visibleNewItems)
+        assertEquals(watched.detailsUrl, viewModel.uiState.value.selectedItemKey)
+
+        viewModel.onReleaseFilterSelected(ReleaseWatchFilter.All)
+        assertEquals(listOf(first, second, watched), viewModel.uiState.value.visibleNewItems)
+        assertEquals(ReleaseWatchFilter.All, viewModel.uiState.value.favoriteReleaseFilter)
+    }
+
+    @Test
+    fun onStart_whenFavoritesRailVisible_loadsFavoritesRailAfterMainRail() = runTest(dispatcher) {
+        val allNewItem =
+            homeSummary(detailsUrl = "https://www.lostfilm.today/series/main/season_1/episode_1/")
+        val favoriteItem = homeSummary(
+            detailsUrl = "https://www.lostfilm.today/series/favorite/season_4/episode_7/",
+            titleRu = "Любимый сериал",
+        )
+        val repository = FakeHomeLostFilmRepository(
+            pageResults = mapOf(
+                1 to PageState.Content(
+                    pageNumber = 1,
+                    items = listOf(allNewItem),
+                    hasNextPage = false,
+                    isStale = false,
+                ),
+            ),
+            favoriteReleaseResults = mutableListOf(
+                FavoriteReleasesResult.Success(listOf(favoriteItem)),
+            ),
+        )
+        val viewModel = createHomeViewModel(
+            repository = repository,
+            savedStateHandle = SavedStateHandle(),
+            initialFavoritesRailVisible = true,
+            ioDispatcher = dispatcher,
+        )
+
+        viewModel.onStart()
+        advanceUntilIdle()
+
+        assertEquals(1, repository.favoriteReleaseCalls)
+        assertEquals(
+            listOf(HOME_RAIL_ALL_NEW, HOME_RAIL_FAVORITES),
+            viewModel.uiState.value.rails.map { it.id },
+        )
+        assertEquals(
+            listOf(favoriteItem),
+            viewModel.uiState.value.rails.last().items,
+        )
+    }
+
+    @Test
+    fun onStart_keepsFavoritesRailHidden_whenFeedIsUnavailableOrEmpty() = runTest(dispatcher) {
+        val repository = FakeHomeLostFilmRepository(
+            pageResults = mapOf(
+                1 to PageState.Content(
+                    pageNumber = 1,
+                    items = listOf(
+                        homeSummary(
+                            detailsUrl = "https://www.lostfilm.today/series/main/season_1/episode_1/",
+                        ),
+                    ),
+                    hasNextPage = false,
+                    isStale = false,
+                ),
+            ),
+            favoriteReleaseResults = mutableListOf(
+                FavoriteReleasesResult.Success(emptyList()),
+            ),
+        )
+        val viewModel = createHomeViewModel(
+            repository = repository,
+            savedStateHandle = SavedStateHandle(),
+            initialFavoritesRailVisible = true,
+            ioDispatcher = dispatcher,
+        )
+
+        viewModel.onStart()
+        advanceUntilIdle()
+
+        assertEquals(1, repository.favoriteReleaseCalls)
+        assertEquals(listOf(HOME_RAIL_ALL_NEW), viewModel.uiState.value.rails.map { it.id })
+    }
+
+    @Test
+    fun onFavoriteContentInvalidated_reloadsVisibleFavoritesRail() = runTest(dispatcher) {
+        val repository = FakeHomeLostFilmRepository(
+            pageResults = mapOf(
+                1 to PageState.Content(
+                    pageNumber = 1,
+                    items = listOf(
+                        homeSummary(
+                            detailsUrl = "https://www.lostfilm.today/series/main/season_1/episode_1/",
+                        ),
+                    ),
+                    hasNextPage = false,
+                    isStale = false,
+                ),
+            ),
+            favoriteReleaseResults = mutableListOf(
+                FavoriteReleasesResult.Success(
+                    listOf(
+                        homeSummary(
+                            detailsUrl = "https://www.lostfilm.today/series/favorite/season_4/episode_7/",
+                            titleRu = "До обновления",
+                        ),
+                    ),
+                ),
+                FavoriteReleasesResult.Success(
+                    listOf(
+                        homeSummary(
+                            detailsUrl = "https://www.lostfilm.today/series/favorite/season_4/episode_8/",
+                            titleRu = "После обновления",
+                        ),
+                    ),
+                ),
+            ),
+        )
+        val viewModel = createHomeViewModel(
+            repository = repository,
+            savedStateHandle = SavedStateHandle(),
+            initialFavoritesRailVisible = true,
+            ioDispatcher = dispatcher,
+        )
+
+        viewModel.onStart()
+        advanceUntilIdle()
+        viewModel.onFavoriteContentInvalidated()
+        advanceUntilIdle()
+
+        assertEquals(2, repository.favoriteReleaseCalls)
+        assertEquals(
+            "После обновления",
+            viewModel.uiState.value.rails.last().items.single().titleRu,
+        )
+    }
+
+    @Test
+    fun onFavoriteStateChanged_addsMatchingAllNewSeriesImmediately_beforeBackgroundReloadFinishes() =
+        runTest(dispatcher) {
+            val addedAllNewItem = homeSummary(
+                detailsUrl = "https://www.lostfilm.today/series/favorite/season_4/episode_8/",
+                titleRu = "Любимый сериал",
+            )
+            val repository = FakeHomeLostFilmRepository(
+                pageResults = mapOf(
+                    1 to PageState.Content(
+                        pageNumber = 1,
+                        items = listOf(
+                            homeSummary(
+                                detailsUrl = "https://www.lostfilm.today/series/main/season_1/episode_1/",
+                            ),
+                            addedAllNewItem,
+                        ),
+                        hasNextPage = false,
+                        isStale = false,
+                    ),
+                ),
+                favoriteReleaseResults = mutableListOf(
+                    FavoriteReleasesResult.Success(emptyList()),
+                    FavoriteReleasesResult.Success(listOf(addedAllNewItem)),
+                ),
+            )
+            val viewModel = createHomeViewModel(
+                repository = repository,
+                savedStateHandle = SavedStateHandle(),
+                initialFavoritesRailVisible = true,
+                ioDispatcher = dispatcher,
+            )
+
+            viewModel.onStart()
+            advanceUntilIdle()
+
+            viewModel.onFavoriteStateChanged(
+                detailsUrl = "https://www.lostfilm.today/series/favorite/season_1/episode_1/",
+                isFavorite = true,
+            )
+
+            assertEquals(listOf(addedAllNewItem), viewModel.uiState.value.favoriteItems)
+            assertEquals(
+                HomeModeContentState.Content(listOf(addedAllNewItem)),
+                viewModel.uiState.value.favoritesModeState,
+            )
+
+            advanceUntilIdle()
+
+            assertEquals(2, repository.favoriteReleaseCalls)
+            assertEquals(listOf(addedAllNewItem), viewModel.uiState.value.favoriteItems)
+        }
+}

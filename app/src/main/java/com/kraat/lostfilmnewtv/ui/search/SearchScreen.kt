@@ -48,6 +48,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -55,6 +56,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.request.ImageRequest
+import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.data.model.LostFilmSearchItem
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
 import com.kraat.lostfilmnewtv.ui.components.PosterImage
@@ -117,12 +119,12 @@ fun SearchScreen(
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Text(
-                    text = "Поиск LostFilm",
+                    text = stringResource(R.string.search_title),
                     color = TextPrimary,
                     style = LostFilmTypography.ScreenTitle,
                 )
                 Text(
-                    text = "Ищите сериалы и фильмы напрямую на LostFilm",
+                    text = stringResource(R.string.search_subtitle),
                     color = DetailsTextSecondary,
                     fontSize = 14.sp,
                 )
@@ -153,8 +155,8 @@ fun SearchScreen(
                         }
                         .testTag("search-query-input"),
                     singleLine = true,
-                    label = { Text("Запрос") },
-                    placeholder = { Text("Например: Ted или Путь дракона") },
+                    label = { Text(stringResource(R.string.search_query_label)) },
+                    placeholder = { Text(stringResource(R.string.search_query_hint)) },
                     keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
                         keyboardType = KeyboardType.Text,
                         imeAction = ImeAction.Search,
@@ -178,7 +180,7 @@ fun SearchScreen(
                     colors = ButtonDefaults.buttonColors(containerColor = DetailsAccentGold),
                 ) {
                     Text(
-                        text = "Найти",
+                        text = stringResource(R.string.search_action_find),
                         color = LocalLostFilmColors.current.onAccent,
                         fontWeight = FontWeight.SemiBold,
                     )
@@ -211,17 +213,24 @@ fun SearchScreen(
                                 containerColor = DetailsAccentGold,
                             ),
                         ) {
-                            Text("Повторить", color = LocalLostFilmColors.current.onAccent)
+                            Text(
+                                stringResource(R.string.action_retry),
+                                color = LocalLostFilmColors.current.onAccent,
+                            )
                         }
                     }
                 }
 
                 state.items.isEmpty() -> {
                     val emptyMessage = when {
-                        state.query.isBlank() -> "Введите название сериала или фильма"
-                        state.query.trim().length < 2 -> "Введите минимум 2 символа"
-                        state.submittedQuery != null -> "По запросу ничего не найдено"
-                        else -> "Начните поиск"
+                        state.query.isBlank() -> stringResource(R.string.search_hint_enter_name)
+                        state.query.trim().length < 2 -> stringResource(
+                            R.string.search_hint_min_chars,
+                        )
+                        state.submittedQuery != null -> stringResource(
+                            R.string.search_hint_nothing_found,
+                        )
+                        else -> stringResource(R.string.search_hint_start)
                     }
                     SearchCenteredStatePanel {
                         Text(
@@ -245,7 +254,7 @@ fun SearchScreen(
                                 strokeWidth = 2.dp,
                             )
                             Text(
-                                text = "Обновляем результаты",
+                                text = stringResource(R.string.search_updating),
                                 color = DetailsTextSecondary,
                                 fontSize = 14.sp,
                             )
@@ -305,8 +314,8 @@ private fun SearchResultCard(
     val background = if (isFocused) DetailsSurfaceFocused else DetailsSurfaceReadable
     val border = if (isFocused) FocusBorder else HomePanelBorder
     val kindLabel = when (item.kind) {
-        ReleaseKind.SERIES -> "Сериал"
-        ReleaseKind.MOVIE -> "Фильм"
+        ReleaseKind.SERIES -> stringResource(R.string.schedule_kind_series)
+        ReleaseKind.MOVIE -> stringResource(R.string.schedule_kind_movie)
     }
 
     Button(

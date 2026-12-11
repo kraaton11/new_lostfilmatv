@@ -16,12 +16,14 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.ui.components.tvPanelSurface
 import com.kraat.lostfilmnewtv.ui.components.tvTextFieldColors
 import com.kraat.lostfilmnewtv.ui.theme.LocalLostFilmColors
@@ -82,64 +84,67 @@ private fun AuthPanel(uiState: AuthUiState, viewModel: AuthViewModel, onNavigate
         when (val state = uiState) {
             AuthUiState.CreatingCode -> {
                 Text(
-                    text = "Вход в LostFilm",
+                    text = stringResource(R.string.auth_title),
                     style = MaterialTheme.typography.headlineMedium,
                 )
                 Spacer(modifier = Modifier.height(24.dp))
                 CircularProgressIndicator()
-                Text("Создание соединения...")
+                Text(stringResource(R.string.auth_creating_connection))
             }
 
             AuthUiState.Authenticated -> {
-                Text("Вы вошли в аккаунт!", style = MaterialTheme.typography.headlineMedium)
+                Text(
+                    stringResource(R.string.auth_signed_in),
+                    style = MaterialTheme.typography.headlineMedium,
+                )
                 Spacer(modifier = Modifier.height(16.dp))
                 Button(onClick = {
                     viewModel.logout()
                     onNavigateBack()
                 }) {
-                    Text("Выйти")
+                    Text(stringResource(R.string.auth_sign_out))
                 }
             }
 
             is AuthUiState.Expired -> {
                 Text(
-                    text = "Вход в LostFilm",
+                    text = stringResource(R.string.auth_title),
                     style = MaterialTheme.typography.headlineMedium,
                 )
                 Spacer(modifier = Modifier.height(24.dp))
                 Text(
-                    text = state.message,
+                    text = stringResource(state.messageRes),
                     color = MaterialTheme.colorScheme.error,
                     textAlign = TextAlign.Center,
                 )
                 Spacer(modifier = Modifier.height(24.dp))
                 Button(onClick = viewModel::retryAuth) {
-                    Text("Получить новый код")
+                    Text(stringResource(R.string.action_get_new_code))
                 }
                 Spacer(modifier = Modifier.height(12.dp))
                 OutlinedButton(onClick = onNavigateBack) {
-                    Text("Назад")
+                    Text(stringResource(R.string.action_back))
                 }
             }
 
             is AuthUiState.RecoverableError -> {
                 Text(
-                    text = "Вход в LostFilm",
+                    text = stringResource(R.string.auth_title),
                     style = MaterialTheme.typography.headlineMedium,
                 )
                 Spacer(modifier = Modifier.height(24.dp))
                 Text(
-                    text = state.message,
+                    text = stringResource(state.messageRes),
                     color = MaterialTheme.colorScheme.error,
                     textAlign = TextAlign.Center,
                 )
                 Spacer(modifier = Modifier.height(24.dp))
                 Button(onClick = viewModel::retryAuth) {
-                    Text("Получить новый код")
+                    Text(stringResource(R.string.action_get_new_code))
                 }
                 Spacer(modifier = Modifier.height(12.dp))
                 OutlinedButton(onClick = onNavigateBack) {
-                    Text("Назад")
+                    Text(stringResource(R.string.action_back))
                 }
             }
 
@@ -147,7 +152,10 @@ private fun AuthPanel(uiState: AuthUiState, viewModel: AuthViewModel, onNavigate
                 val qrBitmap =
                     remember(state.url) { QrCodeGenerator.generateImageBitmap(state.url, 360) }
 
-                Text("Вход с телефона", style = MaterialTheme.typography.headlineMedium)
+                Text(
+                    stringResource(R.string.auth_phone_title),
+                    style = MaterialTheme.typography.headlineMedium,
+                )
                 Spacer(modifier = Modifier.height(12.dp))
                 qrBitmap?.let {
                     Image(
@@ -158,27 +166,27 @@ private fun AuthPanel(uiState: AuthUiState, viewModel: AuthViewModel, onNavigate
                     Spacer(modifier = Modifier.height(10.dp))
                 }
                 Text(
-                    text = "1. Подключите телефон к той же Wi-Fi сети, что и ТВ\n" +
-                        "2. Отсканируйте QR и войдите в LostFilm\n" +
-                        "3. Вернитесь к ТВ, экран обновится сам",
+                    text = stringResource(R.string.auth_phone_instructions),
                     textAlign = TextAlign.Start,
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "Ссылка действует 10 минут",
+                    text = stringResource(R.string.auth_link_valid_10_minutes),
                     style = MaterialTheme.typography.bodySmall,
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     OutlinedButton(onClick = viewModel::startPhoneLoginLan) {
-                        Text("Обновить QR-код")
+                        Text(stringResource(R.string.auth_refresh_qr))
                     }
-                    OutlinedButton(onClick = onNavigateBack) { Text("Отменить") }
+                    OutlinedButton(onClick = onNavigateBack) {
+                        Text(stringResource(R.string.action_cancel))
+                    }
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 OutlinedButton(onClick = viewModel::startCredentialsLogin) {
-                    Text("Ввести логин и пароль на ТВ")
+                    Text(stringResource(R.string.auth_enter_credentials_on_tv))
                 }
             }
 
@@ -195,7 +203,10 @@ private fun AuthPanel(uiState: AuthUiState, viewModel: AuthViewModel, onNavigate
                     }
                 }
 
-                Text("Вход в LostFilm", style = MaterialTheme.typography.headlineMedium)
+                Text(
+                    stringResource(R.string.auth_title),
+                    style = MaterialTheme.typography.headlineMedium,
+                )
                 Spacer(modifier = Modifier.height(16.dp))
                 OutlinedTextField(
                     colors = tvTextFieldColors(),
@@ -216,7 +227,7 @@ private fun AuthPanel(uiState: AuthUiState, viewModel: AuthViewModel, onNavigate
                     colors = tvTextFieldColors(),
                     value = password,
                     onValueChange = { password = it },
-                    label = { Text("Пароль") },
+                    label = { Text(stringResource(R.string.auth_password_label)) },
                     singleLine = true,
                     enabled = !state.submitting,
                     visualTransformation = PasswordVisualTransformation(),
@@ -241,41 +252,55 @@ private fun AuthPanel(uiState: AuthUiState, viewModel: AuthViewModel, onNavigate
                         colors = tvTextFieldColors(),
                         value = captcha,
                         onValueChange = { captcha = it },
-                        label = { Text("Код с картинки") },
+                        label = { Text(stringResource(R.string.auth_captcha_label)) },
                         singleLine = true,
                         enabled = !state.submitting,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                         keyboardActions = KeyboardActions(onDone = { submit() }),
                         modifier = Modifier.width(420.dp).focusRequester(captchaFocus),
                     )
-                    TextButton(onClick = viewModel::refreshCaptcha) { Text("Обновить картинку") }
+                    TextButton(onClick = viewModel::refreshCaptcha) {
+                        Text(stringResource(R.string.auth_refresh_captcha))
+                    }
                 }
-                state.message?.let {
+                state.messageRes?.let {
                     Spacer(modifier = Modifier.height(8.dp))
-                    Text(it, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
+                    Text(
+                        stringResource(it),
+                        color = MaterialTheme.colorScheme.error,
+                        textAlign = TextAlign.Center,
+                    )
                 }
                 Spacer(modifier = Modifier.height(16.dp))
                 Button(onClick = { submit() }, enabled = !state.submitting) {
-                    Text(if (state.submitting) "Входим..." else "Войти")
+                    Text(
+                        stringResource(
+                            if (state.submitting) {
+                                R.string.auth_signing_in
+                            } else {
+                                R.string.action_sign_in
+                            },
+                        ),
+                    )
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 OutlinedButton(onClick = {
                     onNavigateBack()
-                }) { Text("Отмена") }
+                }) { Text(stringResource(R.string.action_cancel)) }
             }
 
             AuthUiState.Idle -> {
                 Text(
-                    text = "Вход в LostFilm",
+                    text = stringResource(R.string.auth_title),
                     style = MaterialTheme.typography.headlineMedium,
                 )
                 Spacer(modifier = Modifier.height(32.dp))
                 Button(onClick = { viewModel.startPhoneLoginLan() }) {
-                    Text("Войти с телефона (по Wi-Fi)")
+                    Text(stringResource(R.string.auth_by_phone_wifi))
                 }
                 Spacer(modifier = Modifier.height(12.dp))
                 OutlinedButton(onClick = { viewModel.startCredentialsLogin() }) {
-                    Text("Ввести логин и пароль на ТВ")
+                    Text(stringResource(R.string.auth_enter_credentials_on_tv))
                 }
             }
         }

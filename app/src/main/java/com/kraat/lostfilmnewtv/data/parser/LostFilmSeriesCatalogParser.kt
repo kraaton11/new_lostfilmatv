@@ -11,7 +11,7 @@ import kotlinx.serialization.json.contentOrNull
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
 
-class LostFilmSeriesCatalogParser(private val baseUrl: () -> String = { BASE_URL }) {
+class LostFilmSeriesCatalogParser(private val baseUrl: () -> String) {
     fun parse(html: String, fetchedAt: Long = 0L): List<ReleaseSummary> {
         val document = Jsoup.parse(html, baseUrl())
 

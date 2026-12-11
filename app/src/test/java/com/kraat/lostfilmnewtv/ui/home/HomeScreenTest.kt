@@ -36,6 +36,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "ru")
 class HomeScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
@@ -48,7 +49,9 @@ class HomeScreenTest {
             LostFilmTheme {
                 HomeScreen(
                     state = seededState(),
-                    onUpdateClick = { updateClicks += 1 },
+                    actions = HomeActions(
+                        onUpdateClick = { updateClicks += 1 },
+                    ),
                     savedAppUpdate = SavedAppUpdate(
                         latestVersion = "0.2.0",
                         apkUrl = "https://example.test/app.apk",
@@ -74,7 +77,9 @@ class HomeScreenTest {
     fun homeScreen_hidesUpdateAction_whenNoSavedUpdateExists() {
         composeRule.setContent {
             LostFilmTheme {
-                HomeScreen(state = seededState())
+                HomeScreen(
+                    state = seededState(),
+                )
             }
         }
 
@@ -82,7 +87,7 @@ class HomeScreenTest {
     }
 
     @Test
-    @Config(qualifiers = "w1366dp-h768dp-land")
+    @Config(qualifiers = "ru-w1366dp-h768dp-land")
     fun homeScreen_placesUpdateActionBeforeFavoritesAndSearch() {
         val allNewItems = listOf(
             release(
@@ -147,7 +152,9 @@ class HomeScreenTest {
     fun homeScreen_heroStage_showsSelectedReleaseContext_withReleaseMetadata() {
         composeRule.setContent {
             LostFilmTheme {
-                HomeScreen(state = seededState())
+                HomeScreen(
+                    state = seededState(),
+                )
             }
         }
 
@@ -200,27 +207,29 @@ class HomeScreenTest {
         composeRule.setContent {
             LostFilmTheme {
                 HomeScreen(
-                    loadReleasePreview = {
-                        if (it == movie.detailsUrl) {
-                            HomeReleasePreview(
-                                description = "Сюжет фильма с LostFilm.",
-                                backdropUrl = "/Static/Images/1080/Posters/poster.jpg",
-                                movieMetadata = MovieMetadata(
-                                    genres = listOf("Драма", "Триллер"),
-                                    durationMinutes = 113,
-                                    imdbRating = "8.0",
-                                ),
-                            )
-                        } else {
-                            HomeReleasePreview()
-                        }
-                    },
                     state = HomeUiState(
                         items = listOf(series, movie),
                         allNewModeState = HomeModeContentState.Content(listOf(series, movie)),
                         selectedItem = movie,
                         selectedItemKey = movie.detailsUrl,
                         hasNextPage = true,
+                    ),
+                    actions = HomeActions(
+                        loadReleasePreview = {
+                            if (it == movie.detailsUrl) {
+                                HomeReleasePreview(
+                                    description = "Сюжет фильма с LostFilm.",
+                                    backdropUrl = "/Static/Images/1080/Posters/poster.jpg",
+                                    movieMetadata = MovieMetadata(
+                                        genres = listOf("Драма", "Триллер"),
+                                        durationMinutes = 113,
+                                        imdbRating = "8.0",
+                                    ),
+                                )
+                            } else {
+                                HomeReleasePreview()
+                            }
+                        },
                     ),
                 )
             }
@@ -240,7 +249,9 @@ class HomeScreenTest {
     fun homeScreen_posterVerticalKeysStayOnPoster_andBackFocusesMenu() {
         composeRule.setContent {
             LostFilmTheme {
-                HomeScreen(state = seededState())
+                HomeScreen(
+                    state = seededState(),
+                )
             }
         }
 
@@ -282,7 +293,9 @@ class HomeScreenTest {
             LostFilmTheme {
                 HomeScreen(
                     state = seededState(),
-                    onOpenDetails = { openedUrl = it },
+                    actions = HomeActions(
+                        onOpenDetails = { openedUrl = it },
+                    ),
                 )
             }
         }
@@ -306,7 +319,9 @@ class HomeScreenTest {
     fun homeScreen_initialFocusedPoster_keepsSafeInsetFromLeftEdge() {
         composeRule.setContent {
             LostFilmTheme {
-                HomeScreen(state = seededState())
+                HomeScreen(
+                    state = seededState(),
+                )
             }
         }
 
@@ -334,7 +349,9 @@ class HomeScreenTest {
     fun homeScreen_leftFromSecondPoster_movesToPreviousPoster_notMenu() {
         composeRule.setContent {
             LostFilmTheme {
-                HomeScreen(state = seededState())
+                HomeScreen(
+                    state = seededState(),
+                )
             }
         }
 
@@ -386,7 +403,9 @@ class HomeScreenTest {
                             HomeFeedMode.Series,
                         ),
                     ),
-                    onModeSelected = { modeSelections += 1 },
+                    actions = HomeActions(
+                        onModeSelected = { modeSelections += 1 },
+                    ),
                 )
             }
         }
@@ -409,7 +428,9 @@ class HomeScreenTest {
     fun homeScreen_settingsAction_downMovesFocusToMenuLabelsAction() {
         composeRule.setContent {
             LostFilmTheme {
-                HomeScreen(state = seededState())
+                HomeScreen(
+                    state = seededState(),
+                )
             }
         }
 
@@ -515,7 +536,9 @@ class HomeScreenTest {
             LostFilmTheme {
                 HomeScreen(
                     state = state,
-                    onModeSelected = { mode -> state = stateFor(mode) },
+                    actions = HomeActions(
+                        onModeSelected = { mode -> state = stateFor(mode) },
+                    ),
                 )
             }
         }
@@ -630,7 +653,9 @@ class HomeScreenTest {
         composeRule.setContent {
             LostFilmTheme {
                 if (showHome) {
-                    HomeScreen(state = state)
+                    HomeScreen(
+                        state = state,
+                    )
                 }
             }
         }
@@ -669,7 +694,7 @@ class HomeScreenTest {
     }
 
     @Test
-    @Config(qualifiers = "w1366dp-h768dp-land")
+    @Config(qualifiers = "ru-w1366dp-h768dp-land")
     fun homeScreen_settingsAction_staysHorizontalInTvViewport_andKeepsHeroStageVisible() {
         composeRule.setContent {
             LostFilmTheme {
@@ -700,7 +725,7 @@ class HomeScreenTest {
     }
 
     @Test
-    @Config(qualifiers = "w1366dp-h768dp-land")
+    @Config(qualifiers = "ru-w1366dp-h768dp-land")
     fun homeScreen_longEpisodeTitle_staysOnOneLine_withReleaseMetadata() {
         val longEpisodeTitle = "Когда слишком много правды, она перестает помещаться в одну строку и начинает бороться за место на экране"
 
@@ -729,7 +754,7 @@ class HomeScreenTest {
     }
 
     @Test
-    @Config(qualifiers = "w1366dp-h768dp-land")
+    @Config(qualifiers = "ru-w1366dp-h768dp-land")
     fun homeScreen_shortEpisodeTitle_keepsComfortableBottomInsetInsideHeroStage() {
         composeRule.setContent {
             LostFilmTheme {
@@ -766,11 +791,13 @@ class HomeScreenTest {
     }
 
     @Test
-    @Config(qualifiers = "w1366dp-h768dp-land")
+    @Config(qualifiers = "ru-w1366dp-h768dp-land")
     fun homeScreen_newReleasesLabelBothPostersWithoutRequiringFocus() {
         composeRule.setContent {
             LostFilmTheme {
-                HomeScreen(state = seededState(movieWatched = true))
+                HomeScreen(
+                    state = seededState(movieWatched = true),
+                )
             }
         }
 
@@ -811,7 +838,9 @@ class HomeScreenTest {
             LostFilmTheme {
                 HomeScreen(
                     state = state,
-                    onEndReached = { if (state.favoritesHasNextPage) requests++ },
+                    actions = HomeActions(
+                        onEndReached = { if (state.favoritesHasNextPage) requests++ },
+                    ),
                 )
             }
         }
@@ -891,13 +920,15 @@ class HomeScreenTest {
             LostFilmTheme {
                 HomeScreen(
                     state = state,
-                    onModeSelected = { mode ->
-                        state = homeStateWithModes(
-                            selectedMode = mode,
-                            allNewItems = allNewItems,
-                            favoriteItems = favoriteItems,
-                        )
-                    },
+                    actions = HomeActions(
+                        onModeSelected = { mode ->
+                            state = homeStateWithModes(
+                                selectedMode = mode,
+                                allNewItems = allNewItems,
+                                favoriteItems = favoriteItems,
+                            )
+                        },
+                    ),
                 )
             }
         }
@@ -953,13 +984,15 @@ class HomeScreenTest {
             LostFilmTheme {
                 HomeScreen(
                     state = state,
-                    onModeSelected = { mode ->
-                        state = homeStateWithModes(
-                            selectedMode = mode,
-                            allNewItems = allNewItems,
-                            favoriteItems = favoriteItems,
-                        )
-                    },
+                    actions = HomeActions(
+                        onModeSelected = { mode ->
+                            state = homeStateWithModes(
+                                selectedMode = mode,
+                                allNewItems = allNewItems,
+                                favoriteItems = favoriteItems,
+                            )
+                        },
+                    ),
                 )
             }
         }
@@ -1030,13 +1063,15 @@ class HomeScreenTest {
             LostFilmTheme {
                 HomeScreen(
                     state = state,
-                    onModeSelected = { mode ->
-                        state = homeStateWithModes(
-                            selectedMode = mode,
-                            allNewItems = allNewItems,
-                            favoriteItems = favoriteItems,
-                        )
-                    },
+                    actions = HomeActions(
+                        onModeSelected = { mode ->
+                            state = homeStateWithModes(
+                                selectedMode = mode,
+                                allNewItems = allNewItems,
+                                favoriteItems = favoriteItems,
+                            )
+                        },
+                    ),
                 )
             }
         }
@@ -1115,13 +1150,15 @@ class HomeScreenTest {
             LostFilmTheme {
                 HomeScreen(
                     state = state,
-                    onModeSelected = { mode ->
-                        state = homeStateWithModes(
-                            selectedMode = mode,
-                            allNewItems = allNewItems,
-                            favoriteItems = favoriteItems,
-                        )
-                    },
+                    actions = HomeActions(
+                        onModeSelected = { mode ->
+                            state = homeStateWithModes(
+                                selectedMode = mode,
+                                allNewItems = allNewItems,
+                                favoriteItems = favoriteItems,
+                            )
+                        },
+                    ),
                 )
             }
         }
@@ -1197,13 +1234,15 @@ class HomeScreenTest {
             LostFilmTheme {
                 HomeScreen(
                     state = state,
-                    onModeSelected = { mode ->
-                        state = homeStateWithModes(
-                            selectedMode = mode,
-                            allNewItems = allNewItems,
-                            favoriteItems = favoriteItems,
-                        )
-                    },
+                    actions = HomeActions(
+                        onModeSelected = { mode ->
+                            state = homeStateWithModes(
+                                selectedMode = mode,
+                                allNewItems = allNewItems,
+                                favoriteItems = favoriteItems,
+                            )
+                        },
+                    ),
                 )
             }
         }
@@ -1323,7 +1362,7 @@ class HomeScreenTest {
 
     @Test
     @OptIn(ExperimentalTestApi::class)
-    @Config(qualifiers = "w1280dp-h720dp-land")
+    @Config(qualifiers = "ru-w1280dp-h720dp-land")
     fun homeScreen_moviesCarouselSitsBelowSelectedFilmInformation() {
         val movies = List(2) { index ->
             release(
@@ -1346,19 +1385,21 @@ class HomeScreenTest {
                         allNewItems = movies,
                         favoriteItems = movies,
                     ),
-                    onOpenDetails = { opened = it },
-                    onEndReached = { endReached++ },
-                    loadReleasePreview = { url ->
-                        if (url == movies[1].detailsUrl) {
-                            HomeReleasePreview(
-                                description = "Описание второго фильма",
-                                movieMetadata = MovieMetadata(listOf("Драма"), 97, "7.3"),
-                                movieYear = 2026,
-                            )
-                        } else {
-                            HomeReleasePreview(description = "Описание первого фильма")
-                        }
-                    },
+                    actions = HomeActions(
+                        onOpenDetails = { opened = it },
+                        onEndReached = { endReached++ },
+                        loadReleasePreview = { url ->
+                            if (url == movies[1].detailsUrl) {
+                                HomeReleasePreview(
+                                    description = "Описание второго фильма",
+                                    movieMetadata = MovieMetadata(listOf("Драма"), 97, "7.3"),
+                                    movieYear = 2026,
+                                )
+                            } else {
+                                HomeReleasePreview(description = "Описание первого фильма")
+                            }
+                        },
+                    ),
                 )
             }
         }
@@ -1404,7 +1445,7 @@ class HomeScreenTest {
 
     @Test
     @OptIn(ExperimentalTestApi::class)
-    @Config(qualifiers = "w1280dp-h720dp-land")
+    @Config(qualifiers = "ru-w1280dp-h720dp-land")
     fun homeScreen_seriesCarouselUpdatesInfoAndOpensEpisodeGuide() {
         val series = List(2) { index ->
             release(
@@ -1426,24 +1467,26 @@ class HomeScreenTest {
                         allNewItems = series,
                         favoriteItems = series,
                     ),
-                    loadReleasePreview = { url ->
-                        HomeReleasePreview(
-                            description = if (url ==
-                                series[1].detailsUrl
-                            ) {
-                                "Описание второго сериала"
-                            } else {
-                                null
-                            },
-                            seriesOverview = SeriesOverview(
-                                url,
-                                "",
-                                genresRu = "Драма",
-                                imdbRating = "8.2",
-                            ),
-                        )
-                    },
-                    onOpenSeriesGuide = { opened = it },
+                    actions = HomeActions(
+                        loadReleasePreview = { url ->
+                            HomeReleasePreview(
+                                description = if (url ==
+                                    series[1].detailsUrl
+                                ) {
+                                    "Описание второго сериала"
+                                } else {
+                                    null
+                                },
+                                seriesOverview = SeriesOverview(
+                                    url,
+                                    "",
+                                    genresRu = "Драма",
+                                    imdbRating = "8.2",
+                                ),
+                            )
+                        },
+                        onOpenSeriesGuide = { opened = it },
+                    ),
                 )
             }
         }
@@ -1623,13 +1666,15 @@ class HomeScreenTest {
             LostFilmTheme {
                 HomeScreen(
                     state = state,
-                    onModeSelected = { mode ->
-                        state = homeStateWithModes(
-                            selectedMode = mode,
-                            allNewItems = allNewItems,
-                            favoriteItems = favoriteItems,
-                        )
-                    },
+                    actions = HomeActions(
+                        onModeSelected = { mode ->
+                            state = homeStateWithModes(
+                                selectedMode = mode,
+                                allNewItems = allNewItems,
+                                favoriteItems = favoriteItems,
+                            )
+                        },
+                    ),
                 )
             }
         }

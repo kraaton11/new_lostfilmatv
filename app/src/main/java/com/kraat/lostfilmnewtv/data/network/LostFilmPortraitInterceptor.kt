@@ -3,7 +3,7 @@ package com.kraat.lostfilmnewtv.data.network
 import coil.intercept.Interceptor
 import coil.request.ImageResult
 import coil.request.SuccessResult
-import com.kraat.lostfilmnewtv.data.parser.LostFilmBaseUrl
+import com.kraat.lostfilmnewtv.data.mirror.LostFilmBaseUrl
 import com.kraat.lostfilmnewtv.data.parser.lostFilmPortraitUrl
 
 internal const val PREFER_SERIES_PORTRAIT = "lostfilm.preferSeriesPortrait"

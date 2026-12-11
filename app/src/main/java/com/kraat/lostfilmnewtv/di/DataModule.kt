@@ -5,10 +5,11 @@ import com.kraat.lostfilmnewtv.data.auth.AuthRepository
 import com.kraat.lostfilmnewtv.data.auth.AuthRepositoryContract
 import com.kraat.lostfilmnewtv.data.auth.EncryptedSessionStore
 import com.kraat.lostfilmnewtv.data.db.ReleaseDao
+import com.kraat.lostfilmnewtv.data.mirror.LostFilmBaseUrl
 import com.kraat.lostfilmnewtv.data.network.LostFilmHttpClient
 import com.kraat.lostfilmnewtv.data.network.LostFilmLoginClient
 import com.kraat.lostfilmnewtv.data.network.LostFilmSessionVerifier
-import com.kraat.lostfilmnewtv.data.parser.LostFilmBaseUrl
+import com.kraat.lostfilmnewtv.data.network.accountOrigins
 import com.kraat.lostfilmnewtv.data.parser.LostFilmDetailsParser
 import com.kraat.lostfilmnewtv.data.parser.LostFilmListParser
 import com.kraat.lostfilmnewtv.data.parser.LostFilmScheduleParser
@@ -50,7 +51,11 @@ object DataModule {
     fun provideLostFilmSessionVerifier(
         okHttpClient: OkHttpClient,
         mirror: LostFilmBaseUrl,
-    ): LostFilmSessionVerifier = LostFilmSessionVerifier(okHttpClient, baseUrl = mirror::get)
+    ): LostFilmSessionVerifier = LostFilmSessionVerifier(
+        okHttpClient,
+        baseUrl = mirror::get,
+        allowedOrigins = { accountOrigins(mirror) },
+    )
 
     @Provides
     @Singleton

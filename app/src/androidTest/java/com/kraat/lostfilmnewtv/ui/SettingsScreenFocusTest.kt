@@ -28,6 +28,7 @@ import com.kraat.lostfilmnewtv.ui.settings.PhoneAddressInput
 import com.kraat.lostfilmnewtv.ui.settings.SettingsActions
 import com.kraat.lostfilmnewtv.ui.settings.SettingsScreen
 import com.kraat.lostfilmnewtv.ui.settings.SettingsSection
+import com.kraat.lostfilmnewtv.ui.settings.SettingsUiState
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmTheme
 import com.kraat.lostfilmnewtv.updates.UpdateCheckMode
 import kotlinx.coroutines.awaitCancellation
@@ -44,14 +45,16 @@ class SettingsScreenFocusTest {
         composeRule.setContent {
             LostFilmTheme {
                 SettingsScreen(
-                    selectedQuality = PlaybackQualityPreference.Q1080,
-                    selectedUpdateMode = UpdateCheckMode.MANUAL,
-                    selectedChannelMode = AndroidTvChannelMode.ALL_NEW,
-                    installedVersionText = "0.1.0",
-                    latestVersionText = "0.2.0",
-                    statusText = "Доступно обновление",
-                    isCheckingForUpdates = false,
-                    installUrl = "https://example.test/app.apk",
+                    state = SettingsUiState(
+                        playbackQuality = PlaybackQualityPreference.Q1080,
+                        updateMode = UpdateCheckMode.MANUAL,
+                        channelMode = AndroidTvChannelMode.ALL_NEW,
+                        installedVersionText = "0.1.0",
+                        latestVersionText = "0.2.0",
+                        statusText = "Доступно обновление",
+                        isCheckingForUpdates = false,
+                        installUrl = "https://example.test/app.apk",
+                    ),
                     actions = SettingsActions(
                         onQualitySelected = {},
                         onUpdateModeSelected = {},
@@ -92,14 +95,16 @@ class SettingsScreenFocusTest {
         composeRule.setContent {
             LostFilmTheme {
                 SettingsScreen(
-                    selectedQuality = PlaybackQualityPreference.Q1080,
-                    selectedUpdateMode = UpdateCheckMode.MANUAL,
-                    selectedChannelMode = AndroidTvChannelMode.ALL_NEW,
-                    installedVersionText = "0.1.0",
-                    latestVersionText = null,
-                    statusText = null,
-                    isCheckingForUpdates = false,
-                    installUrl = null,
+                    state = SettingsUiState(
+                        playbackQuality = PlaybackQualityPreference.Q1080,
+                        updateMode = UpdateCheckMode.MANUAL,
+                        channelMode = AndroidTvChannelMode.ALL_NEW,
+                        installedVersionText = "0.1.0",
+                        latestVersionText = null,
+                        statusText = null,
+                        isCheckingForUpdates = false,
+                        installUrl = null,
+                    ),
                     actions = SettingsActions(
                         onQualitySelected = {},
                         onUpdateModeSelected = {},
@@ -372,19 +377,21 @@ class SettingsScreenFocusTest {
             InterceptPlatformTextInput(interceptor = { _, _ -> awaitCancellation() }) {
                 LostFilmTheme {
                     SettingsScreen(
-                        currentSection = section,
-                        torrServePassword = torrServePassword,
-                        phoneAddressSection = section,
-                        phoneAddressInput = phoneInput(),
-                        cacheClearState = cacheClearState(),
-                        selectedQuality = PlaybackQualityPreference.Q1080,
-                        selectedUpdateMode = UpdateCheckMode.MANUAL,
-                        selectedChannelMode = AndroidTvChannelMode.ALL_NEW,
-                        installedVersionText = "0.1.0",
-                        latestVersionText = null,
-                        statusText = null,
-                        isCheckingForUpdates = false,
-                        installUrl = null,
+                        state = SettingsUiState(
+                            currentSection = section,
+                            torrServePassword = torrServePassword,
+                            phoneAddressSection = section,
+                            phoneAddressInput = phoneInput(),
+                            cacheClearState = cacheClearState(),
+                            playbackQuality = PlaybackQualityPreference.Q1080,
+                            updateMode = UpdateCheckMode.MANUAL,
+                            channelMode = AndroidTvChannelMode.ALL_NEW,
+                            installedVersionText = "0.1.0",
+                            latestVersionText = null,
+                            statusText = null,
+                            isCheckingForUpdates = false,
+                            installUrl = null,
+                        ),
                         actions = SettingsActions(
                             onClearCache = onClearCache,
                             onStartPhoneAddressInput = onPhoneStart,

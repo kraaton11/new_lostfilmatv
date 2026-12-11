@@ -1,5 +1,7 @@
-package com.kraat.lostfilmnewtv.data.network
+package com.kraat.lostfilmnewtv.data.mirror
 
+import com.kraat.lostfilmnewtv.data.network.OkHttpLostFilmHttpClient
+import com.kraat.lostfilmnewtv.data.network.awaitBody
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject

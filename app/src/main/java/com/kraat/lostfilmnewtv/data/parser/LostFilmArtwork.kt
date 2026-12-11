@@ -4,32 +4,30 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.jsoup.nodes.Element
 
 /** Keeps the image address independent of the currently selected mirror. */
-fun lostFilmArtworkPath(raw: String?, baseUrl: String = BASE_URL): String? {
+fun lostFilmArtworkPath(raw: String?, baseUrl: String): String? {
     val source = raw?.trim()?.takeIf { it.isNotEmpty() } ?: return null
     val base = baseUrl.toHttpUrlOrNull() ?: return null
     val image = base.resolve(source) ?: return null
-    val sameHost = image.host.removePrefix("www.") == base.host.removePrefix("www.")
-    if (!sameHost && !image.host.isKnownLostFilmMirror()) return null
+    // A stored image may come from a previously selected (possibly custom) mirror.
+    // The LostFilm path shape is the trust signal here, not the host: the returned
+    // path-only value is always resolved against the currently selected mirror.
     if (!image.encodedPath.startsWith("/Static/Images/", ignoreCase = true)) return null
 
     return image.encodedQuery?.let { "${image.encodedPath}?$it" } ?: image.encodedPath
 }
 
 /** Resolves a stored image path on the selected LostFilm server. */
-fun lostFilmArtworkUrl(raw: String?, baseUrl: String = BASE_URL): String? {
+fun lostFilmArtworkUrl(raw: String?, baseUrl: String): String? {
     val path = lostFilmArtworkPath(raw, baseUrl) ?: return null
     return baseUrl.toHttpUrlOrNull()?.resolve(path)?.toString()
 }
 
-internal fun Element.lostFilmImagePath(selector: String, baseUrl: String = BASE_URL): String? =
+internal fun Element.lostFilmImagePath(selector: String, baseUrl: String): String? =
     select(selector).firstNotNullOfOrNull { lostFilmArtworkPath(it.attr("src"), baseUrl) }
 
-internal fun hasLegacyArtwork(
-    poster: String,
-    backdrop: String?,
-    baseUrl: String = BASE_URL,
-): Boolean = (poster.isNotBlank() && lostFilmArtworkPath(poster, baseUrl) == null) ||
-    (!backdrop.isNullOrBlank() && lostFilmArtworkPath(backdrop, baseUrl) == null)
+internal fun hasLegacyArtwork(poster: String, backdrop: String?, baseUrl: String): Boolean =
+    (poster.isNotBlank() && lostFilmArtworkPath(poster, baseUrl) == null) ||
+        (!backdrop.isNullOrBlank() && lostFilmArtworkPath(backdrop, baseUrl) == null)
 
 private val lostFilmSeasonThumbnail =
     Regex(
@@ -46,7 +44,7 @@ private val lostFilmSeriesIcon =
 /** Resolves a portrait for a published season or, by request, a series catalog cover. */
 internal fun lostFilmPortraitUrl(
     raw: String,
-    baseUrl: String = BASE_URL,
+    baseUrl: String,
     preferSeriesPortrait: Boolean = false,
     episodeSeason: Int? = null,
 ): String? {
