@@ -32,9 +32,7 @@
       ],
       "groupName": "kotlin-toolchain",
       "rangeStrategy": "pin",
-      "excludeVersions": [
-        ">= 2.3.0"
-      ]
+      "allowedVersions": "<2.3.0"
     },
     {
       "description": "AGP, Gradle wrapper и Kotlin обновлять только вручную одной правкой",
