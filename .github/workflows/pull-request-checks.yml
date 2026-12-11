@@ -106,10 +106,15 @@ jobs:
           target: android-tv
           arch: x86
           profile: tv_1080p
-          # Эмулятор по умолчанию en-US, а instrumented-тесты ищут русские строки
-          # из values/ (коммит 997c582). Явно поднимаем ru-RU перед тестами.
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -locale ru-RU
+          # Эмулятор по умолчанию en-US (флаг -locale эмулятор не знает), а
+          # instrumented-тесты ищут русские строки из values/ (коммит 997c582).
+          # Выставляем ru-RU через adb перед запуском тестов.
           script: >-
+            adb shell settings put system system_locales ru-RU
+            adb shell setprop persist.sys.locale ru-RU
+            adb shell stop
+            adb shell start
+            adb wait-for-device
             ./gradlew --no-parallel :app:connectedDebugAndroidTest
             -Pandroid.testInstrumentationRunnerArguments.class=com.kraat.lostfilmnewtv.ui.AnonymousBrowsingSmokeTest
 
@@ -122,8 +127,13 @@ jobs:
           target: android-tv
           arch: x86
           profile: tv_1080p
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -locale ru-RU
-          script: ./gradlew --no-parallel :app:connectedDebugAndroidTest
+          script: >-
+            adb shell settings put system system_locales ru-RU
+            adb shell setprop persist.sys.locale ru-RU
+            adb shell stop
+            adb shell start
+            adb wait-for-device
+            ./gradlew --no-parallel :app:connectedDebugAndroidTest
 
       - name: Upload Android TV test results
         if: ${{ !cancelled() }}
