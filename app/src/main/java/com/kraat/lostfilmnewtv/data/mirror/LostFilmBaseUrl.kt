@@ -7,20 +7,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 
-/**
- * Built-in LostFilm mirror hosts. A user may also configure any other mirror in Settings;
- * such a custom mirror is trusted because the user explicitly selected it, so it is accepted
- * through [LostFilmBaseUrl] rather than this list.
- */
-private val lostFilmMirrorHosts = setOf(
-    "lostfilm.today",
-    "lostfilm.tv",
-    "lostfilm.download",
-)
-
-internal fun String.isKnownLostFilmMirror(): Boolean =
-    removePrefix("www.").removePrefix("static.") in lostFilmMirrorHosts
-
 /** Owns the active mirror for one application component. */
 @Singleton
 class LostFilmBaseUrl @Inject constructor() {

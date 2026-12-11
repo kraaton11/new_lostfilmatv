@@ -50,6 +50,14 @@ class LostFilmPortraitTest {
     @Test
     fun ignoresFilmImagesAndUnrelatedHosts() {
         assertNull(lostFilmPortraitUrl("$mirror/Static/Images/1080/Posters/poster.jpg", mirror))
+        assertEquals(
+            "$mirror/Static/Images/362/Posters/shmoster_s10.jpg",
+            lostFilmPortraitUrl(
+                "https://example.com/Static/Images/362/Posters/image_s10.jpg",
+                mirror,
+                preferSeriesPortrait = true,
+            ),
+        )
         assertNull(
             lostFilmPortraitUrl(
                 "https://example.com/Static/Images/362/Posters/image_s10.jpg",

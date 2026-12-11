@@ -88,7 +88,7 @@ class OkHttpLostFilmHttpClient(
 
     private val mirrorChecker by lazy { LostFilmMirrorChecker(okHttpClient) }
 
-    private fun accountHosts(): Set<String> = accountHosts(mirror)
+    private fun accountOrigins(): Set<String> = accountOrigins(mirror)
 
     override suspend fun fetchNewPage(pageNumber: Int): String = withContext(Dispatchers.IO) {
         executeLostFilm(expectReleasePage = pageNumber <= 1) { baseUrl ->
@@ -223,7 +223,7 @@ class OkHttpLostFilmHttpClient(
             .url(parsedUrl)
             .header("User-Agent", USER_AGENT_PUBLIC)
 
-        requestBuilder.addLostFilmSessionCookie(parsedUrl, cookieHeader, accountHosts())
+        requestBuilder.addLostFilmSessionCookie(parsedUrl, cookieHeader, accountOrigins())
 
         val body = okHttpClient.newCall(requestBuilder.build()).awaitBody()
         if (cookieHeader != null && lostFilmResponseLooksAnonymous(body)) {
@@ -292,7 +292,7 @@ class OkHttpLostFilmHttpClient(
         requestBuilder.addLostFilmSessionCookie(
             ajaxUrl,
             sessionStore?.read()?.toCookieString(),
-            accountHosts(),
+            accountOrigins(),
         )
         return okHttpClient.newCall(requestBuilder.build()).awaitBody()
     }
@@ -333,7 +333,7 @@ private class RejectedLostFilmUrl(message: String) : IOException(message)
 
 private fun requireLostFilmUrl(url: String, baseUrl: String = BASE_URL): HttpUrl {
     val parsed = url.toHttpUrlOrNull() ?: throw RejectedLostFilmUrl("Invalid LostFilm URL")
-    if (parsed.scheme != "https" || parsed.host !in lostFilmCookieHosts(baseUrl)) {
+    if (parsed.scheme != "https" || parsed.origin() !in lostFilmOrigins(baseUrl)) {
         throw RejectedLostFilmUrl("Rejected non-LostFilm URL: ${parsed.redactedForError()}")
     }
     return parsed
@@ -359,28 +359,42 @@ private const val FALLBACK_LOSTFILM_HOST = "www.lostfilm.today"
 private const val TORRENT_PAGE_HOST = "n.tracktor.site"
 
 /**
- * Hosts allowed for LostFilm requests, derived from the currently configured base URL
- * (`BASE_URL`). Changing the host in Settings therefore also updates this allowlist.
+ * Origins allowed for LostFilm requests, derived from the currently configured base URL
+ * (`BASE_URL`). Changing the mirror in Settings therefore also updates this allowlist.
+ * Both the `www.` and bare host forms are accepted because a custom mirror may answer
+ * redirects between them, and the configured port (including a non-default one) is kept.
  */
-private fun lostFilmCookieHosts(baseUrl: String = BASE_URL): Set<String> {
-    val host = baseUrl.toHttpUrlOrNull()?.host?.takeIf { it.isNotBlank() } ?: FALLBACK_LOSTFILM_HOST
+private fun lostFilmOrigins(baseUrl: String = BASE_URL): Set<String> {
+    val parsed = baseUrl.toHttpUrlOrNull()
+    val host = parsed?.host?.takeIf { it.isNotBlank() } ?: FALLBACK_LOSTFILM_HOST
+    val port = parsed?.port ?: 443
     val bareHost = host.removePrefix("www.")
-    return setOf(bareHost, "www.$bareHost")
+    return setOf(bareHost, "www.$bareHost").mapTo(mutableSetOf()) { "https://$it:$port" }
 }
 
 /**
- * Hosts a session cookie may be sent to: the mirror selected by the user (any host the
- * user configured in Settings) plus the built-in mirrors. Custom mirrors come entirely
- * from [LostFilmBaseUrl] — there is no fixed allowlist beyond that.
+ * Origins a session cookie may be sent to: the mirror selected by the user (any origin
+ * the user configured in Settings) plus the built-in mirrors. Custom mirrors come
+ * entirely from [LostFilmBaseUrl] — there is no fixed allowlist beyond that.
  */
-internal fun accountHosts(mirror: LostFilmBaseUrl): Set<String> =
-    lostFilmCookieHosts(mirror.get()) +
+internal fun accountOrigins(mirror: LostFilmBaseUrl): Set<String> =
+    lostFilmOrigins(mirror.get()) +
         LostFilmBaseUrl.selectableMirrors.flatMap { mirrorUrl ->
-            lostFilmCookieHosts(mirrorUrl)
+            lostFilmOrigins(mirrorUrl)
         }
 
+/**
+ * Hosts allowed for public LostFilm requests made against [baseUrl]. The check is done
+ * against the same-origin variants generated from the user-configured mirror, including
+ * its port, so arbitrary mirrors (and their `www.` redirects) keep working.
+ */
+private fun lostFilmHosts(baseUrl: String = BASE_URL): Set<String> =
+    lostFilmOrigins(baseUrl)
+        .mapNotNull { it.toHttpUrlOrNull()?.host }
+        .toSet()
+
 private fun torrentPageHosts(baseUrl: String): Set<String> =
-    lostFilmCookieHosts(baseUrl) + TORRENT_PAGE_HOST
+    lostFilmHosts(baseUrl) + TORRENT_PAGE_HOST
 
 internal suspend fun Call.awaitBody(): String = suspendCancellableCoroutine { continuation ->
     continuation.invokeOnCancellation { cancel() }

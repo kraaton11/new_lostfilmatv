@@ -1,6 +1,5 @@
 package com.kraat.lostfilmnewtv.data.parser
 
-import com.kraat.lostfilmnewtv.data.mirror.isKnownLostFilmMirror
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.jsoup.nodes.Element
 
@@ -9,8 +8,9 @@ fun lostFilmArtworkPath(raw: String?, baseUrl: String): String? {
     val source = raw?.trim()?.takeIf { it.isNotEmpty() } ?: return null
     val base = baseUrl.toHttpUrlOrNull() ?: return null
     val image = base.resolve(source) ?: return null
-    val sameHost = image.host.removePrefix("www.") == base.host.removePrefix("www.")
-    if (!sameHost && !image.host.isKnownLostFilmMirror()) return null
+    // A stored image may come from a previously selected (possibly custom) mirror.
+    // The LostFilm path shape is the trust signal here, not the host: the returned
+    // path-only value is always resolved against the currently selected mirror.
     if (!image.encodedPath.startsWith("/Static/Images/", ignoreCase = true)) return null
 
     return image.encodedQuery?.let { "${image.encodedPath}?$it" } ?: image.encodedPath

@@ -205,7 +205,10 @@ internal fun resolveUrl(url: String, baseUrl: String): String = when {
 
 private fun String.onSelectedLostFilmMirror(baseUrl: String): String {
     val link = toHttpUrlOrNull() ?: return this
-    if (!link.host.isKnownLostFilmMirror()) return this
+    // A saved link may carry the host of a previously selected (possibly custom) mirror.
+    // Decide by URL shape, not by a built-in host list: rewrite /series/ and /movies/
+    // pages onto the mirror the user has selected now. Anything else is left untouched,
+    // and the HTTP layer still rejects requests that do not target the selected mirror.
     if (!link.encodedPath.startsWith("/series/") &&
         !link.encodedPath.startsWith("/movies/")
     ) {

@@ -355,6 +355,31 @@ class AuthenticatedLostFilmHttpClientTest {
     }
 
     @Test
+    fun fetchNewPage_sendsSessionCookieToCustomMirrorWithNonDefaultPort() = runTest {
+        var capturedRequest: Request? = null
+        val client = OkHttpLostFilmHttpClient(
+            sessionStore = FakeSessionStore(
+                LostFilmSession(
+                    cookies = listOf(
+                        LostFilmCookie("lf_session", "cookie-value", ".lostfilm.one"),
+                    ),
+                ),
+            ),
+            okHttpClient = recordingClient { request ->
+                capturedRequest = request
+                "<html><div class=\"serials-list\"><div class=\"row\"></div></div></html>"
+            },
+            mirror = LostFilmBaseUrl().apply { set("https://lostfilm.one:8443") },
+        )
+
+        client.fetchNewPage(1)
+
+        val request = requireNotNull(capturedRequest)
+        assertEquals("https://lostfilm.one:8443/new/", request.url.toString())
+        assertEquals("lf_session=cookie-value", request.header("Cookie"))
+    }
+
+    @Test
     fun fetchTorrentPage_doesNotSendSessionCookieToAllowedTorrentHost() = runTest {
         var capturedRequest: Request? = null
         val client = AuthenticatedLostFilmHttpClient(

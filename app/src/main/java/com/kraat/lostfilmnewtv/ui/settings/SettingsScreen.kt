@@ -43,7 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kraat.lostfilmnewtv.BuildConfig
 import com.kraat.lostfilmnewtv.R
-import com.kraat.lostfilmnewtv.data.parser.LostFilmBaseUrl
+import com.kraat.lostfilmnewtv.data.mirror.LostFilmBaseUrl
 import com.kraat.lostfilmnewtv.playback.PlaybackQualityPreference
 import com.kraat.lostfilmnewtv.playback.WatchedMarkingMode
 import com.kraat.lostfilmnewtv.tvchannel.AndroidTvChannelMode
@@ -90,6 +90,9 @@ fun SettingsScreen(
     val railRequesters = remember(visibleSections) {
         visibleSections.associateWith { FocusRequester() }
     }
+    // The active mirror may be a user-configured one (e.g. lostfilm.one) rather than a
+    // built-in preset, so its focus requester must exist even though no radio row for it
+    // is rendered. getOrPut keeps this safe if the active mirror changes later.
     val contentRequesters = remember {
         buildMap {
             qualityOptions.forEach { put(it.buttonTag(), FocusRequester()) }
@@ -119,9 +122,11 @@ fun SettingsScreen(
             put(SettingsFocusTarget.LostFilmHostReset.toTag(), FocusRequester())
             put(SettingsFocusTarget.LostFilmHostCheck.toTag(), FocusRequester())
             put(SettingsFocusTarget.LostFilmAutomaticMirror.toTag(), FocusRequester())
-            LostFilmBaseUrl.selectableMirrors.forEach { url ->
-                put(SettingsFocusTarget.LostFilmMirror(url).toTag(), FocusRequester())
-            }
+            (LostFilmBaseUrl.selectableMirrors + activeLostFilmHost)
+                .filter { it.isNotBlank() }
+                .forEach { url ->
+                    put(SettingsFocusTarget.LostFilmMirror(url).toTag(), FocusRequester())
+                }
             put(SettingsFocusTarget.CheckForUpdates.toTag(), FocusRequester())
             put(SettingsFocusTarget.InstallUpdate.toTag(), FocusRequester())
             put(SettingsFocusTarget.AccountAuth.toTag(), FocusRequester())
@@ -270,7 +275,11 @@ fun SettingsScreen(
                         torrServeExpanded = torrServeExpanded,
                         activeLostFilmHost = activeLostFilmHost,
                         rememberedActionBySection = rememberedActionBySection,
-                    ).let { contentRequesters.getValue(it.toTag()) }
+                    ).let { target ->
+                        @Suppress("UNCHECKED_CAST")
+                        (contentRequesters as MutableMap<String, FocusRequester>)
+                            .getOrPut(target.toTag()) { FocusRequester() }
+                    }
                 },
                 modifier = Modifier
                     .fillMaxWidth(0.37f)
@@ -700,8 +709,7 @@ private fun targetContentTag(
         SettingsSection.CHANNEL -> SettingsFocusTarget.ChannelMode(channelMode)
         SettingsSection.UPDATES -> SettingsFocusTarget.UpdateChannel(updateMode)
         SettingsSection.SOURCE -> SettingsFocusTarget.LostFilmMirror(
-            activeLostFilmHost.takeIf { it in LostFilmBaseUrl.selectableMirrors }
-                ?: LostFilmBaseUrl.selectableMirrors.first(),
+            activeLostFilmHost.ifBlank { LostFilmBaseUrl.DEFAULT },
         )
         SettingsSection.ABOUT -> SettingsFocusTarget.ClearCache
     }

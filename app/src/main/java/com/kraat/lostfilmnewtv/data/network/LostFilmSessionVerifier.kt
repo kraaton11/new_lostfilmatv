@@ -12,12 +12,12 @@ class LostFilmSessionVerifier(
     okHttpClient: OkHttpClient,
     private val probeUrl: String = "",
     private val baseUrl: () -> String = { LostFilmBaseUrl.DEFAULT },
-    private val allowedHosts: () -> Set<String> = {
-        accountHosts(LostFilmBaseUrl().apply { set(baseUrl()) })
+    private val allowedOrigins: () -> Set<String> = {
+        accountOrigins(LostFilmBaseUrl().apply { set(baseUrl()) })
     },
 ) {
     private val client = if (probeUrl.isBlank()) {
-        okHttpClient.withLostFilmAccountRedirectGuard(allowedHosts)
+        okHttpClient.withLostFilmAccountRedirectGuard(allowedOrigins)
     } else {
         okHttpClient
     }
@@ -25,7 +25,7 @@ class LostFilmSessionVerifier(
     suspend fun verify(session: LostFilmSession): Boolean = withContext(Dispatchers.IO) {
         val target = probeUrl.ifBlank {
             "${baseUrl().trimEnd('/')}/".also {
-                requireLostFilmAccountUrl(it.toHttpUrlOrNull(), allowedHosts())
+                requireLostFilmAccountUrl(it.toHttpUrlOrNull(), allowedOrigins())
             }
         }
         val request = Request.Builder()

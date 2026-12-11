@@ -7,7 +7,7 @@ import com.kraat.lostfilmnewtv.data.network.LostFilmConcurrencyLimits.LOSTFILM_M
 import com.kraat.lostfilmnewtv.data.network.LostFilmHttpClient
 import com.kraat.lostfilmnewtv.data.network.LostFilmLoginClient
 import com.kraat.lostfilmnewtv.data.network.OkHttpLostFilmHttpClient
-import com.kraat.lostfilmnewtv.data.network.accountHosts
+import com.kraat.lostfilmnewtv.data.network.accountOrigins
 import com.kraat.lostfilmnewtv.data.network.requireLostFilmAccountUrl
 import com.kraat.lostfilmnewtv.data.network.withLostFilmAccountRedirectGuard
 import dagger.Module
@@ -107,7 +107,7 @@ object NetworkModule {
         // to another session. Connection pool is still shared via okHttpClient.
         OkHttpLostFilmHttpClient(
             sessionStore = sessionStore,
-            okHttpClient = okHttpClient.withLostFilmAccountRedirectGuard { accountHosts(mirror) },
+            okHttpClient = okHttpClient.withLostFilmAccountRedirectGuard { accountOrigins(mirror) },
             mirror = mirror,
         )
 
@@ -117,6 +117,6 @@ object NetworkModule {
         okHttpClient: OkHttpClient,
         mirror: LostFilmBaseUrl,
     ): LostFilmLoginClient = LostFilmLoginClient(okHttpClient) {
-        mirror.get().also { requireLostFilmAccountUrl(it.toHttpUrlOrNull(), accountHosts(mirror)) }
+        mirror.get().also { requireLostFilmAccountUrl(it.toHttpUrlOrNull(), accountOrigins(mirror)) }
     }
 }

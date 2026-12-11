@@ -129,6 +129,8 @@ fun normalizeLostFilmHost(raw: String): String? {
     val parsed = withScheme.toHttpUrlOrNull() ?: return null
     if (parsed.scheme != "https") return null
     if (parsed.host.isBlank()) return null
+    if (parsed.username.isNotEmpty() || parsed.password.isNotEmpty()) return null
+    if (parsed.encodedPath.isNotBlank() && parsed.encodedPath != "/") return null
     return parsed.newBuilder()
         .query(null)
         .fragment(null)

@@ -9,7 +9,7 @@ import com.kraat.lostfilmnewtv.data.mirror.LostFilmBaseUrl
 import com.kraat.lostfilmnewtv.data.network.LostFilmHttpClient
 import com.kraat.lostfilmnewtv.data.network.LostFilmLoginClient
 import com.kraat.lostfilmnewtv.data.network.LostFilmSessionVerifier
-import com.kraat.lostfilmnewtv.data.network.accountHosts
+import com.kraat.lostfilmnewtv.data.network.accountOrigins
 import com.kraat.lostfilmnewtv.data.parser.LostFilmDetailsParser
 import com.kraat.lostfilmnewtv.data.parser.LostFilmListParser
 import com.kraat.lostfilmnewtv.data.parser.LostFilmScheduleParser
@@ -54,7 +54,7 @@ object DataModule {
     ): LostFilmSessionVerifier = LostFilmSessionVerifier(
         okHttpClient,
         baseUrl = mirror::get,
-        allowedHosts = { accountHosts(mirror) },
+        allowedOrigins = { accountOrigins(mirror) },
     )
 
     @Provides

@@ -24,6 +24,18 @@ class LostFilmArtworkTest {
     }
 
     @Test
+    fun normalizesAbsoluteArtworkFromCustomMirrorToPaths() {
+        assertEquals(
+            posterPath,
+            lostFilmArtworkPath("https://www.lostfilm.uno$posterPath", BASE_URL),
+        )
+        assertEquals(
+            "https://www.lostfilm.tv$posterPath",
+            lostFilmArtworkUrl("https://www.lostfilm.uno$posterPath", "https://www.lostfilm.tv"),
+        )
+    }
+
+    @Test
     fun resolvesCachedArtworkAgainstEachSelectedMirror() {
         assertEquals(
             "https://www.lostfilm.download$posterPath",
@@ -47,7 +59,10 @@ class LostFilmArtworkTest {
                 BASE_URL,
             ),
         )
-        assertNull(lostFilmArtworkUrl("https://lostfilm.today.other.example$posterPath", BASE_URL))
+        assertEquals(
+            "$BASE_URL$posterPath",
+            lostFilmArtworkUrl("https://lostfilm.today.other.example$posterPath", BASE_URL),
+        )
         assertNull(lostFilmArtworkUrl("/Static/Images/../../api/tmdb/poster.jpg", BASE_URL))
     }
 }
