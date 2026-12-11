@@ -82,7 +82,7 @@
         <error line="418" column="101" source="standard:max-line-length" />
     </file>
     <file name="src/main/java/com/kraat/lostfilmnewtv/ui/home/HomeHero.kt">
-        <error line="237" column="101" source="standard:max-line-length" />
+        <error line="238" column="101" source="standard:max-line-length" />
     </file>
     <file name="src/main/java/com/kraat/lostfilmnewtv/ui/home/HomeScreen.kt">
         <error line="97" column="101" source="standard:max-line-length" />

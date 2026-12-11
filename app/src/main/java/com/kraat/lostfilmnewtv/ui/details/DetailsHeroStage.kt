@@ -46,7 +46,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil.request.ImageRequest
+import coil3.request.ImageRequest
 import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.data.model.ReleaseDetails
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
@@ -466,10 +466,8 @@ private fun PosterCard(details: ReleaseDetails?) {
                         .data(url)
                         .size(posterWidthPx, posterHeightPx)
                         .apply {
-                            if (episodeSeason !=
-                                null
-                            ) {
-                                setParameter(EPISODE_POSTER_SEASON, episodeSeason)
+                            if (episodeSeason != null) {
+                                extras.set(EPISODE_POSTER_SEASON, episodeSeason)
                             }
                         }
                         .build()
