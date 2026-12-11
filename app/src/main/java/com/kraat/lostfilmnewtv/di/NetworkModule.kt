@@ -117,6 +117,11 @@ object NetworkModule {
         okHttpClient: OkHttpClient,
         mirror: LostFilmBaseUrl,
     ): LostFilmLoginClient = LostFilmLoginClient(okHttpClient) {
-        mirror.get().also { requireLostFilmAccountUrl(it.toHttpUrlOrNull(), accountOrigins(mirror)) }
+        mirror.get().also {
+            requireLostFilmAccountUrl(
+                it.toHttpUrlOrNull(),
+                accountOrigins(mirror),
+            )
+        }
     }
 }

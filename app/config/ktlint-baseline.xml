@@ -112,12 +112,12 @@
         <error line="67" column="101" source="standard:max-line-length" />
     </file>
     <file name="src/main/java/com/kraat/lostfilmnewtv/ui/settings/SettingsScreen.kt">
-        <error line="355" column="101" source="standard:max-line-length" />
-        <error line="356" column="101" source="standard:max-line-length" />
-        <error line="357" column="101" source="standard:max-line-length" />
-        <error line="358" column="101" source="standard:max-line-length" />
-        <error line="381" column="101" source="standard:max-line-length" />
-        <error line="637" column="101" source="standard:max-line-length" />
+        <error line="364" column="101" source="standard:max-line-length" />
+        <error line="365" column="101" source="standard:max-line-length" />
+        <error line="366" column="101" source="standard:max-line-length" />
+        <error line="367" column="101" source="standard:max-line-length" />
+        <error line="390" column="101" source="standard:max-line-length" />
+        <error line="646" column="101" source="standard:max-line-length" />
     </file>
     <file name="src/main/java/com/kraat/lostfilmnewtv/ui/settings/SettingsViewModel.kt">
         <error line="109" column="101" source="standard:max-line-length" />

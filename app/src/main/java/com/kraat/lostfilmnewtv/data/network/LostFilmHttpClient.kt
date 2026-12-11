@@ -377,11 +377,8 @@ private fun lostFilmOrigins(baseUrl: String = BASE_URL): Set<String> {
  * the user configured in Settings) plus the built-in mirrors. Custom mirrors come
  * entirely from [LostFilmBaseUrl] — there is no fixed allowlist beyond that.
  */
-internal fun accountOrigins(mirror: LostFilmBaseUrl): Set<String> =
-    lostFilmOrigins(mirror.get()) +
-        LostFilmBaseUrl.selectableMirrors.flatMap { mirrorUrl ->
-            lostFilmOrigins(mirrorUrl)
-        }
+internal fun accountOrigins(mirror: LostFilmBaseUrl): Set<String> = lostFilmOrigins(mirror.get()) +
+    LostFilmBaseUrl.selectableMirrors.flatMap { mirrorUrl -> lostFilmOrigins(mirrorUrl) }
 
 /**
  * Hosts allowed for public LostFilm requests made against [baseUrl]. The check is done
@@ -389,9 +386,7 @@ internal fun accountOrigins(mirror: LostFilmBaseUrl): Set<String> =
  * its port, so arbitrary mirrors (and their `www.` redirects) keep working.
  */
 private fun lostFilmHosts(baseUrl: String = BASE_URL): Set<String> =
-    lostFilmOrigins(baseUrl)
-        .mapNotNull { it.toHttpUrlOrNull()?.host }
-        .toSet()
+    lostFilmOrigins(baseUrl).mapNotNull { it.toHttpUrlOrNull()?.host }.toSet()
 
 private fun torrentPageHosts(baseUrl: String): Set<String> =
     lostFilmHosts(baseUrl) + TORRENT_PAGE_HOST

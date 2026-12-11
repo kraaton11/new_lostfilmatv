@@ -11,7 +11,7 @@
     <ID>ComplexCondition:HomeViewModel.kt$HomeViewModel$started &amp;&amp; state.isFavoritesRailVisible &amp;&amp; !state.showFavoriteSeries &amp;&amp; state.favoriteReleaseFilter != ReleaseWatchFilter.All</ID>
     <ID>ComplexCondition:HomeViewModel.kt$HomeViewModel$state.isInitialLoading || md.isPaging || !state.canPageNewFeed || state.fullScreenErrorMessage != null</ID>
     <ID>ComplexCondition:HomeViewModel.kt$HomeViewModel$state.selectedMode != HomeFeedMode.AllNew || state.newReleaseFilter == ReleaseWatchFilter.All || !state.canPageNewFeed || data.isPaging || data.contentState !is HomeModeContentState.Content || data.pagingErrorMessage != null</ID>
-    <ID>ComplexCondition:LostFilmAccountRequests.kt$url == null || !url.isHttps || url.port != 443 || url.host !in accountHosts || url.username.isNotEmpty() || url.password.isNotEmpty()</ID>
+    <ID>ComplexCondition:LostFilmAccountRequests.kt$url == null || !url.isHttps || url.origin() !in allowedOrigins || url.username.isNotEmpty() || url.password.isNotEmpty()</ID>
     <ID>ComplexCondition:PosterImage.kt$fillLandscapeBackground &amp;&amp; size != null &amp;&amp; size.width &gt; size.height &amp;&amp; bitmap != null</ID>
     <ID>ComplexCondition:ReleaseDetailsLoader.kt$ReleaseDetailsLoader$currentCachedDetails != null &amp;&amp; now - currentCachedDetails.fetchedAt &lt; RETENTION_WINDOW_MS &amp;&amp; currentCachedDetails.needsEpisodeOverviewRefresh() &amp;&amp; !hasLegacyArtwork( currentCachedDetails.posterUrl, currentCachedDetails.backdropUrl, mirror.get(), )</ID>
     <ID>ComplexCondition:ReleaseDetailsLoader.kt$ReleaseDetailsLoader$currentCachedDetails != null &amp;&amp; now - currentCachedDetails.fetchedAt &lt;= FRESH_WINDOW_MS &amp;&amp; !currentCachedDetails.needsEpisodeOverviewRefresh() &amp;&amp; !hasLegacyArtwork( currentCachedDetails.posterUrl, currentCachedDetails.backdropUrl, mirror.get(), )</ID>
@@ -252,10 +252,10 @@
     <ID>MagicNumber:LanHttpServer.kt$LanHttpServer$32</ID>
     <ID>MagicNumber:LanHttpServer.kt$LanHttpServer$5</ID>
     <ID>MagicNumber:LanHttpServer.kt$LanHttpServer$9</ID>
-    <ID>MagicNumber:LostFilmAccountRequests.kt$443</ID>
     <ID>MagicNumber:LostFilmApplication.kt$LostFilmApplication$0.05</ID>
     <ID>MagicNumber:LostFilmApplication.kt$LostFilmApplication$0.25</ID>
     <ID>MagicNumber:LostFilmHttpClient.kt$20</ID>
+    <ID>MagicNumber:LostFilmHttpClient.kt$443</ID>
     <ID>MagicNumber:LostFilmHttpClient.kt$403</ID>
     <ID>MagicNumber:LostFilmHttpClient.kt$451</ID>
     <ID>MagicNumber:LostFilmHttpClient.kt$500</ID>
@@ -400,6 +400,7 @@
     <ID>TooManyFunctions:HomeHeaderIcons.kt$com.kraat.lostfilmnewtv.ui.home.HomeHeaderIcons.kt</ID>
     <ID>TooManyFunctions:HomeViewModel.kt$HomeViewModel : ViewModel</ID>
     <ID>TooManyFunctions:LostFilmDetailsParser.kt$LostFilmDetailsParser</ID>
+    <ID>TooManyFunctions:LostFilmHttpClient.kt$com.kraat.lostfilmnewtv.data.network.LostFilmHttpClient.kt</ID>
     <ID>TooManyFunctions:LostFilmHttpClient.kt$LostFilmHttpClient</ID>
     <ID>TooManyFunctions:LostFilmHttpClient.kt$OkHttpLostFilmHttpClient : LostFilmHttpClient</ID>
     <ID>TooManyFunctions:LostFilmRepository.kt$LostFilmRepository</ID>
