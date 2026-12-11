@@ -16,3 +16,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "new_lostfilmatv"
 include(":app")
+include(":baselineprofile")
