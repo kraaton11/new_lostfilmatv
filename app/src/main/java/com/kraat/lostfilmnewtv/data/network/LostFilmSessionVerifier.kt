@@ -1,7 +1,7 @@
 package com.kraat.lostfilmnewtv.data.network
 
+import com.kraat.lostfilmnewtv.data.mirror.LostFilmBaseUrl
 import com.kraat.lostfilmnewtv.data.model.LostFilmSession
-import com.kraat.lostfilmnewtv.data.parser.LostFilmBaseUrl
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -12,16 +12,21 @@ class LostFilmSessionVerifier(
     okHttpClient: OkHttpClient,
     private val probeUrl: String = "",
     private val baseUrl: () -> String = { LostFilmBaseUrl.DEFAULT },
+    private val allowedHosts: () -> Set<String> = {
+        accountHosts(LostFilmBaseUrl().apply { set(baseUrl()) })
+    },
 ) {
     private val client = if (probeUrl.isBlank()) {
-        okHttpClient.withLostFilmAccountRedirectGuard()
+        okHttpClient.withLostFilmAccountRedirectGuard(allowedHosts)
     } else {
         okHttpClient
     }
 
     suspend fun verify(session: LostFilmSession): Boolean = withContext(Dispatchers.IO) {
         val target = probeUrl.ifBlank {
-            "${baseUrl().trimEnd('/')}/".also { requireLostFilmAccountUrl(it.toHttpUrlOrNull()) }
+            "${baseUrl().trimEnd('/')}/".also {
+                requireLostFilmAccountUrl(it.toHttpUrlOrNull(), allowedHosts())
+            }
         }
         val request = Request.Builder()
             .url(target)
@@ -33,7 +38,8 @@ class LostFilmSessionVerifier(
     }
 
     private companion object {
-        const val USER_AGENT = "Mozilla/5.0 (Android TV; LostFilmNewTV) AppleWebKit/537.36 Chrome/132.0.0.0 Safari/537.36"
+        const val USER_AGENT =
+            "Mozilla/5.0 (Android TV; LostFilmNewTV) AppleWebKit/537.36 Chrome/132.0.0.0 Safari/537.36"
     }
 }
 

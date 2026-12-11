@@ -1,4 +1,4 @@
-package com.kraat.lostfilmnewtv.data.parser
+package com.kraat.lostfilmnewtv.data.mirror
 
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -7,6 +7,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 
+/**
+ * Built-in LostFilm mirror hosts. A user may also configure any other mirror in Settings;
+ * such a custom mirror is trusted because the user explicitly selected it, so it is accepted
+ * through [LostFilmBaseUrl] rather than this list.
+ */
 private val lostFilmMirrorHosts = setOf(
     "lostfilm.today",
     "lostfilm.tv",

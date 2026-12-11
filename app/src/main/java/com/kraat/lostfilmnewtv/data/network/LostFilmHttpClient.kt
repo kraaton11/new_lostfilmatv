@@ -1,11 +1,13 @@
 package com.kraat.lostfilmnewtv.data.network
 
 import com.kraat.lostfilmnewtv.data.auth.SessionStore
+import com.kraat.lostfilmnewtv.data.mirror.LostFilmBaseUrl
+import com.kraat.lostfilmnewtv.data.mirror.LostFilmMirrorChecker
+import com.kraat.lostfilmnewtv.data.mirror.isLostFilmReleasePage
 import com.kraat.lostfilmnewtv.data.model.CatalogSort
 import com.kraat.lostfilmnewtv.data.model.FavoriteToggleNetworkResult
 import com.kraat.lostfilmnewtv.data.model.SeriesStatus
 import com.kraat.lostfilmnewtv.data.parser.BASE_URL
-import com.kraat.lostfilmnewtv.data.parser.LostFilmBaseUrl
 import com.kraat.lostfilmnewtv.data.parser.resolveUrl
 import java.io.IOException
 import kotlin.coroutines.coroutineContext
@@ -85,6 +87,8 @@ class OkHttpLostFilmHttpClient(
     }
 
     private val mirrorChecker by lazy { LostFilmMirrorChecker(okHttpClient) }
+
+    private fun accountHosts(): Set<String> = accountHosts(mirror)
 
     override suspend fun fetchNewPage(pageNumber: Int): String = withContext(Dispatchers.IO) {
         executeLostFilm(expectReleasePage = pageNumber <= 1) { baseUrl ->
@@ -219,7 +223,7 @@ class OkHttpLostFilmHttpClient(
             .url(parsedUrl)
             .header("User-Agent", USER_AGENT_PUBLIC)
 
-        requestBuilder.addLostFilmSessionCookie(parsedUrl, cookieHeader)
+        requestBuilder.addLostFilmSessionCookie(parsedUrl, cookieHeader, accountHosts())
 
         val body = okHttpClient.newCall(requestBuilder.build()).awaitBody()
         if (cookieHeader != null && lostFilmResponseLooksAnonymous(body)) {
@@ -285,7 +289,11 @@ class OkHttpLostFilmHttpClient(
             requestBuilder.header("Origin", baseUrl)
             requestBuilder.header("X-Requested-With", "XMLHttpRequest")
         }
-        requestBuilder.addLostFilmSessionCookie(ajaxUrl, sessionStore?.read()?.toCookieString())
+        requestBuilder.addLostFilmSessionCookie(
+            ajaxUrl,
+            sessionStore?.read()?.toCookieString(),
+            accountHosts(),
+        )
         return okHttpClient.newCall(requestBuilder.build()).awaitBody()
     }
 
@@ -359,6 +367,17 @@ private fun lostFilmCookieHosts(baseUrl: String = BASE_URL): Set<String> {
     val bareHost = host.removePrefix("www.")
     return setOf(bareHost, "www.$bareHost")
 }
+
+/**
+ * Hosts a session cookie may be sent to: the mirror selected by the user (any host the
+ * user configured in Settings) plus the built-in mirrors. Custom mirrors come entirely
+ * from [LostFilmBaseUrl] — there is no fixed allowlist beyond that.
+ */
+internal fun accountHosts(mirror: LostFilmBaseUrl): Set<String> =
+    lostFilmCookieHosts(mirror.get()) +
+        LostFilmBaseUrl.selectableMirrors.flatMap { mirrorUrl ->
+            lostFilmCookieHosts(mirrorUrl)
+        }
 
 private fun torrentPageHosts(baseUrl: String): Set<String> =
     lostFilmCookieHosts(baseUrl) + TORRENT_PAGE_HOST
