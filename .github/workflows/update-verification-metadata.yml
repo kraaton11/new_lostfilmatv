@@ -1,0 +1,77 @@
+name: update-verification-metadata
+
+# Renovate (и раньше Dependabot) меняет только версию в libs.versions.toml,
+# но не умеет обновлять gradle/verification-metadata.xml. Без этого любая
+# проверка PR падает до тестов с "Dependency verification failed".
+# Mend-хостинг Renovate не может запустить Gradle для Android-проекта
+# (нет Android SDK), поэтому хеши обновляет этот workflow на GitHub:
+# ставит SDK 37, запускает --write-verification-metadata и пушит результат
+# обратно в ветку PR. После этого проверки PR идут обычным путём.
+on:
+  pull_request:
+    branches:
+      - main
+    types:
+      - opened
+      - reopened
+      - synchronize
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  update-hashes:
+    # Работаем только в PR от ботовых обновлений зависимостей и при ручном запуске.
+    # Ветка renovate/configure не трогаем — там только первичная настройка робота.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.pull_request.user.login == 'renovate[bot]' ||
+       github.event.pull_request.user.login == 'dependabot[bot]') &&
+      github.event.pull_request.head.ref != 'renovate/configure'
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.ref }}
+          fetch-depth: 1
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Android SDK 37
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;36.0.0"
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Ensure Gradle wrapper is executable
+        run: chmod +x gradlew
+
+      - name: Update verification metadata hashes
+        run: ./gradlew --write-verification-metadata sha256 dependencies
+
+      - name: Commit and push updated hashes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- gradle/verification-metadata.xml; then
+            echo "Хеши уже актуальны, коммит не нужен."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add gradle/verification-metadata.xml
+          git commit -m "Обновить контрольные суммы зависимостей (verification-metadata)"
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            git push origin HEAD:${{ github.event.pull_request.head.ref }}
+          else
+            echo "Ручной запуск: коммит создан локально, отправка не выполнена."
+          fi
