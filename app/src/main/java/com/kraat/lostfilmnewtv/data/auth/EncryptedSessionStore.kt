@@ -100,6 +100,13 @@ class EncryptedSessionStore internal constructor(
         } catch (_: IOException) {
             Log.w(TAG, "Saved session is unreadable. Sign in again.")
             discard()
+        } catch (_: IllegalStateException) {
+            // KeystoreCipher.getKey(create = false) signals a lost key with
+            // IllegalStateException ("Encryption key is missing") — e.g. after
+            // cipher.reset() invalidated the alias. Treat it like any other
+            // unreadable session: discard the file and let the user sign in again.
+            Log.w(TAG, "Saved session is unreadable. Sign in again.")
+            discard()
         }
         return state
     }

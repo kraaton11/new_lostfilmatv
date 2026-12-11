@@ -30,7 +30,7 @@ class AuthScreenTest {
 
         composeRule.onNodeWithContentDescription("QR code for phone login").assertIsDisplayed()
         composeRule.onNodeWithText("Ссылка действует 10 минут").assertIsDisplayed()
-        composeRule.onNodeWithText("Отменить").assertIsDisplayed()
+        composeRule.onNodeWithText("Отмена").assertIsDisplayed()
     }
 
     @Test
