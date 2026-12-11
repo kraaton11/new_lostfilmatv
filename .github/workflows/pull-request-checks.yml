@@ -111,10 +111,8 @@ jobs:
           # Выставляем ru-RU через adb перед запуском тестов.
           script: |
             adb shell settings put system system_locales ru-RU
-            adb shell setprop persist.sys.locale ru-RU
-            adb shell stop
-            adb shell start
-            adb wait-for-device
+            adb shell settings put system selected_system_locales ru-RU
+            sleep 3
             ./gradlew --no-parallel :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.kraat.lostfilmnewtv.ui.AnonymousBrowsingSmokeTest
 
       - name: Run full Android TV instrumented tests (main)
@@ -128,10 +126,8 @@ jobs:
           profile: tv_1080p
           script: |
             adb shell settings put system system_locales ru-RU
-            adb shell setprop persist.sys.locale ru-RU
-            adb shell stop
-            adb shell start
-            adb wait-for-device
+            adb shell settings put system selected_system_locales ru-RU
+            sleep 3
             ./gradlew --no-parallel :app:connectedDebugAndroidTest
 
       - name: Upload Android TV test results
