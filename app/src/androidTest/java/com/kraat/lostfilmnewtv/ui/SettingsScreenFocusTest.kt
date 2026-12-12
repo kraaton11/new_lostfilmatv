@@ -166,7 +166,6 @@ class SettingsScreenFocusTest {
             .performKeyInput { pressKey(Key.DirectionDown) }
         listOf(
             "settings-watched-marking-auto",
-            "settings-watched-marking-ask-after-return",
             "settings-watched-marking-disabled",
         ).forEach { tag ->
             composeRule.onNodeWithTag(tag).assertIsFocused()
