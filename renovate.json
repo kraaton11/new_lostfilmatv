@@ -19,7 +19,7 @@
     {
       "description": "Группа AndroidX: minor и patch обновления одной пачкой",
       "matchPackageNames": [
-        "androidx.*"
+        "/^androidx\\./"
       ],
       "groupName": "androidx-libraries",
       "separateMinorPatch": false
@@ -27,8 +27,8 @@
     {
       "description": "Kotlin и KSP обновлять группой, версии >= 2.3 пока не трогать",
       "matchPackageNames": [
-        "org.jetbrains.kotlin*",
-        "com.google.devtools.ksp*"
+        "/^org\\.jetbrains\\.kotlin/",
+        "/^com\\.google\\.devtools\\.ksp/"
       ],
       "groupName": "kotlin-toolchain",
       "rangeStrategy": "pin",
@@ -39,7 +39,8 @@
       "matchPackageNames": [
         "com.android.application",
         "com.android.library",
-        "org.gradle*"
+        "/^org\\.gradle/",
+        "gradle"
       ],
       "enabled": false
     }
