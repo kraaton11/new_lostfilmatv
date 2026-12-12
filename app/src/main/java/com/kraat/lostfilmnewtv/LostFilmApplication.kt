@@ -1,6 +1,7 @@
 package com.kraat.lostfilmnewtv
 
 import android.app.Application
+import android.content.Context
 import androidx.work.Configuration
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
@@ -13,6 +14,7 @@ import com.kraat.lostfilmnewtv.data.db.LostFilmDatabase
 import com.kraat.lostfilmnewtv.data.mirror.LostFilmBaseUrl
 import com.kraat.lostfilmnewtv.data.network.LostFilmPortraitInterceptor
 import com.kraat.lostfilmnewtv.playback.PlaybackPreferencesStore
+import com.kraat.lostfilmnewtv.ui.locale.AppLocale
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -49,6 +51,10 @@ class LostFilmApplication :
 
     private val startupScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private lateinit var settingsReady: Deferred<Unit>
+
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(AppLocale.wrap(base))
+    }
 
     internal suspend fun awaitSettings(retry: Boolean = false) {
         val initialization = synchronized(this) {
