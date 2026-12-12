@@ -445,68 +445,64 @@ fun HomeScreen(
                     .fillMaxHeight(),
             )
 
-            Column(
+            HomeContentColumn(
+                state = state,
+                actions = actions,
+                activeModeData = activeModeData,
+                activeModeState = activeModeState,
+                isAllNewMode = isAllNewMode,
+                isCatalog = isCatalog,
+                isSeriesCatalog = isSeriesCatalog,
+                isFavorites = isFavorites,
+                isFavoriteSeries = isFavoriteSeries,
+                hasReleaseWatchFilter = hasReleaseWatchFilter,
+                releaseWatchFilter = releaseWatchFilter,
+                releaseFilterOptions = releaseFilterOptions,
+                sortOptions = sortOptions,
+                seriesStatus = seriesStatus,
+                isEmptyRail = isEmptyRail,
+                filteredPagingError = filteredPagingError,
+                heroItem = heroItem,
+                focusedItem = focusedItem,
+                releasePreview = releasePreview,
+                activeRailId = activeRailId,
+                focusedItemKey = focusedItemKey,
+                cardFocusRequesters = cardFocusRequesters,
+                contentEntryRequester = contentEntryRequester,
+                shouldFocusContent = shouldFocusContent,
+                contentReturnFocusRequestVersion = contentReturnFocusRequestVersion,
+                isFilterFocusPending = isFilterFocusPending,
+                headerPrimaryRequester = headerPrimaryRequester,
+                filterFocusRequester = filterFocusRequester,
+                retryActionRequester = retryActionRequester,
+                loginActionRequester = loginActionRequester,
+                onSelectReleaseFilter = { filter -> selectReleaseFilter(filter) },
+                onSelectCatalogSort = { sort -> selectCatalogSort(sort) },
+                onOpenSeriesStatuses = { openSeriesStatuses() },
+                onSwitchFavoritesView = { switchFavoritesView() },
+                onItemFocused = { detailsUrl ->
+                    isFilterFocusPending = false
+                    startupContentFocusPending = false
+                    isHomeMenuFocused = false
+                    if (pendingRailMode == state.selectedMode) {
+                        pendingRailMode = null
+                    }
+                    focusedItemKey = detailsUrl
+                    actions.onItemFocused(detailsUrl)
+                },
+                onRailFocusChanged = { isFocused ->
+                    isContentRailFocused = isFocused
+                    if (isFocused) {
+                        isHomeMenuFocused = false
+                    }
+                },
+                onMoveToPreviousMode = { switchModeFromRail(offset = -1) },
+                onMoveToNextMode = { switchModeFromRail(offset = 1) },
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
                     .padding(top = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                HomeContentColumn(
-                    state = state,
-                    actions = actions,
-                    activeModeData = activeModeData,
-                    activeModeState = activeModeState,
-                    isAllNewMode = isAllNewMode,
-                    isCatalog = isCatalog,
-                    isSeriesCatalog = isSeriesCatalog,
-                    isFavorites = isFavorites,
-                    isFavoriteSeries = isFavoriteSeries,
-                    hasReleaseWatchFilter = hasReleaseWatchFilter,
-                    releaseWatchFilter = releaseWatchFilter,
-                    releaseFilterOptions = releaseFilterOptions,
-                    sortOptions = sortOptions,
-                    seriesStatus = seriesStatus,
-                    isEmptyRail = isEmptyRail,
-                    filteredPagingError = filteredPagingError,
-                    heroItem = heroItem,
-                    focusedItem = focusedItem,
-                    releasePreview = releasePreview,
-                    activeRailId = activeRailId,
-                    focusedItemKey = focusedItemKey,
-                    cardFocusRequesters = cardFocusRequesters,
-                    contentEntryRequester = contentEntryRequester,
-                    shouldFocusContent = shouldFocusContent,
-                    contentReturnFocusRequestVersion = contentReturnFocusRequestVersion,
-                    isFilterFocusPending = isFilterFocusPending,
-                    headerPrimaryRequester = headerPrimaryRequester,
-                    filterFocusRequester = filterFocusRequester,
-                    retryActionRequester = retryActionRequester,
-                    loginActionRequester = loginActionRequester,
-                    onSelectReleaseFilter = { filter -> selectReleaseFilter(filter) },
-                    onSelectCatalogSort = { sort -> selectCatalogSort(sort) },
-                    onOpenSeriesStatuses = { openSeriesStatuses() },
-                    onSwitchFavoritesView = { switchFavoritesView() },
-                    onItemFocused = { detailsUrl ->
-                        isFilterFocusPending = false
-                        startupContentFocusPending = false
-                        isHomeMenuFocused = false
-                        if (pendingRailMode == state.selectedMode) {
-                            pendingRailMode = null
-                        }
-                        focusedItemKey = detailsUrl
-                        actions.onItemFocused(detailsUrl)
-                    },
-                    onRailFocusChanged = { isFocused ->
-                        isContentRailFocused = isFocused
-                        if (isFocused) {
-                            isHomeMenuFocused = false
-                        }
-                    },
-                    onMoveToPreviousMode = { switchModeFromRail(offset = -1) },
-                    onMoveToNextMode = { switchModeFromRail(offset = 1) },
-                )
-            }
+            )
         }
         if (showSeriesStatuses) {
             BackHandler { dismissSeriesStatuses() }
