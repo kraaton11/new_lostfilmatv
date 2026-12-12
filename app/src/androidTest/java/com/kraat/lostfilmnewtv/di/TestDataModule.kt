@@ -12,6 +12,7 @@ import com.kraat.lostfilmnewtv.data.model.SeriesStatus
 import com.kraat.lostfilmnewtv.data.model.WatchHistoryEntry
 import com.kraat.lostfilmnewtv.data.model.WatchHistoryFilter
 import com.kraat.lostfilmnewtv.data.repository.DetailsResult
+import com.kraat.lostfilmnewtv.data.repository.EpisodeWatchedChange
 import com.kraat.lostfilmnewtv.data.repository.FavoritesRepository
 import com.kraat.lostfilmnewtv.data.repository.LostFilmRepository
 import com.kraat.lostfilmnewtv.data.repository.ScheduleResult
@@ -24,7 +25,9 @@ import dagger.hilt.components.SingletonComponent
 import dagger.hilt.testing.TestInstallIn
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 
@@ -124,12 +127,32 @@ class TestFakeRepository :
             is SearchResultsResult.Success -> result.copy(query = query)
             is SearchResultsResult.Error -> result.copy(query = query)
         }
+    val watchedChangesFlow = MutableSharedFlow<EpisodeWatchedChange>(
+        replay = 1,
+        extraBufferCapacity = 64,
+    )
+
+    override fun observeEpisodeWatchedChanges(): Flow<EpisodeWatchedChange> =
+        watchedChangesFlow.asSharedFlow()
+
     override suspend fun loadWatchedState(detailsUrl: String): Boolean? = null
     override suspend fun setEpisodeWatched(
         detailsUrl: String,
         playEpisodeId: String,
         targetWatched: Boolean,
-    ): Boolean? = setEpisodeWatchedResult
+    ): Boolean? {
+        val result = setEpisodeWatchedResult
+        result?.let { isWatched ->
+            watchedChangesFlow.tryEmit(
+                EpisodeWatchedChange(
+                    detailsUrl = detailsUrl,
+                    playEpisodeId = playEpisodeId,
+                    isWatched = isWatched,
+                ),
+            )
+        }
+        return result
+    }
     override suspend fun setFavorite(
         detailsUrl: String,
         targetFavorite: Boolean,
