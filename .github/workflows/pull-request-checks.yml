@@ -8,6 +8,14 @@ on:
   pull_request:
     branches:
       - main
+    # base_ref_changed нужен stacked-PR: при смене базы (например, после мержа
+    # нижнего PR) GitHub шлёт именно это событие, и без него проверки не
+    # перезапускаются — PR остаётся без чеков и в состоянии BLOCKED.
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - base_ref_changed
 
 # Проверкам хватает чтения репозитория; без этого токен получает права по умолчанию.
 permissions:

@@ -15,6 +15,7 @@ on:
       - opened
       - reopened
       - synchronize
+      - base_ref_changed
   workflow_dispatch:
 
 permissions:
