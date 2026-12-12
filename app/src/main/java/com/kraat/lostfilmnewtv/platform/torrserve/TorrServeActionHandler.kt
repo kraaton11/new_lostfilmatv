@@ -14,6 +14,7 @@ class TorrServeActionHandler(
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val mainDispatcher: CoroutineDispatcher = Dispatchers.Main,
     private val torrentDownloader: TorrServeTorrentDownloader? = null,
+    private val clientResolver: TorrServeClientResolver? = null,
 ) {
     suspend fun open(
         context: Context,
@@ -23,27 +24,49 @@ class TorrServeActionHandler(
     ): TorrServeOpenResult {
         val builtUrl = builder.build(rawUrl) ?: return TorrServeOpenResult.LaunchError
 
-        val available = withContext(ioDispatcher) { probe.isAvailable() }
+        val resolvedClient = withContext(ioDispatcher) { clientResolver?.resolveClient() }
+        val available = resolvedClient != null || withContext(ioDispatcher) { probe.isAvailable() }
         if (!available) return TorrServeOpenResult.Unavailable
+        val client = resolvedClient ?: TorrServeClient.MATRIX
 
-        val preparedUrl = try {
-            withContext(ioDispatcher) {
-                torrentDownloader?.prepare(context, builtUrl) ?: builtUrl
-            }
-        } catch (error: IOException) {
-            Log.w(TAG, "Could not prepare torrent file, falling back to original url", error)
-            builtUrl
-        } catch (error: RuntimeException) {
-            Log.w(TAG, "Could not prepare torrent file, falling back to original url", error)
-            builtUrl
+        // SiLO отклоняет прямые ссылки и content://, зато принимает magnet,
+        // поэтому для него отдаём magnet, собранный из скачанного torrent-файла.
+        val preparedUrl = if (client.acceptsTorrentFileUri) {
+            prepareTorrentFile(context, builtUrl)
+        } else {
+            prepareMagnetLink(builtUrl)
         }
 
         val taggedTitle = if (title.isNotBlank()) "[LF] $title" else ""
         val launched =
             withContext(mainDispatcher) {
-                launcher.launch(context, preparedUrl, taggedTitle, poster)
+                launcher.launch(context, preparedUrl, taggedTitle, poster, client)
             }
         return if (launched) TorrServeOpenResult.Success else TorrServeOpenResult.LaunchError
+    }
+
+    private suspend fun prepareTorrentFile(context: Context, builtUrl: String): String = try {
+        withContext(ioDispatcher) {
+            torrentDownloader?.prepare(context, builtUrl) ?: builtUrl
+        }
+    } catch (error: IOException) {
+        Log.w(TAG, "Could not prepare torrent file, falling back to original url", error)
+        builtUrl
+    } catch (error: RuntimeException) {
+        Log.w(TAG, "Could not prepare torrent file, falling back to original url", error)
+        builtUrl
+    }
+
+    private suspend fun prepareMagnetLink(builtUrl: String): String = try {
+        withContext(ioDispatcher) {
+            torrentDownloader?.download(builtUrl)?.let(TorrentMagnetBuilder::buildMagnet)
+        } ?: builtUrl
+    } catch (error: IOException) {
+        Log.w(TAG, "Could not build magnet link, falling back to original url", error)
+        builtUrl
+    } catch (error: RuntimeException) {
+        Log.w(TAG, "Could not build magnet link, falling back to original url", error)
+        builtUrl
     }
 
     private companion object {

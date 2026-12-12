@@ -12,7 +12,7 @@ import java.util.concurrent.TimeUnit
 import okhttp3.OkHttpClient
 import okhttp3.Request
 
-class TorrServeTorrentDownloader(
+open class TorrServeTorrentDownloader(
     okHttpClient: OkHttpClient,
     private val baseUrl: () -> String = { LostFilmBaseUrl.DEFAULT },
 ) {
@@ -22,9 +22,25 @@ class TorrServeTorrentDownloader(
         .callTimeout(12, TimeUnit.SECONDS)
         .build()
 
-    fun prepare(context: Context, rawUrl: String): String? {
+    open fun prepare(context: Context, rawUrl: String): String? {
         if (!rawUrl.startsWith("https://", ignoreCase = true)) {
             return rawUrl
+        }
+
+        val bytes = download(rawUrl) ?: return rawUrl
+
+        val torrentsDir = File(context.cacheDir, "torrents").apply { mkdirs() }
+        val torrentFile = File(torrentsDir, "${rawUrl.sha256().take(24)}.torrent")
+        torrentFile.writeBytes(bytes)
+
+        val authority = "${context.packageName}.fileprovider"
+        return FileProvider.getUriForFile(context, authority, torrentFile).toString()
+    }
+
+    /** Байты .torrent-файла; null, если ссылка не https (её не нужно скачивать). */
+    open fun download(rawUrl: String): ByteArray? {
+        if (!rawUrl.startsWith("https://", ignoreCase = true)) {
+            return null
         }
 
         val request = Request.Builder()
@@ -48,13 +64,7 @@ class TorrServeTorrentDownloader(
                 throw IOException("Response is not a torrent file")
             }
 
-            val torrentsDir = File(context.cacheDir, "torrents").apply { mkdirs() }
-            val torrentFile = File(torrentsDir, "${rawUrl.sha256().take(24)}.torrent")
-            torrentFile.writeBytes(bytes)
-
-            val authority = "${context.packageName}.fileprovider"
-            val uri = FileProvider.getUriForFile(context, authority, torrentFile).toString()
-            return uri
+            return bytes
         }
     }
 

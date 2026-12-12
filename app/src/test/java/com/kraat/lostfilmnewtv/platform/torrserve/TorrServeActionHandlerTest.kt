@@ -3,7 +3,9 @@ package com.kraat.lostfilmnewtv.platform.torrserve
 import android.content.Context
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -23,6 +25,11 @@ private class FakeAvailabilityChecker(private val available: Boolean) :
     override suspend fun isAvailable(): Boolean = available
 }
 
+private class FakeClientResolver(private val client: TorrServeClient?) :
+    TorrServeClientResolver {
+    override suspend fun resolveClient(): TorrServeClient? = client
+}
+
 private class FakeLauncher(private val success: Boolean) : TorrServeUrlLauncher {
     override suspend fun launch(
         context: Context,
@@ -30,6 +37,47 @@ private class FakeLauncher(private val success: Boolean) : TorrServeUrlLauncher 
         title: String,
         poster: String,
     ): Boolean = success
+}
+
+private class RecordingLauncher : TorrServeUrlLauncher {
+    var launchedUrl: String? = null
+    var launchedClient: TorrServeClient? = null
+
+    override suspend fun launch(
+        context: Context,
+        torrServeUrl: String,
+        title: String,
+        poster: String,
+    ): Boolean = true
+
+    override suspend fun launch(
+        context: Context,
+        torrServeUrl: String,
+        title: String,
+        poster: String,
+        client: TorrServeClient,
+    ): Boolean {
+        launchedUrl = torrServeUrl
+        launchedClient = client
+        return true
+    }
+}
+
+private class RecordingDownloader(
+    private val torrentBytes: ByteArray? = null,
+) : TorrServeTorrentDownloader(OkHttpClient()) {
+    var prepareCalls = 0
+    var downloadCalls = 0
+
+    override fun prepare(context: Context, rawUrl: String): String? {
+        prepareCalls++
+        return "content://com.kraat.lostfilmnewtv.fileprovider/torrents/test.torrent"
+    }
+
+    override fun download(rawUrl: String): ByteArray? {
+        downloadCalls++
+        return torrentBytes
+    }
 }
 
 @RunWith(RobolectricTestRunner::class)
@@ -82,5 +130,100 @@ class TorrServeActionHandlerTest {
         val result = handler.open(context, "http://test.com", "Test Title", "")
 
         assertEquals(TorrServeOpenResult.Success, result)
+    }
+
+    @Test
+    fun passesDownloadedTorrentUri_whenMatrixClientIsResolved() = runBlocking {
+        val url = "https://www.lostfilm.tv/V/?c=1&s=abc"
+        val downloader = RecordingDownloader()
+        val launcher = RecordingLauncher()
+        val handler = TorrServeActionHandler(
+            builder = FakeBuilder(url),
+            probe = FakeAvailabilityChecker(true),
+            launcher = launcher,
+            ioDispatcher = Dispatchers.Unconfined,
+            mainDispatcher = Dispatchers.Unconfined,
+            torrentDownloader = downloader,
+            clientResolver = FakeClientResolver(TorrServeClient.MATRIX),
+        )
+        val context = Robolectric.buildActivity(android.app.Activity::class.java).get()
+
+        val result = handler.open(context, "https://www.lostfilm.tv/V/?c=1&s=abc", "Test Title", "")
+
+        assertEquals(TorrServeOpenResult.Success, result)
+        assertEquals(1, downloader.prepareCalls)
+        assertEquals(TorrServeClient.MATRIX, launcher.launchedClient)
+        assertEquals(
+            "content://com.kraat.lostfilmnewtv.fileprovider/torrents/test.torrent",
+            launcher.launchedUrl,
+        )
+    }
+
+    @Test
+    fun passesMagnetLink_whenSiloClientIsResolved() = runBlocking {
+        val url = "https://www.lostfilm.tv/V/?c=1&s=abc"
+        val downloader = RecordingDownloader(SampleTorrent.bytes())
+        val launcher = RecordingLauncher()
+        val handler = TorrServeActionHandler(
+            builder = FakeBuilder(url),
+            probe = FakeAvailabilityChecker(false),
+            launcher = launcher,
+            ioDispatcher = Dispatchers.Unconfined,
+            mainDispatcher = Dispatchers.Unconfined,
+            torrentDownloader = downloader,
+            clientResolver = FakeClientResolver(TorrServeClient.SILO),
+        )
+        val context = Robolectric.buildActivity(android.app.Activity::class.java).get()
+
+        val result = handler.open(context, url, "Test Title", "")
+
+        assertEquals(TorrServeOpenResult.Success, result)
+        assertEquals(0, downloader.prepareCalls)
+        assertEquals(1, downloader.downloadCalls)
+        assertEquals(TorrServeClient.SILO, launcher.launchedClient)
+        assertEquals(SampleTorrent.magnet(), launcher.launchedUrl)
+    }
+
+    @Test
+    fun passesOriginalLinkAndSkipsDownload_whenSiloClientIsResolved() = runBlocking {
+        val url = "https://www.lostfilm.tv/V/?c=1&s=abc"
+        val downloader = RecordingDownloader(torrentBytes = null)
+        val launcher = RecordingLauncher()
+        val handler = TorrServeActionHandler(
+            builder = FakeBuilder(url),
+            probe = FakeAvailabilityChecker(false),
+            launcher = launcher,
+            ioDispatcher = Dispatchers.Unconfined,
+            mainDispatcher = Dispatchers.Unconfined,
+            torrentDownloader = downloader,
+            clientResolver = FakeClientResolver(TorrServeClient.SILO),
+        )
+        val context = Robolectric.buildActivity(android.app.Activity::class.java).get()
+
+        val result = handler.open(context, url, "Test Title", "")
+
+        assertEquals(TorrServeOpenResult.Success, result)
+        assertEquals(0, downloader.prepareCalls)
+        assertEquals(TorrServeClient.SILO, launcher.launchedClient)
+        assertEquals(url, launcher.launchedUrl)
+    }
+
+    @Test
+    fun returnsUnavailable_whenNoClientIsInstalled() = runBlocking {
+        val launcher = RecordingLauncher()
+        val handler = TorrServeActionHandler(
+            builder = FakeBuilder("https://www.lostfilm.tv/V/?c=1&s=abc"),
+            probe = FakeAvailabilityChecker(false),
+            launcher = launcher,
+            ioDispatcher = Dispatchers.Unconfined,
+            mainDispatcher = Dispatchers.Unconfined,
+            clientResolver = FakeClientResolver(null),
+        )
+        val context = Robolectric.buildActivity(android.app.Activity::class.java).get()
+
+        val result = handler.open(context, "https://www.lostfilm.tv/V/?c=1&s=abc", "Test Title", "")
+
+        assertEquals(TorrServeOpenResult.Unavailable, result)
+        assertNull(launcher.launchedUrl)
     }
 }
