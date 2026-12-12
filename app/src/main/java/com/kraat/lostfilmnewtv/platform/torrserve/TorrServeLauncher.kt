@@ -18,6 +18,10 @@ class TorrServeLauncher(private val mainDispatcher: CoroutineDispatcher = Dispat
         const val TORRSERVE_MAIN_ACTIVITY = "ru.yourok.torrserve.ui.activities.main.MainActivity"
         const val TORRSERVE_PLAY_ACTIVITY = "ru.yourok.torrserve.ui.activities.play.PlayActivity"
         const val TORRENT_MIME_TYPE = "application/x-bittorrent"
+
+        /** SiLO сразу начинает воспроизведение, а не показывает окно выбора действия. */
+        const val SILO_EXTRA_ACTION = "action"
+        const val SILO_ACTION_PLAY = "play"
         private const val TAG = "TorrServeLauncher"
     }
 
@@ -26,12 +30,26 @@ class TorrServeLauncher(private val mainDispatcher: CoroutineDispatcher = Dispat
         torrServeUrl: String,
         title: String,
         poster: String,
+    ): Boolean = launch(context, torrServeUrl, title, poster, TorrServeClient.MATRIX)
+
+    override suspend fun launch(
+        context: Context,
+        torrServeUrl: String,
+        title: String,
+        poster: String,
+        client: TorrServeClient,
     ): Boolean = withContext(mainDispatcher) {
         val uri = Uri.parse(torrServeUrl)
         val intent = Intent(Intent.ACTION_VIEW).apply {
-            component = ComponentName(TORRSERVE_PACKAGE, TORRSERVE_PLAY_ACTIVITY)
-            `package` = TORRSERVE_PACKAGE
-            if (uri.scheme.equals("content", ignoreCase = true)) {
+            component = ComponentName(client.packageName, client.launcherActivity)
+            `package` = client.packageName
+            if (client == TorrServeClient.SILO) {
+                Log.d(TAG, "Launching SiLO with ${uri.scheme} uri")
+                // MagnetActivity принимает только magnet:/torrs://http-ссылку в data,
+                // MIME-тип и content:// она отклоняет.
+                data = uri
+                putExtra(SILO_EXTRA_ACTION, SILO_ACTION_PLAY)
+            } else if (uri.scheme.equals("content", ignoreCase = true)) {
                 Log.d(TAG, "Launching TorrServe with torrent content uri")
                 setDataAndType(uri, TORRENT_MIME_TYPE)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)

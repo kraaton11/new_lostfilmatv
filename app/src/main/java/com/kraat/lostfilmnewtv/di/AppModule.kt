@@ -119,6 +119,7 @@ object AppModule {
         probe = probe,
         launcher = launcher,
         torrentDownloader = torrentDownloader,
+        clientResolver = probe,
     )
 
     // endregion
