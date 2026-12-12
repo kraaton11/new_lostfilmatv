@@ -33,6 +33,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
@@ -59,9 +60,8 @@ import com.kraat.lostfilmnewtv.ui.theme.LostFilmShapes
 
 private val MenuButtonShape = LostFilmShapes.Medium
 
-
 @Composable
-private fun HomeMenuLogo(showLabels: Boolean) {
+internal fun HomeMenuLogo(showLabels: Boolean) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -82,7 +82,7 @@ private fun HomeMenuLogo(showLabels: Boolean) {
 }
 
 @Composable
-private fun MenuDivider() {
+internal fun MenuDivider() {
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -93,7 +93,7 @@ private fun MenuDivider() {
 }
 
 @Composable
-private fun HomeHeaderModeSegmentedControl(
+internal fun HomeHeaderModeSegmentedControl(
     currentMode: HomeFeedMode,
     availableModes: List<HomeFeedMode>,
     modeFocusRequesters: Map<HomeFeedMode, FocusRequester>,
@@ -159,7 +159,7 @@ private fun HomeHeaderModeSegmentedControl(
 }
 
 @Composable
-private fun HomeModeSegmentButton(
+internal fun HomeModeSegmentButton(
     mode: HomeFeedMode,
     label: String,
     selected: Boolean,
@@ -283,7 +283,7 @@ internal enum class HeaderActionIcon {
 }
 
 @Composable
-private fun HomeHeaderActionButton(
+internal fun HomeHeaderActionButton(
     label: String,
     subtitle: String,
     statusLabel: String? = null,

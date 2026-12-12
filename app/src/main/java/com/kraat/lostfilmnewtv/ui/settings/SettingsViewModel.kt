@@ -107,10 +107,12 @@ class SettingsViewModel @Inject constructor(
     val railVisibilityEvents: SharedFlow<Boolean> = _railVisibilityEvents.asSharedFlow()
     private val _homeModeVisibilityEvents =
         MutableSharedFlow<Pair<HomeFeedMode, Boolean>>(extraBufferCapacity = 4)
-    val homeModeVisibilityEvents: SharedFlow<Pair<HomeFeedMode, Boolean>> = _homeModeVisibilityEvents.asSharedFlow()
+    val homeModeVisibilityEvents: SharedFlow<Pair<HomeFeedMode, Boolean>> =
+        _homeModeVisibilityEvents.asSharedFlow()
     private val _homeMenuLabelsVisibilityEvents =
         MutableSharedFlow<Boolean>(extraBufferCapacity = 1)
-    val homeMenuLabelsVisibilityEvents: SharedFlow<Boolean> = _homeMenuLabelsVisibilityEvents.asSharedFlow()
+    val homeMenuLabelsVisibilityEvents: SharedFlow<Boolean> =
+        _homeMenuLabelsVisibilityEvents.asSharedFlow()
 
     private val _diagnosticsReports = MutableSharedFlow<String>(extraBufferCapacity = 1)
     val diagnosticsReports: SharedFlow<String> = _diagnosticsReports.asSharedFlow()
@@ -420,7 +422,7 @@ class SettingsViewModel @Inject constructor(
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (failure: Exception) {
+            } catch (failure: RuntimeException) {
                 Log.w(TAG, "Could not build diagnostics report", failure)
                 null
             }

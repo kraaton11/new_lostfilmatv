@@ -37,13 +37,13 @@ fun AppNavGraph(initialDetailsUrl: String? = null) {
     }
 
     NavHost(navController = navController, startDestination = AppDestination.Home.route) {
-        homeGraph(navController, appGraphEntryPoint, authViewModel, isAuthenticated)
+        homeGraph(context, navController, appGraphEntryPoint, authViewModel, isAuthenticated)
         detailsGraph(navController, appGraphEntryPoint)
         seriesOverviewGraph()
         movieOverviewGraph()
         seriesGuideGraph(navController)
         searchGraph(navController)
-        historyGraph(authViewModel, isAuthenticated, navController)
+        historyGraph(isAuthenticated, navController)
         scheduleGraph(navController)
         settingsGraph(navController, authViewModel, isAuthenticated)
         authGraph(navController, authViewModel)

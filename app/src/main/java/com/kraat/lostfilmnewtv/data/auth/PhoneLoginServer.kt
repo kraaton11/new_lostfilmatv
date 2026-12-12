@@ -121,8 +121,8 @@ class PhoneLoginServer(
         private suspend fun serveCaptcha(): Response = try {
             val bytes = requestMutex.withLock { captcha() }
             val mime = when {
-                bytes.size > 3 && bytes[0] == 0x89.toByte() && bytes[1] == 'P'.code.toByte() -> "image/png"
-                bytes.size > 3 && bytes[0] == 'G'.code.toByte() && bytes[1] == 'I'.code.toByte() -> "image/gif"
+                bytes.isPng() -> "image/png"
+                bytes.isGif() -> "image/gif"
                 else -> "image/jpeg"
             }
             Response(Status.OK, mime, bytes)
@@ -167,6 +167,12 @@ class PhoneLoginServer(
                 PasswordLoginResult.NetworkError -> json(Status.OK, "network")
             }
         }
+        private fun ByteArray.isPng(): Boolean =
+            size > 3 && this[0] == 0x89.toByte() && this[1] == 'P'.code.toByte()
+
+        private fun ByteArray.isGif(): Boolean =
+            size > 3 && this[0] == 'G'.code.toByte() && this[1] == 'I'.code.toByte()
+
         private fun json(status: Status, code: String) =
             response(status, "application/json; charset=utf-8", "{\"status\":\"$code\"}")
 

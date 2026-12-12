@@ -189,7 +189,11 @@ fun HomeHeader(
                 onBackClick = onBackToContent,
                 isPrimary = selectedNavItem == NavItem.SCHEDULE,
                 isVisualFocusEnabled = isVisualFocusEnabled,
-                minWidth = if (showLabels) ExpandedMenuWidth - 36.dp else CollapsedMenuWidth - 20.dp,
+                minWidth = if (showLabels) {
+                    ExpandedMenuWidth - 36.dp
+                } else {
+                    CollapsedMenuWidth - 20.dp
+                },
                 hideSubtitle = true,
                 showLabel = showLabels,
                 modifier = Modifier
@@ -267,7 +271,11 @@ fun HomeHeader(
                 onBackClick = onBackToContent,
                 isPrimary = selectedNavItem == NavItem.SEARCH,
                 isVisualFocusEnabled = isVisualFocusEnabled,
-                minWidth = if (showLabels) ExpandedMenuWidth - 36.dp else CollapsedMenuWidth - 20.dp,
+                minWidth = if (showLabels) {
+                    ExpandedMenuWidth - 36.dp
+                } else {
+                    CollapsedMenuWidth - 20.dp
+                },
                 hideSubtitle = true,
                 showLabel = showLabels,
                 modifier = Modifier
@@ -347,7 +355,11 @@ fun HomeHeader(
                 onBackClick = onBackToContent,
                 isPrimary = selectedNavItem == NavItem.SETTINGS,
                 isVisualFocusEnabled = isVisualFocusEnabled,
-                minWidth = if (showLabels) ExpandedMenuWidth - 36.dp else CollapsedMenuWidth - 20.dp,
+                minWidth = if (showLabels) {
+                    ExpandedMenuWidth - 36.dp
+                } else {
+                    CollapsedMenuWidth - 20.dp
+                },
                 hideSubtitle = true,
                 showLabel = showLabels,
                 modifier = Modifier
@@ -374,7 +386,11 @@ fun HomeHeader(
                     if (menuLabelsEnabled) R.string.home_nav_collapse else R.string.home_nav_expand,
                 ),
                 subtitle = "",
-                leadingIcon = if (menuLabelsEnabled) HeaderActionIcon.MenuCollapse else HeaderActionIcon.MenuExpand,
+                leadingIcon = if (menuLabelsEnabled) {
+                    HeaderActionIcon.MenuCollapse
+                } else {
+                    HeaderActionIcon.MenuExpand
+                },
                 onClick = {
                     onHeaderInteraction()
                     onHomeMenuLabelsVisibilitySelected(!menuLabelsEnabled)
@@ -383,7 +399,11 @@ fun HomeHeader(
                 onInteraction = onHeaderInteraction,
                 onBackClick = onBackToContent,
                 isVisualFocusEnabled = isVisualFocusEnabled,
-                minWidth = if (showLabels) ExpandedMenuWidth - 36.dp else CollapsedMenuWidth - 20.dp,
+                minWidth = if (showLabels) {
+                    ExpandedMenuWidth - 36.dp
+                } else {
+                    CollapsedMenuWidth - 20.dp
+                },
                 hideSubtitle = true,
                 showLabel = showLabels,
                 modifier = Modifier
@@ -408,4 +428,3 @@ fun HomeHeader(
         }
     }
 }
-

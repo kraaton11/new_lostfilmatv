@@ -2,8 +2,10 @@ package com.kraat.lostfilmnewtv.ui.settings
 
 import android.util.Log
 import java.io.BufferedReader
+import java.io.IOException
 import java.io.InputStreamReader
 import java.net.URI
+import java.net.URISyntaxException
 
 /**
  * Сборка диагностического отчёта для экрана «Отправить диагностику».
@@ -58,7 +60,7 @@ internal object DiagnosticsReport {
         if (trimmed.isBlank()) return "(not configured)"
         val uri = try {
             URI(trimmed)
-        } catch (failure: Exception) {
+        } catch (failure: URISyntaxException) {
             Log.w(DIAGNOSTICS_TAG, "Invalid TorrServe address in diagnostics: $trimmed", failure)
             return "(invalid address)"
         }
@@ -90,8 +92,12 @@ internal object LogcatDiagnosticsLogSource : DiagnosticsLogSource {
             }
             process.waitFor()
             lines
-        } catch (failure: Exception) {
+        } catch (failure: IOException) {
             Log.w(DIAGNOSTICS_TAG, "Could not read logcat for diagnostics", failure)
+            emptyList()
+        } catch (failure: InterruptedException) {
+            Thread.currentThread().interrupt()
+            Log.w(DIAGNOSTICS_TAG, "Interrupted while reading logcat for diagnostics", failure)
             emptyList()
         }
     }
