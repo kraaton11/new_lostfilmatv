@@ -15,6 +15,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performKeyInput
@@ -194,16 +195,19 @@ class HomeScreenTest {
         composeRule.onNodeWithTag(
             posterTag(HOME_RAIL_FAVORITES, episodes.first().detailsUrl),
         ).assertIsFocused()
+        val menuCollapsed: () -> Boolean = {
+            composeRule.onAllNodesWithText("Развернуть").fetchSemanticsNodes().isEmpty()
+        }
         for ((showSeries, items) in listOf(true to series, false to episodes)) {
             composeRule.runOnIdle {
-                val key = if (showSeries) KeyEvent.KEYCODE_CHANNEL_UP else KeyEvent.KEYCODE_PAGE_DOWN
+                val key =
+                    if (showSeries) KeyEvent.KEYCODE_CHANNEL_UP else KeyEvent.KEYCODE_PAGE_DOWN
                 composeRule.activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, key))
                 composeRule.activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, key))
             }
             composeRule.waitUntil(timeoutMillis = 5_000) {
-                state.showFavoriteSeries == showSeries
+                state.showFavoriteSeries == showSeries && menuCollapsed()
             }
-            composeRule.onNodeWithText("Развернуть").assertDoesNotExist()
 
             composeRule.runOnIdle {
                 assertEquals(showSeries, state.showFavoriteSeries)
@@ -214,7 +218,7 @@ class HomeScreenTest {
             composeRule.onNodeWithTag(
                 posterTag(HOME_RAIL_FAVORITES, items.first().detailsUrl),
             ).assertIsFocused()
-            composeRule.onNodeWithText("Развернуть").assertDoesNotExist()
+            composeRule.waitUntil(timeoutMillis = 5_000) { menuCollapsed() }
         }
     }
 
