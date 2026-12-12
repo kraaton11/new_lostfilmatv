@@ -227,12 +227,12 @@ class HomeScreenTest {
 
         composeRule.waitUntil(timeoutMillis = 5_000) {
             runCatching {
-                composeRule.onNodeWithTag(posterTag(firstDetailsUrl)).assertIsFocused()
+                composeRule.onNodeWithTag(posterTag(FIRST_DETAILS_URL)).assertIsFocused()
                 true
             }.getOrDefault(false)
         }
 
-        composeRule.onNodeWithTag(posterTag(firstDetailsUrl)).assertIsFocused()
+        composeRule.onNodeWithTag(posterTag(FIRST_DETAILS_URL)).assertIsFocused()
     }
 
     @Test
@@ -250,8 +250,10 @@ class HomeScreenTest {
                 )
             }
         }
-        val first = composeRule.onNodeWithTag(posterTag(firstDetailsUrl))
-        val favorite = composeRule.onNodeWithTag(posterTag(HOME_RAIL_FAVORITES, favoriteDetailsUrl))
+        val first = composeRule.onNodeWithTag(posterTag(FIRST_DETAILS_URL))
+        val favorite = composeRule.onNodeWithTag(
+            posterTag(HOME_RAIL_FAVORITES, FAVORITE_DETAILS_URL),
+        )
         repeat(3) {
             first.assertIsFocused().performKeyInput {
                 keyDown(Key.DirectionDown)
@@ -291,26 +293,26 @@ class HomeScreenTest {
         }
 
         composeRule.onNodeWithTag(
-            posterTag(firstDetailsUrl),
+            posterTag(FIRST_DETAILS_URL),
         ).performSemanticsAction(SemanticsActions.RequestFocus)
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag(posterTag(firstDetailsUrl)).assertIsFocused()
+        composeRule.onNodeWithTag(posterTag(FIRST_DETAILS_URL)).assertIsFocused()
 
-        composeRule.onNodeWithTag(posterTag(firstDetailsUrl)).performKeyInput {
+        composeRule.onNodeWithTag(posterTag(FIRST_DETAILS_URL)).performKeyInput {
             keyDown(Key.DirectionUp)
             keyUp(Key.DirectionUp)
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag(posterTag(firstDetailsUrl)).assertIsFocused()
+        composeRule.onNodeWithTag(posterTag(FIRST_DETAILS_URL)).assertIsFocused()
 
-        composeRule.onNodeWithTag(posterTag(firstDetailsUrl)).performKeyInput {
+        composeRule.onNodeWithTag(posterTag(FIRST_DETAILS_URL)).performKeyInput {
             keyDown(Key.DirectionDown)
             keyUp(Key.DirectionDown)
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag(posterTag(firstDetailsUrl)).assertIsFocused()
+        composeRule.onNodeWithTag(posterTag(FIRST_DETAILS_URL)).assertIsFocused()
 
-        composeRule.onNodeWithTag(posterTag(firstDetailsUrl)).performKeyInput {
+        composeRule.onNodeWithTag(posterTag(FIRST_DETAILS_URL)).performKeyInput {
             keyDown(Key.Back)
             keyUp(Key.Back)
         }
@@ -344,18 +346,18 @@ class HomeScreenTest {
         composeRule.onNode(inHeroStage and hasText("9-1-1")).assertExists()
 
         composeRule.onNodeWithTag(
-            posterTag(firstDetailsUrl),
+            posterTag(FIRST_DETAILS_URL),
         ).performSemanticsAction(SemanticsActions.RequestFocus)
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag(posterTag(firstDetailsUrl)).assertIsFocused()
+        composeRule.onNodeWithTag(posterTag(FIRST_DETAILS_URL)).assertIsFocused()
 
-        composeRule.onNodeWithTag(posterTag(firstDetailsUrl)).performKeyInput {
+        composeRule.onNodeWithTag(posterTag(FIRST_DETAILS_URL)).performKeyInput {
             keyDown(Key.DirectionRight)
             keyUp(Key.DirectionRight)
         }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithTag(posterTag(secondDetailsUrl)).assertIsFocused()
+        composeRule.onNodeWithTag(posterTag(SECOND_DETAILS_URL)).assertIsFocused()
         composeRule.onNodeWithText("Серия 13", useUnmergedTree = true).assertExists()
         composeRule.onNode(inHeroStage and hasText("Необратимость")).assertExists()
     }
@@ -395,10 +397,10 @@ class HomeScreenTest {
                             state = state.copy(
                                 selectedMode = mode,
                                 selectedItemKey = when (mode) {
-                                    HomeFeedMode.AllNew -> firstDetailsUrl
-                                    HomeFeedMode.Favorites -> favoriteDetailsUrl
-                                    HomeFeedMode.Movies -> firstDetailsUrl
-                                    HomeFeedMode.Series -> firstDetailsUrl
+                                    HomeFeedMode.AllNew -> FIRST_DETAILS_URL
+                                    HomeFeedMode.Favorites -> FAVORITE_DETAILS_URL
+                                    HomeFeedMode.Movies -> FIRST_DETAILS_URL
+                                    HomeFeedMode.Series -> FIRST_DETAILS_URL
                                 },
                                 selectedItem = when (mode) {
                                     HomeFeedMode.AllNew -> state.items.first()
@@ -418,15 +420,17 @@ class HomeScreenTest {
         composeRule.waitUntil(timeoutMillis = 5_000) {
             runCatching {
                 composeRule.onNodeWithTag(
-                    posterTag(HOME_RAIL_ALL_NEW, firstDetailsUrl),
+                    posterTag(HOME_RAIL_ALL_NEW, FIRST_DETAILS_URL),
                 ).assertIsFocused()
                 true
             }.getOrDefault(false)
         }
 
-        val allNewPoster = composeRule.onNodeWithTag(posterTag(HOME_RAIL_ALL_NEW, firstDetailsUrl))
+        val allNewPoster = composeRule.onNodeWithTag(
+            posterTag(HOME_RAIL_ALL_NEW, FIRST_DETAILS_URL),
+        )
         val favoritePoster = composeRule.onNodeWithTag(
-            posterTag(HOME_RAIL_FAVORITES, favoriteDetailsUrl),
+            posterTag(HOME_RAIL_FAVORITES, FAVORITE_DETAILS_URL),
         )
         val selectedMode = composeRule.onNodeWithTag("home-mode-toggle")
         val favoritesMode = composeRule.onNodeWithTag("home-mode-favorites")
@@ -464,7 +468,7 @@ class HomeScreenTest {
                     state = seededModeState().copy(
                         selectedMode = selectedMode,
                         selectedItem = seededModeState().favoriteItems.first(),
-                        selectedItemKey = favoriteDetailsUrl,
+                        selectedItemKey = FAVORITE_DETAILS_URL,
                     ),
                     actions = HomeActions(
                         onModeSelected = { mode -> selectedMode = mode },
@@ -489,7 +493,7 @@ class HomeScreenTest {
                     state = seededModeState().copy(
                         selectedMode = HomeFeedMode.Favorites,
                         selectedItem = seededModeState().favoriteItems.first(),
-                        selectedItemKey = favoriteDetailsUrl,
+                        selectedItemKey = FAVORITE_DETAILS_URL,
                     ),
                 )
             }
@@ -549,21 +553,21 @@ class HomeScreenTest {
             state = seededModeState().copy(
                 selectedMode = HomeFeedMode.Favorites,
                 selectedItem = seededModeState().favoriteItems.first(),
-                selectedItemKey = favoriteDetailsUrl,
+                selectedItemKey = FAVORITE_DETAILS_URL,
             )
         }
 
         composeRule.waitUntil(timeoutMillis = 5_000) {
             runCatching {
                 composeRule.onNodeWithTag(
-                    posterTag(HOME_RAIL_FAVORITES, favoriteDetailsUrl),
+                    posterTag(HOME_RAIL_FAVORITES, FAVORITE_DETAILS_URL),
                 ).assertIsFocused()
                 true
             }.getOrDefault(false)
         }
 
         composeRule.onNodeWithTag(
-            posterTag(HOME_RAIL_FAVORITES, favoriteDetailsUrl),
+            posterTag(HOME_RAIL_FAVORITES, FAVORITE_DETAILS_URL),
         ).assertIsFocused()
     }
 
@@ -575,7 +579,7 @@ class HomeScreenTest {
                     state = seededModeState().copy(
                         selectedMode = HomeFeedMode.Favorites,
                         selectedItem = seededModeState().favoriteItems.first(),
-                        selectedItemKey = favoriteDetailsUrl,
+                        selectedItemKey = FAVORITE_DETAILS_URL,
                     ),
                     savedAppUpdate = SavedAppUpdate(
                         latestVersion = "0.2.0",
@@ -588,14 +592,14 @@ class HomeScreenTest {
         composeRule.waitUntil(timeoutMillis = 5_000) {
             runCatching {
                 composeRule.onNodeWithTag(
-                    posterTag(HOME_RAIL_FAVORITES, favoriteDetailsUrl),
+                    posterTag(HOME_RAIL_FAVORITES, FAVORITE_DETAILS_URL),
                 ).assertIsFocused()
                 true
             }.getOrDefault(false)
         }
 
         composeRule.onNodeWithTag(
-            posterTag(HOME_RAIL_FAVORITES, favoriteDetailsUrl),
+            posterTag(HOME_RAIL_FAVORITES, FAVORITE_DETAILS_URL),
         ).performKeyInput {
             keyDown(Key.Back)
             keyUp(Key.Back)
@@ -610,7 +614,7 @@ class HomeScreenTest {
         composeRule.waitForIdle()
 
         composeRule.onNodeWithTag(
-            posterTag(HOME_RAIL_FAVORITES, favoriteDetailsUrl),
+            posterTag(HOME_RAIL_FAVORITES, FAVORITE_DETAILS_URL),
         ).assertIsFocused()
     }
 
@@ -655,7 +659,7 @@ class HomeScreenTest {
             state = seededModeState().copy(
                 selectedMode = HomeFeedMode.Favorites,
                 selectedItem = seededModeState().favoriteItems.first(),
-                selectedItemKey = favoriteDetailsUrl,
+                selectedItemKey = FAVORITE_DETAILS_URL,
             )
         }
         composeRule.waitForIdle()
@@ -664,13 +668,15 @@ class HomeScreenTest {
     }
 }
 
-private const val firstDetailsUrl = "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/"
-private const val secondDetailsUrl = "https://www.lostfilm.today/movies/Irreversible"
-private const val favoriteDetailsUrl = "https://www.lostfilm.today/series/favorites/season_4/episode_7/"
+private const val FIRST_DETAILS_URL =
+    "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/"
+private const val SECOND_DETAILS_URL = "https://www.lostfilm.today/movies/Irreversible"
+private const val FAVORITE_DETAILS_URL =
+    "https://www.lostfilm.today/series/favorites/season_4/episode_7/"
 
 private fun seededState(): HomeUiState {
     val first = ReleaseSummary(
-        id = firstDetailsUrl,
+        id = FIRST_DETAILS_URL,
         kind = ReleaseKind.SERIES,
         titleRu = "9-1-1",
         episodeTitleRu = "Маменькин сынок",
@@ -678,13 +684,13 @@ private fun seededState(): HomeUiState {
         episodeNumber = 13,
         releaseDateRu = "14.03.2026",
         posterUrl = "https://www.lostfilm.today/Static/Images/362/Posters/image_s9.jpg",
-        detailsUrl = firstDetailsUrl,
+        detailsUrl = FIRST_DETAILS_URL,
         pageNumber = 1,
         positionInPage = 0,
         fetchedAt = 0L,
     )
     val second = ReleaseSummary(
-        id = secondDetailsUrl,
+        id = SECOND_DETAILS_URL,
         kind = ReleaseKind.MOVIE,
         titleRu = "Необратимость",
         episodeTitleRu = null,
@@ -692,7 +698,7 @@ private fun seededState(): HomeUiState {
         episodeNumber = null,
         releaseDateRu = "13.03.2026",
         posterUrl = "https://www.lostfilm.today/Static/Images/1080/Posters/image.jpg",
-        detailsUrl = secondDetailsUrl,
+        detailsUrl = SECOND_DETAILS_URL,
         pageNumber = 1,
         positionInPage = 1,
         fetchedAt = 0L,
@@ -709,7 +715,7 @@ private fun seededState(): HomeUiState {
 
 private fun seededModeState(): HomeUiState {
     val first = ReleaseSummary(
-        id = firstDetailsUrl,
+        id = FIRST_DETAILS_URL,
         kind = ReleaseKind.SERIES,
         titleRu = "9-1-1",
         episodeTitleRu = "Маменькин сынок",
@@ -717,13 +723,13 @@ private fun seededModeState(): HomeUiState {
         episodeNumber = 13,
         releaseDateRu = "14.03.2026",
         posterUrl = "https://www.lostfilm.today/Static/Images/362/Posters/image_s9.jpg",
-        detailsUrl = firstDetailsUrl,
+        detailsUrl = FIRST_DETAILS_URL,
         pageNumber = 1,
         positionInPage = 0,
         fetchedAt = 0L,
     )
     val favorite = ReleaseSummary(
-        id = favoriteDetailsUrl,
+        id = FAVORITE_DETAILS_URL,
         kind = ReleaseKind.SERIES,
         titleRu = "Любимчики",
         episodeTitleRu = "Новая серия",
@@ -731,7 +737,7 @@ private fun seededModeState(): HomeUiState {
         episodeNumber = 7,
         releaseDateRu = "14.03.2026",
         posterUrl = "https://www.lostfilm.today/Static/Images/777/Posters/favorites.jpg",
-        detailsUrl = favoriteDetailsUrl,
+        detailsUrl = FAVORITE_DETAILS_URL,
         pageNumber = 1,
         positionInPage = 0,
         fetchedAt = 0L,

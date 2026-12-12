@@ -28,8 +28,8 @@ internal abstract class LanHttpServer(private val ip: String, private val port: 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val workers = ThreadPoolExecutor(
         0,
-        4,
-        30,
+        MAX_WORKER_THREADS,
+        WORKER_KEEP_ALIVE_SECONDS,
         TimeUnit.SECONDS,
         SynchronousQueue(),
     ) { task -> Thread(task, "lan-http-request").apply { isDaemon = true } }
@@ -148,7 +148,7 @@ internal abstract class LanHttpServer(private val ip: String, private val port: 
             return
         }
         val input = BufferedInputStream(socket.getInputStream())
-        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(READ_TIMEOUT_SECONDS)
         val readByte = {
             val remaining = deadline - System.nanoTime()
             if (remaining <= 0) throw IOException("Request timed out")
@@ -182,11 +182,11 @@ internal abstract class LanHttpServer(private val ip: String, private val port: 
             while (remaining-- > 0) {
                 when (val byte = readByte()) {
                     -1 -> break
-                    13 -> {
-                        if (remaining-- <= 0 || readByte() != 10) break
+                    CR -> {
+                        if (remaining-- <= 0 || readByte() != LF) break
                         return bytes.toString("US-ASCII")
                     }
-                    in 32..126, 9 -> bytes.write(byte)
+                    in PRINTABLE_ASCII_MIN..PRINTABLE_ASCII_MAX, TAB -> bytes.write(byte)
                     else -> break
                 }
             }
@@ -194,7 +194,7 @@ internal abstract class LanHttpServer(private val ip: String, private val port: 
         }
 
         val start = readLine().split(' ')
-        if (start.size != 3 ||
+        if (start.size != REQUEST_LINE_PARTS ||
             !start[1].startsWith('/') ||
             start[2] !in listOf("HTTP/1.0", "HTTP/1.1")
         ) {
@@ -245,6 +245,15 @@ internal abstract class LanHttpServer(private val ip: String, private val port: 
         const val TEXT = "text/plain; charset=utf-8"
         const val MAX_HEADER_BYTES = 8192
         const val MAX_BODY_BYTES = 4096
+        const val MAX_WORKER_THREADS = 4
+        const val WORKER_KEEP_ALIVE_SECONDS = 30L
+        const val READ_TIMEOUT_SECONDS = 5L
+        const val REQUEST_LINE_PARTS = 3
+        const val CR = 13
+        const val LF = 10
+        const val TAB = 9
+        const val PRINTABLE_ASCII_MIN = 32
+        const val PRINTABLE_ASCII_MAX = 126
         val HEADER_NAME = Regex("[a-z0-9!#$%&'*+.^_`|~-]+")
     }
 }
