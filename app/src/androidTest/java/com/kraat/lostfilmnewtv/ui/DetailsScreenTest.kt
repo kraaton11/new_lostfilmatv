@@ -375,22 +375,22 @@ class DetailsScreenTest {
 
         composeRule.waitForIdle()
         composeRule.onNodeWithTag(
-            posterTag(seriesDetailsUrl),
+            posterTag(SERIES_DETAILS_URL),
         ).performSemanticsAction(SemanticsActions.RequestFocus)
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag(posterTag(seriesDetailsUrl)).assertIsFocused()
+        composeRule.onNodeWithTag(posterTag(SERIES_DETAILS_URL)).assertIsFocused()
 
-        composeRule.onNodeWithTag(posterTag(seriesDetailsUrl)).performKeyInput {
+        composeRule.onNodeWithTag(posterTag(SERIES_DETAILS_URL)).performKeyInput {
             keyDown(Key.DirectionRight)
             keyUp(Key.DirectionRight)
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag(posterTag(movieDetailsUrl)).assertIsFocused()
+        composeRule.onNodeWithTag(posterTag(MOVIE_DETAILS_URL)).assertIsFocused()
         assertTrue(
             composeRule.onAllNodesWithText("Необратимость").fetchSemanticsNodes().isNotEmpty(),
         )
 
-        composeRule.onNodeWithTag(posterTag(movieDetailsUrl)).performKeyInput {
+        composeRule.onNodeWithTag(posterTag(MOVIE_DETAILS_URL)).performKeyInput {
             keyDown(Key.DirectionCenter)
             keyUp(Key.DirectionCenter)
         }
@@ -404,7 +404,7 @@ class DetailsScreenTest {
         assertTrue(
             composeRule.onAllNodesWithText("Необратимость").fetchSemanticsNodes().isNotEmpty(),
         )
-        composeRule.onNodeWithTag(posterTag(movieDetailsUrl)).assertIsFocused()
+        composeRule.onNodeWithTag(posterTag(MOVIE_DETAILS_URL)).assertIsFocused()
     }
 }
 
@@ -468,12 +468,13 @@ private fun detailsWithRows(
 
 private fun torrServeTag(rowId: String) = "torrent-torrserve-$rowId"
 
-private const val seriesDetailsUrl = "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/"
-private const val movieDetailsUrl = "https://www.lostfilm.today/movies/Irreversible"
+private const val SERIES_DETAILS_URL =
+    "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/"
+private const val MOVIE_DETAILS_URL = "https://www.lostfilm.today/movies/Irreversible"
 
 private fun seededHomeState(selectedSecond: Boolean = false): HomeUiState {
     val first = ReleaseSummary(
-        id = seriesDetailsUrl,
+        id = SERIES_DETAILS_URL,
         kind = ReleaseKind.SERIES,
         titleRu = "9-1-1",
         episodeTitleRu = "Маменькин сынок",
@@ -481,13 +482,13 @@ private fun seededHomeState(selectedSecond: Boolean = false): HomeUiState {
         episodeNumber = 13,
         releaseDateRu = "14.03.2026",
         posterUrl = "https://www.lostfilm.today/Static/Images/362/Posters/image_s9.jpg",
-        detailsUrl = seriesDetailsUrl,
+        detailsUrl = SERIES_DETAILS_URL,
         pageNumber = 1,
         positionInPage = 0,
         fetchedAt = 0L,
     )
     val second = ReleaseSummary(
-        id = movieDetailsUrl,
+        id = MOVIE_DETAILS_URL,
         kind = ReleaseKind.MOVIE,
         titleRu = "Необратимость",
         episodeTitleRu = null,
@@ -495,7 +496,7 @@ private fun seededHomeState(selectedSecond: Boolean = false): HomeUiState {
         episodeNumber = null,
         releaseDateRu = "13.03.2026",
         posterUrl = "https://www.lostfilm.today/Static/Images/1080/Posters/image.jpg",
-        detailsUrl = movieDetailsUrl,
+        detailsUrl = MOVIE_DETAILS_URL,
         pageNumber = 1,
         positionInPage = 1,
         fetchedAt = 0L,
@@ -514,7 +515,7 @@ private fun seededHomeState(selectedSecond: Boolean = false): HomeUiState {
 }
 
 private fun seriesDetails(): ReleaseDetails = ReleaseDetails(
-    detailsUrl = seriesDetailsUrl,
+    detailsUrl = SERIES_DETAILS_URL,
     kind = ReleaseKind.SERIES,
     titleRu = "9-1-1",
     seasonNumber = 9,
@@ -532,7 +533,7 @@ private fun seriesDetails(): ReleaseDetails = ReleaseDetails(
 )
 
 private fun movieDetails(): ReleaseDetails = ReleaseDetails(
-    detailsUrl = movieDetailsUrl,
+    detailsUrl = MOVIE_DETAILS_URL,
     kind = ReleaseKind.MOVIE,
     titleRu = "Необратимость",
     seasonNumber = null,

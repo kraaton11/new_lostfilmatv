@@ -91,7 +91,7 @@ class HomeScreenTest {
     fun homeScreen_placesUpdateActionBeforeFavoritesAndSearch() {
         val allNewItems = listOf(
             release(
-                detailsUrl = firstDetailsUrl,
+                detailsUrl = FIRST_DETAILS_URL,
                 titleRu = "9-1-1",
                 episodeTitleRu = "Маменькин сынок",
                 releaseDateRu = "14.03.2026",
@@ -182,7 +182,7 @@ class HomeScreenTest {
     @Test
     fun homeScreen_heroStage_loadsOverviewForFocusedMovie() {
         val series = release(
-            detailsUrl = firstDetailsUrl,
+            detailsUrl = FIRST_DETAILS_URL,
             titleRu = "9-1-1",
             episodeTitleRu = "Маменькин сынок",
             releaseDateRu = "14.03.2026",
@@ -193,7 +193,7 @@ class HomeScreenTest {
             positionInPage = 0,
         )
         val movie = release(
-            detailsUrl = secondDetailsUrl,
+            detailsUrl = SECOND_DETAILS_URL,
             titleRu = "Необратимость",
             episodeTitleRu = null,
             releaseDateRu = "13.03.2026",
@@ -256,22 +256,22 @@ class HomeScreenTest {
         }
 
         composeRule.waitUntil(timeoutMillis = 5_000) {
-            val node = composeRule.onAllNodesWithTag(posterTag(firstDetailsUrl))
+            val node = composeRule.onAllNodesWithTag(posterTag(FIRST_DETAILS_URL))
                 .fetchSemanticsNodes()
                 .singleOrNull()
                 ?: return@waitUntil false
             SemanticsProperties.Focused in node.config && node.config[SemanticsProperties.Focused]
         }
 
-        composeRule.onNodeWithTag(posterTag(firstDetailsUrl))
+        composeRule.onNodeWithTag(posterTag(FIRST_DETAILS_URL))
             .performKeyInput { pressKey(Key.DirectionUp) }
-        composeRule.onNodeWithTag(posterTag(firstDetailsUrl)).assertIsFocused()
+        composeRule.onNodeWithTag(posterTag(FIRST_DETAILS_URL)).assertIsFocused()
 
-        composeRule.onNodeWithTag(posterTag(firstDetailsUrl))
+        composeRule.onNodeWithTag(posterTag(FIRST_DETAILS_URL))
             .performKeyInput { pressKey(Key.DirectionDown) }
-        composeRule.onNodeWithTag(posterTag(firstDetailsUrl)).assertIsFocused()
+        composeRule.onNodeWithTag(posterTag(FIRST_DETAILS_URL)).assertIsFocused()
 
-        composeRule.onNodeWithTag(posterTag(firstDetailsUrl))
+        composeRule.onNodeWithTag(posterTag(FIRST_DETAILS_URL))
             .performKeyInput { pressKey(Key.Back) }
 
         composeRule.waitUntil(timeoutMillis = 5_000) {
@@ -301,18 +301,18 @@ class HomeScreenTest {
         }
 
         composeRule.waitUntil(timeoutMillis = 5_000) {
-            val node = composeRule.onAllNodesWithTag(posterTag(firstDetailsUrl))
+            val node = composeRule.onAllNodesWithTag(posterTag(FIRST_DETAILS_URL))
                 .fetchSemanticsNodes()
                 .singleOrNull()
                 ?: return@waitUntil false
             SemanticsProperties.Focused in node.config && node.config[SemanticsProperties.Focused]
         }
 
-        composeRule.onNodeWithTag(posterTag(firstDetailsUrl))
+        composeRule.onNodeWithTag(posterTag(FIRST_DETAILS_URL))
             .performKeyInput { pressKey(Key.DirectionCenter) }
 
-        composeRule.waitUntil(timeoutMillis = 5_000) { openedUrl == firstDetailsUrl }
-        assertEquals(firstDetailsUrl, openedUrl)
+        composeRule.waitUntil(timeoutMillis = 5_000) { openedUrl == FIRST_DETAILS_URL }
+        assertEquals(FIRST_DETAILS_URL, openedUrl)
     }
 
     @Test
@@ -326,7 +326,7 @@ class HomeScreenTest {
         }
 
         composeRule.waitUntil(timeoutMillis = 5_000) {
-            val node = composeRule.onAllNodesWithTag(posterTag(firstDetailsUrl))
+            val node = composeRule.onAllNodesWithTag(posterTag(FIRST_DETAILS_URL))
                 .fetchSemanticsNodes()
                 .singleOrNull()
                 ?: return@waitUntil false
@@ -335,7 +335,7 @@ class HomeScreenTest {
 
         val rootBounds = composeRule.onRoot().fetchSemanticsNode().boundsInRoot
         val posterBounds = composeRule.onNodeWithTag(
-            posterTag(firstDetailsUrl),
+            posterTag(FIRST_DETAILS_URL),
         ).fetchSemanticsNode().boundsInRoot
 
         assertTrue(
@@ -356,36 +356,36 @@ class HomeScreenTest {
         }
 
         composeRule.waitUntil(timeoutMillis = 5_000) {
-            val node = composeRule.onAllNodesWithTag(posterTag(firstDetailsUrl))
+            val node = composeRule.onAllNodesWithTag(posterTag(FIRST_DETAILS_URL))
                 .fetchSemanticsNodes()
                 .singleOrNull()
                 ?: return@waitUntil false
             SemanticsProperties.Focused in node.config && node.config[SemanticsProperties.Focused]
         }
 
-        composeRule.onNodeWithTag(posterTag(firstDetailsUrl))
+        composeRule.onNodeWithTag(posterTag(FIRST_DETAILS_URL))
             .performKeyInput { pressKey(Key.DirectionRight) }
 
         composeRule.waitUntil(timeoutMillis = 5_000) {
-            val node = composeRule.onAllNodesWithTag(posterTag(secondDetailsUrl))
+            val node = composeRule.onAllNodesWithTag(posterTag(SECOND_DETAILS_URL))
                 .fetchSemanticsNodes()
                 .singleOrNull()
                 ?: return@waitUntil false
             SemanticsProperties.Focused in node.config && node.config[SemanticsProperties.Focused]
         }
 
-        composeRule.onNodeWithTag(posterTag(secondDetailsUrl))
+        composeRule.onNodeWithTag(posterTag(SECOND_DETAILS_URL))
             .performKeyInput { pressKey(Key.DirectionLeft) }
 
         composeRule.waitUntil(timeoutMillis = 5_000) {
-            val node = composeRule.onAllNodesWithTag(posterTag(firstDetailsUrl))
+            val node = composeRule.onAllNodesWithTag(posterTag(FIRST_DETAILS_URL))
                 .fetchSemanticsNodes()
                 .singleOrNull()
                 ?: return@waitUntil false
             SemanticsProperties.Focused in node.config && node.config[SemanticsProperties.Focused]
         }
 
-        composeRule.onNodeWithTag(posterTag(firstDetailsUrl)).assertIsFocused()
+        composeRule.onNodeWithTag(posterTag(FIRST_DETAILS_URL)).assertIsFocused()
     }
 
     @Test
@@ -462,7 +462,7 @@ class HomeScreenTest {
         composeRule.onNodeWithText("Расписание").assertExists()
         composeRule.onNodeWithContentDescription("LOSTFILM").assertExists()
 
-        composeRule.onNodeWithTag(posterTag(firstDetailsUrl))
+        composeRule.onNodeWithTag(posterTag(FIRST_DETAILS_URL))
             .performSemanticsAction(SemanticsActions.RequestFocus)
         composeRule.waitForIdle()
 
@@ -481,7 +481,7 @@ class HomeScreenTest {
         )
         val allNewItems = listOf(
             release(
-                detailsUrl = firstDetailsUrl,
+                detailsUrl = FIRST_DETAILS_URL,
                 titleRu = "9-1-1",
                 episodeTitleRu = "Маменькин сынок",
                 releaseDateRu = "14.03.2026",
@@ -503,7 +503,7 @@ class HomeScreenTest {
         )
         val movieItems = listOf(
             release(
-                detailsUrl = secondDetailsUrl,
+                detailsUrl = SECOND_DETAILS_URL,
                 titleRu = "Необратимость",
                 episodeTitleRu = null,
                 releaseDateRu = "13.03.2026",
@@ -636,7 +636,7 @@ class HomeScreenTest {
     fun homeScreen_returnToScreen_refocusesSelectedPoster() {
         val state = seededState().copy(
             selectedItem = release(
-                detailsUrl = secondDetailsUrl,
+                detailsUrl = SECOND_DETAILS_URL,
                 titleRu = "Необратимость",
                 episodeTitleRu = null,
                 releaseDateRu = "13.03.2026",
@@ -646,7 +646,7 @@ class HomeScreenTest {
                 pageNumber = 1,
                 positionInPage = 1,
             ),
-            selectedItemKey = secondDetailsUrl,
+            selectedItemKey = SECOND_DETAILS_URL,
         )
         var showHome by mutableStateOf(true)
 
@@ -661,7 +661,7 @@ class HomeScreenTest {
         }
 
         composeRule.waitUntil(timeoutMillis = 5_000) {
-            val node = composeRule.onAllNodesWithTag(posterTag(secondDetailsUrl))
+            val node = composeRule.onAllNodesWithTag(posterTag(SECOND_DETAILS_URL))
                 .fetchSemanticsNodes()
                 .singleOrNull()
                 ?: return@waitUntil false
@@ -674,7 +674,7 @@ class HomeScreenTest {
 
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithTag(
-                posterTag(secondDetailsUrl),
+                posterTag(SECOND_DETAILS_URL),
             ).fetchSemanticsNodes().isEmpty()
         }
 
@@ -683,14 +683,14 @@ class HomeScreenTest {
         }
 
         composeRule.waitUntil(timeoutMillis = 5_000) {
-            val node = composeRule.onAllNodesWithTag(posterTag(secondDetailsUrl))
+            val node = composeRule.onAllNodesWithTag(posterTag(SECOND_DETAILS_URL))
                 .fetchSemanticsNodes()
                 .singleOrNull()
                 ?: return@waitUntil false
             SemanticsProperties.Focused in node.config && node.config[SemanticsProperties.Focused]
         }
 
-        composeRule.onNodeWithTag(posterTag(secondDetailsUrl)).assertIsFocused()
+        composeRule.onNodeWithTag(posterTag(SECOND_DETAILS_URL)).assertIsFocused()
     }
 
     @Test
@@ -802,11 +802,11 @@ class HomeScreenTest {
         }
 
         val filmLabel = composeRule.onNodeWithTag(
-            "poster-meta:$secondDetailsUrl",
+            "poster-meta:$SECOND_DETAILS_URL",
             useUnmergedTree = true,
         )
         val watchedBadge = composeRule.onNodeWithTag(
-            "poster-watched:$secondDetailsUrl",
+            "poster-watched:$SECOND_DETAILS_URL",
             useUnmergedTree = true,
         )
         val filmBounds = filmLabel.fetchSemanticsNode().boundsInRoot
@@ -819,9 +819,9 @@ class HomeScreenTest {
             "Watched badge $watchedBounds must share the label row $filmBounds",
             watchedBounds.center.y in filmBounds.top..filmBounds.bottom,
         )
-        composeRule.onNodeWithTag(posterTag(secondDetailsUrl))
+        composeRule.onNodeWithTag(posterTag(SECOND_DETAILS_URL))
             .performSemanticsAction(SemanticsActions.RequestFocus)
-        composeRule.onNodeWithTag(posterTag(secondDetailsUrl)).assertIsFocused()
+        composeRule.onNodeWithTag(posterTag(SECOND_DETAILS_URL)).assertIsFocused()
         composeRule.onNodeWithText("Серия 13", useUnmergedTree = true).assertExists()
     }
 
@@ -870,7 +870,7 @@ class HomeScreenTest {
             }
         }
 
-        composeRule.onNodeWithTag(posterTag(firstDetailsUrl)).assertExists()
+        composeRule.onNodeWithTag(posterTag(FIRST_DETAILS_URL)).assertExists()
         composeRule.onNodeWithTag("home-paging-status").assertExists()
         composeRule.onNodeWithText("Не удалось догрузить страницу").assertExists()
     }
@@ -879,7 +879,7 @@ class HomeScreenTest {
     fun homeScreen_selectingMode_keepsFocusInModeControl() {
         val allNewItems = listOf(
             release(
-                detailsUrl = firstDetailsUrl,
+                detailsUrl = FIRST_DETAILS_URL,
                 titleRu = "9-1-1",
                 episodeTitleRu = "Маменькин сынок",
                 releaseDateRu = "14.03.2026",
@@ -888,7 +888,7 @@ class HomeScreenTest {
                 kind = ReleaseKind.SERIES,
             ),
             release(
-                detailsUrl = secondDetailsUrl,
+                detailsUrl = SECOND_DETAILS_URL,
                 titleRu = "Необратимость",
                 episodeTitleRu = null,
                 releaseDateRu = "13.03.2026",
@@ -952,7 +952,7 @@ class HomeScreenTest {
     fun homeScreen_selectingModeFromFocusedHeader_keepsFocusInModeControl() {
         val allNewItems = listOf(
             release(
-                detailsUrl = firstDetailsUrl,
+                detailsUrl = FIRST_DETAILS_URL,
                 titleRu = "9-1-1",
                 episodeTitleRu = "Маменькин сынок",
                 releaseDateRu = "14.03.2026",
@@ -1030,7 +1030,7 @@ class HomeScreenTest {
     fun homeScreen_cardToHeaderThenModeSelection_keepsFocusInModeControl() {
         val allNewItems = listOf(
             release(
-                detailsUrl = firstDetailsUrl,
+                detailsUrl = FIRST_DETAILS_URL,
                 titleRu = "9-1-1",
                 episodeTitleRu = "Маменькин сынок",
                 releaseDateRu = "14.03.2026",
@@ -1117,7 +1117,7 @@ class HomeScreenTest {
     fun homeScreen_headerSearchBack_returnsFocusToFavoritePosterWithoutSwitchingMode() {
         val allNewItems = listOf(
             release(
-                detailsUrl = firstDetailsUrl,
+                detailsUrl = FIRST_DETAILS_URL,
                 titleRu = "9-1-1",
                 episodeTitleRu = "Маменькин сынок",
                 releaseDateRu = "14.03.2026",
@@ -1201,7 +1201,7 @@ class HomeScreenTest {
     fun homeScreen_headerSettingsRight_returnsFocusToFavoritePoster() {
         val allNewItems = listOf(
             release(
-                detailsUrl = firstDetailsUrl,
+                detailsUrl = FIRST_DETAILS_URL,
                 titleRu = "9-1-1",
                 episodeTitleRu = "Маменькин сынок",
                 releaseDateRu = "14.03.2026",
@@ -1299,7 +1299,7 @@ class HomeScreenTest {
     fun homeScreen_moviesModeRightFromModeControl_focusesMovieRail() {
         val allNewItems = listOf(
             release(
-                detailsUrl = firstDetailsUrl,
+                detailsUrl = FIRST_DETAILS_URL,
                 titleRu = "9-1-1",
                 episodeTitleRu = "Маменькин сынок",
                 releaseDateRu = "14.03.2026",
@@ -1311,7 +1311,7 @@ class HomeScreenTest {
         val favoriteItems = allNewItems
         val movieItems = listOf(
             release(
-                detailsUrl = secondDetailsUrl,
+                detailsUrl = SECOND_DETAILS_URL,
                 titleRu = "Необратимость",
                 episodeTitleRu = null,
                 releaseDateRu = "13.03.2026",
@@ -1526,7 +1526,7 @@ class HomeScreenTest {
     fun homeScreen_moviesModeRightFromHeader_returnsFocusToNewestMoviePoster() {
         val allNewItems = listOf(
             release(
-                detailsUrl = firstDetailsUrl,
+                detailsUrl = FIRST_DETAILS_URL,
                 titleRu = "9-1-1",
                 episodeTitleRu = "Маменькин сынок",
                 releaseDateRu = "14.03.2026",
@@ -1763,8 +1763,8 @@ class HomeScreenTest {
     }
 }
 
-private const val firstDetailsUrl = "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/"
-private const val secondDetailsUrl = "https://www.lostfilm.today/movies/Irreversible"
+private const val FIRST_DETAILS_URL = "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/"
+private const val SECOND_DETAILS_URL = "https://www.lostfilm.today/movies/Irreversible"
 
 private fun seededState(
     episodeTitleRu: String? = "Маменькин сынок",
@@ -1773,7 +1773,7 @@ private fun seededState(
     movieWatched: Boolean = false,
 ): HomeUiState {
     val first = release(
-        detailsUrl = firstDetailsUrl,
+        detailsUrl = FIRST_DETAILS_URL,
         titleRu = "9-1-1",
         episodeTitleRu = episodeTitleRu,
         releaseDateRu = releaseDateRu,
@@ -1785,7 +1785,7 @@ private fun seededState(
         episodeOverviewRu = episodeOverviewRu,
     )
     val second = release(
-        detailsUrl = secondDetailsUrl,
+        detailsUrl = SECOND_DETAILS_URL,
         titleRu = "Необратимость",
         episodeTitleRu = null,
         releaseDateRu = "13.03.2026",

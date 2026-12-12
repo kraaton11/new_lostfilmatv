@@ -49,10 +49,10 @@ jobs:
         run: |
           ktlint_count=$(grep -c '<error' app/config/ktlint-baseline.xml || true)
           detekt_count=$(grep -c '<ID>' app/config/detekt-baseline.xml || true)
-          echo "ktlint baseline entries: $ktlint_count (max 145)"
-          echo "detekt baseline entries: $detekt_count (max 432)"
-          test "$ktlint_count" -le 145
-          test "$detekt_count" -le 432
+          echo "ktlint baseline entries: $ktlint_count (max 85)"
+          echo "detekt baseline entries: $detekt_count (max 420)"
+          test "$ktlint_count" -le 85
+          test "$detekt_count" -le 420
 
       - name: Run unit tests and generate coverage
         run: ./gradlew --no-parallel testDebugUnitTest :app:koverHtmlReportDebug :app:koverXmlReportDebug :app:koverVerify
