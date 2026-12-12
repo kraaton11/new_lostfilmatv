@@ -128,6 +128,7 @@ fun HomeScreen(
     var lastSyncedKey by remember { mutableStateOf<String?>(null) }
     var startupContentFocusPending by rememberSaveable { mutableStateOf(true) }
     var initialMenuFocusIgnored by remember { mutableStateOf(false) }
+    var suppressNextHeaderInteraction by remember { mutableStateOf(false) }
     var pendingRailMode by remember { mutableStateOf<HomeFeedMode?>(null) }
     val isSwitchingModeFromRail = pendingRailMode != null
     var contentReturnFocusRequestVersion by remember { mutableStateOf(0) }
@@ -260,7 +261,8 @@ fun HomeScreen(
     fun focusFilterDuringReload() {
         isFilterFocusPending = true
         startupContentFocusPending = true
-        filterFocusRequester.requestFocus()
+        focusScope.launch { requestFocusWhenReady(filterFocusRequester) }
+        suppressNextHeaderInteraction = true
         isHomeMenuFocused = false
         focusedItemKey = null
     }
@@ -382,6 +384,10 @@ fun HomeScreen(
                     }
                 },
                 onHeaderInteraction = {
+                    if (suppressNextHeaderInteraction) {
+                        suppressNextHeaderInteraction = false
+                        return@HomeHeader Unit
+                    }
                     if (!isSwitchingModeFromRail) {
                         isFilterFocusPending = false
                         if (initialMenuFocusIgnored) {
