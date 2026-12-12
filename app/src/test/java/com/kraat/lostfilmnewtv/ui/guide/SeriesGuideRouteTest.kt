@@ -20,6 +20,7 @@ import com.kraat.lostfilmnewtv.data.model.SeriesGuide
 import com.kraat.lostfilmnewtv.data.model.SeriesGuideEpisode
 import com.kraat.lostfilmnewtv.data.model.SeriesGuideSeason
 import com.kraat.lostfilmnewtv.data.repository.DetailsResult
+import com.kraat.lostfilmnewtv.data.repository.EpisodeWatchedChange
 import com.kraat.lostfilmnewtv.data.repository.LostFilmRepository
 import com.kraat.lostfilmnewtv.data.repository.RepositoryFake
 import com.kraat.lostfilmnewtv.data.repository.SeriesGuideResult
@@ -28,6 +29,8 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.flow
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -125,6 +128,35 @@ class SeriesGuideRouteTest {
 
         assertEquals(targetEpisodeUrl, openedUrl)
     }
+
+    @Test
+    fun route_appliesWatchedChangeFromRepositoryFlow() {
+        val currentEpisodeUrl = "https://www.lostfilm.today/series/Ted/season_2/episode_8/"
+        val repository = FakeSeriesGuideRepository.success(currentEpisodeUrl)
+        val viewModel = routeViewModel(currentEpisodeUrl, repository)
+
+        composeRule.setContent {
+            SeriesGuideRoute(onOpenDetails = {}, viewModel = viewModel)
+        }
+        composeRule.waitForText("Третий лишний")
+
+        composeRule.runOnIdle {
+            repository.watchedChangesFlow.tryEmit(
+                EpisodeWatchedChange(
+                    detailsUrl = currentEpisodeUrl,
+                    playEpisodeId = "810002008",
+                    isWatched = true,
+                ),
+            )
+        }
+
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            viewModel.uiState.value.seasons
+                .flatMap { it.episodes }
+                .firstOrNull { it.detailsUrl == currentEpisodeUrl }
+                ?.isWatched == true
+        }
+    }
 }
 
 private fun ComposeContentTestRule.waitForTag(tag: String) {
@@ -159,6 +191,13 @@ private class FakeSeriesGuideRepository(
     ): Flow<FavoriteReleasesResult> = flow { emit(FavoriteReleasesResult.Unavailable()) }
     override suspend fun invalidateCache() {}
     val loadedGuideUrls = CopyOnWriteArrayList<String>()
+    val watchedChangesFlow = MutableSharedFlow<EpisodeWatchedChange>(
+        replay = 1,
+        extraBufferCapacity = 64,
+    )
+
+    override fun observeEpisodeWatchedChanges(): Flow<EpisodeWatchedChange> =
+        watchedChangesFlow.asSharedFlow()
 
     override suspend fun loadPage(pageNumber: Int): PageState {
         error("Page loading is not used in guide route tests")

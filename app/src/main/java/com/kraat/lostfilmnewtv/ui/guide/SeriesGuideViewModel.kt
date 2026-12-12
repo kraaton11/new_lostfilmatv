@@ -36,9 +36,34 @@ class SeriesGuideViewModel @Inject constructor(
         if (started) return
         started = true
         loadGuide()
+        viewModelScope.launch(ioDispatcher) {
+            repository.observeEpisodeWatchedChanges().collect { change ->
+                applyWatchedChange(change.detailsUrl, change.playEpisodeId, change.isWatched)
+            }
+        }
     }
 
     fun onRetry() = loadGuide()
+
+    private fun applyWatchedChange(detailsUrl: String, playEpisodeId: String?, isWatched: Boolean) {
+        _uiState.update { state ->
+            if (state.seasons.isEmpty()) {
+                state
+            } else {
+                state.copy(
+                    seasons = state.seasons.map { season ->
+                        season.copy(
+                            episodes = season.episodes.map { episode ->
+                                val matches = episode.detailsUrl == detailsUrl &&
+                                    (playEpisodeId == null || episode.episodeId == playEpisodeId)
+                                if (matches) episode.copy(isWatched = isWatched) else episode
+                            },
+                        )
+                    },
+                )
+            }
+        }
+    }
 
     fun onSeasonSelected(index: Int) {
         _uiState.update { it.copy(selectedSeasonIndex = index) }

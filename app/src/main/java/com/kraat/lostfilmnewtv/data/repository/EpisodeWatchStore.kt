@@ -9,6 +9,9 @@ import com.kraat.lostfilmnewtv.data.parser.LostFilmDetailsParser
 import com.kraat.lostfilmnewtv.data.parser.resolveUrl
 import dagger.Lazy
 import java.io.IOException
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 
 private const val TAG = "EpisodeWatchStore"
 
@@ -25,6 +28,13 @@ internal class EpisodeWatchStore(
     private data class PageKey(val detailsUrl: String, val sessionRevision: Long)
 
     private val watchedPageCache = LruCache<PageKey, Pair<Boolean?, String?>>(256)
+
+    private val watchedChanges = MutableSharedFlow<EpisodeWatchedChange>(
+        replay = 1,
+        extraBufferCapacity = 64,
+    )
+
+    fun observeWatchedChanges(): Flow<EpisodeWatchedChange> = watchedChanges.asSharedFlow()
 
     fun clear() = watchedPageCache.evictAll()
 
@@ -44,6 +54,12 @@ internal class EpisodeWatchStore(
                 releaseDao.updateSummaryWatched(
                     detailsUrl = normalizedDetailsUrl,
                     isWatched = isWatched,
+                )
+                watchedChanges.tryEmit(
+                    EpisodeWatchedChange(
+                        detailsUrl = normalizedDetailsUrl,
+                        isWatched = isWatched,
+                    ),
                 )
             }
             watchedState
@@ -110,6 +126,13 @@ internal class EpisodeWatchStore(
                 releaseDao.updateSummaryWatched(
                     detailsUrl = normalizedDetailsUrl,
                     isWatched = effectiveWatched,
+                )
+                watchedChanges.tryEmit(
+                    EpisodeWatchedChange(
+                        detailsUrl = normalizedDetailsUrl,
+                        playEpisodeId = playEpisodeId,
+                        isWatched = effectiveWatched,
+                    ),
                 )
                 favoritesRepository.get().invalidateCache()
             }
