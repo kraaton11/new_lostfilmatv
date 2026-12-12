@@ -1,6 +1,7 @@
 package com.kraat.lostfilmnewtv
 
 import android.annotation.SuppressLint
+import android.content.Context
 import android.os.Bundle
 import android.util.Log
 import android.view.KeyEvent
@@ -40,6 +41,7 @@ import com.kraat.lostfilmnewtv.navigation.AppLaunchTarget
 import com.kraat.lostfilmnewtv.navigation.AppNavGraph
 import com.kraat.lostfilmnewtv.tvchannel.HomeChannelBackgroundScheduler
 import com.kraat.lostfilmnewtv.ui.components.LocalLostFilmBaseUrl
+import com.kraat.lostfilmnewtv.ui.locale.AppLocale
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmTheme
 import com.kraat.lostfilmnewtv.ui.theme.ThemeController
 import com.kraat.lostfilmnewtv.updates.AppUpdateBackgroundScheduler
@@ -62,6 +64,10 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var lostFilmMirror: LostFilmBaseUrl
 
     private var hasResumedOnce = false
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocale.wrap(newBase))
+    }
 
     @Suppress("TooGenericExceptionCaught") // Report initialization failures at the UI boundary.
     override fun onCreate(savedInstanceState: Bundle?) {
