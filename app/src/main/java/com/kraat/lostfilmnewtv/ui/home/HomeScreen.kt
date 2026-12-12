@@ -2,23 +2,16 @@ package com.kraat.lostfilmnewtv.ui.home
 
 import android.view.KeyEvent
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.MarqueeSpacing
 import androidx.compose.foundation.background
-import androidx.compose.foundation.basicMarquee
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -31,36 +24,24 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.data.model.CatalogSort
-import com.kraat.lostfilmnewtv.data.model.ReleaseKind
-import com.kraat.lostfilmnewtv.data.model.ReleaseSummary
 import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
 import com.kraat.lostfilmnewtv.data.model.SeriesStatus
 import com.kraat.lostfilmnewtv.ui.components.LocalLostFilmBaseUrl
-import com.kraat.lostfilmnewtv.ui.components.RemoteColorKey
 import com.kraat.lostfilmnewtv.ui.theme.BackgroundPrimary
-import com.kraat.lostfilmnewtv.ui.theme.HomeTextSecondary
 import com.kraat.lostfilmnewtv.ui.theme.LocalLostFilmColors
 import com.kraat.lostfilmnewtv.updates.SavedAppUpdate
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
 
 @Composable
 fun HomeScreen(
@@ -94,7 +75,8 @@ fun HomeScreen(
     }
     val hasReleaseWatchFilter =
         (isFavorites && !isFavoriteSeries) || state.selectedMode == HomeFeedMode.AllNew
-    val releaseWatchFilter = if (isFavorites) state.favoriteReleaseFilter else state.newReleaseFilter
+    val releaseWatchFilter =
+        if (isFavorites) state.favoriteReleaseFilter else state.newReleaseFilter
     val releaseFilterOptions = if (isFavorites) favoriteFilterOptions else newReleaseFilterOptions
     val isFilteredNewFeed =
         state.selectedMode == HomeFeedMode.AllNew && releaseWatchFilter != ReleaseWatchFilter.All
@@ -256,7 +238,12 @@ fun HomeScreen(
         else -> null
     }
 
-    val shouldFocusContent = if (isSwitchingModeFromRail) pendingRailMode == state.selectedMode else startupContentFocusPending
+    val shouldFocusContent =
+        if (isSwitchingModeFromRail) {
+            pendingRailMode == state.selectedMode
+        } else {
+            startupContentFocusPending
+        }
     LaunchedEffect(shouldFocusContent, activeModeState, startupAuxFocusTarget) {
         if (!shouldFocusContent || startupAuxFocusTarget == null) {
             return@LaunchedEffect
@@ -465,287 +452,60 @@ fun HomeScreen(
                     .padding(top = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                if (hasReleaseWatchFilter || isFavoriteSeries) {
-                    Row(
-                        modifier = Modifier
-                            .focusRequester(filterFocusRequester)
-                            .focusProperties {
-                                canFocus = isFilterFocusPending || isEmptyRail
-                                left = headerPrimaryRequester
-                            }
-                            .focusable(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        if (isFavoriteSeries) {
-                            CatalogSortLegend(
-                                options = sortOptions,
-                                selectedSort = activeModeData.catalogSort,
-                                onSortSelected = ::selectCatalogSort,
-                            )
-                        } else {
-                            ReleaseWatchFilterLegend(
-                                selectedFilter = releaseWatchFilter,
-                                options = releaseFilterOptions,
-                                onFilterSelected = ::selectReleaseFilter,
-                            )
+                HomeContentColumn(
+                    state = state,
+                    actions = actions,
+                    activeModeData = activeModeData,
+                    activeModeState = activeModeState,
+                    isAllNewMode = isAllNewMode,
+                    isCatalog = isCatalog,
+                    isSeriesCatalog = isSeriesCatalog,
+                    isFavorites = isFavorites,
+                    isFavoriteSeries = isFavoriteSeries,
+                    hasReleaseWatchFilter = hasReleaseWatchFilter,
+                    releaseWatchFilter = releaseWatchFilter,
+                    releaseFilterOptions = releaseFilterOptions,
+                    sortOptions = sortOptions,
+                    seriesStatus = seriesStatus,
+                    isEmptyRail = isEmptyRail,
+                    filteredPagingError = filteredPagingError,
+                    heroItem = heroItem,
+                    focusedItem = focusedItem,
+                    releasePreview = releasePreview,
+                    activeRailId = activeRailId,
+                    focusedItemKey = focusedItemKey,
+                    cardFocusRequesters = cardFocusRequesters,
+                    contentEntryRequester = contentEntryRequester,
+                    shouldFocusContent = shouldFocusContent,
+                    contentReturnFocusRequestVersion = contentReturnFocusRequestVersion,
+                    isFilterFocusPending = isFilterFocusPending,
+                    headerPrimaryRequester = headerPrimaryRequester,
+                    filterFocusRequester = filterFocusRequester,
+                    retryActionRequester = retryActionRequester,
+                    loginActionRequester = loginActionRequester,
+                    onSelectReleaseFilter = { filter -> selectReleaseFilter(filter) },
+                    onSelectCatalogSort = { sort -> selectCatalogSort(sort) },
+                    onOpenSeriesStatuses = { openSeriesStatuses() },
+                    onSwitchFavoritesView = { switchFavoritesView() },
+                    onItemFocused = { detailsUrl ->
+                        isFilterFocusPending = false
+                        startupContentFocusPending = false
+                        isHomeMenuFocused = false
+                        if (pendingRailMode == state.selectedMode) {
+                            pendingRailMode = null
                         }
-                        if (isFavorites) {
-                            Text(
-                                text = stringResource(R.string.home_favorites_view_shortcut),
-                                modifier = Modifier.focusProperties { canFocus = false }
-                                    .clickable(onClick = ::switchFavoritesView),
-                                color = HomeTextSecondary,
-                                fontSize = 12.sp,
-                            )
+                        focusedItemKey = detailsUrl
+                        actions.onItemFocused(detailsUrl)
+                    },
+                    onRailFocusChanged = { isFocused ->
+                        isContentRailFocused = isFocused
+                        if (isFocused) {
+                            isHomeMenuFocused = false
                         }
-                    }
-                }
-                if (isCatalog) {
-                    CatalogSortLegend(
-                        options = sortOptions,
-                        selectedSort = activeModeData.catalogSort,
-                        onSortSelected = ::selectCatalogSort,
-                        onStatusClick = if (isSeriesCatalog) ::openSeriesStatuses else null,
-                        modifier = Modifier
-                            .focusRequester(filterFocusRequester)
-                            .focusProperties {
-                                canFocus = isFilterFocusPending || isEmptyRail
-                                left = headerPrimaryRequester
-                            }
-                            .focusable(),
-                    )
-                }
-
-                if (isAllNewMode &&
-                    state.fullScreenErrorMessage != null &&
-                    state.items.isNotEmpty()
-                ) {
-                    HomeStatusPanel(
-                        tag = "home-error-status",
-                        text = state.fullScreenErrorMessage,
-                        isError = true,
-                        actionLabel = stringResource(R.string.action_retry),
-                        onAction = actions.onRetry,
-                    )
-                }
-
-                when {
-                    isAllNewMode &&
-                        state.isInitialLoading &&
-                        state.items.isEmpty() &&
-                        state.fullScreenErrorMessage == null -> {
-                        HomeLoadingSkeleton(
-                            newReleaseFilter = state.newReleaseFilter,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f),
-                        )
-                    }
-                    isAllNewMode && state.items.isEmpty() && state.fullScreenErrorMessage != null -> {
-                        HomeActionPanel(
-                            message = state.fullScreenErrorMessage,
-                            actionLabel = stringResource(R.string.action_retry),
-                            actionFocusRequester = retryActionRequester,
-                            onAction = actions.onRetry,
-                            modifier = Modifier.fillMaxWidth().weight(1f).padding(vertical = 8.dp),
-                        )
-                    }
-                    else -> {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(7.dp),
-                        ) {
-                            if (isFavorites &&
-                                activeModeState !is HomeModeContentState.Content &&
-                                activeModeState != HomeModeContentState.Loading
-                            ) {
-                                HomeRailSectionHeader(
-                                    selectedMode = state.selectedMode,
-                                    favoriteSeriesCount = state.favoriteSeriesCount,
-                                    showFavoriteSeries = isFavoriteSeries,
-                                )
-                            }
-                            when (activeModeState) {
-                                is HomeModeContentState.Content -> {
-                                    when {
-                                        isCatalog || isFavoriteSeries -> {
-                                            CatalogInfoPanel(
-                                                item = focusedItem,
-                                                preview = releasePreview,
-                                                isSeries = isSeriesCatalog || isFavoriteSeries,
-                                            )
-                                            Spacer(Modifier.weight(1f))
-                                        }
-                                        else -> HomeHeroStage(
-                                            item = heroItem,
-                                            compactMovieMetadata =
-                                            state.selectedMode == HomeFeedMode.AllNew,
-                                            modifier = Modifier.fillMaxWidth(),
-                                            releasePreview = releasePreview,
-                                        )
-                                    }
-                                    HomeRailSectionHeader(
-                                        selectedMode = state.selectedMode,
-                                        favoriteSeriesCount = state.favoriteSeriesCount,
-                                        seriesStatus = seriesStatus,
-                                        showFavoriteSeries = isFavoriteSeries,
-                                        newReleaseFilter = state.newReleaseFilter,
-                                    )
-                                    HomeRail(
-                                        railId = activeRailId,
-                                        items = activeModeState.items,
-                                        modifier = if (isCatalog) {
-                                            Modifier.padding(
-                                                bottom = 30.dp,
-                                            )
-                                        } else {
-                                            Modifier
-                                        },
-                                        focusedItemKey = focusedItemKey,
-                                        entryFocusRequester = contentEntryRequester,
-                                        cardFocusRequesters = cardFocusRequesters,
-                                        shouldRequestFocus = shouldFocusContent,
-                                        returnFocusRequestVersion = contentReturnFocusRequestVersion,
-                                        leftTargetRequester = headerPrimaryRequester,
-                                        isPaging = activeModeData.isPaging,
-                                        onItemFocused = { detailsUrl ->
-                                            isFilterFocusPending = false
-                                            startupContentFocusPending = false
-                                            isHomeMenuFocused = false
-                                            if (pendingRailMode ==
-                                                state.selectedMode
-                                            ) {
-                                                pendingRailMode = null
-                                            }
-                                            focusedItemKey = detailsUrl
-                                            actions.onItemFocused(detailsUrl)
-                                        },
-                                        onRailFocusChanged = { isFocused ->
-                                            isContentRailFocused = isFocused
-                                            if (isFocused) {
-                                                isHomeMenuFocused = false
-                                            }
-                                        },
-                                        onOpenDetails = if (isSeriesCatalog || isFavoriteSeries) {
-                                            actions.onOpenSeriesGuide
-                                        } else {
-                                            actions.onOpenDetails
-                                        },
-                                        onMoveToPreviousMode = { switchModeFromRail(offset = -1) },
-                                        onMoveToNextMode = { switchModeFromRail(offset = 1) },
-                                        onEndReached = actions.onEndReached,
-                                        preferSeriesPortrait = isFavoriteSeries,
-                                        favoritePageToLoad = activeModeData.nextPage.takeIf {
-                                            isFavorites &&
-                                                activeModeData.hasNextPage &&
-                                                !activeModeData.isPaging &&
-                                                activeModeData.pagingErrorMessage == null
-                                        },
-                                    )
-                                }
-                                HomeModeContentState.Empty -> {
-                                    HomeActionPanel(
-                                        message = when (state.selectedMode) {
-                                            HomeFeedMode.Favorites -> if (isFavoriteSeries) {
-                                                stringResource(R.string.home_empty_favorite_series)
-                                            } else {
-                                                when (releaseWatchFilter) {
-                                                    ReleaseWatchFilter.All, ReleaseWatchFilter.Favorites -> stringResource(
-                                                        R.string.home_empty_favorite_releases,
-                                                    )
-                                                    ReleaseWatchFilter.Unwatched -> stringResource(
-                                                        R.string.home_empty_unwatched_releases,
-                                                    )
-                                                    ReleaseWatchFilter.Watched -> stringResource(
-                                                        R.string.home_empty_watched_releases,
-                                                    )
-                                                }
-                                            }
-                                            HomeFeedMode.Movies -> stringResource(
-                                                R.string.home_empty_movies,
-                                            )
-                                            HomeFeedMode.AllNew -> when (releaseWatchFilter) {
-                                                ReleaseWatchFilter.All -> stringResource(
-                                                    R.string.home_empty_new_releases,
-                                                )
-                                                ReleaseWatchFilter.Favorites ->
-                                                    stringResource(
-                                                        R.string.home_empty_new_favorites_window,
-                                                        NEW_FAVORITES_WINDOW_DAYS,
-                                                    )
-                                                ReleaseWatchFilter.Unwatched -> stringResource(
-                                                    R.string.home_empty_unwatched_releases,
-                                                )
-                                                ReleaseWatchFilter.Watched -> stringResource(
-                                                    R.string.home_empty_watched_releases,
-                                                )
-                                            }
-                                            HomeFeedMode.Series -> if (seriesStatus ==
-                                                SeriesStatus.Favorites
-                                            ) {
-                                                stringResource(R.string.home_empty_favorite_series)
-                                            } else {
-                                                stringResource(R.string.home_empty_series)
-                                            }
-                                        },
-                                        modifier = Modifier.fillMaxWidth().weight(1f),
-                                    )
-                                }
-                                is HomeModeContentState.Error -> {
-                                    HomeActionPanel(
-                                        message = activeModeState.message,
-                                        actionLabel = stringResource(R.string.action_retry),
-                                        actionFocusRequester = retryActionRequester,
-                                        actionTestTag = "home-mode-retry-action",
-                                        onAction = if (filteredPagingError !=
-                                            null
-                                        ) {
-                                            actions.onPagingRetry
-                                        } else {
-                                            actions.onRetry
-                                        },
-                                        modifier = Modifier.fillMaxWidth().weight(1f),
-                                    )
-                                }
-                                is HomeModeContentState.LoginRequired -> {
-                                    HomeActionPanel(
-                                        message = activeModeState.message,
-                                        actionLabel = stringResource(R.string.action_sign_in),
-                                        actionFocusRequester = loginActionRequester,
-                                        actionTestTag = "home-mode-login-action",
-                                        onAction = actions.onAuthClick,
-                                        modifier = Modifier.fillMaxWidth().weight(1f),
-                                    )
-                                }
-                                HomeModeContentState.Loading -> {
-                                    HomeLoadingSkeleton(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .weight(1f),
-                                        selectedMode = state.selectedMode,
-                                        seriesStatus = seriesStatus,
-                                        favoriteSeriesCount = state.favoriteSeriesCount,
-                                        showFavoriteSeries = isFavoriteSeries,
-                                        newReleaseFilter = state.newReleaseFilter,
-                                    )
-                                }
-                            }
-                            val activePagingErrorMessage = activeModeData.pagingErrorMessage
-                            if (activePagingErrorMessage != null && filteredPagingError == null) {
-                                HomeStatusPanel(
-                                    tag = "home-paging-status",
-                                    text = activePagingErrorMessage,
-                                    isError = true,
-                                    actionLabel = stringResource(R.string.action_retry),
-                                    onAction = actions.onPagingRetry,
-                                )
-                            }
-                        }
-                    }
-                }
+                    },
+                    onMoveToPreviousMode = { switchModeFromRail(offset = -1) },
+                    onMoveToNextMode = { switchModeFromRail(offset = 1) },
+                )
             }
         }
         if (showSeriesStatuses) {
@@ -764,54 +524,4 @@ fun HomeScreen(
             )
         }
     }
-}
-
-internal data class CatalogSortOption(
-    val sort: CatalogSort,
-    val key: RemoteColorKey,
-    @androidx.annotation.StringRes val labelRes: Int,
-)
-
-internal fun Modifier.loopingTitle(): Modifier = basicMarquee(
-    iterations = Int.MAX_VALUE,
-    initialDelayMillis = 2_000,
-    repeatDelayMillis = 0,
-    spacing = MarqueeSpacing(32.dp),
-)
-
-private fun demoHomeUiState(): HomeUiState {
-    val demoItem = ReleaseSummary(
-        id = "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/",
-        kind = ReleaseKind.SERIES,
-        titleRu = "9-1-1",
-        episodeTitleRu = "Маменькин сынок",
-        seasonNumber = 9,
-        episodeNumber = 13,
-        releaseDateRu = "14.03.2026",
-        posterUrl = "https://www.lostfilm.today/Static/Images/362/Posters/image_s9.jpg",
-        detailsUrl = "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/",
-        pageNumber = 1,
-        positionInPage = 0,
-        fetchedAt = 0L,
-    )
-
-    return HomeUiState(
-        items = listOf(demoItem),
-        allNewModeState = HomeModeContentState.Content(listOf(demoItem)),
-        selectedItem = demoItem,
-        selectedItemKey = demoItem.detailsUrl,
-        hasNextPage = true,
-    )
-}
-
-internal suspend fun requestFocusWhenReady(requester: FocusRequester): Boolean {
-    var focusMoved = false
-    withTimeoutOrNull(1_000L) {
-        while (!focusMoved) {
-            withFrameNanos { }
-            focusMoved =
-                runCatching { requester.requestFocus(FocusDirection.Enter) }.getOrDefault(false)
-        }
-    }
-    return focusMoved
 }

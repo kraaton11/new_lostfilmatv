@@ -50,6 +50,12 @@ import com.kraat.lostfilmnewtv.ui.theme.LocalLostFilmColors
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmShapes
 import com.kraat.lostfilmnewtv.ui.theme.TextPrimary
 
+internal data class CatalogSortOption(
+    val sort: CatalogSort,
+    val key: RemoteColorKey,
+    @StringRes val labelRes: Int,
+)
+
 internal val catalogSortOptions = listOf(
     CatalogSortOption(CatalogSort.Added, RemoteColorKey.Red, R.string.catalog_sort_added),
     CatalogSortOption(CatalogSort.Newest, RemoteColorKey.Green, R.string.catalog_sort_newest),
