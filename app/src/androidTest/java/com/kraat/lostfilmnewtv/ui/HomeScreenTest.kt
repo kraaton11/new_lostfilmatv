@@ -200,6 +200,9 @@ class HomeScreenTest {
                 composeRule.activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, key))
                 composeRule.activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, key))
             }
+            composeRule.waitUntil(timeoutMillis = 5_000) {
+                state.showFavoriteSeries == showSeries
+            }
             composeRule.onNodeWithText("Развернуть").assertDoesNotExist()
 
             composeRule.runOnIdle {
