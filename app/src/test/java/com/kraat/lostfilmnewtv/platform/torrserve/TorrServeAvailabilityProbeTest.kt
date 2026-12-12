@@ -59,14 +59,18 @@ class TorrServeAvailabilityProbeTest {
     }
 
     @Test
-    fun prefersSilo_whenBothClientsAreInstalled() = runTest {
+    fun prefersMatrix_whenBothClientsAreInstalled() = runTest {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         registerMatrix(context)
         registerSilo(context)
 
         val probe = TorrServeAvailabilityProbe(context)
 
-        assertEquals(TorrServeClient.SILO, probe.resolveClient())
+        assertEquals(TorrServeClient.MATRIX, probe.resolveClient())
+        assertEquals(
+            listOf(TorrServeClient.MATRIX, TorrServeClient.SILO),
+            probe.resolveClients(),
+        )
     }
 
     private fun registerMatrix(context: android.content.Context) {

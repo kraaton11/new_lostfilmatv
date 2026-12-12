@@ -24,25 +24,48 @@ class TorrServeActionHandler(
     ): TorrServeOpenResult {
         val builtUrl = builder.build(rawUrl) ?: return TorrServeOpenResult.LaunchError
 
-        val resolvedClient = withContext(ioDispatcher) { clientResolver?.resolveClient() }
-        val available = resolvedClient != null || withContext(ioDispatcher) { probe.isAvailable() }
-        if (!available) return TorrServeOpenResult.Unavailable
-        val client = resolvedClient ?: TorrServeClient.MATRIX
-
-        // SiLO отклоняет прямые ссылки и content://, зато принимает magnet,
-        // поэтому для него отдаём magnet, собранный из скачанного torrent-файла.
-        val preparedUrl = if (client.acceptsTorrentFileUri) {
-            prepareTorrentFile(context, builtUrl)
-        } else {
-            prepareMagnetLink(builtUrl)
-        }
+        val clients = resolveClients()
+        if (clients.isEmpty()) return TorrServeOpenResult.Unavailable
 
         val taggedTitle = if (title.isNotBlank()) "[LF] $title" else ""
-        val launched =
-            withContext(mainDispatcher) {
-                launcher.launch(context, preparedUrl, taggedTitle, poster, client)
-            }
-        return if (launched) TorrServeOpenResult.Success else TorrServeOpenResult.LaunchError
+        // Основной клиент — первый в списке, остальные пробуем при неудаче запуска.
+        for (client in clients) {
+            val preparedUrl = prepareUrlFor(context, builtUrl, client) ?: continue
+            val launched =
+                withContext(mainDispatcher) {
+                    launcher.launch(context, preparedUrl, taggedTitle, poster, client)
+                }
+            if (launched) return TorrServeOpenResult.Success
+        }
+        return TorrServeOpenResult.LaunchError
+    }
+
+    private suspend fun resolveClients(): List<TorrServeClient> {
+        val resolved = clientResolver?.let { withContext(ioDispatcher) { it.resolveClients() } }
+        if (!resolved.isNullOrEmpty()) return resolved
+        // Resolver не задан или не знает клиента — уточняем через probe:
+        // если он доступен, открываем через MatriX (основной клиент).
+        return if (withContext(ioDispatcher) { probe.isAvailable() }) {
+            listOf(TorrServeClient.MATRIX)
+        } else {
+            emptyList()
+        }
+    }
+
+    /**
+     * Готовит ссылку под конкретного клиента. null — этому клиенту ссылку не отдать
+     * (например, SiLO не принял ни magnet, ни исходную ссылку), пробуем следующего.
+     */
+    private suspend fun prepareUrlFor(
+        context: Context,
+        builtUrl: String,
+        client: TorrServeClient,
+    ): String? = if (client.acceptsTorrentFileUri) {
+        prepareTorrentFile(context, builtUrl)
+    } else {
+        // SiLO отклоняет content:// и прямые https-ссылки, зато принимает magnet,
+        // поэтому для него отдаём magnet, собранный из скачанного torrent-файла.
+        prepareMagnetLink(builtUrl)
     }
 
     private suspend fun prepareTorrentFile(context: Context, builtUrl: String): String = try {
@@ -57,16 +80,16 @@ class TorrServeActionHandler(
         builtUrl
     }
 
-    private suspend fun prepareMagnetLink(builtUrl: String): String = try {
+    private suspend fun prepareMagnetLink(builtUrl: String): String? = try {
         withContext(ioDispatcher) {
             torrentDownloader?.download(builtUrl)?.let(TorrentMagnetBuilder::buildMagnet)
-        } ?: builtUrl
+        }
     } catch (error: IOException) {
-        Log.w(TAG, "Could not build magnet link, falling back to original url", error)
-        builtUrl
+        Log.w(TAG, "Could not build magnet link", error)
+        null
     } catch (error: RuntimeException) {
-        Log.w(TAG, "Could not build magnet link, falling back to original url", error)
-        builtUrl
+        Log.w(TAG, "Could not build magnet link", error)
+        null
     }
 
     private companion object {

@@ -11,8 +11,11 @@ class TorrServeAvailabilityProbe(private val context: Context) :
 
     override suspend fun isAvailable(): Boolean = resolveClient() != null
 
-    override suspend fun resolveClient(): TorrServeClient? = withContext(Dispatchers.IO) {
-        TorrServeClient.PREFERRED_ORDER.firstOrNull(::isInstalled)
+    override suspend fun resolveClient(): TorrServeClient? =
+        resolveClients().firstOrNull()
+
+    override suspend fun resolveClients(): List<TorrServeClient> = withContext(Dispatchers.IO) {
+        TorrServeClient.PREFERRED_ORDER.filter(::isInstalled)
     }
 
     private fun isInstalled(client: TorrServeClient): Boolean {

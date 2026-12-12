@@ -30,6 +30,12 @@ private class FakeClientResolver(private val client: TorrServeClient?) :
     override suspend fun resolveClient(): TorrServeClient? = client
 }
 
+private class FakeClientsResolver(private val clients: List<TorrServeClient>) :
+    TorrServeClientResolver {
+    override suspend fun resolveClient(): TorrServeClient? = clients.firstOrNull()
+    override suspend fun resolveClients(): List<TorrServeClient> = clients
+}
+
 private class FakeLauncher(private val success: Boolean) : TorrServeUrlLauncher {
     override suspend fun launch(
         context: Context,
@@ -185,7 +191,7 @@ class TorrServeActionHandlerTest {
     }
 
     @Test
-    fun passesOriginalLinkAndSkipsDownload_whenSiloClientIsResolved() = runBlocking {
+    fun returnsLaunchErrorWithoutLaunching_whenMagnetCannotBeBuiltForSilo() = runBlocking {
         val url = "https://www.lostfilm.tv/V/?c=1&s=abc"
         val downloader = RecordingDownloader(torrentBytes = null)
         val launcher = RecordingLauncher()
@@ -202,10 +208,57 @@ class TorrServeActionHandlerTest {
 
         val result = handler.open(context, url, "Test Title", "")
 
+        // SiLO отклоняет https/content:// — исходную ссылку ему не отдаём и не врём про успех.
+        assertEquals(TorrServeOpenResult.LaunchError, result)
+        assertNull(launcher.launchedUrl)
+        assertEquals(1, downloader.downloadCalls)
+    }
+
+    @Test
+    fun fallsBackToNextClient_whenFirstLaunchFails() = runBlocking {
+        val url = "https://www.lostfilm.tv/V/?c=1&s=abc"
+        val downloader = RecordingDownloader(SampleTorrent.bytes())
+        val launcher = object : TorrServeUrlLauncher {
+            val attempts = mutableListOf<TorrServeClient>()
+
+            override suspend fun launch(
+                context: Context,
+                torrServeUrl: String,
+                title: String,
+                poster: String,
+            ): Boolean = true
+
+            override suspend fun launch(
+                context: Context,
+                torrServeUrl: String,
+                title: String,
+                poster: String,
+                client: TorrServeClient,
+            ): Boolean {
+                attempts += client
+                return client == TorrServeClient.SILO
+            }
+        }
+        val handler = TorrServeActionHandler(
+            builder = FakeBuilder(url),
+            probe = FakeAvailabilityChecker(false),
+            launcher = launcher,
+            ioDispatcher = Dispatchers.Unconfined,
+            mainDispatcher = Dispatchers.Unconfined,
+            torrentDownloader = downloader,
+            clientResolver = FakeClientsResolver(
+                listOf(TorrServeClient.MATRIX, TorrServeClient.SILO),
+            ),
+        )
+        val context = Robolectric.buildActivity(android.app.Activity::class.java).get()
+
+        val result = handler.open(context, url, "Test Title", "")
+
         assertEquals(TorrServeOpenResult.Success, result)
-        assertEquals(0, downloader.prepareCalls)
-        assertEquals(TorrServeClient.SILO, launcher.launchedClient)
-        assertEquals(url, launcher.launchedUrl)
+        assertEquals(
+            listOf(TorrServeClient.MATRIX, TorrServeClient.SILO),
+            launcher.attempts,
+        )
     }
 
     @Test

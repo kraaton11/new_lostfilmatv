@@ -6,9 +6,9 @@ import java.security.MessageDigest
 /**
  * Собирает magnet-ссылку из содержимого .torrent-файла.
  *
- * SiLO принимает только magnet, info-hash, torrs:// или торрент-файл и отклоняет
- * прямые https-ссылки, поэтому для него torrent превращается в magnet с тем же
- * info-hash и списком трекеров из файла.
+ * SiLO принимает magnet-ссылку (или торрент-файл скачивает сам) и отклоняет
+ * прямые https-ссылки и content://, поэтому для него torrent превращается
+ * в magnet с тем же info-hash и списком трекеров из файла.
  */
 object TorrentMagnetBuilder {
 
@@ -102,8 +102,27 @@ object TorrentMagnetBuilder {
 
             LIST_START -> readListEnd(data, pos, depth + 1)
             DICT_START -> readDictEntries(data, pos, depth + 1) { _, _ -> }
-            else -> readText(data, pos)?.second
+            // Пропускаемые строки (например, pieces у крупных торрентов) не материализуем
+            // и не ограничиваем лимитом MAX_STRING_LENGTH — нужна только их граница.
+            else -> readStringSpan(data, pos)?.second
         }
+    }
+
+    private fun readStringSpan(data: ByteArray, pos: Int): Pair<Unit, Int>? {
+        var cursor = pos
+        var length = 0L
+        if (cursor >= data.size || !data[cursor].isDigit()) return null
+
+        while (cursor < data.size && data[cursor].isDigit()) {
+            length = length * 10 + (data[cursor] - DIGIT_ZERO)
+            if (length > data.size) return null
+            cursor++
+        }
+        if (cursor >= data.size || data[cursor] != BYTE_SEPARATOR) return null
+
+        val end = cursor + 1 + length.toInt()
+        if (end > data.size) return null
+        return Unit to end
     }
 
     private fun readListEnd(data: ByteArray, startPos: Int, depth: Int): Int? {
@@ -117,15 +136,20 @@ object TorrentMagnetBuilder {
         }
     }
 
-    private fun collectStringList(data: ByteArray, span: Span, result: MutableSet<String>) {
-        if (span.start >= data.size || data[span.start] != LIST_START) return
+    private fun collectStringList(
+        data: ByteArray,
+        span: Span,
+        result: MutableSet<String>,
+        depth: Int = 0,
+    ) {
+        if (depth > MAX_DEPTH || span.start >= data.size || data[span.start] != LIST_START) return
 
         var pos = span.start + 1
         while (pos < span.endExclusive && pos < data.size) {
             if (data[pos] == LIST_END) return
-            val itemEnd = valueEnd(data, pos, 0) ?: return
+            val itemEnd = valueEnd(data, pos, depth + 1) ?: return
             if (data[pos] == LIST_START) {
-                collectStringList(data, Span(pos, itemEnd), result)
+                collectStringList(data, Span(pos, itemEnd), result, depth + 1)
             } else {
                 readText(data, pos)?.let { (text, after) ->
                     if (after == itemEnd) result.add(text)
