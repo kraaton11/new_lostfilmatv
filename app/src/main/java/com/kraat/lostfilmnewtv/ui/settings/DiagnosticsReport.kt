@@ -1,5 +1,6 @@
 package com.kraat.lostfilmnewtv.ui.settings
 
+import android.util.Log
 import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.net.URI
@@ -12,6 +13,8 @@ import java.net.URI
  * адрес TorrServe без учётных данных, версия Android и последние строки лога
  * самого процесса.
  */
+private const val DIAGNOSTICS_TAG = "DiagnosticsReport"
+
 internal object DiagnosticsReport {
 
     const val MAX_LOG_LINES = 200
@@ -55,7 +58,8 @@ internal object DiagnosticsReport {
         if (trimmed.isBlank()) return "(not configured)"
         val uri = try {
             URI(trimmed)
-        } catch (_: Exception) {
+        } catch (failure: Exception) {
+            Log.w(DIAGNOSTICS_TAG, "Invalid TorrServe address in diagnostics: $trimmed", failure)
             return "(invalid address)"
         }
         val host = uri.host ?: return "(invalid address)"
@@ -86,7 +90,8 @@ internal object LogcatDiagnosticsLogSource : DiagnosticsLogSource {
             }
             process.waitFor()
             lines
-        } catch (_: Exception) {
+        } catch (failure: Exception) {
+            Log.w(DIAGNOSTICS_TAG, "Could not read logcat for diagnostics", failure)
             emptyList()
         }
     }

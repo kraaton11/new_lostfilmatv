@@ -1,6 +1,7 @@
 package com.kraat.lostfilmnewtv.ui.settings
 
 import android.os.SystemClock
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kraat.lostfilmnewtv.BuildConfig
@@ -419,7 +420,8 @@ class SettingsViewModel @Inject constructor(
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (_: Exception) {
+            } catch (failure: Exception) {
+                Log.w(TAG, "Could not build diagnostics report", failure)
                 null
             }
             if (report == null) {
@@ -608,6 +610,7 @@ private fun SettingsUiState.toCheckedState(result: AppUpdateRefreshResult): Sett
         )
     }
 
+private const val TAG = "SettingsViewModel"
 private const val CHECKING_UPDATES_MESSAGE = "Проверяем обновления..."
 private const val SETTINGS_SAVE_ERROR = "Не удалось сохранить настройки"
 private const val DOWNLOADING_UPDATE_MESSAGE = "Скачивание обновления..."
