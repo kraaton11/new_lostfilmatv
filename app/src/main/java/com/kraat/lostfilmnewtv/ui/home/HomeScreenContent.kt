@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
@@ -67,12 +66,10 @@ internal fun ColumnScope.HomeContentColumn(
     onRailFocusChanged: (Boolean) -> Unit,
     onMoveToPreviousMode: () -> Unit,
     onMoveToNextMode: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = Modifier
-            .weight(1f)
-            .fillMaxHeight()
-            .padding(top = 8.dp),
+        modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (hasReleaseWatchFilter || isFavoriteSeries) {
