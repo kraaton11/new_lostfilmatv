@@ -9,7 +9,7 @@ Android TV приложение для просмотра новых релиз�
 ![Android TV](https://img.shields.io/badge/Android%20TV-API%2028%2B-brightgreen?logo=android)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.x-7F52FF?logo=kotlin)
 ![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-TV-4285F4?logo=jetpackcompose)
-![Status](https://img.shields.io/badge/status-private-lightgrey)
+![Status](https://img.shields.io/badge/status-active-brightgreen)
 
 > 💻 **Для разработчиков:** см. [DEVELOPMENT.md](DEVELOPMENT.md) для информации о сборке, разработке и контрибуции.
 

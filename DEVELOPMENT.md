@@ -7,7 +7,7 @@
 | Зависимость | Версия |
 |---|---|
 | JDK | 17 |
-| Android SDK | compileSdk 37, targetSdk 35, minSdk 28 |
+| Android SDK | compileSdk 37, targetSdk 36, minSdk 28 |
 | Gradle | 9.3.1 (через `./gradlew`) |
 
 ## Сборка из исходников
