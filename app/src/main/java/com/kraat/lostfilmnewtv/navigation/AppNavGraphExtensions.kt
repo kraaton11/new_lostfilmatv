@@ -37,8 +37,6 @@ import com.kraat.lostfilmnewtv.updates.AppUpdateRefreshResult
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-private const val HOME_WATCHED_DETAILS_URL_KEY = "home.watched_details_url"
-private const val HOME_WATCHED_CHANGED_STATE_KEY = "home.watched_changed_state"
 private const val HOME_FAVORITE_CHANGED_DETAILS_URL_KEY = "home.favorite_changed_details_url"
 private const val HOME_FAVORITE_CHANGED_STATE_KEY = "home.favorite_changed_state"
 
@@ -64,12 +62,6 @@ internal fun NavGraphBuilder.homeGraph(
             homeViewModel.onNavItemSelected(NavItem.HOME)
         }
 
-        val watchedDetailsUrl by backStackEntry.savedStateHandle
-            .getStateFlow<String?>(HOME_WATCHED_DETAILS_URL_KEY, null)
-            .collectAsStateWithLifecycle()
-        val watchedChangedState by backStackEntry.savedStateHandle
-            .getStateFlow<Boolean?>(HOME_WATCHED_CHANGED_STATE_KEY, null)
-            .collectAsStateWithLifecycle()
         val favoriteChangedDetailsUrl by backStackEntry.savedStateHandle
             .getStateFlow<String?>(HOME_FAVORITE_CHANGED_DETAILS_URL_KEY, null)
             .collectAsStateWithLifecycle()
@@ -86,15 +78,6 @@ internal fun NavGraphBuilder.homeGraph(
             }
         }
 
-        LaunchedEffect(watchedDetailsUrl, watchedChangedState) {
-            val url = watchedDetailsUrl
-            val isWatched = watchedChangedState
-            if (url != null && isWatched != null) {
-                homeViewModel.onItemWatchedStateChanged(url, isWatched)
-                backStackEntry.savedStateHandle[HOME_WATCHED_DETAILS_URL_KEY] = null
-                backStackEntry.savedStateHandle[HOME_WATCHED_CHANGED_STATE_KEY] = null
-            }
-        }
         LaunchedEffect(favoriteChangedDetailsUrl, favoriteChangedState) {
             val url = favoriteChangedDetailsUrl
             val isFav = favoriteChangedState
@@ -242,16 +225,6 @@ internal fun NavGraphBuilder.detailsGraph(
             appGraphEntryPoint.playbackPreferencesStore().readWatchedMarkingMode(),
             actionHandler = appGraphEntryPoint.torrServeActionHandler(),
             linkBuilder = appGraphEntryPoint.torrServeLinkBuilder(),
-            onWatchedStateChanged = { url, isWatched ->
-                navController.previousBackStackEntry?.savedStateHandle?.set(
-                    HOME_WATCHED_DETAILS_URL_KEY,
-                    url,
-                )
-                navController.previousBackStackEntry?.savedStateHandle?.set(
-                    HOME_WATCHED_CHANGED_STATE_KEY,
-                    isWatched,
-                )
-            },
             onFavoriteContentChanged = { url, isFav ->
                 navController.previousBackStackEntry?.savedStateHandle?.set(
                     HOME_FAVORITE_CHANGED_DETAILS_URL_KEY,

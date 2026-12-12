@@ -7,6 +7,7 @@ import com.kraat.lostfilmnewtv.data.model.SeriesStatus
 import com.kraat.lostfilmnewtv.data.model.WatchHistoryEntry
 import com.kraat.lostfilmnewtv.data.model.WatchHistoryFilter
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
 
 internal abstract class RepositoryFake :
@@ -45,6 +46,8 @@ internal abstract class RepositoryFake :
 
     override suspend fun loadWatchHistory(filter: WatchHistoryFilter): List<WatchHistoryEntry> =
         error("Unexpected loadWatchHistory call")
+
+    override fun observeEpisodeWatchedChanges(): Flow<EpisodeWatchedChange> = emptyFlow()
 
     override val sessionRevision: Long = 0L
 

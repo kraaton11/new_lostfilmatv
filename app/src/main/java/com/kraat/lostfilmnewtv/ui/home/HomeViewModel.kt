@@ -246,7 +246,14 @@ class HomeViewModel @Inject constructor(
         loadNewFavorites = { interactionCoordinator.loadNewFavorites() },
     )
 
-    fun onStart() = lifecycleCoordinator.onStart(initialSelectedMode)
+    fun onStart() {
+        lifecycleCoordinator.onStart(initialSelectedMode)
+        viewModelScope.launch {
+            repository.observeEpisodeWatchedChanges().collect { change ->
+                onItemWatchedStateChanged(change.detailsUrl, change.isWatched)
+            }
+        }
+    }
 
     fun onResume() = lifecycleCoordinator.onResume()
 

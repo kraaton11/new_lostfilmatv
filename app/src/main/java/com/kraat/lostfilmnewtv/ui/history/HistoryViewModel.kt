@@ -37,12 +37,24 @@ internal class HistoryViewModel @Inject constructor(
     val selectedFilter = filter.asStateFlow()
     private var loadJob: Job? = null
 
+    private var watchedChangesJob: Job? = null
+
     fun setAuthenticated(authenticated: Boolean) {
         if (!authenticated) {
             loadJob?.cancel()
+            watchedChangesJob?.cancel()
+            watchedChangesJob = null
             state.value = HistoryState.SignIn
         } else {
             fetch(showLoading = state.value !is HistoryState.Loaded)
+            if (watchedChangesJob?.isActive != true) {
+                watchedChangesJob = viewModelScope.launch(ioDispatcher) {
+                    repository.observeEpisodeWatchedChanges().collect {
+                        // Агрегированные счётчики точечно не пересчитать — тихая перезагрузка.
+                        fetch(showLoading = false)
+                    }
+                }
+            }
         }
     }
 
