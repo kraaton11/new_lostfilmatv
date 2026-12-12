@@ -100,8 +100,12 @@ private fun shareDiagnostics(context: android.content.Context, report: String) {
         try {
             val dir = java.io.File(context.cacheDir, "diagnostics").apply { mkdirs() }
             java.io.File(dir, "lostfilm-diagnostics.txt").writeText(report)
-        } catch (_: Exception) {
-            // Nothing else we can do without a share target.
+        } catch (failure: java.io.IOException) {
+            android.util.Log.w(
+                "SettingsRoute",
+                "Could not write diagnostics report to cache",
+                failure,
+            )
         }
     }
 }

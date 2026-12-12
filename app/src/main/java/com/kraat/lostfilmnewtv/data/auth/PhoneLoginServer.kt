@@ -8,8 +8,6 @@ import java.security.SecureRandom
 import java.util.Timer
 import java.util.TimerTask
 import java.util.concurrent.atomic.AtomicInteger
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -92,16 +90,14 @@ class PhoneLoginServer(
     }
 
     private inner class Server(ip: String, port: Int) : LanHttpServer(ip, port) {
-        private val requestJob = Job()
         private val requestMutex = Mutex()
         private var authenticated = false
 
         fun close() {
-            requestJob.cancel()
             stop()
         }
 
-        override fun serve(request: Request): Response {
+        override suspend fun serve(request: Request): Response {
             if (System.currentTimeMillis() > expiresAt) {
                 return plain(Status.GONE, "Ссылка устарела. Получите новый QR-код на телевизоре.")
             }
@@ -122,11 +118,11 @@ class PhoneLoginServer(
             }
         }
 
-        private fun serveCaptcha(): Response = try {
-            val bytes = runBlocking(requestJob) { requestMutex.withLock { captcha() } }
+        private suspend fun serveCaptcha(): Response = try {
+            val bytes = requestMutex.withLock { captcha() }
             val mime = when {
-                bytes.size > 3 && bytes[0] == 0x89.toByte() && bytes[1] == 'P'.code.toByte() -> "image/png"
-                bytes.size > 3 && bytes[0] == 'G'.code.toByte() && bytes[1] == 'I'.code.toByte() -> "image/gif"
+                bytes.isPng() -> "image/png"
+                bytes.isGif() -> "image/gif"
                 else -> "image/jpeg"
             }
             Response(Status.OK, mime, bytes)
@@ -136,7 +132,7 @@ class PhoneLoginServer(
             plain(Status.INTERNAL_ERROR, "Captcha unavailable")
         }
 
-        private fun handleLogin(params: Map<String, List<String>>): Response {
+        private suspend fun handleLogin(params: Map<String, List<String>>): Response {
             if (attempts.incrementAndGet() > MAX_ATTEMPTS) return json(Status.FORBIDDEN, "too_many")
 
             val mail = params["mail"]?.firstOrNull().orEmpty().trim()
@@ -145,14 +141,12 @@ class PhoneLoginServer(
             if (mail.isEmpty() || pass.isEmpty()) return json(Status.OK, "invalid")
 
             val result = try {
-                runBlocking(requestJob) {
-                    requestMutex.withLock {
-                        if (authenticated) {
-                            PasswordLoginResult.Authenticated
-                        } else {
-                            login(mail, pass, captchaText).also {
-                                authenticated = it == PasswordLoginResult.Authenticated
-                            }
+                requestMutex.withLock {
+                    if (authenticated) {
+                        PasswordLoginResult.Authenticated
+                    } else {
+                        login(mail, pass, captchaText).also {
+                            authenticated = it == PasswordLoginResult.Authenticated
                         }
                     }
                 }
@@ -173,6 +167,12 @@ class PhoneLoginServer(
                 PasswordLoginResult.NetworkError -> json(Status.OK, "network")
             }
         }
+        private fun ByteArray.isPng(): Boolean =
+            size > 3 && this[0] == 0x89.toByte() && this[1] == 'P'.code.toByte()
+
+        private fun ByteArray.isGif(): Boolean =
+            size > 3 && this[0] == 'G'.code.toByte() && this[1] == 'I'.code.toByte()
+
         private fun json(status: Status, code: String) =
             response(status, "application/json; charset=utf-8", "{\"status\":\"$code\"}")
 

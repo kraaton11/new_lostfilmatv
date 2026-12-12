@@ -46,7 +46,7 @@ class PhoneAddressServer internal constructor(private val lanAddress: () -> Stri
         val address = CompletableDeferred<String>()
         private val accepted = AtomicBoolean()
 
-        override fun serve(request: Request): Response = when {
+        override suspend fun serve(request: Request): Response = when {
             request.method == Method.GET && request.path == "/" ->
                 response(Status.OK, "text/html; charset=utf-8", form()).withHeaders()
             request.method == Method.GET && request.path == "/form.js" ->

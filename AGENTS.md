@@ -28,7 +28,7 @@ app/                        Android TV клиент (Kotlin, Jetpack Compose for
     playback/               Настройки качества воспроизведения
     tvchannel/              Публикация канала на главном экране Android TV
     updates/                Проверка обновлений через GitHub Releases
-    ui/                     Compose-экраны: home, details, guide, overview, search, settings, auth
+    ui/                     Compose-экраны: home, details, guide, overview, search, schedule, history, settings, auth
   src/test/                 JVM unit-тесты (парсеры, DAO, poster resolver)
   src/androidTest/          Instrumented UI-тесты (Hilt + Compose Test)
 
@@ -42,7 +42,7 @@ docs/                       Дополнительная документаци�
 | Зависимость | Версия |
 |---|---|
 | JDK | 17 (Temurin) |
-| Android SDK | compileSdk 37, targetSdk 35, minSdk 28 |
+| Android SDK | compileSdk 37, targetSdk 36, minSdk 28 |
 | Gradle | через wrapper `./gradlew` |
 
 Не вызывай `gradle` напрямую — только `./gradlew`.
@@ -113,10 +113,13 @@ UI (Jetpack Compose for TV)
 | Маршрут | Описание |
 |---|---|
 | `home` | Лента новых релизов + избранное; переключение одной кнопкой |
-| `details/{url}` | Карточка релиза: постер, описание, торрент-ссылки, избранное |
-| `series_overview/{url}` | Обзор сериала |
-| `series_guide/{url}` | Сезоны и эпизоды с отметками просмотра |
+| `details/{detailsUrl}` | Карточка релиза: постер, описание, торрент-ссылки, избранное |
+| `series-overview/{detailsUrl}` | Обзор сериала |
+| `series-guide/{detailsUrl}` | Сезоны и эпизоды с отметками просмотра |
+| `movie-overview/{detailsUrl}` | Обзор фильма |
 | `search` | Поиск по названию |
+| `history` | История просмотра по сериалам (требуется вход) |
+| `schedule` | Расписание выхода серий |
 | `settings` | Качество, TV-канал, обновления, аккаунт |
 | `auth` | QR-авторизация |
 

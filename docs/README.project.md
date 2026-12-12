@@ -245,7 +245,7 @@ app/src/main/java/.../
 
 - Android Studio Hedgehog или новее
 - JDK 17+
-- Android SDK с API 28–35
+- Android SDK с API 28–36 (compileSdk 37, targetSdk 36, minSdk 28)
 
 ### Сборка и тесты
 

@@ -14,11 +14,18 @@ import java.util.concurrent.SynchronousQueue
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 
 /** One request per connection, with bounded in-memory headers and form data. */
 internal abstract class LanHttpServer(private val ip: String, private val port: Int) {
     private val listener = ServerSocket()
     private val sockets = mutableSetOf<Socket>()
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val workers = ThreadPoolExecutor(
         0,
         4,
@@ -43,12 +50,14 @@ internal abstract class LanHttpServer(private val ip: String, private val port: 
                     try {
                         sockets.add(client)
                         workers.execute {
-                            try {
-                                client.use(::handle)
-                            } catch (_: IOException) {
-                                // The peer disconnected or timed out.
-                            } finally {
-                                synchronized(sockets) { sockets.remove(client) }
+                            scope.launch {
+                                try {
+                                    client.use { handle(it) }
+                                } catch (_: IOException) {
+                                    // The peer disconnected or timed out.
+                                } finally {
+                                    synchronized(sockets) { sockets.remove(client) }
+                                }
                             }
                         }
                     } catch (_: RejectedExecutionException) {
@@ -66,9 +75,10 @@ internal abstract class LanHttpServer(private val ip: String, private val port: 
             workers.shutdown()
             sockets.forEach { runCatching { it.close() } }
         }
+        scope.cancel()
     }
 
-    protected abstract fun serve(request: Request): Response
+    protected abstract suspend fun serve(request: Request): Response
 
     protected enum class Method { GET, POST, OTHER }
 
@@ -128,9 +138,12 @@ internal abstract class LanHttpServer(private val ip: String, private val port: 
         private fun decode(value: String): String = URLDecoder.decode(value, "UTF-8")
     }
 
-    private fun handle(socket: Socket) {
+    private suspend fun handle(socket: Socket) {
         val address: InetAddress = socket.inetAddress
-        if (!(address.isSiteLocalAddress || address.isLoopbackAddress || address.isLinkLocalAddress)) {
+        val isLocal = address.isSiteLocalAddress ||
+            address.isLoopbackAddress ||
+            address.isLinkLocalAddress
+        if (!isLocal) {
             send(socket, response(Status.FORBIDDEN, TEXT, "Forbidden"))
             return
         }
@@ -150,6 +163,8 @@ internal abstract class LanHttpServer(private val ip: String, private val port: 
         }
         val response = try {
             serve(request)
+        } catch (error: CancellationException) {
+            throw error
         } catch (_: IOException) {
             response(Status.INTERNAL_ERROR, TEXT, "Request failed")
         } catch (_: IllegalArgumentException) {

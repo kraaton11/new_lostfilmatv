@@ -1,6 +1,7 @@
 package com.kraat.lostfilmnewtv.ui.settings
 
 import android.os.SystemClock
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kraat.lostfilmnewtv.BuildConfig
@@ -106,10 +107,12 @@ class SettingsViewModel @Inject constructor(
     val railVisibilityEvents: SharedFlow<Boolean> = _railVisibilityEvents.asSharedFlow()
     private val _homeModeVisibilityEvents =
         MutableSharedFlow<Pair<HomeFeedMode, Boolean>>(extraBufferCapacity = 4)
-    val homeModeVisibilityEvents: SharedFlow<Pair<HomeFeedMode, Boolean>> = _homeModeVisibilityEvents.asSharedFlow()
+    val homeModeVisibilityEvents: SharedFlow<Pair<HomeFeedMode, Boolean>> =
+        _homeModeVisibilityEvents.asSharedFlow()
     private val _homeMenuLabelsVisibilityEvents =
         MutableSharedFlow<Boolean>(extraBufferCapacity = 1)
-    val homeMenuLabelsVisibilityEvents: SharedFlow<Boolean> = _homeMenuLabelsVisibilityEvents.asSharedFlow()
+    val homeMenuLabelsVisibilityEvents: SharedFlow<Boolean> =
+        _homeMenuLabelsVisibilityEvents.asSharedFlow()
 
     private val _diagnosticsReports = MutableSharedFlow<String>(extraBufferCapacity = 1)
     val diagnosticsReports: SharedFlow<String> = _diagnosticsReports.asSharedFlow()
@@ -419,7 +422,8 @@ class SettingsViewModel @Inject constructor(
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (_: Exception) {
+            } catch (failure: RuntimeException) {
+                Log.w(TAG, "Could not build diagnostics report", failure)
                 null
             }
             if (report == null) {
@@ -608,6 +612,7 @@ private fun SettingsUiState.toCheckedState(result: AppUpdateRefreshResult): Sett
         )
     }
 
+private const val TAG = "SettingsViewModel"
 private const val CHECKING_UPDATES_MESSAGE = "Проверяем обновления..."
 private const val SETTINGS_SAVE_ERROR = "Не удалось сохранить настройки"
 private const val DOWNLOADING_UPDATE_MESSAGE = "Скачивание обновления..."
