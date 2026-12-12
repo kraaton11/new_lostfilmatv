@@ -86,9 +86,6 @@ internal fun PlaybackSettingsSection(
                 val (title, description) = when (mode) {
                     WatchedMarkingMode.AUTO -> stringResource(R.string.settings_marking_auto) to
                         stringResource(R.string.settings_marking_auto_desc)
-                    WatchedMarkingMode.ASK_AFTER_RETURN ->
-                        stringResource(R.string.settings_marking_ask) to
-                            stringResource(R.string.settings_marking_ask_desc)
                     WatchedMarkingMode.DISABLED -> stringResource(
                         R.string.settings_marking_disabled,
                     ) to

@@ -64,13 +64,10 @@
     <string name="auth_refresh_captcha">Refresh image</string>
     <string name="auth_signing_in">Signing in...</string>
     <string name="auth_by_phone_wifi">Sign in with phone (via Wi-Fi)</string>
-    <string name="action_skip">Skip</string>
-    <string name="action_mark">Mark</string>
     <string name="details_history_title">History</string>
     <string name="search_query_label">Query</string>
     <string name="search_query_hint">For example: Ted or Dragon Ball</string>
     <string name="phone_address_opening_form">Opening the form…</string>
-    <string name="watched_prompt_title">Mark as watched?</string>
     <string name="history_empty">Watch history is still empty</string>
     <string name="auth_error_enter_credentials">Enter your e-mail and password</string>
     <string name="auth_error_enter_captcha">Enter the code from the image</string>
@@ -119,9 +116,7 @@
     <string name="settings_quality_balanced">Balanced</string>
     <string name="settings_quality_economy">Economy</string>
     <string name="settings_marking_auto">Auto</string>
-    <string name="settings_marking_auto_desc">Mark when the player starts</string>
-    <string name="settings_marking_ask">Ask after returning</string>
-    <string name="settings_marking_ask_desc">Show a prompt after returning from the player</string>
+    <string name="settings_marking_auto_desc">Mark after returning from the player</string>
     <string name="settings_marking_disabled">Off</string>
     <string name="settings_marking_disabled_desc">Mark manually in the card</string>
     <string name="settings_torrserve_title">TorrServe</string>
@@ -246,7 +241,6 @@
     <string name="settings_home_auto_collapse_title">Auto-collapse menu</string>
     <string name="settings_home_auto_collapse_desc">The side menu collapses to icons when focus leaves it.</string>
     <string name="settings_marking_auto_short">auto-mark</string>
-    <string name="settings_marking_ask_short">ask after returning</string>
     <string name="settings_marking_manual_short">manual marking</string>
     <string name="settings_group_app">APPLICATION</string>
     <string name="settings_group_system">SYSTEM</string>
@@ -327,6 +321,7 @@
     <string name="search_hint_start">Start searching</string>
     <string name="search_updating">Updating results</string>
     <string name="details_watched_update_failed">Could not update watch status</string>
+    <string name="details_watched_mark_failed">Could not mark as watched. Check your connection and try again</string>
     <string name="details_marked_watched">Marked as watched</string>
     <string name="details_marked_unwatched">Marked as unwatched</string>
     <string name="details_added_to_favorites">Added to favorites</string>

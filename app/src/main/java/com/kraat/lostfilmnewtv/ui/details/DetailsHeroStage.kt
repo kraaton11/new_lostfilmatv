@@ -103,12 +103,25 @@ internal fun DetailsHeroStage(
         },
     ) { mutableStateOf(false) }
     val moreActionRequester = remember { FocusRequester() }
+    val watchedActionRequester = remember { FocusRequester() }
+    var isWatchedActionFocused by remember(stageUi.title) { mutableStateOf(false) }
 
     LaunchedEffect(stageUi.primaryAction.actionId, stageUi.title) {
         requestDetailsFocusWhenReady(
             requester = primaryActionRequester,
-            isFocused = { isPrimaryActionFocused },
+            isFocused = { isWatchedActionFocused || isPrimaryActionFocused },
         )
+    }
+
+    // Возврат из внешнего плеера: фокус — на watched-кнопку, чтобы сразу было видно
+    // результат отметки и можно было её снять/подтвердить одним нажатием.
+    LaunchedEffect(stageUi.watchedFocusRequestVersion) {
+        if (stageUi.watchedFocusRequestVersion > 0) {
+            requestDetailsFocusWhenReady(
+                requester = watchedActionRequester,
+                isFocused = { isWatchedActionFocused },
+            )
+        }
     }
 
     val isMovie = details?.kind == ReleaseKind.MOVIE
@@ -162,6 +175,7 @@ internal fun DetailsHeroStage(
                                 val minWidth = Modifier.widthIn(min = 80.dp)
                                 if (action.actionType == DetailsStageActionType.TOGGLE_WATCHED) {
                                     minWidth.weight(1f, fill = false)
+                                        .focusRequester(watchedActionRequester)
                                 } else {
                                     minWidth
                                 }
@@ -171,6 +185,13 @@ internal fun DetailsHeroStage(
                         isHighlighted = action.isHighlighted,
                         isSecondary = true,
                         actionType = action.actionType,
+                        onFocusedChange = if (
+                            action.actionType == DetailsStageActionType.TOGGLE_WATCHED
+                        ) {
+                            { focused -> isWatchedActionFocused = focused }
+                        } else {
+                            {}
+                        },
                     )
                 }
             }

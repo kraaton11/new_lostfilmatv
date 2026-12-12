@@ -24,6 +24,9 @@ annotation class DefaultDispatcher
 @InstallIn(SingletonComponent::class)
 object DispatchersModule {
     @Provides
+    fun provideClock(): () -> Long = { System.currentTimeMillis() }
+
+    @Provides
     @IoDispatcher
     fun provideIoDispatcher(): CoroutineDispatcher = Dispatchers.IO
 

@@ -31,6 +31,8 @@ data class DetailsStageUiModel(
     val secondaryActions: List<DetailsStageActionUiModel>,
     val overflowActions: List<DetailsStageActionUiModel> = emptyList(),
     val playbackStatus: String? = null,
+    /** Версия запроса фокуса на watched-кнопку (рост — вернуть фокус из плеера сюда). */
+    val watchedFocusRequestVersion: Int = 0,
 )
 
 data class DetailsStageActionUiModel(
@@ -202,6 +204,7 @@ fun buildDetailsStageUi(
             emptyList()
         },
         playbackStatus = torrServeMessageText?.takeIf { it.isNotBlank() },
+        watchedFocusRequestVersion = state.watchedFocusRequestVersion,
     )
 }
 

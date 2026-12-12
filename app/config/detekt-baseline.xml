@@ -19,6 +19,7 @@
     <ID>ComplexCondition:ReleaseDetailsLoader.kt$ReleaseDetailsLoader$details.kind != ReleaseKind.SERIES || ( details.posterUrl.isNotBlank() &amp;&amp; !details.episodeTitleRu.isNullOrBlank() &amp;&amp; !details.episodeOverviewRu.isNullOrBlank() )</ID>
     <ID>CyclomaticComplexMethod:AuthViewModel.kt$AuthViewModel$fun submitCredentials(email: String, password: String, captcha: String?)</ID>
     <ID>CyclomaticComplexMethod:DetailsRoute.kt$@Composable fun DetailsRoute( detailsUrl: String, preferredPlaybackQuality: PlaybackQualityPreference = PlaybackQualityPreference.Q1080, watchedMarkingMode: WatchedMarkingMode = WatchedMarkingMode.AUTO, actionHandler: TorrServeActionHandler, linkBuilder: TorrServeLinkBuilder, viewModel: DetailsViewModel? = null, onMarkedWatched: (String) -&gt; Unit = {}, onWatchedStateChanged: (String, Boolean) -&gt; Unit = { _, _ -&gt; }, onOpenMovieOverview: (String) -&gt; Unit = {}, onOpenSeriesOverview: (String) -&gt; Unit = {}, onOpenSeriesGuide: (String) -&gt; Unit = {}, onAuthClick: () -&gt; Unit = {}, onFavoriteContentChanged: (String, Boolean) -&gt; Unit = { _, _ -&gt; }, onChannelContentChanged: suspend () -&gt; Unit = {}, openTorrServe: suspend ( Context, String, String, String, ) -&gt; TorrServeOpenResult = actionHandler::open, )</ID>
+    <ID>CyclomaticComplexMethod:DetailsHeroStage.kt$@Composable internal fun DetailsHeroStage( details: ReleaseDetails?, stageUi: DetailsStageUiModel, onWatchedClick: () -&gt; Unit, onFavoriteClick: () -&gt; Unit, onMovieOverviewClick: () -&gt; Unit, onSeriesOverviewClick: () -&gt; Unit, onSeriesGuideClick: () -&gt; Unit, onAuthClick: () -&gt; Unit, onOpenTorrServe: (String) -&gt; Unit, )</ID>
     <ID>CyclomaticComplexMethod:DetailsStageButton.kt$@Composable internal fun StageButton( label: String, subtitle: String, onClick: () -&gt; Unit, modifier: Modifier = Modifier, enabled: Boolean = true, isPrimary: Boolean = false, isSecondary: Boolean = false, isHighlighted: Boolean = false, actionType: DetailsStageActionType = DetailsStageActionType.NONE, qualityLabel: String? = null, onFocusedChange: (Boolean) -&gt; Unit = {}, )</ID>
     <ID>CyclomaticComplexMethod:DetailsStageModels.kt$fun buildDetailsStageUi( state: DetailsUiState, isAuthenticated: Boolean, availableTorrentRowsCount: Int, playbackRow: DetailsTorrentRowUiModel?, activeTorrServeRowId: String?, isTorrServeBusy: Boolean, torrServeMessageText: String? = null, torrentRows: List&lt;DetailsTorrentRowUiModel&gt; = emptyList(), seasonWord: String = "сезон", episodeWord: String = "серия", nextEpisodeLabel: (String) -&gt; String = { "Следующая серия $it" }, nextEpisodeLowercaseLabel: (String) -&gt; String = { "следующая серия $it" }, ): DetailsStageUiModel</ID>
     <ID>CyclomaticComplexMethod:FavoritesRepository.kt$FavoritesRepositoryImpl$override fun observeFavoriteReleases( pageNumber: Int, filter: ReleaseWatchFilter, ): Flow&lt;FavoriteReleasesResult&gt;</ID>
@@ -69,6 +70,8 @@
     <ID>EmptyFunctionBlock:NoOpChannelLogger.kt$NoOpChannelLogger${}</ID>
     <ID>EmptyFunctionBlock:SeriesGuideRouteTest.kt$FakeSeriesGuideRepository${}</ID>
     <ID>EmptyFunctionBlock:UnitTestModules.kt$UnitTestFakeRepository${}</ID>
+    <ID>LargeClass:DetailsRouteTest.kt$DetailsRouteTest</ID>
+    <ID>LargeClass:DetailsViewModelTest.kt$DetailsViewModelTest</ID>
     <ID>LargeClass:HomeScreenTest.kt$HomeScreenTest</ID>
     <ID>LargeClass:HomeViewModel.kt$HomeViewModel : ViewModel</ID>
     <ID>LargeClass:HomeViewModelPagingTest.kt$HomeViewModelPagingTest</ID>
@@ -390,6 +393,7 @@
     <ID>TooManyFunctions:AppModule.kt$AppModule</ID>
     <ID>TooManyFunctions:DetailsHeroStage.kt$com.kraat.lostfilmnewtv.ui.details.DetailsHeroStage.kt</ID>
     <ID>TooManyFunctions:EncryptedSessionStore.kt$EncryptedSessionStore : SessionStore</ID>
+    <ID>TooManyFunctions:DetailsViewModel.kt$DetailsViewModel : ViewModel</ID>
     <ID>TooManyFunctions:FavoritesRepository.kt$FavoritesRepositoryImpl : FavoritesRepository</ID>
     <ID>TooManyFunctions:HomeFeedState.kt$com.kraat.lostfilmnewtv.ui.home.HomeFeedState.kt</ID>
     <ID>TooManyFunctions:HomeHeaderIcons.kt$com.kraat.lostfilmnewtv.ui.home.HomeHeaderIcons.kt</ID>

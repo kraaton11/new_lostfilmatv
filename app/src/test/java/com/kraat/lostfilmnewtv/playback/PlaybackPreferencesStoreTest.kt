@@ -94,8 +94,9 @@ class PlaybackPreferencesStoreTest {
         runBlocking {
             store.writeWatchedMarkingMode(WatchedMarkingMode.fromStorageValue("ask_after_return"))
         }
+        // Удалённый режим «Спросить после возврата» мигрирует на AUTO.
         assertEquals(
-            "ask_after_return",
+            "auto",
             PlaybackPreferencesStore(context, prefsName).readWatchedMarkingMode().storageValue,
         )
     }

@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -40,7 +41,6 @@ import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeOpenResult
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeSourceBuilder
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeUrlLauncher
 import com.kraat.lostfilmnewtv.playback.PlaybackQualityPreference
-import com.kraat.lostfilmnewtv.playback.WatchedMarkingMode
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
@@ -481,17 +481,24 @@ class DetailsRouteTest {
         val repository = RouteFakeDetailsRepository.success(detailsUrl)
         val watchedDetailsUrls = CopyOnWriteArrayList<String>()
         val channelSyncCalls = AtomicInteger(0)
+        val owner = object : LifecycleOwner {
+            override val lifecycle = LifecycleRegistry.createUnsafe(this)
+        }
+        owner.lifecycle.currentState = Lifecycle.State.RESUMED
+        var nowMs = 1_000L
 
         composeRule.setContent {
-            DetailsRoute(
-                detailsUrl = detailsUrl,
-                viewModel = routeViewModel(detailsUrl, repository),
-                actionHandler = succeedingActionHandler(),
-                linkBuilder = TorrServeLinkBuilder(),
-                onMarkedWatched = { watchedDetailsUrls += it },
-                onChannelContentChanged = { channelSyncCalls.incrementAndGet() },
-                openTorrServe = { _, _, _, _ -> TorrServeOpenResult.Success },
-            )
+            CompositionLocalProvider(LocalLifecycleOwner provides owner) {
+                DetailsRoute(
+                    detailsUrl = detailsUrl,
+                    viewModel = routeViewModel(detailsUrl, repository, clock = { nowMs }),
+                    actionHandler = succeedingActionHandler(),
+                    linkBuilder = TorrServeLinkBuilder(),
+                    onMarkedWatched = { watchedDetailsUrls += it },
+                    onChannelContentChanged = { channelSyncCalls.incrementAndGet() },
+                    openTorrServe = { _, _, _, _ -> TorrServeOpenResult.Success },
+                )
+            }
         }
 
         composeRule.waitForNodeWithTag("details-watched-action")
@@ -501,17 +508,90 @@ class DetailsRouteTest {
             .performSemanticsAction(SemanticsActions.OnClick)
         composeRule.waitForIdle()
 
+        // Сразу после запуска плеера серия ещё не отмечена.
+        assertEquals(emptyList<Pair<String, String>>(), repository.markedEpisodes)
+
+        // Возврат из плеера после достаточной по длительности сессии.
+        nowMs += MIN_PLAYBACK_SESSION_MS
+        composeRule.runOnIdle {
+            owner.lifecycle.currentState = Lifecycle.State.STARTED
+            owner.lifecycle.currentState = Lifecycle.State.RESUMED
+        }
+        composeRule.waitUntil(timeoutMillis = 5_000) { watchedDetailsUrls.isNotEmpty() }
+
         assertEquals(listOf(detailsUrl to "362009013"), repository.markedEpisodes)
         assertEquals(listOf(detailsUrl), watchedDetailsUrls)
         assertEquals(1, channelSyncCalls.get())
         composeRule.onNodeWithText("Просмотрено").assertExists()
+        // Фокус после возврата из плеера — на кнопке «Просмотрено».
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            runCatching {
+                composeRule.onNodeWithTag("details-watched-action").assertIsFocused()
+                true
+            }.getOrDefault(false)
+        }
     }
 
     @Test
-    fun route_asksOnlyAfterReturningAndMarksOnlyAfterConfirmation() {
-        val detailsUrl = "https://www.lostfilm.today/series/ask"
+    fun route_doesNotMarkWatched_whenLeavingPlayerTooSoon() {
+        val detailsUrl = "https://www.lostfilm.today/series/too-soon"
         val repository = RouteFakeDetailsRepository.success(detailsUrl)
-        val viewModel = routeViewModel(detailsUrl, repository)
+        val owner = object : LifecycleOwner {
+            override val lifecycle = LifecycleRegistry.createUnsafe(this)
+        }
+        owner.lifecycle.currentState = Lifecycle.State.RESUMED
+        var nowMs = 1_000L
+
+        composeRule.setContent {
+            CompositionLocalProvider(LocalLifecycleOwner provides owner) {
+                DetailsRoute(
+                    detailsUrl = detailsUrl,
+                    viewModel = routeViewModel(detailsUrl, repository, clock = { nowMs }),
+                    actionHandler = succeedingActionHandler(),
+                    linkBuilder = TorrServeLinkBuilder(),
+                    openTorrServe = { _, _, _, _ -> TorrServeOpenResult.Success },
+                )
+            }
+        }
+
+        val playTag = torrServeButtonTag(routeRowId(detailsUrl, 0))
+        composeRule.waitForNodeWithTag(playTag)
+        composeRule.onNodeWithTag(playTag).performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.waitForIdle()
+        assertEquals(emptyList<Pair<String, String>>(), repository.markedEpisodes)
+
+        // Вернулись почти сразу — серия не должна отметиться.
+        composeRule.runOnIdle {
+            owner.lifecycle.currentState = Lifecycle.State.STARTED
+            owner.lifecycle.currentState = Lifecycle.State.RESUMED
+        }
+        composeRule.waitForIdle()
+        assertEquals(emptyList<Pair<String, String>>(), repository.markedEpisodes)
+
+        // Повторный запуск и достаточно долгий просмотр — отметка ставится один раз.
+        composeRule.onNodeWithTag(playTag).performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.waitForIdle()
+        nowMs += MIN_PLAYBACK_SESSION_MS
+        composeRule.runOnIdle {
+            owner.lifecycle.currentState = Lifecycle.State.STARTED
+            owner.lifecycle.currentState = Lifecycle.State.RESUMED
+        }
+        composeRule.waitUntil(timeoutMillis = 5_000) { repository.markedEpisodes.isNotEmpty() }
+        assertEquals(listOf(detailsUrl to "362009013"), repository.markedEpisodes)
+
+        // Ещё один ON_RESUME без нового запуска ничего не добавляет.
+        composeRule.runOnIdle {
+            owner.lifecycle.currentState = Lifecycle.State.STARTED
+            owner.lifecycle.currentState = Lifecycle.State.RESUMED
+        }
+        composeRule.waitForIdle()
+        assertEquals(listOf(detailsUrl to "362009013"), repository.markedEpisodes)
+    }
+
+    @Test
+    fun route_marksWatchedAfterUnexpectedResume_onlyWithPendingLaunch() {
+        val detailsUrl = "https://www.lostfilm.today/series/resume-only"
+        val repository = RouteFakeDetailsRepository.success(detailsUrl)
         val owner = object : LifecycleOwner {
             override val lifecycle = LifecycleRegistry.createUnsafe(this)
         }
@@ -521,8 +601,43 @@ class DetailsRouteTest {
             CompositionLocalProvider(LocalLifecycleOwner provides owner) {
                 DetailsRoute(
                     detailsUrl = detailsUrl,
-                    viewModel = viewModel,
-                    watchedMarkingMode = WatchedMarkingMode.fromStorageValue("ask_after_return"),
+                    viewModel = routeViewModel(detailsUrl, repository),
+                    actionHandler = succeedingActionHandler(),
+                    linkBuilder = TorrServeLinkBuilder(),
+                    openTorrServe = { _, _, _, _ -> TorrServeOpenResult.Success },
+                )
+            }
+        }
+
+        composeRule.waitForNodeWithTag(torrServeButtonTag(routeRowId(detailsUrl, 0)))
+
+        // Обычный возврат на экран без запуска плеера не должен ничего отмечать.
+        composeRule.runOnIdle {
+            owner.lifecycle.currentState = Lifecycle.State.STARTED
+            owner.lifecycle.currentState = Lifecycle.State.RESUMED
+        }
+        composeRule.waitForIdle()
+        assertEquals(emptyList<Pair<String, String>>(), repository.markedEpisodes)
+    }
+
+    @Test
+    fun route_showsWatchedMarkFailedMessage_whenServerRejectsMark() {
+        val detailsUrl = "https://www.lostfilm.today/series/mark-failed"
+        val repository = RouteFakeDetailsRepository.success(
+            detailsUrl = detailsUrl,
+            markedResults = mutableListOf(null),
+        )
+        val owner = object : LifecycleOwner {
+            override val lifecycle = LifecycleRegistry.createUnsafe(this)
+        }
+        owner.lifecycle.currentState = Lifecycle.State.RESUMED
+        var nowMs = 1_000L
+
+        composeRule.setContent {
+            CompositionLocalProvider(LocalLifecycleOwner provides owner) {
+                DetailsRoute(
+                    detailsUrl = detailsUrl,
+                    viewModel = routeViewModel(detailsUrl, repository, clock = { nowMs }),
                     actionHandler = succeedingActionHandler(),
                     linkBuilder = TorrServeLinkBuilder(),
                     openTorrServe = { _, _, _, _ -> TorrServeOpenResult.Success },
@@ -531,24 +646,18 @@ class DetailsRouteTest {
         }
 
         val playTag = torrServeButtonTag(routeRowId(detailsUrl, 0))
-        val question = "Отметить как просмотренное?"
         composeRule.waitForNodeWithTag(playTag)
+        composeRule.onNodeWithTag(playTag).performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.waitForIdle()
 
-        repeat(2) { attempt ->
-            composeRule.onNodeWithTag(playTag).performSemanticsAction(SemanticsActions.OnClick)
-            composeRule.onNodeWithText(question).assertDoesNotExist()
-            assertEquals(emptyList<Pair<String, String>>(), repository.markedEpisodes)
-
-            composeRule.runOnIdle {
-                owner.lifecycle.currentState = Lifecycle.State.STARTED
-                owner.lifecycle.currentState = Lifecycle.State.RESUMED
-            }
-            composeRule.waitForNodeWithText(question)
-            composeRule.onNodeWithText(if (attempt == 0) "Пропустить" else "Отметить")
-                .performSemanticsAction(SemanticsActions.OnClick)
-            composeRule.onNodeWithText(question).assertDoesNotExist()
+        nowMs += MIN_PLAYBACK_SESSION_MS
+        composeRule.runOnIdle {
+            owner.lifecycle.currentState = Lifecycle.State.STARTED
+            owner.lifecycle.currentState = Lifecycle.State.RESUMED
         }
-
+        composeRule.waitForNodeWithText(
+            "Не удалось отметить как просмотренное. Проверьте соединение и попробуйте ещё раз",
+        )
         assertEquals(listOf(detailsUrl to "362009013"), repository.markedEpisodes)
     }
 
@@ -671,6 +780,7 @@ class DetailsRouteTest {
                 ),
             ),
             ioDispatcher = Dispatchers.Unconfined,
+            clock = { 0L },
         )
 
         composeRule.setContent {
@@ -742,16 +852,19 @@ private fun routeViewModel(
     detailsUrl: String,
     repository: LostFilmRepository,
     isAuthenticated: Boolean = true,
-): DetailsViewModel = DetailsViewModel(
-    repository = repository,
-    favoritesRepository = repository as FavoritesRepository,
-    authRepository = DetailsTestAuthRepository(isAuthenticated),
-    savedStateHandle = SavedStateHandle(
+    clock: () -> Long = { System.currentTimeMillis() },
+    savedStateHandle: SavedStateHandle = SavedStateHandle(
         mapOf(
             AppDestination.Details.DETAILS_URL_ARG to detailsUrl,
         ),
     ),
+): DetailsViewModel = DetailsViewModel(
+    repository = repository,
+    favoritesRepository = repository as FavoritesRepository,
+    authRepository = DetailsTestAuthRepository(isAuthenticated),
+    savedStateHandle = savedStateHandle,
     ioDispatcher = Dispatchers.Unconfined,
+    clock = clock,
 )
 
 private fun succeedingActionHandler(): TorrServeActionHandler = TorrServeActionHandler(
@@ -783,6 +896,7 @@ private class ImmediateLauncher(private val result: TorrServeOpenResult) : TorrS
 private class RouteFakeDetailsRepository(
     detailsResults: Map<String, MutableList<DetailsResult>>,
     private val watchedStateResult: Boolean? = false,
+    private val markedResults: MutableList<Boolean?> = mutableListOf(),
 ) : RepositoryFake() {
     private val scriptedResults = ConcurrentHashMap(detailsResults)
     val loadedDetailsUrls = CopyOnWriteArrayList<String>()
@@ -817,7 +931,7 @@ private class RouteFakeDetailsRepository(
         targetWatched: Boolean,
     ): Boolean? {
         markedEpisodes += detailsUrl to playEpisodeId
-        return targetWatched
+        return if (markedResults.isEmpty()) targetWatched else markedResults.removeAt(0)
     }
 
     override suspend fun setFavorite(
@@ -846,6 +960,7 @@ private class RouteFakeDetailsRepository(
             detailsUrl: String,
             details: ReleaseDetails = details(detailsUrl),
             watchedStateResult: Boolean? = false,
+            markedResults: MutableList<Boolean?> = mutableListOf(),
         ): RouteFakeDetailsRepository = RouteFakeDetailsRepository(
             detailsResults = mapOf(
                 detailsUrl to mutableListOf(
@@ -853,6 +968,7 @@ private class RouteFakeDetailsRepository(
                 ),
             ),
             watchedStateResult = watchedStateResult,
+            markedResults = markedResults,
         )
     }
 }

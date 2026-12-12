@@ -1,18 +1,19 @@
 package com.kraat.lostfilmnewtv.playback
 
 enum class WatchedMarkingMode(val storageValue: String) {
-    /** Автоматически отмечать просмотренным при запуске воспроизведения. */
+    /** Автоматически отмечать просмотренным после возвращения из плеера. */
     AUTO("auto"),
-
-    /** Запрашивать подтверждение после возвращения из плеера. */
-    ASK_AFTER_RETURN("ask_after_return"),
 
     /** Никогда не отмечать просмотренным автоматически. */
     DISABLED("disabled"),
     ;
 
     companion object {
-        fun fromStorageValue(value: String?): WatchedMarkingMode =
-            entries.firstOrNull { it.storageValue == value } ?: AUTO
+        fun fromStorageValue(value: String?): WatchedMarkingMode = when (value) {
+            DISABLED.storageValue -> DISABLED
+            // Устаревшее значение удалённого режима «Спросить после возврата»:
+            // поведение теперь совпадает с AUTO, поэтому плавно мигрируем на него.
+            else -> AUTO
+        }
     }
 }

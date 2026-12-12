@@ -197,7 +197,6 @@ fun SettingsScreen(
     val qualitySummary = state.playbackQuality.shortLabel()
     val watchedSummary = when (state.watchedMarkingMode) {
         WatchedMarkingMode.AUTO -> stringResource(R.string.settings_marking_auto_short)
-        WatchedMarkingMode.ASK_AFTER_RETURN -> stringResource(R.string.settings_marking_ask_short)
         WatchedMarkingMode.DISABLED -> stringResource(R.string.settings_marking_manual_short)
     }
     val playbackSummary = "$qualitySummary · $watchedSummary"
