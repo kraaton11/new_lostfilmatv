@@ -232,6 +232,13 @@ private fun ContentState(
                 )
             }
             stageUi.playbackStatus?.let { DetailsStatusPanel(text = it, isError = true) }
+            if (state.hasFailedWatchedMark) {
+                DetailsStatusPanel(
+                    text = stringResource(R.string.details_watched_mark_failed),
+                    modifier = Modifier.testTag("details-watched-mark-failed"),
+                    isError = true,
+                )
+            }
         }
     }
 }

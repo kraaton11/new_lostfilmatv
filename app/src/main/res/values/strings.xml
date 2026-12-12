@@ -66,13 +66,10 @@
     <string name="auth_refresh_captcha">Обновить картинку</string>
     <string name="auth_signing_in">Входим...</string>
     <string name="auth_by_phone_wifi">Войти с телефона (по Wi-Fi)</string>
-    <string name="action_skip">Пропустить</string>
-    <string name="action_mark">Отметить</string>
     <string name="details_history_title">История</string>
     <string name="search_query_label">Запрос</string>
     <string name="search_query_hint">Например: Ted или Путь дракона</string>
     <string name="phone_address_opening_form">Открываем форму…</string>
-    <string name="watched_prompt_title">Отметить как просмотренное?</string>
     <string name="history_empty">История просмотра пока пуста</string>
     <string name="auth_error_enter_credentials">Введите e-mail и пароль</string>
     <string name="auth_error_enter_captcha">Введите код с картинки</string>
@@ -121,9 +118,7 @@
     <string name="settings_quality_balanced">Баланс</string>
     <string name="settings_quality_economy">Экономия</string>
     <string name="settings_marking_auto">Авто</string>
-    <string name="settings_marking_auto_desc">Отмечать при запуске плеера</string>
-    <string name="settings_marking_ask">Спросить после возврата</string>
-    <string name="settings_marking_ask_desc">Показывать вопрос после возврата из плеера</string>
+    <string name="settings_marking_auto_desc">Отмечать после возврата из плеера</string>
     <string name="settings_marking_disabled">Выкл</string>
     <string name="settings_marking_disabled_desc">Отмечать вручную в карточке</string>
     <string name="settings_torrserve_title">TorrServe</string>
@@ -248,7 +243,6 @@
     <string name="settings_home_auto_collapse_title">Автосворачивание меню</string>
     <string name="settings_home_auto_collapse_desc">Боковое меню сворачивается до иконок, когда фокус уходит с него.</string>
     <string name="settings_marking_auto_short">авто-отметка</string>
-    <string name="settings_marking_ask_short">спросить после возврата</string>
     <string name="settings_marking_manual_short">ручная отметка</string>
     <string name="settings_group_app">ПРИЛОЖЕНИЕ</string>
     <string name="settings_group_system">СИСТЕМА</string>
@@ -329,6 +323,7 @@
     <string name="search_hint_start">Начните поиск</string>
     <string name="search_updating">Обновляем результаты</string>
     <string name="details_watched_update_failed">Не удалось обновить статус просмотра</string>
+    <string name="details_watched_mark_failed">Не удалось отметить как просмотренное. Проверьте соединение и попробуйте ещё раз</string>
     <string name="details_marked_watched">Отмечено как просмотренное</string>
     <string name="details_marked_unwatched">Отмечено как непросмотренное</string>
     <string name="details_added_to_favorites">Добавлено в избранное</string>

@@ -60,14 +60,15 @@ fun DetailsRoute(
     val baseUrl = LocalLostFilmBaseUrl.current
     val scope = rememberCoroutineScope()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    var resumeCount by remember(lifecycle) { mutableIntStateOf(0) }
-    var pendingWatchedPrompt by remember(detailsUrl, lifecycle) {
-        mutableStateOf<PendingWatchedPrompt?>(null)
-    }
 
-    DisposableEffect(lifecycle) {
+    // Возврат именно из внешнего плеера: VM сама решает, была ли зафиксирована точка
+    // запуска плеера и достаточно ли длилась сессия. Случайные ON_RESUME (Home, сворачивание)
+    // без предшествующего запуска ничего не отмечают.
+    DisposableEffect(lifecycle, detailsViewModel) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) resumeCount++
+            if (event == Lifecycle.Event.ON_RESUME) {
+                detailsViewModel.onReturnedFromPlayback()
+            }
         }
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
@@ -136,19 +137,11 @@ fun DetailsRoute(
         }
     }
 
-    suspend fun markWatched(detailsUrl: String, playEpisodeId: String) {
-        if (detailsViewModel.markEpisodeWatched(detailsUrl, playEpisodeId)) {
-            onMarkedWatched(detailsUrl)
-            onChannelContentChanged()
-        }
-    }
-
     val connectFailedText = stringResource(R.string.details_torrserve_connect_failed)
     val openFailedText = stringResource(R.string.details_torrserve_open_failed)
     val handleOpenTorrServe: (String, String) -> Unit = handleOpenTorrServe@{ rowId, url ->
         if (isTorrServeBusy) return@handleOpenTorrServe
         val currentDetails = state.details
-        pendingWatchedPrompt = null
         val token = requestToken + 1
         requestToken = token
         torrServeMessage = null
@@ -171,19 +164,14 @@ fun DetailsRoute(
                     TorrServeOpenResult.Success -> {
                         val playEpisodeId = currentDetails?.playEpisodeId
                         if (playEpisodeId != null && requestToken == token) {
+                            // Отметка — только после возврата из плеера (см. onReturnedFromPlayback).
+                            // Здесь лишь фиксируем сам запуск.
                             when (watchedMarkingMode) {
-                                WatchedMarkingMode.AUTO -> launch {
-                                    markWatched(currentDetails.detailsUrl, playEpisodeId)
-                                }
-                                WatchedMarkingMode.ASK_AFTER_RETURN -> {
-                                    if (isAuthenticated && state.isWatched != true) {
-                                        pendingWatchedPrompt = PendingWatchedPrompt(
-                                            currentDetails.detailsUrl,
-                                            playEpisodeId,
-                                            resumeCount,
-                                        )
-                                    }
-                                }
+                                WatchedMarkingMode.AUTO ->
+                                    detailsViewModel.onPlaybackLaunched(
+                                        currentDetails.detailsUrl,
+                                        playEpisodeId,
+                                    )
                                 WatchedMarkingMode.DISABLED -> Unit
                             }
                         }
@@ -227,27 +215,4 @@ fun DetailsRoute(
         onAuthClick = onAuthClick,
         onOpenTorrServe = handleOpenTorrServe,
     )
-
-    val prompt = pendingWatchedPrompt
-    if (prompt != null &&
-        resumeCount > prompt.resumeCountAtLaunch &&
-        isAuthenticated &&
-        state.isWatched != true
-    ) {
-        WatchedPromptDialog(
-            onDismiss = { pendingWatchedPrompt = null },
-            onConfirm = {
-                if (pendingWatchedPrompt == prompt) {
-                    pendingWatchedPrompt = null
-                    scope.launch { markWatched(prompt.detailsUrl, prompt.playEpisodeId) }
-                }
-            },
-        )
-    }
 }
-
-private data class PendingWatchedPrompt(
-    val detailsUrl: String,
-    val playEpisodeId: String,
-    val resumeCountAtLaunch: Int,
-)

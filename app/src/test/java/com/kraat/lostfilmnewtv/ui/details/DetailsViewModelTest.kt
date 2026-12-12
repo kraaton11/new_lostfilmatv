@@ -57,6 +57,7 @@ class DetailsViewModelTest {
                 ),
             ),
             ioDispatcher = dispatcher,
+            clock = { 0L },
         )
 
         viewModel.onStart()
@@ -93,6 +94,7 @@ class DetailsViewModelTest {
                 ),
             ),
             ioDispatcher = dispatcher,
+            clock = { 0L },
         )
 
         viewModel.onStart()
@@ -128,6 +130,7 @@ class DetailsViewModelTest {
                 ),
             ),
             ioDispatcher = dispatcher,
+            clock = { 0L },
         )
 
         viewModel.onStart()
@@ -156,6 +159,7 @@ class DetailsViewModelTest {
                 ),
             ),
             ioDispatcher = dispatcher,
+            clock = { 0L },
         )
 
         viewModel.onStart()
@@ -216,6 +220,7 @@ class DetailsViewModelTest {
                 ),
             ),
             ioDispatcher = dispatcher,
+            clock = { 0L },
         )
 
         viewModel.onStart()
@@ -271,6 +276,7 @@ class DetailsViewModelTest {
                 ),
             ),
             ioDispatcher = dispatcher,
+            clock = { 0L },
         )
 
         viewModel.onStart()
@@ -325,6 +331,7 @@ class DetailsViewModelTest {
                 ),
             ),
             ioDispatcher = dispatcher,
+            clock = { 0L },
         )
 
         viewModel.onStart()
@@ -366,6 +373,7 @@ class DetailsViewModelTest {
                 ),
             ),
             ioDispatcher = dispatcher,
+            clock = { 0L },
         )
 
         viewModel.onStart()
@@ -405,6 +413,7 @@ class DetailsViewModelTest {
                 ),
             ),
             ioDispatcher = dispatcher,
+            clock = { 0L },
         )
 
         viewModel.onStart()
@@ -449,6 +458,7 @@ class DetailsViewModelTest {
                 ),
             ),
             ioDispatcher = dispatcher,
+            clock = { 0L },
         )
 
         viewModel.onStart()
@@ -496,6 +506,7 @@ class DetailsViewModelTest {
                 ),
             ),
             ioDispatcher = dispatcher,
+            clock = { 0L },
         )
 
         viewModel.onStart()
@@ -537,6 +548,7 @@ class DetailsViewModelTest {
                     ),
                 ),
                 ioDispatcher = dispatcher,
+                clock = { 0L },
             )
 
             viewModel.onStart()
@@ -591,6 +603,7 @@ class DetailsViewModelTest {
                     ),
                 ),
                 ioDispatcher = dispatcher,
+                clock = { 0L },
             )
 
             viewModel.onStart()
@@ -617,7 +630,181 @@ class DetailsViewModelTest {
             assertEquals(false, viewModel.uiState.value.isFavoriteActionEnabled)
             assertEquals(false, viewModel.uiState.value.isWatchedActionEnabled)
         }
+
+    @Test
+    fun onPlaybackLaunched_thenReturnTooSoon_doesNotMarkWatched() = runTest(dispatcher) {
+        val repository = FakeDetailsRepository(detailsResult = seriesDetailsResult())
+        var nowMs = 1_000L
+        val viewModel = playbackViewModel(
+            repository = repository,
+            dispatcher = dispatcher,
+            savedStateHandle = playbackSavedStateHandle(),
+            clock = { nowMs },
+        )
+        viewModel.onStart()
+        advanceUntilIdle()
+
+        viewModel.onPlaybackLaunched(
+            "https://www.lostfilm.today/series/example",
+            "362009013",
+        )
+        nowMs += 5_000L
+        viewModel.onReturnedFromPlayback()
+        advanceUntilIdle()
+
+        assertEquals(emptyList<Pair<String, String>>(), repository.markedEpisodes)
+        assertEquals(false, viewModel.uiState.value.isWatched)
+        // Фокус всё равно уходит на watched-кнопку — отметить вручную одним нажатием.
+        assertEquals(1, viewModel.uiState.value.watchedFocusRequestVersion)
+    }
+
+    @Test
+    fun onPlaybackLaunched_thenReturnAfterMinSession_marksWatchedOnce() = runTest(dispatcher) {
+        val repository = FakeDetailsRepository(detailsResult = seriesDetailsResult())
+        var nowMs = 1_000L
+        val viewModel = playbackViewModel(
+            repository = repository,
+            dispatcher = dispatcher,
+            savedStateHandle = playbackSavedStateHandle(),
+            clock = { nowMs },
+        )
+        viewModel.onStart()
+        advanceUntilIdle()
+
+        viewModel.onPlaybackLaunched(
+            "https://www.lostfilm.today/series/example",
+            "362009013",
+        )
+        nowMs += MIN_PLAYBACK_SESSION_MS
+        viewModel.onReturnedFromPlayback()
+        advanceUntilIdle()
+
+        assertEquals(
+            listOf("https://www.lostfilm.today/series/example" to "362009013"),
+            repository.markedEpisodes,
+        )
+        assertEquals(true, viewModel.uiState.value.isWatched)
+
+        // Повторный вызов без нового запуска ничего не делает.
+        viewModel.onReturnedFromPlayback()
+        advanceUntilIdle()
+        assertEquals(1, repository.markedEpisodes.size)
+    }
+
+    @Test
+    fun onReturnedFromPlayback_withoutLaunch_doesNotMarkWatched() = runTest(dispatcher) {
+        val repository = FakeDetailsRepository(detailsResult = seriesDetailsResult())
+        val viewModel = playbackViewModel(
+            repository = repository,
+            dispatcher = dispatcher,
+            savedStateHandle = playbackSavedStateHandle(),
+            clock = { 0L },
+        )
+        viewModel.onStart()
+        advanceUntilIdle()
+
+        viewModel.onReturnedFromPlayback()
+        advanceUntilIdle()
+
+        assertEquals(emptyList<Pair<String, String>>(), repository.markedEpisodes)
+        assertEquals(0, viewModel.uiState.value.watchedFocusRequestVersion)
+    }
+
+    @Test
+    fun pendingPlaybackReturn_survivesViewModelRecreation_viaSavedStateHandle() =
+        runTest(dispatcher) {
+            val repository = FakeDetailsRepository(detailsResult = seriesDetailsResult())
+            val handle = playbackSavedStateHandle()
+            var nowMs = 1_000L
+            val clock: () -> Long = { nowMs }
+
+            val first = playbackViewModel(repository, dispatcher, handle, clock)
+            first.onStart()
+            advanceUntilIdle()
+            first.onPlaybackLaunched(
+                "https://www.lostfilm.today/series/example",
+                "362009013",
+            )
+
+            // Процесс умер в плеере: новая VM с тем же SavedStateHandle.
+            val restored = playbackViewModel(repository, dispatcher, handle, clock)
+            restored.onStart()
+            advanceUntilIdle()
+            nowMs += MIN_PLAYBACK_SESSION_MS
+            restored.onReturnedFromPlayback()
+            advanceUntilIdle()
+
+            assertEquals(
+                listOf("https://www.lostfilm.today/series/example" to "362009013"),
+                repository.markedEpisodes,
+            )
+            assertEquals(true, restored.uiState.value.isWatched)
+        }
+
+    @Test
+    fun markEpisodeWatched_failure_showsFailedMessageAndKeepsUnwatched() = runTest(dispatcher) {
+        val repository = FakeDetailsRepository(
+            detailsResult = seriesDetailsResult(),
+            markedResults = mutableListOf(null),
+        )
+        val viewModel = playbackViewModel(
+            repository = repository,
+            dispatcher = dispatcher,
+            savedStateHandle = playbackSavedStateHandle(),
+            clock = { 0L },
+        )
+        viewModel.onStart()
+        advanceUntilIdle()
+
+        val marked = viewModel.markEpisodeWatched(
+            "https://www.lostfilm.today/series/example",
+            "362009013",
+        )
+        advanceUntilIdle()
+
+        assertEquals(false, marked)
+        assertEquals(false, viewModel.uiState.value.isWatched)
+        assertEquals(
+            com.kraat.lostfilmnewtv.R.string.details_watched_mark_failed,
+            viewModel.uiState.value.watchedStatusMessageRes,
+        )
+    }
 }
+
+private fun playbackViewModel(
+    repository: FakeDetailsRepository,
+    dispatcher: kotlinx.coroutines.test.TestDispatcher,
+    savedStateHandle: SavedStateHandle,
+    clock: () -> Long,
+): DetailsViewModel = DetailsViewModel(
+    repository = repository,
+    favoritesRepository = repository,
+    authRepository = DetailsTestAuthRepository(),
+    savedStateHandle = savedStateHandle,
+    ioDispatcher = dispatcher,
+    clock = clock,
+)
+
+private fun seriesDetailsResult(): DetailsResult = DetailsResult.Success(
+    details = ReleaseDetails(
+        detailsUrl = "https://www.lostfilm.today/series/example",
+        kind = ReleaseKind.SERIES,
+        titleRu = "Example",
+        seasonNumber = 1,
+        episodeNumber = 2,
+        releaseDateRu = "14 марта 2026",
+        posterUrl = "https://www.lostfilm.today/poster.jpg",
+        fetchedAt = 0L,
+        playEpisodeId = "362009013",
+    ),
+    isStale = false,
+)
+
+private fun playbackSavedStateHandle(): SavedStateHandle = SavedStateHandle(
+    mapOf(
+        AppDestination.Details.DETAILS_URL_ARG to "https://www.lostfilm.today/series/example",
+    ),
+)
 
 private class PreviewThenExtrasRepository(
     private val previewResult: DetailsResult,
@@ -661,9 +848,11 @@ private class PreviewThenExtrasRepository(
 private class FakeDetailsRepository(
     private val detailsResult: DetailsResult,
     private val watchedStateResult: Boolean? = false,
+    private val markedResults: MutableList<Boolean?> = mutableListOf(),
     private val favoriteResult: CompletableDeferred<FavoriteMutationResult> =
         CompletableDeferred(FavoriteMutationResult.RequiresLogin()),
 ) : RepositoryFake() {
+    val markedEpisodes = mutableListOf<Pair<String, String>>()
     override fun observeFavoriteReleases(
         pageNumber: Int,
         filter: ReleaseWatchFilter,
@@ -686,7 +875,10 @@ private class FakeDetailsRepository(
         detailsUrl: String,
         playEpisodeId: String,
         targetWatched: Boolean,
-    ): Boolean? = targetWatched
+    ): Boolean? {
+        markedEpisodes += detailsUrl to playEpisodeId
+        return if (markedResults.isEmpty()) targetWatched else markedResults.removeAt(0)
+    }
 
     override suspend fun setFavorite(
         detailsUrl: String,

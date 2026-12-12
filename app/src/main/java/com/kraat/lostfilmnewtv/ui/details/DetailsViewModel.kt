@@ -23,6 +23,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+/** Минимальное время в плеере, после которого серию считаем просмотренной. */
+const val MIN_PLAYBACK_SESSION_MS = 60_000L
+
 @HiltViewModel
 class DetailsViewModel @Inject constructor(
     private val repository: LostFilmRepository,
@@ -30,6 +33,7 @@ class DetailsViewModel @Inject constructor(
     private val authRepository: AuthRepositoryContract,
     private val savedStateHandle: SavedStateHandle,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val clock: () -> Long,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(DetailsUiState())
@@ -40,6 +44,32 @@ class DetailsViewModel @Inject constructor(
     private var loadJob: Job? = null
     private var watchedStateJob: Job? = null
     private var watchedMutationCount = 0
+
+    /**
+     * Запуск внешнего плеера, ожидающий возврата. Хранится в [savedStateHandle], а не в
+     * Compose-состоянии: переживает пересоздание ViewModel и смерть процесса.
+     * [launchedAtMs] — метка запуска (null после восстановления процесса, где время
+     * жизни сессии неизвестно; тогда длительность не проверяется).
+     */
+    private data class PendingPlaybackReturn(
+        val detailsUrl: String,
+        val playEpisodeId: String,
+        val launchedAtMs: Long?,
+    )
+
+    private var pendingPlaybackReturn: PendingPlaybackReturn? =
+        restoredPendingPlaybackReturn()
+
+    internal enum class ReturningFromPlaybackResult {
+        /** Плеер запущен, но в нём пробыли слишком недолго — серию не отмечаем. */
+        TOO_SHORT,
+
+        /** Плеер ещё не открывался или уже обработан — отмечать нечего. */
+        NO_PENDING_LAUNCH,
+
+        /** Продолжительность сессии достаточна — серию можно отмечать. */
+        READY_TO_MARK,
+    }
 
     fun onStart() {
         if (started) return
@@ -83,8 +113,67 @@ class DetailsViewModel @Inject constructor(
 
     fun onRetry() = loadDetails()
 
+    /** Фиксирует успешный запуск внешнего плеера; отметка — только после возврата. */
+    fun onPlaybackLaunched(detailsUrl: String, playEpisodeId: String) {
+        pendingPlaybackReturn = PendingPlaybackReturn(
+            detailsUrl = detailsUrl,
+            playEpisodeId = playEpisodeId,
+            launchedAtMs = clock(),
+        )
+        persistPendingPlaybackReturn()
+    }
+
+    /**
+     * Экран снова активен. Если ожидали возврата именно из плеера и пробыли в нём не
+     * меньше [MIN_PLAYBACK_SESSION_MS] — запускает отметку телесерии как просмотренной.
+     * Одинаковый pending обрабатывается один раз: повторный вызов ничего не делает.
+     */
+    fun onReturnedFromPlayback() {
+        val pending = pendingPlaybackReturn ?: return
+        pendingPlaybackReturn = null
+        persistPendingPlaybackReturn()
+
+        // Фокус — на watched-кнопку при любом подтверждённом возврате из плеера,
+        // в том числе при слишком короткой сессии (там отметка не ставится, но
+        // пользователь должен видеть результат и иметь возможность отметить вручную).
+        _uiState.update {
+            it.copy(watchedFocusRequestVersion = it.watchedFocusRequestVersion + 1)
+        }
+
+        if (evaluatePendingPlaybackReturn(pending) != ReturningFromPlaybackResult.READY_TO_MARK) {
+            return
+        }
+        viewModelScope.launch(ioDispatcher) {
+            markEpisodeWatched(pending.detailsUrl, pending.playEpisodeId)
+        }
+    }
+
+    private fun evaluatePendingPlaybackReturn(
+        pending: PendingPlaybackReturn,
+    ): ReturningFromPlaybackResult {
+        val launchedAtMs = pending.launchedAtMs ?: return ReturningFromPlaybackResult.READY_TO_MARK
+        return if (clock() - launchedAtMs >= MIN_PLAYBACK_SESSION_MS) {
+            ReturningFromPlaybackResult.READY_TO_MARK
+        } else {
+            ReturningFromPlaybackResult.TOO_SHORT
+        }
+    }
+
+    /**
+     * Отмечает серию просмотренной. При ошибке сети/сессии честно показывает сообщение
+     * вместо молчаливого «успеха»: пользователь видит, что отметка не применилась.
+     */
     suspend fun markEpisodeWatched(detailsUrl: String, playEpisodeId: String): Boolean {
         if (repository.setEpisodeWatched(detailsUrl, playEpisodeId, targetWatched = true) != true) {
+            val details = _uiState.value.details
+            if (details?.detailsUrl == detailsUrl && details.playEpisodeId == playEpisodeId) {
+                _uiState.update {
+                    it.copy(
+                        watchedStatusMessageRes = R.string.details_watched_mark_failed,
+                        hasFailedWatchedMark = true,
+                    )
+                }
+            }
             return false
         }
 
@@ -93,10 +182,36 @@ class DetailsViewModel @Inject constructor(
             watchedMutationCount++
             watchedStateJob?.cancel()
             _uiState.update {
-                it.copy(isWatched = true, isWatchedStateLoading = false).withWatchedPresentation()
+                it.copy(
+                    isWatched = true,
+                    isWatchedStateLoading = false,
+                    // watchedContentVersion — сигнал Route-у уведомить Home и синкнуть канал.
+                    watchedContentVersion = it.watchedContentVersion + 1,
+                    watchedStatusMessageRes = R.string.details_marked_watched,
+                    hasFailedWatchedMark = false,
+                ).withWatchedPresentation()
             }
         }
         return true
+    }
+
+    private fun restoredPendingPlaybackReturn(): PendingPlaybackReturn? {
+        val detailsUrl = savedStateHandle.get<String>(PENDING_PLAYBACK_DETAILS_URL_KEY)
+        val playEpisodeId = savedStateHandle.get<String>(PENDING_PLAYBACK_EPISODE_ID_KEY)
+        if (detailsUrl.isNullOrBlank() || playEpisodeId.isNullOrBlank()) return null
+        // Время запуска не переживает смерть процесса: при восстановлении длительность
+        // сессии неизвестна, проверяем только факт запуска плеера.
+        return PendingPlaybackReturn(
+            detailsUrl = detailsUrl,
+            playEpisodeId = playEpisodeId,
+            launchedAtMs = null,
+        )
+    }
+
+    private fun persistPendingPlaybackReturn() {
+        val pending = pendingPlaybackReturn
+        savedStateHandle[PENDING_PLAYBACK_DETAILS_URL_KEY] = pending?.detailsUrl
+        savedStateHandle[PENDING_PLAYBACK_EPISODE_ID_KEY] = pending?.playEpisodeId
     }
 
     fun onWatchedClick() {
@@ -111,6 +226,7 @@ class DetailsViewModel @Inject constructor(
             it.copy(
                 isWatchedMutationInFlight = true,
                 watchedStatusMessageRes = null,
+                hasFailedWatchedMark = false,
             ).withWatchedPresentation()
         }
 
@@ -294,6 +410,9 @@ class DetailsViewModel @Inject constructor(
 
     private companion object {
         const val TAG = "DetailsViewModel"
+
+        const val PENDING_PLAYBACK_DETAILS_URL_KEY = "details.pending_playback_details_url"
+        const val PENDING_PLAYBACK_EPISODE_ID_KEY = "details.pending_playback_episode_id"
     }
 
     private fun refreshWatchedState(
