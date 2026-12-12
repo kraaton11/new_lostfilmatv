@@ -80,6 +80,13 @@ interface LostFilmRepository {
 
     suspend fun loadWatchHistory(filter: WatchHistoryFilter): List<WatchHistoryEntry>
 
+    /**
+     * Все подтверждённые изменения отметок просмотра за время жизни репозитория.
+     * Эмиссии не replay'ятся новым подписчикам с нуля, кроме последнего значения,
+     * поэтому экраны должны накладывать события на уже загруженное состояние.
+     */
+    fun observeEpisodeWatchedChanges(): Flow<EpisodeWatchedChange>
+
     suspend fun loadWatchedState(detailsUrl: String): Boolean?
 
     suspend fun setEpisodeWatched(

@@ -148,6 +148,9 @@ class LostFilmRepositoryImpl(
         }
     }
 
+    override fun observeEpisodeWatchedChanges(): Flow<EpisodeWatchedChange> =
+        episodeWatchStore.observeWatchedChanges()
+
     override suspend fun loadWatchedState(detailsUrl: String): Boolean? =
         episodeWatchStore.loadWatchedState(detailsUrl)
 

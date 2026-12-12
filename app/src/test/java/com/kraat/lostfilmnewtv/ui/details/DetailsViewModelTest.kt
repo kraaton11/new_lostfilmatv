@@ -633,7 +633,10 @@ class DetailsViewModelTest {
 
     @Test
     fun onPlaybackLaunched_thenReturnTooSoon_doesNotMarkWatched() = runTest(dispatcher) {
-        val repository = FakeDetailsRepository(detailsResult = seriesDetailsResult())
+        val repository = FakeDetailsRepository(
+            detailsResult = seriesDetailsResult(),
+            watchedStateResult = true,
+        )
         var nowMs = 1_000L
         val viewModel = playbackViewModel(
             repository = repository,
@@ -653,7 +656,8 @@ class DetailsViewModelTest {
         advanceUntilIdle()
 
         assertEquals(emptyList<Pair<String, String>>(), repository.markedEpisodes)
-        assertEquals(false, viewModel.uiState.value.isWatched)
+        // Тихий refresh подтянул актуальную отметку с сервера (изменилась на другом устройстве).
+        assertEquals(true, viewModel.uiState.value.isWatched)
         // Фокус всё равно уходит на watched-кнопку — отметить вручную одним нажатием.
         assertEquals(1, viewModel.uiState.value.watchedFocusRequestVersion)
     }
