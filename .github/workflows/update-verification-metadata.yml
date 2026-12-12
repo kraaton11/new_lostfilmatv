@@ -1,6 +1,6 @@
 name: update-verification-metadata
 
-# Renovate (и раньше Dependabot) меняет только версию в libs.versions.toml,
+# Renovate меняет только версию в libs.versions.toml,
 # но не умеет обновлять gradle/verification-metadata.xml. Без этого любая
 # проверка PR падает до тестов с "Dependency verification failed".
 # Mend-хостинг Renovate не может запустить Gradle для Android-проекта
@@ -30,8 +30,7 @@ jobs:
     # Ветка renovate/configure не трогаем — там только первичная настройка робота.
     if: >-
       github.event_name == 'workflow_dispatch' ||
-      (github.event.pull_request.user.login == 'renovate[bot]' ||
-       github.event.pull_request.user.login == 'dependabot[bot]') &&
+      github.event.pull_request.user.login == 'renovate[bot]' &&
       github.event.pull_request.head.ref != 'renovate/configure'
     runs-on: ubuntu-latest
 
