@@ -1279,6 +1279,28 @@ class LostFilmRepositoryFavoritesFeedTest : LostFilmRepositoryTestBase() {
     }
 
     @Test
+    fun switchingSessions_rechecksTodaysPublicationBeforeCacheExpiry() = runTest {
+        val requests = AtomicInteger(0)
+        var released = false
+        publishedTodayCacheRepository(
+            todayDetailRequests = requests,
+            todayHandler = {
+                seriesEpisodeDetailsHtml(playEpisodeId = if (released) "1001001002" else null)
+            },
+        )
+        val previous = favoritesRepository.observeFavoriteReleases().last()
+            as FavoriteReleasesResult.Success
+        assertNull(previous.todayItemOrNull())
+
+        favoritesRepository.changeSession { released = true }
+
+        val current = favoritesRepository.observeFavoriteReleases().last()
+            as FavoriteReleasesResult.Success
+        assertNotNull(current.todayItemOrNull())
+        assertEquals(2, requests.get())
+    }
+
+    @Test
     fun loadFavoriteReleases_reusesPublishedTodayCache_withinTtl() = runTest {
         val todayDetailRequests = AtomicInteger(0)
         // The episode stays unreleased on the "server", so a repeat detail request would be

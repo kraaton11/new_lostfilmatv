@@ -94,7 +94,6 @@
     <ID>LongMethod:DetailsViewModelTest.kt$DetailsViewModelTest$@Test fun onAuthenticationChanged_reloadsDetailsWhenFavoriteMetadataBecomesAvailable()</ID>
     <ID>LongMethod:EpisodeWatchStore.kt$EpisodeWatchStore$suspend fun setEpisodeWatched( detailsUrl: String, playEpisodeId: String, targetWatched: Boolean, ): Boolean?</ID>
     <ID>LongMethod:FavoritesRepository.kt$FavoritesRepositoryImpl$override fun observeFavoriteReleases( pageNumber: Int, filter: ReleaseWatchFilter, ): Flow&lt;FavoriteReleasesResult&gt;</ID>
-    <ID>LongMethod:FavoritesRepository.kt$FavoritesRepositoryImpl$private suspend fun fetchAllFavoriteReleasesStreaming( generation: Long, onPartial: suspend (items: List&lt;ReleaseSummary&gt;, favoriteSeriesCount: Int) -&gt; Unit, ): AllFavoriteReleasesFetch?</ID>
     <ID>LongMethod:HistoryRoute.kt$@Composable internal fun HistoryRoute( isAuthenticated: Boolean, onSignIn: () -&gt; Unit, onOpenSeries: (String) -&gt; Unit, )</ID>
     <ID>LongMethod:HistoryRoute.kt$@Composable private fun HistoryRow( entry: WatchHistoryEntry, onClick: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
     <ID>LongMethod:HomeCarouselCard.kt$@Composable internal fun HomeCarouselCard( item: ReleaseSummary, selected: Boolean, isFocused: Boolean, isSeries: Boolean, onClick: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
@@ -238,9 +237,6 @@
     <ID>MagicNumber:CatalogSort.kt$CatalogSort.Newest$3</ID>
     <ID>MagicNumber:DatabaseModule.kt$DatabaseModule$20</ID>
     <ID>MagicNumber:DetailsHeroStage.kt$1_000L</ID>
-    <ID>MagicNumber:FavoritesRepository.kt$FavoritesRepositoryImpl$1000L</ID>
-    <ID>MagicNumber:FavoritesRepository.kt$FavoritesRepositoryImpl$30</ID>
-    <ID>MagicNumber:FavoritesRepository.kt$FavoritesRepositoryImpl$60</ID>
     <ID>MagicNumber:GitHubReleaseClient.kt$GitHubReleaseClient$200</ID>
     <ID>MagicNumber:GitHubReleaseClient.kt$GitHubReleaseClient$299</ID>
     <ID>MagicNumber:GitHubReleaseClient.kt$GitHubReleaseClient$403</ID>
@@ -323,8 +319,6 @@
     <ID>ReturnCount:DetailsViewModel.kt$DetailsViewModel$private fun DetailsUiState.withWatchedPresentation(): DetailsUiState</ID>
     <ID>ReturnCount:EpisodeWatchStore.kt$EpisodeWatchStore$suspend fun setEpisodeWatched( detailsUrl: String, playEpisodeId: String, targetWatched: Boolean, ): Boolean?</ID>
     <ID>ReturnCount:FavoriteMutation.kt$FavoriteMutation$suspend fun setFavorite(detailsUrl: String, targetFavorite: Boolean): FavoriteMutationResult</ID>
-    <ID>ReturnCount:FavoritesRepository.kt$FavoritesRepositoryImpl$private suspend fun fetchAllFavoriteReleasesStreaming( generation: Long, onPartial: suspend (items: List&lt;ReleaseSummary&gt;, favoriteSeriesCount: Int) -&gt; Unit, ): AllFavoriteReleasesFetch?</ID>
-    <ID>ReturnCount:FavoritesRepository.kt$FavoritesRepositoryImpl$private suspend fun getOrFetchWatchedMarks( serialId: String, refererUrl: String, seriesUrl: String, generation: Long, ): Set&lt;String&gt;</ID>
     <ID>ReturnCount:HomeChannelBackgroundRefreshRunner.kt$HomeChannelBackgroundRefreshRunner$suspend fun run(): HomeChannelBackgroundRefreshOutcome</ID>
     <ID>ReturnCount:HomeFeedState.kt$internal fun List&lt;HomeContentRail&gt;.matchesHomeRailInputs(state: HomeUiState): Boolean</ID>
     <ID>ReturnCount:HomeFeedState.kt$internal fun applyOptimisticFavoriteChange( currentFavoriteItems: List&lt;ReleaseSummary&gt;, allNewItems: List&lt;ReleaseSummary&gt;, detailsUrl: String, isFavorite: Boolean, ): List&lt;ReleaseSummary&gt;</ID>
