@@ -181,17 +181,17 @@ fun HomeScreen(
     val retryActionRequester = remember { FocusRequester() }
     val contentEntryRequester = remember { FocusRequester() }
     val filterFocusRequester = remember { FocusRequester() }
-    val cardFocusRequesters = remember(activeRailId) {
-        linkedMapOf<String, FocusRequester>()
-    }
+    val requesterCache = remember(activeRailId) { linkedMapOf<String, FocusRequester>() }
     val focusScope = rememberCoroutineScope()
-    val activeItemFocusKeys = remember(activeRailId, itemKeys) {
-        itemKeys.map { detailsUrl -> homeItemKey(activeRailId, detailsUrl) }
-    }
-    val activeItemFocusKeySet = remember(activeItemFocusKeys) { activeItemFocusKeys.toSet() }
-    cardFocusRequesters.keys.retainAll(activeItemFocusKeySet)
-    activeItemFocusKeys.forEach { itemKey ->
-        cardFocusRequesters.getOrPut(itemKey) { FocusRequester() }
+    val cardFocusRequesters = remember(activeRailId, itemKeys) {
+        val activeKeys = itemKeys.mapTo(linkedSetOf()) { detailsUrl ->
+            homeItemKey(activeRailId, detailsUrl)
+        }
+        requesterCache.keys.retainAll(activeKeys)
+        activeKeys.forEach { itemKey ->
+            requesterCache.getOrPut(itemKey) { FocusRequester() }
+        }
+        requesterCache
     }
     val newestContentDetailsUrl = itemKeys.firstOrNull()
     val newestContentRequester = newestContentDetailsUrl?.let { detailsUrl ->
