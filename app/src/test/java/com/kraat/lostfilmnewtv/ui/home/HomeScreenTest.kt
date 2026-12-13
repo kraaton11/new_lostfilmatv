@@ -727,7 +727,8 @@ class HomeScreenTest {
     @Test
     @Config(qualifiers = "ru-w1366dp-h768dp-land")
     fun homeScreen_longEpisodeTitle_staysOnOneLine_withReleaseMetadata() {
-        val longEpisodeTitle = "Когда слишком много правды, она перестает помещаться в одну строку и начинает бороться за место на экране"
+        val longEpisodeTitle = "Когда слишком много правды, она перестает " +
+            "помещаться в одну строку и начинает бороться за место на экране"
 
         composeRule.setContent {
             LostFilmTheme {
@@ -1615,7 +1616,8 @@ class HomeScreenTest {
             repeat(4) { index ->
                 add(
                     release(
-                        detailsUrl = "https://www.lostfilm.today/series/filler-${index + 1}/season_1/episode_1/",
+                        detailsUrl = "https://www.lostfilm.today/" +
+                            "series/filler-${index + 1}/season_1/episode_1/",
                         titleRu = "Заполнитель ${index + 1}",
                         episodeTitleRu = "Эпизод ${index + 1}",
                         releaseDateRu = "25.03.2026",
@@ -1627,7 +1629,8 @@ class HomeScreenTest {
             }
             add(
                 release(
-                    detailsUrl = "https://www.lostfilm.today/series/shared-item/season_2/episode_8/",
+                    detailsUrl = "https://www.lostfilm.today/" +
+                        "series/shared-item/season_2/episode_8/",
                     titleRu = "Общий релиз",
                     episodeTitleRu = "Совпадающий эпизод",
                     releaseDateRu = "25.03.2026",
@@ -1639,7 +1642,8 @@ class HomeScreenTest {
             repeat(2) { index ->
                 add(
                     release(
-                        detailsUrl = "https://www.lostfilm.today/series/tail-${index + 1}/season_1/episode_1/",
+                        detailsUrl = "https://www.lostfilm.today/" +
+                            "series/tail-${index + 1}/season_1/episode_1/",
                         titleRu = "Хвост ${index + 1}",
                         episodeTitleRu = "Эпизод ${index + 6}",
                         releaseDateRu = "25.03.2026",

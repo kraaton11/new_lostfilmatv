@@ -29,6 +29,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.test.platform.app.InstrumentationRegistry
+import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.data.model.MovieMetadata
 import com.kraat.lostfilmnewtv.data.model.ReleaseDetails
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
@@ -282,7 +283,7 @@ class DetailsScreenTest {
                     favoriteTargetId = 915,
                     isFavorite = false,
                 ),
-                favoriteActionLabelRes = com.kraat.lostfilmnewtv.R.string.details_add_to_favorites,
+                favoriteActionLabelRes = R.string.details_add_to_favorites,
                 isFavoriteActionEnabled = true,
             ),
             availableTorrentRowsCount = 1,
@@ -303,7 +304,7 @@ class DetailsScreenTest {
         composeRule.setDetailsContent(
             state = DetailsUiState(
                 details = detailsWithRows(listOf(playbackRow)),
-                favoriteActionLabelRes = com.kraat.lostfilmnewtv.R.string.details_sign_in_required_short,
+                favoriteActionLabelRes = R.string.details_sign_in_required_short,
                 isFavoriteActionEnabled = false,
             ),
             isAuthenticated = false,
@@ -413,12 +414,10 @@ private fun AndroidComposeTestRule<*, *>.setDetailsContent(
     isAuthenticated: Boolean = true,
     availableTorrentRowsCount: Int = state.details?.torrentLinks?.size ?: 0,
     playbackRow: DetailsTorrentRowUiModel? = state.details?.torrentLinks?.firstOrNull()?.let {
-            link,
-        ->
         row(
             rowId = "row-0",
-            label = link.label,
-            url = link.url,
+            label = it.label,
+            url = it.url,
             isSupported = true,
         )
     },

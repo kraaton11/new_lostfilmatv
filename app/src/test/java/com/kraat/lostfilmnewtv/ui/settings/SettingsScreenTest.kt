@@ -337,7 +337,7 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun settingsScreen_updatesSection_showsLoadingMessage_insideOverviewCard_andDisablesCheckButton() {
+    fun updatesSection_showsLoadingMessageInOverviewAndDisablesCheck() {
         composeRule.setContent {
             LostFilmTheme {
                 SettingsScreen(

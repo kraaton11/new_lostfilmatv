@@ -235,7 +235,11 @@ internal fun HomeRailSectionHeader(
             stringResource(R.string.home_new_releases)
         }
         HomeFeedMode.Favorites -> stringResource(
-            if (showFavoriteSeries) R.string.home_favorites_by_series else R.string.home_favorites_by_episode,
+            if (showFavoriteSeries) {
+                R.string.home_favorites_by_series
+            } else {
+                R.string.home_favorites_by_episode
+            },
         )
         HomeFeedMode.Movies -> stringResource(R.string.home_movies)
         HomeFeedMode.Series -> stringResource(

@@ -103,7 +103,9 @@ class LostFilmParserRegressionTest {
             val url = "/series/Test/$path/?next=/season_1/episode_9#details"
             val details = detailsParser.parseSeries("", url)
             assertEquals(numbers, details.seasonNumber to details.episodeNumber)
-            val html = """<div class="serials-list"><div class="row"><a class="no-decoration" href="$url"><div class="name-ru">Тест</div></a></div></div>"""
+            val html = """<div class="serials-list"><div class="row">""" +
+                """<a class="no-decoration" href="$url">""" +
+                """<div class="name-ru">Тест</div></a></div></div>"""
             val item = LostFilmListParser { BASE_URL }.parse(html, 1).single()
             assertEquals(numbers, item.seasonNumber to item.episodeNumber)
         }

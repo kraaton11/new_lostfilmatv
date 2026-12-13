@@ -165,7 +165,11 @@ internal fun StageButton(
                     Text(
                         text = label,
                         color = if (enabled) textColor else DetailsTextMuted,
-                        fontSize = if (isPrimary) DetailsTypography.primaryAction else DetailsTypography.action,
+                        fontSize = if (isPrimary) {
+                            DetailsTypography.primaryAction
+                        } else {
+                            DetailsTypography.action
+                        },
                         fontWeight = FontWeight.SemiBold,
                         lineHeight = DetailsTypography.actionLine,
                         maxLines = if (isPrimary) 1 else 2,

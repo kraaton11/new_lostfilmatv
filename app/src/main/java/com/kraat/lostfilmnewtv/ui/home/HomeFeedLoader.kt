@@ -150,12 +150,20 @@ internal class HomeFeedLoader(
         uiState.update { state ->
             state.copy(
                 isInitialLoading = !isPagingRequest,
-                fullScreenErrorMessage = if (isPagingRequest) state.fullScreenErrorMessage else null,
+                fullScreenErrorMessage = if (isPagingRequest) {
+                    state.fullScreenErrorMessage
+                } else {
+                    null
+                },
             ).updateMode(HomeFeedMode.AllNew) { md ->
                 md.copy(
                     isPaging = isPagingRequest,
                     pagingErrorMessage = null,
-                    contentState = if (isPagingRequest) md.contentState else HomeModeContentState.Loading,
+                    contentState = if (isPagingRequest) {
+                        md.contentState
+                    } else {
+                        HomeModeContentState.Loading
+                    },
                 )
             }
         }

@@ -107,7 +107,8 @@ class Migration21To22Test {
         rating: String,
     ) {
         execSQL(
-            "INSERT INTO `tmdb_poster_mappings` (`detailsUrl`, `tmdbId`, `tmdbType`, `posterUrl`, " +
+            "INSERT INTO `tmdb_poster_mappings` (`detailsUrl`, `tmdbId`, " +
+                "`tmdbType`, `posterUrl`, " +
                 "`backdropUrl`, `fetchedAt`, `isNegative`, `rating`) VALUES " +
                 "('$detailsUrl', $id, 'TV', '$poster', '', 1789000000000, 0, '$rating')",
         )

@@ -717,7 +717,11 @@ private fun GuideActionButton(
         else -> DetailsBorderDefault
     }
     val textColor = if (isPrimary) LocalLostFilmColors.current.onAccent else TextPrimary
-    val subtitleColor = if (isPrimary) LocalLostFilmColors.current.onAccentMuted else DetailsTextMuted
+    val subtitleColor = if (isPrimary) {
+        LocalLostFilmColors.current.onAccentMuted
+    } else {
+        DetailsTextMuted
+    }
 
     Button(
         onClick = onClick,

@@ -150,7 +150,8 @@ class LostFilmDetailsParserTest {
 
         val watchedHtml = fixture("series-details.html")
             .replace(
-                oldValue = """<div class="isawthat-btn " title="Пометить серию как просмотренную"""",
+                oldValue = """<div class="isawthat-btn " """ +
+                    """title="Пометить серию как просмотренную"""",
                 newValue = """<div class="isawthat-btn checked" title="Серия просмотрена"""",
             )
             .replace(

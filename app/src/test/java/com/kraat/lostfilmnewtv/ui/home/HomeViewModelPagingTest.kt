@@ -36,7 +36,8 @@ class HomeViewModelPagingTest {
                     pageNumber = 1,
                     items = listOf(
                         homeSummary(
-                            detailsUrl = "https://www.lostfilm.today/series/channel-sync/season_1/episode_1/",
+                            detailsUrl = "https://www.lostfilm.today/" +
+                                "series/channel-sync/season_1/episode_1/",
                         ),
                     ),
                     hasNextPage = false,

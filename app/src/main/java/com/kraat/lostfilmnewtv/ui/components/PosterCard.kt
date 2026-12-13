@@ -221,7 +221,11 @@ fun PosterCard(
                 ) {
                     Text(
                         text = "✓",
-                        color = if (highlightWatchedBadge) LocalLostFilmColors.current.onAccent else HomeAccentGoldGlow,
+                        color = if (highlightWatchedBadge) {
+                            LocalLostFilmColors.current.onAccent
+                        } else {
+                            HomeAccentGoldGlow
+                        },
                         fontSize = if (showReleaseLabel) 10.sp else 11.sp,
                         lineHeight = 11.sp,
                         fontWeight = FontWeight.Bold,

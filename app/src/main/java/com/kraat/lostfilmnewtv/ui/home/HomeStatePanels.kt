@@ -185,7 +185,11 @@ internal fun HomeStatusPanel(
     onAction: (() -> Unit)? = null,
 ) {
     val shape = LostFilmShapes.ExtraLarge
-    val background = if (isError) LocalLostFilmColors.current.errorSurface else HomePanelSurfaceStrong
+    val background = if (isError) {
+        LocalLostFilmColors.current.errorSurface
+    } else {
+        HomePanelSurfaceStrong
+    }
     val borderColor = if (isError) {
         HomeStatusError.copy(
             alpha = 0.42f,

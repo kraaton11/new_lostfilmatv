@@ -96,7 +96,8 @@ class LostFilmSeriesOverviewParserTest {
 
     @Test
     fun keepsInlinePlotWordInDescriptionWhenThereIsNoHeading() {
-        val html = """<meta name="description" content="Сюжет сериала начинается со знакомства героев." />"""
+        val html = """<meta name="description" """ +
+            """content="Сюжет сериала начинается со знакомства героев." />"""
 
         val overview = LostFilmSeriesOverviewParser { BASE_URL }.parse(html, "/series/Example/")
 

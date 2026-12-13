@@ -118,7 +118,8 @@ class LostFilmRepositoryFeedTest : LostFilmRepositoryTestBase() {
                         seasonNumber = 9,
                         episodeNumber = 13,
                         releaseDateRu = "14.03.2026",
-                        posterUrl = "https://www.lostfilm.today/Static/Images/362/Posters/image_s9.jpg",
+                        posterUrl = "https://www.lostfilm.today/" +
+                            "Static/Images/362/Posters/image_s9.jpg",
                         pageNumber = 1,
                         positionInPage = 0,
                         fetchedAt = NOW - 10_000L,

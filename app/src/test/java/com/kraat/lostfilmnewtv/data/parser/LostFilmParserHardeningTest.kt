@@ -18,7 +18,8 @@ class LostFilmParserHardeningTest {
 
     @Test
     fun listParser_throwsMarkupExceptionWhenRowsExistButNoneParsed() {
-        val html = """<div class="serials-list"><div class="row"><span>Нет ссылки</span></div></div>"""
+        val html = """<div class="serials-list"><div class="row">""" +
+            """<span>Нет ссылки</span></div></div>"""
 
         val error = assertThrows(LostFilmMarkupException::class.java) {
             LostFilmListParser { BASE_URL }.parse(html, pageNumber = 1)

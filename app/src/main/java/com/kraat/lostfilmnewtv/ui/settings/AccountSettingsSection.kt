@@ -34,7 +34,11 @@ internal fun AccountSettingsSection(
             SettingsRowButton(
                 title = stringResource(R.string.settings_account_row_title),
                 description = stringResource(
-                    if (isAuthenticated) R.string.settings_account_sign_out_desc else R.string.settings_account_sign_in_desc,
+                    if (isAuthenticated) {
+                        R.string.settings_account_sign_out_desc
+                    } else {
+                        R.string.settings_account_sign_in_desc
+                    },
                 ),
                 value = stringResource(
                     if (isAuthenticated) R.string.auth_sign_out else R.string.action_sign_in,

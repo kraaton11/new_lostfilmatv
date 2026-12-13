@@ -32,7 +32,8 @@ class HomeViewModelFavoritesTest {
                 )
             val favorites = (1..7).map { episode ->
                 homeSummary(
-                    detailsUrl = "https://www.lostfilm.today/series/favorite/season_2/episode_$episode/",
+                    detailsUrl = "https://www.lostfilm.today/" +
+                        "series/favorite/season_2/episode_$episode/",
                 )
             }
             val repository = FakeHomeLostFilmRepository(
@@ -69,7 +70,8 @@ class HomeViewModelFavoritesTest {
     fun favoritesFilter_prefetchesBeforeLastCardAndKeepsFocusedEpisode() = runTest(dispatcher) {
         val favorites = (1..8).map { episode ->
             homeSummary(
-                detailsUrl = "https://www.lostfilm.today/series/favorite/season_2/episode_$episode/",
+                detailsUrl = "https://www.lostfilm.today/" +
+                    "series/favorite/season_2/episode_$episode/",
             )
         }
         val firstPage = favorites.take(7)
@@ -283,10 +285,12 @@ class HomeViewModelFavoritesTest {
                         pageNumber = 1,
                         items = listOf(
                             homeSummary(
-                                detailsUrl = "https://www.lostfilm.today/series/main/season_1/episode_1/",
+                                detailsUrl = "https://www.lostfilm.today/" +
+                                    "series/main/season_1/episode_1/",
                             ),
                             homeSummary(
-                                detailsUrl = "https://www.lostfilm.today/series/favorite/season_4/episode_8/",
+                                detailsUrl = "https://www.lostfilm.today/" +
+                                    "series/favorite/season_4/episode_8/",
                             ),
                         ),
                         hasNextPage = false,
