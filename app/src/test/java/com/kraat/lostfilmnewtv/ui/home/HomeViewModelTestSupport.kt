@@ -3,6 +3,7 @@ package com.kraat.lostfilmnewtv.ui.home
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
+import com.kraat.lostfilmnewtv.AppStrings
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
 import com.kraat.lostfilmnewtv.data.model.ReleaseSummary
 import com.kraat.lostfilmnewtv.data.repository.FavoritesRepository
@@ -124,6 +125,7 @@ internal suspend fun createHomeViewModel(
     )
 
     return HomeViewModel(
+        strings = AppStrings(ApplicationProvider.getApplicationContext()),
         repository = repository,
         favoritesRepository = repository as FavoritesRepository,
         savedStateHandle = savedStateHandle,

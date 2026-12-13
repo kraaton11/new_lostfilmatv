@@ -979,7 +979,7 @@ private class RouteFakeDetailsRepository(
     ): FavoriteMutationResult {
         favoriteRequests += detailsUrl to targetFavorite
         return if (favoriteResults.isEmpty()) {
-            FavoriteMutationResult.RequiresLogin()
+            FavoriteMutationResult.RequiresLogin
         } else {
             favoriteResults.removeAt(0)
         }

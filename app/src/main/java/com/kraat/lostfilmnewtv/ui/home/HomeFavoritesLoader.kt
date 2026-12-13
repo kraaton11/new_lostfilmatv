@@ -1,5 +1,7 @@
 package com.kraat.lostfilmnewtv.ui.home
 
+import com.kraat.lostfilmnewtv.AppStrings
+import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.data.model.CatalogSort
 import com.kraat.lostfilmnewtv.data.model.FavoriteReleasesResult
 import com.kraat.lostfilmnewtv.data.repository.FavoritesRepository
@@ -17,6 +19,7 @@ import kotlinx.coroutines.launch
  * и применяет результаты через переданные колбэки.
  */
 internal class HomeFavoritesLoader(
+    private val strings: AppStrings,
     private val favoritesRepository: FavoritesRepository,
     private val scope: CoroutineScope,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
@@ -52,7 +55,11 @@ internal class HomeFavoritesLoader(
                 HomeModeData(
                     isVisible = data.isVisible,
                     catalogSort = sort ?: data.catalogSort,
-                    contentState = if (data.isVisible) HomeModeContentState.Loading else HomeModeContentState.Empty,
+                    contentState = if (data.isVisible) {
+                        HomeModeContentState.Loading
+                    } else {
+                        HomeModeContentState.Empty
+                    },
                 )
             }.let(resolveSelection)
         }
@@ -144,6 +151,7 @@ internal class HomeFavoritesLoader(
                             }.let(resolveSelection)
                         }
                         is FavoriteReleasesResult.Unavailable -> {
+                            val fallback = strings[R.string.home_favorites_load_failed]
                             if (retainVisibleItemsOnFailure) {
                                 return@update state.updateMode(HomeFeedMode.Favorites) {
                                     it.copy(isPaging = false, hasNextPage = previousHasNextPage)
@@ -153,19 +161,15 @@ internal class HomeFavoritesLoader(
                                 return@update state.updateMode(HomeFeedMode.Favorites) {
                                     it.copy(
                                         isPaging = false,
-                                        pagingErrorMessage =
-                                        result.message ?: "Не удалось загрузить избранное",
+                                        pagingErrorMessage = result.message ?: fallback,
                                     )
                                 }.let(resolveSelection)
                             }
                             val favoriteState = when {
-                                result.message.isNullOrBlank() -> HomeModeContentState.Error(
-                                    "Не удалось загрузить избранное",
-                                )
-                                result.message.contains(
-                                    "Войдите",
-                                    ignoreCase = true,
-                                ) -> HomeModeContentState.LoginRequired(result.message)
+                                result.message.isNullOrBlank() ->
+                                    HomeModeContentState.Error(fallback)
+                                result.requiresLogin ->
+                                    HomeModeContentState.LoginRequired(result.message)
                                 else -> HomeModeContentState.Error(result.message)
                             }
                             state.copy(

@@ -1,5 +1,7 @@
 package com.kraat.lostfilmnewtv.data.auth
 
+import androidx.test.core.app.ApplicationProvider
+import com.kraat.lostfilmnewtv.AppStrings
 import okhttp3.FormBody
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
@@ -9,12 +11,20 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
 class PhoneLoginServerTest {
+    private val strings = AppStrings(ApplicationProvider.getApplicationContext())
+
     @Test
     fun qrTokenIsOnlyInFragmentAndProtectedEndpointsRequireItInTheBody() {
         val captcha = byteArrayOf(0xff.toByte(), 0xd8.toByte())
         val server = PhoneLoginServer(
+            strings = strings,
             login = { email, password, _ ->
                 assertEquals("tv@example.test", email)
                 assertEquals("p&ss", password)

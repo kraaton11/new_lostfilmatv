@@ -20,7 +20,7 @@ sealed interface FavoriteToggleNetworkResult {
 sealed interface FavoriteMutationResult {
     data object Updated : FavoriteMutationResult
     data object NoOp : FavoriteMutationResult
-    data class RequiresLogin(val message: String = "Войдите в LostFilm") : FavoriteMutationResult
+    data object RequiresLogin : FavoriteMutationResult
     data class Error(val message: String) : FavoriteMutationResult
 }
 
@@ -50,5 +50,6 @@ sealed interface FavoriteReleasesResult {
     data class Partial(val items: List<ReleaseSummary>, val favoriteSeriesCount: Int) :
         FavoriteReleasesResult
 
-    data class Unavailable(val message: String? = null) : FavoriteReleasesResult
+    data class Unavailable(val message: String? = null, val requiresLogin: Boolean = false) :
+        FavoriteReleasesResult
 }

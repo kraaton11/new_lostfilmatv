@@ -1,5 +1,7 @@
 package com.kraat.lostfilmnewtv.ui.home
 
+import com.kraat.lostfilmnewtv.AppStrings
+import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
 import com.kraat.lostfilmnewtv.data.repository.FavoritesRepository
 import com.kraat.lostfilmnewtv.playback.PlaybackPreferencesStore
@@ -26,6 +28,7 @@ private const val NEW_FAVORITES_PREFETCH_ITEMS = 3
  */
 @Suppress("LongParameterList")
 internal class HomeInteractionCoordinator(
+    private val strings: AppStrings,
     private val favoritesRepository: FavoritesRepository,
     private val preferencesStore: PlaybackPreferencesStore,
     private val scope: CoroutineScope,
@@ -135,9 +138,15 @@ internal class HomeInteractionCoordinator(
             val (paths, status) = try {
                 val paths =
                     withContext(ioDispatcher) { favoritesRepository.loadFavoriteSeriesPaths() }
-                paths.orEmpty() to if (paths == null) HomeModeContentState.LoginRequired() else null
+                val login = if (paths == null) {
+                    HomeModeContentState.LoginRequired(strings[R.string.details_sign_in_required])
+                } else {
+                    null
+                }
+                paths.orEmpty() to login
             } catch (_: IOException) {
-                emptySet<String>() to HomeModeContentState.Error("Не удалось загрузить избранное")
+                val message = strings[R.string.home_favorites_load_failed]
+                emptySet<String>() to HomeModeContentState.Error(message)
             }
             // Подгрузка избранного не должна отменять обновление первой страницы при запуске.
             firstPageLoad?.join()

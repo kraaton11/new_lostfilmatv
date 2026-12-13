@@ -3,6 +3,7 @@ package com.kraat.lostfilmnewtv.ui.home
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.kraat.lostfilmnewtv.AppStrings
 import com.kraat.lostfilmnewtv.data.model.CatalogSort
 import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
 import com.kraat.lostfilmnewtv.data.model.SeriesStatus
@@ -27,6 +28,7 @@ import kotlinx.coroutines.launch
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
+    private val strings: AppStrings,
     private val repository: LostFilmRepository,
     private val favoritesRepository: FavoritesRepository,
     private val savedStateHandle: SavedStateHandle,
@@ -134,6 +136,7 @@ class HomeViewModel @Inject constructor(
     )
 
     private val previewLoader = HomeReleasePreviewLoader(
+        strings = strings,
         repository = repository,
         ioDispatcher = ioDispatcher,
     )
@@ -141,6 +144,7 @@ class HomeViewModel @Inject constructor(
     private val catalogLoader: HomeCatalogLoader
 
     private val favoritesLoader = HomeFavoritesLoader(
+        strings = strings,
         favoritesRepository = favoritesRepository,
         scope = viewModelScope,
         ioDispatcher = ioDispatcher,
@@ -168,6 +172,7 @@ class HomeViewModel @Inject constructor(
             },
         )
         interactionCoordinator = HomeInteractionCoordinator(
+            strings = strings,
             favoritesRepository = favoritesRepository,
             preferencesStore = preferencesStore,
             scope = viewModelScope,

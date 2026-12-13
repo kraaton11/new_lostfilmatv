@@ -1,5 +1,7 @@
 package com.kraat.lostfilmnewtv.data.repository
 
+import com.kraat.lostfilmnewtv.AppStrings
+import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.data.network.LostFilmHttpClient
 import com.kraat.lostfilmnewtv.data.parser.LostFilmSearchParser
 import com.kraat.lostfilmnewtv.data.parser.normalizeText
@@ -13,6 +15,7 @@ import kotlinx.coroutines.withContext
 private val searchWhitespaceRegex = Regex("""\s+""")
 
 internal class LostFilmSearch(
+    private val strings: AppStrings,
     private val anonymousHttpClient: LostFilmHttpClient,
     private val searchParser: LostFilmSearchParser,
 ) {
@@ -42,12 +45,12 @@ internal class LostFilmSearch(
         } catch (exception: IOException) {
             SearchResultsResult.Error(
                 query = normalizedQuery,
-                message = exception.message ?: "Не удалось выполнить поиск",
+                message = exception.message ?: strings[R.string.search_failed],
             )
         } catch (exception: IllegalStateException) {
             SearchResultsResult.Error(
                 query = normalizedQuery,
-                message = exception.message ?: "Не удалось выполнить поиск",
+                message = exception.message ?: strings[R.string.search_failed],
             )
         }
     }

@@ -3,6 +3,8 @@ package com.kraat.lostfilmnewtv.ui.overview
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.kraat.lostfilmnewtv.AppStrings
+import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
 import com.kraat.lostfilmnewtv.data.repository.DetailsResult
 import com.kraat.lostfilmnewtv.data.repository.LostFilmRepository
@@ -21,6 +23,7 @@ import kotlinx.coroutines.launch
 
 @HiltViewModel
 class MovieOverviewViewModel @Inject constructor(
+    private val strings: AppStrings,
     private val repository: LostFilmRepository,
     private val savedStateHandle: SavedStateHandle,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
@@ -55,7 +58,10 @@ class MovieOverviewViewModel @Inject constructor(
                     if (loadRequestToken != requestToken) return@launch
                     if (result.details.kind != ReleaseKind.MOVIE) {
                         _uiState.update {
-                            it.copy(isLoading = false, errorMessage = "Описание фильма недоступно")
+                            it.copy(
+                                isLoading = false,
+                                errorMessage = strings[R.string.overview_movie_vm_error],
+                            )
                         }
                         return@launch
                     }

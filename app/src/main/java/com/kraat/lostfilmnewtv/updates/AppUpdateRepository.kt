@@ -1,10 +1,13 @@
 package com.kraat.lostfilmnewtv.updates
 
 import android.util.Log
+import com.kraat.lostfilmnewtv.AppStrings
+import com.kraat.lostfilmnewtv.R
 import java.io.IOException
 import java.util.concurrent.CancellationException
 
 class AppUpdateRepository(
+    private val strings: AppStrings,
     private val installedVersion: String,
     private val releaseClient: GitHubReleaseClient,
 ) {
@@ -13,7 +16,7 @@ class AppUpdateRepository(
         when {
             latestRelease.apkUrl.isNullOrBlank() -> AppUpdateInfo.Error(
                 installedVersion = installedVersion,
-                message = "Не удалось найти APK для обновления.",
+                message = strings[R.string.update_missing_apk],
             )
 
             !VersionComparator.isNewerThan(
@@ -36,34 +39,34 @@ class AppUpdateRepository(
         AppUpdateInfo.Error(
             installedVersion = installedVersion,
             reason = UpdateFailureReason.RATE_LIMIT,
-            message = "Превышен лимит запросов. Попробуйте позже.",
+            message = strings[R.string.update_rate_limit],
         )
     } catch (error: java.net.SocketTimeoutException) {
         Log.w(TAG, "Update check timed out", error)
         AppUpdateInfo.Error(
             installedVersion = installedVersion,
             reason = UpdateFailureReason.TIMEOUT,
-            message = "Превышено время ожидания соединения.",
+            message = strings[R.string.update_timeout],
         )
     } catch (error: java.net.UnknownHostException) {
         Log.w(TAG, "No network connectivity", error)
         AppUpdateInfo.Error(
             installedVersion = installedVersion,
             reason = UpdateFailureReason.NETWORK,
-            message = "Нет подключения к сети.",
+            message = strings[R.string.update_offline],
         )
     } catch (error: IOException) {
         Log.e(TAG, "Update check failed with IO error", error)
         AppUpdateInfo.Error(
             reason = (error as? ReleaseHttpException)?.reason ?: UpdateFailureReason.NETWORK,
             installedVersion = installedVersion,
-            message = "Не удалось проверить обновления.",
+            message = strings[R.string.update_failed],
         )
     } catch (error: RuntimeException) {
         Log.e(TAG, "Unexpected error during update check", error)
         AppUpdateInfo.Error(
             installedVersion = installedVersion,
-            message = "Не удалось проверить обновления.",
+            message = strings[R.string.update_failed],
         )
     }
 

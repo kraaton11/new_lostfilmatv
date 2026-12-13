@@ -1,5 +1,7 @@
 package com.kraat.lostfilmnewtv.data.repository
 
+import com.kraat.lostfilmnewtv.AppStrings
+import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.data.db.ReleaseDao
 import com.kraat.lostfilmnewtv.data.mirror.LostFilmBaseUrl
 import com.kraat.lostfilmnewtv.data.model.CatalogSort
@@ -30,6 +32,7 @@ internal const val RETENTION_WINDOW_MS = 7 * 24 * 60 * 60 * 1000L
 private const val CLEANUP_INTERVAL_MS = 6 * 60 * 60 * 1000L
 
 class LostFilmRepositoryImpl(
+    private val strings: AppStrings,
     private val httpClient: LostFilmHttpClient,
     private val anonymousHttpClient: LostFilmHttpClient = httpClient,
     private val releaseDao: ReleaseDao,
@@ -57,6 +60,7 @@ class LostFilmRepositoryImpl(
     )
 
     private val feedLoader = ReleaseFeedLoader(
+        strings,
         httpClient, anonymousHttpClient, releaseDao, listParser, mirror, seasonEpisodesParser,
         seriesCatalogParser, hasAuthenticatedSession, clock, ::cleanupExpiredDataIfNeeded,
     )
@@ -78,9 +82,15 @@ class LostFilmRepositoryImpl(
         seriesOverviewParser,
         hasAuthenticatedSession,
     )
-    private val searchLoader = LostFilmSearch(anonymousHttpClient, searchParser)
+    private val searchLoader = LostFilmSearch(strings, anonymousHttpClient, searchParser)
     private val scheduleLoader =
-        ScheduleLoader(httpClient, anonymousHttpClient, scheduleParser, hasAuthenticatedSession)
+        ScheduleLoader(
+            strings,
+            httpClient,
+            anonymousHttpClient,
+            scheduleParser,
+            hasAuthenticatedSession,
+        )
 
     override suspend fun clearCache() {
         anonymousHttpClient.clearCache()
@@ -118,10 +128,10 @@ class LostFilmRepositoryImpl(
         detailsLoader.refreshDetailsExtras(details)
 
     override suspend fun loadSeriesGuide(detailsUrl: String): SeriesGuideResult =
-        guideLoader.loadSeriesGuide(detailsUrl)
+        guideLoader.loadSeriesGuide(detailsUrl, strings)
 
     override suspend fun loadSeriesOverview(detailsUrl: String): SeriesOverviewResult =
-        guideLoader.loadSeriesOverview(detailsUrl)
+        guideLoader.loadSeriesOverview(detailsUrl, strings)
 
     override suspend fun search(query: String): SearchResultsResult = searchLoader.search(query)
 
@@ -131,7 +141,7 @@ class LostFilmRepositoryImpl(
     override suspend fun loadWatchHistory(filter: WatchHistoryFilter): List<WatchHistoryEntry> {
         if (!hasAuthenticatedSession()) {
             throw IOException(
-                "История просмотра требует входа в LostFilm",
+                strings[R.string.history_login],
             )
         }
         val path = if (filter ==

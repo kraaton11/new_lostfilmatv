@@ -224,7 +224,7 @@ private class FakeSeriesGuideRepository(
     override suspend fun setFavorite(
         detailsUrl: String,
         targetFavorite: Boolean,
-    ): FavoriteMutationResult = FavoriteMutationResult.RequiresLogin()
+    ): FavoriteMutationResult = FavoriteMutationResult.RequiresLogin
 
     companion object {
         fun success(selectedEpisodeUrl: String): FakeSeriesGuideRepository =

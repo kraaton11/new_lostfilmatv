@@ -2,6 +2,8 @@ package com.kraat.lostfilmnewtv.data.repository
 
 import android.content.SharedPreferences
 import android.util.Log
+import com.kraat.lostfilmnewtv.AppStrings
+import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.data.db.FavoriteReleaseCacheEntity
 import com.kraat.lostfilmnewtv.data.db.FavoriteReleaseCacheMetadataEntity
 import com.kraat.lostfilmnewtv.data.db.ReleaseDao
@@ -61,6 +63,7 @@ interface FavoritesRepository {
 }
 
 class FavoritesRepositoryImpl(
+    private val strings: AppStrings,
     private val httpClient: LostFilmHttpClient,
     private val releaseDao: ReleaseDao,
     private val hasAuthenticatedSession: suspend () -> Boolean,
@@ -74,7 +77,14 @@ class FavoritesRepositoryImpl(
     private val seasonEpisodesParser = LostFilmSeasonEpisodesParser(mirror::get)
     private val detailsParser = LostFilmDetailsParser(mirror::get)
     private val favoriteMutation =
-        FavoriteMutation(httpClient, releaseDao, detailsParser, hasAuthenticatedSession, mirror)
+        FavoriteMutation(
+            strings,
+            httpClient,
+            releaseDao,
+            detailsParser,
+            hasAuthenticatedSession,
+            mirror,
+        )
 
     private val favoriteReleasesCacheMutex = Mutex()
     private val favoriteRefreshRequests = Semaphore(FAVORITE_SERIES_LOAD_CONCURRENCY)
@@ -125,7 +135,8 @@ class FavoritesRepositoryImpl(
             if (hasAuthenticatedSession()) sessionGeneration else null
         }
         if (generation == null) {
-            send(FavoriteReleasesResult.Unavailable("Войдите в LostFilm"))
+            val message = strings[R.string.details_sign_in_required]
+            send(FavoriteReleasesResult.Unavailable(message, requiresLogin = true))
             return@channelFlow
         }
 
@@ -295,7 +306,7 @@ class FavoritesRepositoryImpl(
             if (generation != sessionGeneration) return emptySet()
             watchedMarksCache[serialId]
         }
-        if (cacheEntry != null && (now - cacheEntry.fetchedAt) < 30 * 60 * 1000L) { // 30 min cache TTL
+        if (cacheEntry != null && (now - cacheEntry.fetchedAt) < 30 * 60 * 1000L) {
             return cacheEntry.watchedIds
         }
         val ajaxMarks = try {
@@ -362,7 +373,8 @@ class FavoritesRepositoryImpl(
                                 series = series,
                                 fetchedAt = fetchedAt,
                                 watchedEpisodeIds = emptySet(),
-                                maxEpisodesPerSeason = FAVORITE_RELEASES_MAX_EPISODES_PER_SEASON,
+                                maxEpisodesPerSeason =
+                                FAVORITE_RELEASES_MAX_EPISODES_PER_SEASON,
                                 maxSeasons = FAVORITE_RELEASES_MAX_SEASONS_PER_SERIES,
                             )
                         }
@@ -387,7 +399,8 @@ class FavoritesRepositoryImpl(
                                     series = series,
                                     fetchedAt = fetchedAt,
                                     watchedEpisodeIds = watchedEpisodeIds,
-                                    maxEpisodesPerSeason = FAVORITE_RELEASES_MAX_EPISODES_PER_SEASON,
+                                    maxEpisodesPerSeason =
+                                    FAVORITE_RELEASES_MAX_EPISODES_PER_SEASON,
                                     maxSeasons = FAVORITE_RELEASES_MAX_SEASONS_PER_SERIES,
                                 )
                             }

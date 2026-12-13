@@ -4,7 +4,9 @@ import android.os.SystemClock
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.kraat.lostfilmnewtv.AppStrings
 import com.kraat.lostfilmnewtv.BuildConfig
+import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.data.mirror.LostFilmBaseUrl
 import com.kraat.lostfilmnewtv.data.mirror.LostFilmMirrorChecker
 import com.kraat.lostfilmnewtv.data.repository.AppCacheCleaner
@@ -50,6 +52,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
+    private val strings: AppStrings,
     private val preferencesStore: PlaybackPreferencesStore,
     private val appUpdateCoordinator: AppUpdateCoordinator,
     private val homeChannelSyncManager: HomeChannelSyncManager,
@@ -118,6 +121,7 @@ class SettingsViewModel @Inject constructor(
     val diagnosticsReports: SharedFlow<String> = _diagnosticsReports.asSharedFlow()
 
     private val torrServeController = TorrServeAndMirrorSettingsController(
+        strings = strings,
         preferencesStore = preferencesStore,
         torrServeEndpointChecker = torrServeEndpointChecker,
         lostFilmMirrorChecker = lostFilmMirrorChecker,
@@ -164,7 +168,9 @@ class SettingsViewModel @Inject constructor(
                 afterWrite()
             } else {
                 revert()
-                _uiState.update { it.copy(settingsSaveErrorText = SETTINGS_SAVE_ERROR) }
+                _uiState.update {
+                    it.copy(settingsSaveErrorText = strings[R.string.settings_save_failed])
+                }
             }
         }
     }
@@ -381,7 +387,7 @@ class SettingsViewModel @Inject constructor(
                 }
                 currentCoroutineContext().ensureActive()
                 if (address == null) {
-                    PhoneAddressInput.Error("Срок действия QR-кода истёк.")
+                    PhoneAddressInput.Error(strings[R.string.phone_qr_expired])
                 } else {
                     onReceived(address)
                     PhoneAddressInput.Received
@@ -389,7 +395,7 @@ class SettingsViewModel @Inject constructor(
             } catch (_: IOException) {
                 currentCoroutineContext().ensureActive()
                 PhoneAddressInput.Error(
-                    "Не удалось открыть форму. Проверьте подключение ТВ к локальной сети.",
+                    strings[R.string.phone_form_failed],
                 )
             }
             _uiState.update { it.copy(phoneAddressInput = result) }
@@ -494,7 +500,7 @@ class SettingsViewModel @Inject constructor(
     fun onInstallUpdateFailed() {
         _uiState.update {
             it.copy(
-                statusText = INSTALL_UPDATE_FAILED_MESSAGE,
+                statusText = strings[R.string.update_open_failed],
                 isDownloadingUpdate = false,
                 installDownloadProgress = null,
             )
@@ -506,17 +512,22 @@ class SettingsViewModel @Inject constructor(
             it.copy(
                 isDownloadingUpdate = isDownloading,
                 installDownloadProgress = if (isDownloading) it.installDownloadProgress else null,
-                statusText = if (isDownloading) DOWNLOADING_UPDATE_MESSAGE else it.statusText,
+                statusText = if (isDownloading) {
+                    strings[R.string.update_downloading]
+                } else {
+                    it.statusText
+                },
             )
         }
     }
 
     private fun onInstallDownloadProgress(progress: Int) {
+        val percent = progress.coerceIn(0, 100)
         _uiState.update {
             it.copy(
                 isDownloadingUpdate = true,
-                installDownloadProgress = progress.coerceIn(0, 100),
-                statusText = "$DOWNLOADING_UPDATE_MESSAGE ${progress.coerceIn(0, 100)}%",
+                installDownloadProgress = percent,
+                statusText = "${strings[R.string.update_downloading]} $percent%",
             )
         }
     }
@@ -524,12 +535,12 @@ class SettingsViewModel @Inject constructor(
     fun installUpdate() {
         if (installJob?.isActive == true || _uiState.value.isCheckingForUpdates) return
         _uiState.update {
-            it.copy(statusText = CHECKING_UPDATES_MESSAGE, isCheckingForUpdates = true)
+            it.copy(statusText = strings[R.string.update_checking], isCheckingForUpdates = true)
         }
         installJob = viewModelScope.launch(ioDispatcher) {
             try {
                 val result = appUpdateCoordinator.refreshSavedUpdateState()
-                _uiState.update { it.toCheckedState(result) }
+                _uiState.update { it.toCheckedState(result, strings) }
                 if (result !is AppUpdateRefreshResult.UpdateSaved) return@launch
 
                 onInstallDownloadProgress(0)
@@ -541,7 +552,7 @@ class SettingsViewModel @Inject constructor(
                 if (launched) {
                     _uiState.update {
                         it.copy(
-                            statusText = INSTALLER_OPENED_MESSAGE,
+                            statusText = strings[R.string.update_installer_open],
                             isDownloadingUpdate = false,
                             installDownloadProgress = null,
                         )
@@ -561,7 +572,7 @@ class SettingsViewModel @Inject constructor(
         activeRefreshJob?.cancel()
         _uiState.update {
             it.copy(
-                statusText = CHECKING_UPDATES_MESSAGE,
+                statusText = strings[R.string.update_checking],
                 isCheckingForUpdates = true,
                 isDownloadingUpdate = false,
                 installDownloadProgress = null,
@@ -570,56 +581,53 @@ class SettingsViewModel @Inject constructor(
         activeRefreshJob = viewModelScope.launch(ioDispatcher) {
             val result = appUpdateCoordinator.refreshSavedUpdateState()
             if (refreshRequestToken == requestToken) {
-                _uiState.update { it.toCheckedState(result) }
+                _uiState.update { it.toCheckedState(result, strings) }
             }
         }
     }
 }
 
-private fun SettingsUiState.toCheckedState(result: AppUpdateRefreshResult): SettingsUiState =
-    when (result) {
-        is AppUpdateRefreshResult.UpToDate -> copy(
-            installedVersionText = result.installedVersion,
-            savedAppUpdate = null,
-            latestVersionText = result.installedVersion,
-            statusText = "Установлена последняя версия",
-            isCheckingForUpdates = false,
-            isDownloadingUpdate = false,
-            installDownloadProgress = null,
-            installUrl = null,
-        )
-        is AppUpdateRefreshResult.UpdateSaved -> copy(
-            savedAppUpdate = result.savedUpdate.copy(manuallyChecked = true),
-            latestVersionText = result.savedUpdate.latestVersion,
-            statusText = "Доступно обновление",
-            isCheckingForUpdates = false,
-            isDownloadingUpdate = false,
-            installDownloadProgress = null,
-            installUrl = result.savedUpdate.apkUrl,
-        )
-        is AppUpdateRefreshResult.FailedKeptPrevious -> copy(
-            installedVersionText = result.installedVersion,
-            statusText = result.message,
-            isCheckingForUpdates = false,
-            isDownloadingUpdate = false,
-            installDownloadProgress = null,
-        )
-        is AppUpdateRefreshResult.FailedEmpty -> copy(
-            installedVersionText = result.installedVersion,
-            savedAppUpdate = null,
-            latestVersionText = null,
-            statusText = result.message,
-            isCheckingForUpdates = false,
-            isDownloadingUpdate = false,
-            installDownloadProgress = null,
-            installUrl = null,
-        )
-    }
+private fun SettingsUiState.toCheckedState(
+    result: AppUpdateRefreshResult,
+    strings: AppStrings,
+): SettingsUiState = when (result) {
+    is AppUpdateRefreshResult.UpToDate -> copy(
+        installedVersionText = result.installedVersion,
+        savedAppUpdate = null,
+        latestVersionText = result.installedVersion,
+        statusText = strings[R.string.update_current],
+        isCheckingForUpdates = false,
+        isDownloadingUpdate = false,
+        installDownloadProgress = null,
+        installUrl = null,
+    )
+    is AppUpdateRefreshResult.UpdateSaved -> copy(
+        savedAppUpdate = result.savedUpdate.copy(manuallyChecked = true),
+        latestVersionText = result.savedUpdate.latestVersion,
+        statusText = strings[R.string.settings_updates_available],
+        isCheckingForUpdates = false,
+        isDownloadingUpdate = false,
+        installDownloadProgress = null,
+        installUrl = result.savedUpdate.apkUrl,
+    )
+    is AppUpdateRefreshResult.FailedKeptPrevious -> copy(
+        installedVersionText = result.installedVersion,
+        statusText = result.message,
+        isCheckingForUpdates = false,
+        isDownloadingUpdate = false,
+        installDownloadProgress = null,
+    )
+    is AppUpdateRefreshResult.FailedEmpty -> copy(
+        installedVersionText = result.installedVersion,
+        savedAppUpdate = null,
+        latestVersionText = null,
+        statusText = result.message,
+        isCheckingForUpdates = false,
+        isDownloadingUpdate = false,
+        installDownloadProgress = null,
+        installUrl = null,
+    )
+}
 
 private const val TAG = "SettingsViewModel"
-private const val CHECKING_UPDATES_MESSAGE = "Проверяем обновления..."
-private const val SETTINGS_SAVE_ERROR = "Не удалось сохранить настройки"
-private const val DOWNLOADING_UPDATE_MESSAGE = "Скачивание обновления..."
-private const val INSTALLER_OPENED_MESSAGE = "Открыт установщик обновления"
-private const val INSTALL_UPDATE_FAILED_MESSAGE = "Не удалось открыть обновление."
 private const val UPDATE_CHECK_DEBOUNCE_MS = 1000L

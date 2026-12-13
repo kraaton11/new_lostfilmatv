@@ -115,9 +115,13 @@ internal fun UpdatesSectionContent(
         val checkUpdatesTag = SettingsFocusTarget.CheckForUpdates.toTag()
         val checkUpdatesIndex = orderedTags.indexOf(checkUpdatesTag)
         SettingsRowButton(
-            title = "Проверить обновления",
-            description = "Запустить проверку сейчас.",
-            value = if (isCheckingForUpdates) "Проверяем..." else "Проверить",
+            title = stringResource(R.string.update_check_action),
+            description = stringResource(R.string.settings_updates_check_desc),
+            value = if (isCheckingForUpdates) {
+                stringResource(R.string.settings_updates_checking)
+            } else {
+                stringResource(R.string.settings_torrserve_check_title)
+            },
             onClick = onCheckForUpdatesClick,
             enabled = isCheckEnabled,
             tag = checkUpdatesTag,
@@ -142,12 +146,18 @@ internal fun UpdatesSectionContent(
             val installUpdateTag = SettingsFocusTarget.InstallUpdate.toTag()
             val installUpdateIndex = orderedTags.indexOf(installUpdateTag)
             SettingsRowButton(
-                title = if (isDownloadingUpdate) "Скачивается обновление" else "Скачать и установить",
-                description = "Открыть APK новой версии.",
+                title = if (isDownloadingUpdate) {
+                    stringResource(R.string.update_download_title)
+                } else {
+                    stringResource(R.string.update_download_action)
+                },
+                description = stringResource(R.string.settings_updates_install_desc),
                 value = when {
-                    isDownloadingUpdate && installDownloadProgress != null -> "$installDownloadProgress%"
-                    isDownloadingUpdate -> "Скачивание…"
-                    else -> "Установить"
+                    isDownloadingUpdate && installDownloadProgress != null ->
+                        "$installDownloadProgress%"
+                    isDownloadingUpdate ->
+                        stringResource(R.string.settings_updates_downloading_title)
+                    else -> stringResource(R.string.update_install)
                 },
                 onClick = onInstallUpdateClick,
                 enabled = isInstallEnabled,

@@ -76,7 +76,7 @@ internal class UnitTestFakeRepository : RepositoryFake() {
     var seriesGuideResult: SeriesGuideResult = SeriesGuideResult.Error("Not configured")
     var watchedStateResult: Boolean? = null
     var markWatchedResult: Boolean? = false
-    var favoriteResult: FavoriteMutationResult = FavoriteMutationResult.RequiresLogin()
+    var favoriteResult: FavoriteMutationResult = FavoriteMutationResult.RequiresLogin
     var favoriteReleasesResult: FavoriteReleasesResult = FavoriteReleasesResult.Unavailable()
 
     override suspend fun loadMovies(pageNumber: Int, sort: CatalogSort): PageState =

@@ -1,6 +1,8 @@
 package com.kraat.lostfilmnewtv.data.repository
 
 import android.util.Log
+import com.kraat.lostfilmnewtv.AppStrings
+import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.data.db.ReleaseDao
 import com.kraat.lostfilmnewtv.data.mirror.LostFilmBaseUrl
 import com.kraat.lostfilmnewtv.data.model.FavoriteMetadata
@@ -16,6 +18,7 @@ import java.io.IOException
 private const val TAG = "FavoriteMutation"
 
 internal class FavoriteMutation(
+    private val strings: AppStrings,
     private val httpClient: LostFilmHttpClient,
     private val releaseDao: ReleaseDao,
     private val detailsParser: LostFilmDetailsParser,
@@ -33,13 +36,15 @@ internal class FavoriteMutation(
 
     suspend fun setFavorite(detailsUrl: String, targetFavorite: Boolean): FavoriteMutationResult {
         if (!hasAuthenticatedSession()) {
-            return FavoriteMutationResult.RequiresLogin()
+            return FavoriteMutationResult.RequiresLogin
         }
 
         val normalizedDetailsUrl = resolveUrl(detailsUrl, mirror.get())
         return try {
             val favoritePage = fetchFavoriteMetadataPage(normalizedDetailsUrl)
-                ?: return FavoriteMutationResult.Error("Не удалось обновить избранное")
+                ?: return FavoriteMutationResult.Error(
+                    strings[R.string.details_favorite_update_failed],
+                )
             val favoriteMetadata = favoritePage.metadata
             persistFavoriteMetadata(normalizedDetailsUrl, favoriteMetadata)
 
@@ -48,7 +53,9 @@ internal class FavoriteMutation(
             }
 
             val ajaxSessionToken = detailsParser.parseAjaxSessionToken(favoritePage.html)
-                ?: return FavoriteMutationResult.Error("Войдите в LostFilm")
+                ?: return FavoriteMutationResult.Error(
+                    strings[R.string.details_sign_in_required_short],
+                )
             val toggleResult = httpClient.toggleFavorite(
                 refererUrl = favoritePage.url,
                 favoriteTargetId = favoriteMetadata.targetId,
@@ -73,11 +80,11 @@ internal class FavoriteMutation(
             if (effectiveFavoriteState == targetFavorite) {
                 FavoriteMutationResult.Updated
             } else {
-                FavoriteMutationResult.Error("Не удалось обновить избранное")
+                FavoriteMutationResult.Error(strings[R.string.details_favorite_update_failed])
             }
         } catch (e: IOException) {
             Log.w(TAG, "Failed to toggle favorite", e)
-            FavoriteMutationResult.Error("Не удалось обновить избранное")
+            FavoriteMutationResult.Error(strings[R.string.details_favorite_update_failed])
         }
     }
 

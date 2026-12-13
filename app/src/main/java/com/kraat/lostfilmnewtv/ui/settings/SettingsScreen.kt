@@ -486,27 +486,28 @@ private fun SettingsContentColumn(
 
 @Composable
 private fun SettingsRemoteHints(contentHasFocus: Boolean, focusedAction: SettingsFocusTarget?) {
+    val back = stringResource(R.string.action_back)
     val hints = when {
         !contentHasFocus -> listOf(
             "↑ ↓" to stringResource(R.string.settings_hint_navigate),
             "OK / →" to stringResource(R.string.settings_hint_open_section),
-            "Назад" to stringResource(R.string.settings_hint_exit),
+            back to stringResource(R.string.settings_hint_exit),
         )
         focusedAction is SettingsFocusTarget.PlaybackQuality -> listOf(
             "← →" to stringResource(R.string.settings_hint_move_focus),
             "OK" to stringResource(R.string.settings_hint_select),
-            "Назад" to stringResource(R.string.settings_hint_to_sections),
+            back to stringResource(R.string.settings_hint_to_sections),
         )
         focusedAction == SettingsFocusTarget.TorrServeBaseUrl ||
             focusedAction == SettingsFocusTarget.TorrServeLogin ||
             focusedAction == SettingsFocusTarget.TorrServePassword ||
             focusedAction == SettingsFocusTarget.LostFilmHost -> listOf(
             "↑ ↓" to stringResource(R.string.settings_hint_settings_nav),
-            "Назад" to stringResource(R.string.settings_hint_close_keyboard),
+            back to stringResource(R.string.settings_hint_close_keyboard),
         )
         else -> listOf(
             "OK" to stringResource(R.string.settings_hint_select),
-            "Назад" to stringResource(R.string.settings_hint_to_sections),
+            back to stringResource(R.string.settings_hint_to_sections),
         )
     }
 

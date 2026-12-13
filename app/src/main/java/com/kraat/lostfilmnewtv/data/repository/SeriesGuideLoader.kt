@@ -1,6 +1,8 @@
 package com.kraat.lostfilmnewtv.data.repository
 
 import android.util.Log
+import com.kraat.lostfilmnewtv.AppStrings
+import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.data.mirror.LostFilmBaseUrl
 import com.kraat.lostfilmnewtv.data.model.SeriesGuide
 import com.kraat.lostfilmnewtv.data.network.LostFilmHttpClient
@@ -35,16 +37,16 @@ internal class SeriesGuideLoader(
     private val seriesOverviewParser: LostFilmSeriesOverviewParser,
     private val hasAuthenticatedSession: suspend () -> Boolean,
 ) {
-    suspend fun loadSeriesGuide(detailsUrl: String): SeriesGuideResult {
+    suspend fun loadSeriesGuide(detailsUrl: String, strings: AppStrings): SeriesGuideResult {
         val normalizedDetailsUrl = resolveUrl(detailsUrl, mirror.get())
         val seriesRootUrl = seriesRootUrl(normalizedDetailsUrl, mirror)
-            ?: return SeriesGuideResult.Error("Гид по сериям недоступен")
+            ?: return SeriesGuideResult.Error(strings[R.string.guide_unavailable])
         val seasonsUrl = "${seriesRootUrl.trimEnd('/')}/seasons"
 
         return try {
             val seriesRootHtml = httpClient.fetchDetails(seriesRootUrl)
             val seasonsHtml = httpClient.fetchDetails(seasonsUrl)
-            val watchedEpisodeIdsFromSeriesRoot = seasonEpisodesParser.parseWatchedEpisodeIdsFromPage(
+            val rootWatchedIds = seasonEpisodesParser.parseWatchedEpisodeIdsFromPage(
                 seriesRootHtml,
             )
             val watchedEpisodeIdsFromMarks = if (hasAuthenticatedSession()) {
@@ -85,23 +87,23 @@ internal class SeriesGuideLoader(
                     seasons = seasonEpisodesParser.parseGuide(
                         html = seasonsHtml,
                         watchedEpisodeIds =
-                        watchedEpisodeIdsFromSeriesRoot + watchedEpisodeIdsFromMarks,
+                        rootWatchedIds + watchedEpisodeIdsFromMarks,
                     ),
                 ),
             )
         } catch (exception: CancellationException) {
             throw exception
         } catch (exception: IOException) {
-            SeriesGuideResult.Error(exception.message ?: "Не удалось загрузить гид по сериям")
+            SeriesGuideResult.Error(exception.message ?: strings[R.string.guide_failed])
         } catch (exception: IllegalStateException) {
-            SeriesGuideResult.Error(exception.message ?: "Не удалось загрузить гид по сериям")
+            SeriesGuideResult.Error(exception.message ?: strings[R.string.guide_failed])
         }
     }
 
-    suspend fun loadSeriesOverview(detailsUrl: String): SeriesOverviewResult {
+    suspend fun loadSeriesOverview(detailsUrl: String, strings: AppStrings): SeriesOverviewResult {
         val normalizedDetailsUrl = resolveUrl(detailsUrl, mirror.get())
         val seriesRootUrl = seriesRootUrl(normalizedDetailsUrl, mirror)
-            ?: return SeriesOverviewResult.Error("Обзор недоступен")
+            ?: return SeriesOverviewResult.Error(strings[R.string.overview_unavailable])
 
         return try {
             val overviewHtml = anonymousHttpClient.fetchDetails(seriesRootUrl)
@@ -115,9 +117,9 @@ internal class SeriesGuideLoader(
         } catch (exception: CancellationException) {
             throw exception
         } catch (exception: IOException) {
-            SeriesOverviewResult.Error(exception.message ?: "Не удалось загрузить обзор")
+            SeriesOverviewResult.Error(exception.message ?: strings[R.string.overview_failed])
         } catch (exception: IllegalStateException) {
-            SeriesOverviewResult.Error(exception.message ?: "Не удалось загрузить обзор")
+            SeriesOverviewResult.Error(exception.message ?: strings[R.string.overview_failed])
         }
     }
 

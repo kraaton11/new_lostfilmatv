@@ -493,7 +493,7 @@ class DetailsViewModelTest {
                 ),
                 isStale = false,
             ),
-            favoriteResult = CompletableDeferred(FavoriteMutationResult.RequiresLogin()),
+            favoriteResult = CompletableDeferred(FavoriteMutationResult.RequiresLogin),
         )
         val viewModel = DetailsViewModel(
             repository = repository,
@@ -846,7 +846,7 @@ private class PreviewThenExtrasRepository(
     override suspend fun setFavorite(
         detailsUrl: String,
         targetFavorite: Boolean,
-    ): FavoriteMutationResult = FavoriteMutationResult.RequiresLogin()
+    ): FavoriteMutationResult = FavoriteMutationResult.RequiresLogin
 }
 
 private class FakeDetailsRepository(
@@ -854,7 +854,7 @@ private class FakeDetailsRepository(
     private val watchedStateResult: Boolean? = false,
     private val markedResults: MutableList<Boolean?> = mutableListOf(),
     private val favoriteResult: CompletableDeferred<FavoriteMutationResult> =
-        CompletableDeferred(FavoriteMutationResult.RequiresLogin()),
+        CompletableDeferred(FavoriteMutationResult.RequiresLogin),
 ) : RepositoryFake() {
     val markedEpisodes = mutableListOf<Pair<String, String>>()
     override fun observeFavoriteReleases(
@@ -921,7 +921,7 @@ private class SequencedDetailsRepository(
     override suspend fun setFavorite(
         detailsUrl: String,
         targetFavorite: Boolean,
-    ): FavoriteMutationResult = FavoriteMutationResult.RequiresLogin()
+    ): FavoriteMutationResult = FavoriteMutationResult.RequiresLogin
 }
 
 private class ReloadingDetailsRepository(private val results: List<DetailsResult>) :
@@ -959,7 +959,7 @@ private class ReloadingDetailsRepository(private val results: List<DetailsResult
     override suspend fun setFavorite(
         detailsUrl: String,
         targetFavorite: Boolean,
-    ): FavoriteMutationResult = FavoriteMutationResult.RequiresLogin()
+    ): FavoriteMutationResult = FavoriteMutationResult.RequiresLogin
 }
 
 private fun details(

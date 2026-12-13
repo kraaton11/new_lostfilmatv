@@ -1,5 +1,7 @@
 package com.kraat.lostfilmnewtv.ui.settings
 
+import com.kraat.lostfilmnewtv.AppStrings
+import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.data.mirror.LostFilmBaseUrl
 import com.kraat.lostfilmnewtv.data.mirror.LostFilmMirrorChecker
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeClient
@@ -21,6 +23,7 @@ import kotlinx.coroutines.withContext
  * проверок и применяет результат через переданную MutableStateFlow.
  */
 internal class TorrServeAndMirrorSettingsController(
+    private val strings: AppStrings,
     private val preferencesStore: PlaybackPreferencesStore,
     private val torrServeEndpointChecker: TorrServeEndpointChecker,
     private val lostFilmMirrorChecker: LostFilmMirrorChecker,
@@ -97,7 +100,9 @@ internal class TorrServeAndMirrorSettingsController(
         val settings = uiState.value
         val normalized = normalizeTorrServeBaseUrl(settings.torrServeBaseUrl)
         if (normalized == null) {
-            uiState.update { it.copy(torrServeStatusText = "Неверный адрес TorrServe") }
+            uiState.update {
+                it.copy(torrServeStatusText = strings[R.string.torr_invalid])
+            }
             return
         }
         scope.launch(ioDispatcher) {
@@ -108,7 +113,7 @@ internal class TorrServeAndMirrorSettingsController(
             )
             if (!saved) {
                 uiState.update {
-                    it.copy(torrServeStatusText = "Не удалось сохранить настройки TorrServe")
+                    it.copy(torrServeStatusText = strings[R.string.torr_save_failed])
                 }
                 return@launch
             }
@@ -172,7 +177,9 @@ internal class TorrServeAndMirrorSettingsController(
         if (lostFilmCheckJob?.isActive == true) return
         val address = normalizeLostFilmHost(uiState.value.lostFilmHost)
         if (address == null) {
-            uiState.update { it.copy(lostFilmHostStatusText = "Неверный адрес сервера") }
+            uiState.update {
+                it.copy(lostFilmHostStatusText = strings[R.string.settings_mirror_invalid])
+            }
             return
         }
         uiState.update { it.copy(isCheckingLostFilmHost = true, lostFilmHostStatusText = null) }
@@ -182,9 +189,9 @@ internal class TorrServeAndMirrorSettingsController(
                 it.copy(
                     isCheckingLostFilmHost = false,
                     lostFilmHostStatusText = if (available) {
-                        "Сервер доступен"
+                        strings[R.string.settings_mirror_available]
                     } else {
-                        "Сервер недоступен"
+                        strings[R.string.settings_mirror_unavailable]
                     },
                 )
             }
@@ -194,7 +201,9 @@ internal class TorrServeAndMirrorSettingsController(
     internal fun onSaveLostFilmHostClick() {
         val normalized = normalizeLostFilmHost(uiState.value.lostFilmHost)
         if (normalized == null) {
-            uiState.update { it.copy(lostFilmHostStatusText = "Неверный адрес сервера") }
+            uiState.update {
+                it.copy(lostFilmHostStatusText = strings[R.string.settings_mirror_invalid])
+            }
             return
         }
         lostFilmCheckJob?.cancel()
@@ -213,7 +222,7 @@ internal class TorrServeAndMirrorSettingsController(
                         lostFilmHost = normalized,
                         appliedLostFilmHost = normalized,
                         isCheckingLostFilmHost = false,
-                        lostFilmHostStatusText = "Адрес сохранен",
+                        lostFilmHostStatusText = strings[R.string.settings_mirror_saved],
                     )
                 }
             },
@@ -239,7 +248,7 @@ internal class TorrServeAndMirrorSettingsController(
                             lostFilmHost = restored,
                             appliedLostFilmHost = restored,
                             isCheckingLostFilmHost = false,
-                            lostFilmHostStatusText = "Адрес сброшен",
+                            lostFilmHostStatusText = strings[R.string.settings_mirror_reset_done],
                         )
                     }
                 }
@@ -254,7 +263,7 @@ internal class TorrServeAndMirrorSettingsController(
             it.copy(
                 isCheckingTorrServe = true,
                 isTorrServeConnected = false,
-                torrServeStatusText = "Проверяем TorrServe…",
+                torrServeStatusText = strings[R.string.torr_checking],
             )
         }
         torrServeCheckJob = scope.launch {
@@ -272,15 +281,15 @@ internal class TorrServeAndMirrorSettingsController(
             }
             uiState.update {
                 val message = when {
-                    result == null -> "Не удалось проверить TorrServe"
-                    result.normalizedBaseUrl == null -> "Неверный адрес TorrServe"
+                    result == null -> strings[R.string.torr_check_failed]
+                    result.normalizedBaseUrl == null -> strings[R.string.torr_invalid]
                     result.isEndpointReachable -> when (result.client) {
-                        TorrServeClient.SILO -> "SiLO подключён"
-                        TorrServeClient.MATRIX -> "MatriX подключён"
-                        null -> "Подключён"
+                        TorrServeClient.SILO -> strings[R.string.torr_silo_connected]
+                        TorrServeClient.MATRIX -> strings[R.string.torr_matrix_connected]
+                        null -> strings[R.string.settings_torrserve_connected]
                     }
-                    result.isAuthorizationRejected -> "Проверьте логин и пароль"
-                    else -> "Сервер по указанному адресу не ответил"
+                    result.isAuthorizationRejected -> strings[R.string.torr_credentials]
+                    else -> strings[R.string.torr_no_response]
                 }
                 it.copy(
                     isTorrServeConnected = result?.isEndpointReachable == true,

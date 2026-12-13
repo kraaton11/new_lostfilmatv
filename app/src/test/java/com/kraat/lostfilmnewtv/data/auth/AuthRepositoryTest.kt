@@ -1,5 +1,6 @@
 package com.kraat.lostfilmnewtv.data.auth
 
+import com.kraat.lostfilmnewtv.AppStrings
 import com.kraat.lostfilmnewtv.data.model.LostFilmSession
 import com.kraat.lostfilmnewtv.data.network.LostFilmLoginClient
 import com.kraat.lostfilmnewtv.data.network.LostFilmSessionVerifier
@@ -28,14 +29,14 @@ class AuthRepositoryTest {
                 expired = false,
             )
             val repository = AuthRepository(
+                strings = org.mockito.Mockito.mock(AppStrings::class.java),
                 loginClient = LostFilmLoginClient(OkHttpClient()),
                 sessionStore = sessionStore,
                 sessionVerifier = LostFilmSessionVerifier(
                     probeUrl = verifierServer.url("/").toString(),
                     okHttpClient = OkHttpClient(),
                 ),
-                verificationMaxAttempts = 1,
-                verificationRetryDelayMillis = 1L,
+                verification = AuthRepository.VerificationPolicy(maxAttempts = 1),
             )
 
             val authState = repository.getAuthState()
@@ -59,14 +60,14 @@ class AuthRepositoryTest {
                 expired = false,
             )
             val repository = AuthRepository(
+                strings = org.mockito.Mockito.mock(AppStrings::class.java),
                 loginClient = LostFilmLoginClient(OkHttpClient()),
                 sessionStore = sessionStore,
                 sessionVerifier = LostFilmSessionVerifier(
                     probeUrl = verifierServer.url("/").toString(),
                     okHttpClient = OkHttpClient(),
                 ),
-                verificationMaxAttempts = 1,
-                verificationRetryDelayMillis = 1L,
+                verification = AuthRepository.VerificationPolicy(maxAttempts = 1),
             )
 
             val authState = repository.getAuthState()
@@ -90,14 +91,14 @@ class AuthRepositoryTest {
                 expired = false,
             )
             val repository = AuthRepository(
+                strings = org.mockito.Mockito.mock(AppStrings::class.java),
                 loginClient = LostFilmLoginClient(OkHttpClient()),
                 sessionStore = sessionStore,
                 sessionVerifier = LostFilmSessionVerifier(
                     probeUrl = verifierServer.url("/").toString(),
                     okHttpClient = OkHttpClient(),
                 ),
-                verificationMaxAttempts = 1,
-                verificationRetryDelayMillis = 1L,
+                verification = AuthRepository.VerificationPolicy(maxAttempts = 1),
             )
 
             val authState = repository.getAuthState()
@@ -120,14 +121,14 @@ class AuthRepositoryTest {
         verifierServer.start()
         try {
             val repository = AuthRepository(
+                strings = org.mockito.Mockito.mock(AppStrings::class.java),
                 loginClient = LostFilmLoginClient(OkHttpClient()),
                 sessionStore = sessionStore,
                 sessionVerifier = LostFilmSessionVerifier(
                     probeUrl = verifierServer.url("/").toString(),
                     okHttpClient = OkHttpClient(),
                 ),
-                verificationMaxAttempts = 1,
-                verificationRetryDelayMillis = 1L,
+                verification = AuthRepository.VerificationPolicy(maxAttempts = 1),
             )
             sessionStore.markExpired()
 
@@ -153,6 +154,7 @@ class AuthRepositoryTest {
             val sessionStore = FakeSessionStore()
             val client = OkHttpClient()
             val repository = AuthRepository(
+                strings = org.mockito.Mockito.mock(AppStrings::class.java),
                 sessionStore = sessionStore,
                 sessionVerifier = LostFilmSessionVerifier(client, server.url("/").toString()),
                 loginClient = LostFilmLoginClient(client) { server.url("/").toString() },

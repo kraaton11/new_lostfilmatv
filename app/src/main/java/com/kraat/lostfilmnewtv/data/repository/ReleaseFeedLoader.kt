@@ -1,6 +1,8 @@
 package com.kraat.lostfilmnewtv.data.repository
 
 import android.util.Log
+import com.kraat.lostfilmnewtv.AppStrings
+import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.data.db.PageCacheMetadataEntity
 import com.kraat.lostfilmnewtv.data.db.ReleaseDao
 import com.kraat.lostfilmnewtv.data.mirror.LostFilmBaseUrl
@@ -41,6 +43,7 @@ private val paginatorRegex = Regex("""/new/page_(\d+)""")
 private data class FetchedPage(val items: List<ReleaseSummary>, val hasNextPage: Boolean)
 
 internal class ReleaseFeedLoader(
+    private val strings: AppStrings,
     private val httpClient: LostFilmHttpClient,
     private val anonymousHttpClient: LostFilmHttpClient,
     private val releaseDao: ReleaseDao,
@@ -174,7 +177,7 @@ internal class ReleaseFeedLoader(
             if (status == SeriesStatus.Favorites && !hasAuthenticatedSession()) {
                 return PageState.Error(
                     pageNumber = pageNumber,
-                    message = "Войдите в LostFilm, чтобы увидеть избранные сериалы",
+                    message = strings[R.string.favorites_login],
                     retryable = false,
                     loginRequired = true,
                 )

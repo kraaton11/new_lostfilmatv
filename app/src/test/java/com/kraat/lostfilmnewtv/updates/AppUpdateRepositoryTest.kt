@@ -1,5 +1,7 @@
 package com.kraat.lostfilmnewtv.updates
 
+import androidx.test.core.app.ApplicationProvider
+import com.kraat.lostfilmnewtv.AppStrings
 import java.util.concurrent.CancellationException
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -17,6 +19,7 @@ class AppUpdateRepositoryTest {
     @Test
     fun checkForUpdate_returnsUpdateAvailable_whenLatestVersionDiffers() = runTest {
         val repository = AppUpdateRepository(
+            strings = AppStrings(ApplicationProvider.getApplicationContext()),
             installedVersion = "1.0.0",
             releaseClient = fakeClient(
                 GitHubRelease(
@@ -41,6 +44,7 @@ class AppUpdateRepositoryTest {
     @Test
     fun checkForUpdate_returnsUpToDate_whenVersionsMatch() = runTest {
         val repository = AppUpdateRepository(
+            strings = AppStrings(ApplicationProvider.getApplicationContext()),
             installedVersion = "1.1.0",
             releaseClient = fakeClient(
                 GitHubRelease(
@@ -58,6 +62,7 @@ class AppUpdateRepositoryTest {
     @Test
     fun checkForUpdate_returnsUpToDate_whenInstalledVersionIsNewerThanLatestRelease() = runTest {
         val repository = AppUpdateRepository(
+            strings = AppStrings(ApplicationProvider.getApplicationContext()),
             installedVersion = "v2026.03.22.101",
             releaseClient = fakeClient(
                 GitHubRelease(
@@ -78,6 +83,7 @@ class AppUpdateRepositoryTest {
     @Test
     fun checkForUpdate_returnsError_whenReleaseHasNoApkAsset() = runTest {
         val repository = AppUpdateRepository(
+            strings = AppStrings(ApplicationProvider.getApplicationContext()),
             installedVersion = "1.0.0",
             releaseClient = fakeClient(
                 GitHubRelease(
@@ -97,6 +103,7 @@ class AppUpdateRepositoryTest {
     @Test
     fun checkForUpdate_returnsUserFacingError_whenReleaseFetchFails() = runTest {
         val repository = AppUpdateRepository(
+            strings = AppStrings(ApplicationProvider.getApplicationContext()),
             installedVersion = "1.0.0",
             releaseClient = object : GitHubReleaseClient(httpClient = okhttp3.OkHttpClient()) {
                 override suspend fun fetchLatestRelease(): GitHubRelease =
@@ -115,6 +122,7 @@ class AppUpdateRepositoryTest {
     @Test
     fun checkForUpdate_rethrowsCancellationException() = runTest {
         val repository = AppUpdateRepository(
+            strings = AppStrings(ApplicationProvider.getApplicationContext()),
             installedVersion = "1.0.0",
             releaseClient = object : GitHubReleaseClient(httpClient = okhttp3.OkHttpClient()) {
                 override suspend fun fetchLatestRelease(): GitHubRelease =

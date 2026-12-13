@@ -1,5 +1,7 @@
 package com.kraat.lostfilmnewtv.data.settings
 
+import androidx.test.core.app.ApplicationProvider
+import com.kraat.lostfilmnewtv.AppStrings
 import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -16,14 +18,21 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
 class PhoneAddressServerTest {
+    private val strings = AppStrings(ApplicationProvider.getApplicationContext())
+
     private val client = OkHttpClient()
 
     @Test
     fun receivesOneAddressOnlyFromTheCurrentForm() = runBlocking {
         val qr = CompletableDeferred<HttpUrl>()
-        val receiver = PhoneAddressServer(lanAddress = { "127.0.0.1" })
+        val receiver = PhoneAddressServer(strings, lanAddress = { "127.0.0.1" })
         val result = async(Dispatchers.IO) {
             receiver.receive({
                 it.takeIf { value -> value.contains(':') }
@@ -60,7 +69,7 @@ class PhoneAddressServerTest {
     fun cancellingSessionStopsListening(): Unit = runBlocking {
         val qr = CompletableDeferred<HttpUrl>()
         val result = async(Dispatchers.IO) {
-            PhoneAddressServer(lanAddress = {
+            PhoneAddressServer(strings, lanAddress = {
                 "127.0.0.1"
             }).receive({ it }) { qr.complete(it.toHttpUrl()) }
         }

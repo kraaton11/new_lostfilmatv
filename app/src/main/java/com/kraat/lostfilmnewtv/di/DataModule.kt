@@ -1,6 +1,7 @@
 package com.kraat.lostfilmnewtv.di
 
 import android.content.Context
+import com.kraat.lostfilmnewtv.AppStrings
 import com.kraat.lostfilmnewtv.data.auth.AuthRepository
 import com.kraat.lostfilmnewtv.data.auth.AuthRepositoryContract
 import com.kraat.lostfilmnewtv.data.auth.EncryptedSessionStore
@@ -35,11 +36,13 @@ object DataModule {
     @Provides
     @Singleton
     fun provideAuthRepository(
+        strings: AppStrings,
         sessionStore: EncryptedSessionStore,
         sessionVerifier: LostFilmSessionVerifier,
         loginClient: LostFilmLoginClient,
         favoritesRepository: FavoritesRepository,
     ): AuthRepositoryContract = AuthRepository(
+        strings = strings,
         sessionStore = sessionStore,
         sessionVerifier = sessionVerifier,
         loginClient = loginClient,
@@ -66,6 +69,7 @@ object DataModule {
         sessionStore: EncryptedSessionStore,
         mirror: LostFilmBaseUrl,
     ): FavoritesRepository = FavoritesRepositoryImpl(
+        strings = AppStrings(context),
         httpClient = httpClient,
         mirror = mirror,
         releaseDao = releaseDao,
@@ -82,6 +86,7 @@ object DataModule {
     @Provides
     @Singleton
     fun provideLostFilmRepository(
+        strings: AppStrings,
         @AuthenticatedHttpClient httpClient: LostFilmHttpClient,
         @AnonymousHttpClient anonymousHttpClient: LostFilmHttpClient,
         releaseDao: ReleaseDao,
@@ -89,6 +94,7 @@ object DataModule {
         sessionStore: EncryptedSessionStore,
         mirror: LostFilmBaseUrl,
     ): LostFilmRepository = LostFilmRepositoryImpl(
+        strings = strings,
         httpClient = httpClient,
         mirror = mirror,
         anonymousHttpClient = anonymousHttpClient,

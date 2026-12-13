@@ -2,6 +2,7 @@ package com.kraat.lostfilmnewtv.di
 
 import android.content.Context
 import androidx.work.WorkManager
+import com.kraat.lostfilmnewtv.AppStrings
 import com.kraat.lostfilmnewtv.BuildConfig
 import com.kraat.lostfilmnewtv.data.auth.EncryptedSessionStore
 import com.kraat.lostfilmnewtv.data.db.ReleaseDao
@@ -209,8 +210,10 @@ object AppModule {
     @Provides
     @Singleton
     fun provideAppUpdateRepository(
+        strings: AppStrings,
         @UpdateOkHttpClient okHttpClient: OkHttpClient,
     ): AppUpdateRepository = AppUpdateRepository(
+        strings = strings,
         installedVersion = BuildConfig.VERSION_NAME,
         releaseClient = GitHubReleaseClient(okHttpClient),
     )

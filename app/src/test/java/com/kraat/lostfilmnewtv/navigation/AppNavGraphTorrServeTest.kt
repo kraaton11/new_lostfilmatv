@@ -19,6 +19,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.core.app.ApplicationProvider
+import com.kraat.lostfilmnewtv.AppStrings
 import com.kraat.lostfilmnewtv.TestHiltActivity
 import com.kraat.lostfilmnewtv.data.auth.AuthRepositoryContract
 import com.kraat.lostfilmnewtv.data.model.AuthState
@@ -517,7 +518,7 @@ class AppNavGraphTorrServeTest {
     }
 
     @Test
-    fun settings_android_tv_channel_mode_persists_to_application_store_and_restores_through_nav_graph() {
+    fun settings_channelModePersistsAndRestoresThroughNavGraph() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val prefsName = "app-nav-tv-channel-settings"
         context.deleteSharedPreferences(prefsName)
@@ -661,6 +662,7 @@ private fun fakeAppUpdateRepository(
     latestVersion: String,
     apkUrl: String,
 ): AppUpdateRepository = AppUpdateRepository(
+    strings = AppStrings(ApplicationProvider.getApplicationContext()),
     installedVersion = installedVersion,
     releaseClient = object : GitHubReleaseClient(OkHttpClient()) {
         override suspend fun fetchLatestRelease() =

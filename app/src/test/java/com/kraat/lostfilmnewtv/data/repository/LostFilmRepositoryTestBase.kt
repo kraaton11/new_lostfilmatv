@@ -2,6 +2,7 @@ package com.kraat.lostfilmnewtv.data.repository
 
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.kraat.lostfilmnewtv.AppStrings
 import com.kraat.lostfilmnewtv.data.db.FavoriteReleaseCacheEntity
 import com.kraat.lostfilmnewtv.data.db.FavoriteReleaseCacheMetadataEntity
 import com.kraat.lostfilmnewtv.data.db.LostFilmDatabase
@@ -114,6 +115,7 @@ abstract class LostFilmRepositoryTestBase {
             schedulePageHandler = schedulePageHandler,
         )
         favoritesRepository = FavoritesRepositoryImpl(
+            strings = AppStrings(ApplicationProvider.getApplicationContext()),
             refreshTimeoutMillis = refreshTimeoutMillis,
             httpClient = fakeHttpClient,
             mirror = mirror,
@@ -123,6 +125,7 @@ abstract class LostFilmRepositoryTestBase {
             clock = { currentNow },
         )
         return LostFilmRepositoryImpl(
+            strings = AppStrings(ApplicationProvider.getApplicationContext()),
             httpClient = fakeHttpClient,
             mirror = mirror,
             releaseDao = releaseDao,
@@ -295,7 +298,8 @@ internal fun seriesEpisodeDetailsHtml(playEpisodeId: String?): String {
         """<div title="" class="external-btn" onClick="PlayEpisode('$it')"></div>"""
     }.orEmpty()
     return fixture("series-details.html").replace(
-        oldValue = """<div title="" class="external-btn" onClick="PlayEpisode('362009013')"></div>""",
+        oldValue = """<div title="" class="external-btn" """ +
+            """onClick="PlayEpisode('362009013')"></div>""",
         newValue = playButton,
     )
 }

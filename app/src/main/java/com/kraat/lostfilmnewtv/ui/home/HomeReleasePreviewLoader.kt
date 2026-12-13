@@ -1,5 +1,7 @@
 package com.kraat.lostfilmnewtv.ui.home
 
+import com.kraat.lostfilmnewtv.AppStrings
+import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
 import com.kraat.lostfilmnewtv.data.parser.LOSTFILM_OVERVIEW_SOURCE
 import com.kraat.lostfilmnewtv.data.repository.DetailsResult
@@ -15,6 +17,7 @@ import kotlinx.coroutines.withContext
  * без состояния, лоадер только выполняет запросы репозитория на IO-диспетчере.
  */
 internal class HomeReleasePreviewLoader(
+    private val strings: AppStrings,
     private val repository: LostFilmRepository,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
@@ -60,7 +63,7 @@ internal class HomeReleasePreviewLoader(
                     description
                 } else {
                     description?.let {
-                        "О сериале · $it"
+                        strings.format(R.string.home_about_series_prefix, it)
                     }
                 },
                 backdropUrl =

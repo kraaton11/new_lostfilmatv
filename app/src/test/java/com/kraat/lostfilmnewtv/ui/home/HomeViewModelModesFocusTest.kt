@@ -231,7 +231,7 @@ class HomeViewModelModesFocusTest {
                     ),
                 ),
                 favoriteReleaseResults = mutableListOf(
-                    FavoriteReleasesResult.Unavailable("Войдите в LostFilm"),
+                    FavoriteReleasesResult.Unavailable("Sign in", requiresLogin = true),
                 ),
             )
             val viewModel = createHomeViewModel(
@@ -247,7 +247,7 @@ class HomeViewModelModesFocusTest {
 
             assertEquals(HomeFeedMode.Favorites, viewModel.uiState.value.selectedMode)
             assertEquals(
-                HomeModeContentState.LoginRequired("Войдите в LostFilm"),
+                HomeModeContentState.LoginRequired("Sign in"),
                 viewModel.uiState.value.favoritesModeState,
             )
         }

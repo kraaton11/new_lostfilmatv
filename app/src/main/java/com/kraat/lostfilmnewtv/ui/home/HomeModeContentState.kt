@@ -9,7 +9,7 @@ sealed interface HomeModeContentState {
 
     data object Empty : HomeModeContentState
 
-    data class LoginRequired(val message: String = "Войдите в LostFilm") : HomeModeContentState
+    data class LoginRequired(val message: String) : HomeModeContentState
 
     data class Error(val message: String) : HomeModeContentState
 }

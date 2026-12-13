@@ -1,5 +1,6 @@
 package com.kraat.lostfilmnewtv.data.auth
 
+import com.kraat.lostfilmnewtv.AppStrings
 import com.kraat.lostfilmnewtv.data.model.AuthState
 import com.kraat.lostfilmnewtv.data.model.LostFilmSession
 import com.kraat.lostfilmnewtv.data.network.LostFilmLoginClient
@@ -18,16 +19,17 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.withContext
 
 class AuthRepository(
+    private val strings: AppStrings,
     private val sessionStore: SessionStore,
     private val sessionVerifier: LostFilmSessionVerifier,
-    private val verificationMaxAttempts: Int = 3,
-    private val verificationRetryDelayMillis: Long = 250L,
+    private val verification: VerificationPolicy = VerificationPolicy(),
     private val loginClient: LostFilmLoginClient,
     private val favoritesRepository: FavoritesRepository? = null,
 ) : AuthRepositoryContract {
     // Сервер для входа с телефона по локальной сети; использует тот же loginWithPassword.
     private val phoneLoginServer by lazy {
         PhoneLoginServer(
+            strings = strings,
             login = { email, password, captcha -> loginWithPassword(email, password, captcha) },
             captcha = { loadCaptcha() },
         )
@@ -67,7 +69,7 @@ class AuthRepository(
         .distinctUntilChanged()
 
     private suspend fun verifySessionWithRetries(session: LostFilmSession): VerificationResult {
-        val attempts = verificationMaxAttempts.coerceAtLeast(1)
+        val attempts = verification.maxAttempts.coerceAtLeast(1)
         repeat(attempts) { attempt ->
             try {
                 return if (sessionVerifier.verify(session)) {
@@ -79,7 +81,7 @@ class AuthRepository(
                 if (attempt == attempts - 1) {
                     return VerificationResult.NETWORK_ERROR
                 }
-                delay(verificationRetryDelayMillis)
+                delay(verification.retryDelayMillis)
             }
         }
 
@@ -124,7 +126,8 @@ class AuthRepository(
         return when (result) {
             LostFilmLoginClient.LoginResult.NeedCaptcha -> PasswordLoginResult.NeedCaptcha
             LostFilmLoginClient.LoginResult.WrongCaptcha -> PasswordLoginResult.WrongCaptcha
-            LostFilmLoginClient.LoginResult.InvalidCredentials -> PasswordLoginResult.InvalidCredentials
+            LostFilmLoginClient.LoginResult.InvalidCredentials ->
+                PasswordLoginResult.InvalidCredentials
             is LostFilmLoginClient.LoginResult.Success -> when (
                 verifySessionWithRetries(
                     result.session,
@@ -153,6 +156,8 @@ class AuthRepository(
         val favorites = favoritesRepository
         if (favorites == null) change() else favorites.changeSession(change)
     }
+
+    data class VerificationPolicy(val maxAttempts: Int = 3, val retryDelayMillis: Long = 250L)
 
     private enum class VerificationResult {
         AUTHENTICATED,

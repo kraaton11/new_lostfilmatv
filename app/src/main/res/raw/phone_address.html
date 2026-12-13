@@ -1,0 +1,16 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}}</title>
+<style>
+body{font:1rem system-ui,sans-serif;margin:1.5rem}
+main{max-width:25rem;margin:auto}
+form,label{display:grid;gap:.75rem}
+input,button{box-sizing:border-box;width:100%;min-height:3rem;padding:.5rem;font:inherit}
+</style><script src="/form.js" defer></script></head><body><main>
+<h1>{{title}}</h1>
+<form method="post" action="/address">
+<label>Адрес <input name="address" placeholder="{{example}}" maxlength="512"
+    autocapitalize="off" autocomplete="off" spellcheck="false" required></label>
+<button type="submit" disabled>Отправить на ТВ</button>
+</form><p id="status" role="status">Отсканируйте QR-код на телевизоре.</p>
+</main></body></html>

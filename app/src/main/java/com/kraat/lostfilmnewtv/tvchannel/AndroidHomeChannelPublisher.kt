@@ -119,8 +119,8 @@ class AndroidHomeChannelPublisher(
         )
 
     private fun buildFavoritesChannelRecord(): PreviewChannelRecord = PreviewChannelRecord(
-        displayName = "Избранное",
-        description = "Избранные релизы LostFilm",
+        displayName = appContext.getString(R.string.home_mode_favorites),
+        description = appContext.getString(R.string.channel_favorites_desc),
         appLinkIntent = Intent(appContext, MainActivity::class.java),
         internalProviderId = FAVORITES_CHANNEL_INTERNAL_PROVIDER_ID,
         logoBitmap = channelLogoProvider?.invoke() ?: loadChannelLogoBitmap(),
@@ -155,16 +155,16 @@ class AndroidHomeChannelPublisher(
     private fun String.asUriOrNull(): Uri? = takeIf { it.isNotBlank() }?.let(Uri::parse)
 
     private fun AndroidTvChannelMode.channelDisplayName(): String = when (this) {
-        AndroidTvChannelMode.ALL_NEW -> "Новые релизы"
-        AndroidTvChannelMode.UNWATCHED -> "Непросмотренные"
+        AndroidTvChannelMode.ALL_NEW -> appContext.getString(R.string.channel_new)
+        AndroidTvChannelMode.UNWATCHED -> appContext.getString(R.string.history_filter_unwatched)
         AndroidTvChannelMode.DISABLED -> appContext.applicationInfo.loadLabel(
             appContext.packageManager,
         ).toString()
     }
 
     private fun AndroidTvChannelMode.channelDescription(): String = when (this) {
-        AndroidTvChannelMode.ALL_NEW -> "Все новые релизы LostFilm"
-        AndroidTvChannelMode.UNWATCHED -> "Непросмотренные релизы LostFilm"
+        AndroidTvChannelMode.ALL_NEW -> appContext.getString(R.string.channel_new_desc)
+        AndroidTvChannelMode.UNWATCHED -> appContext.getString(R.string.channel_unwatched_desc)
         AndroidTvChannelMode.DISABLED -> CHANNEL_DESCRIPTION
     }
 

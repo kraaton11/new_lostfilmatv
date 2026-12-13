@@ -305,7 +305,7 @@ class LostFilmRepositoryWatchedFavoriteTest : LostFilmRepositoryTestBase() {
 
         val result = favoritesRepository.setFavorite(detailsUrl = detailsUrl, targetFavorite = true)
 
-        assertEquals(FavoriteMutationResult.RequiresLogin(), result)
+        assertEquals(FavoriteMutationResult.RequiresLogin, result)
     }
 
     @Test

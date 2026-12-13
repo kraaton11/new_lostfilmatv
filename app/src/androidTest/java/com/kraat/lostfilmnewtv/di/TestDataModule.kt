@@ -116,7 +116,7 @@ class TestFakeRepository :
         items = emptyList(),
     )
     var setEpisodeWatchedResult: Boolean? = false
-    var setFavoriteResult: FavoriteMutationResult = FavoriteMutationResult.RequiresLogin()
+    var setFavoriteResult: FavoriteMutationResult = FavoriteMutationResult.RequiresLogin
     var favoriteReleasesResult: FavoriteReleasesResult = FavoriteReleasesResult.Unavailable()
 
     override suspend fun loadPage(pageNumber: Int): PageState = pageState

@@ -139,7 +139,7 @@ internal class FakeHomeLostFilmRepository(
     override suspend fun setFavorite(
         detailsUrl: String,
         targetFavorite: Boolean,
-    ): FavoriteMutationResult = FavoriteMutationResult.RequiresLogin()
+    ): FavoriteMutationResult = FavoriteMutationResult.RequiresLogin
 
     override fun observeFavoriteReleases(
         pageNumber: Int,

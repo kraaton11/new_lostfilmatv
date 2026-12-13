@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.Operation
 import androidx.work.WorkManager
+import com.kraat.lostfilmnewtv.AppStrings
 import com.kraat.lostfilmnewtv.data.mirror.LostFilmMirrorChecker
 import com.kraat.lostfilmnewtv.data.repository.AppCacheCleaner
 import com.kraat.lostfilmnewtv.data.security.testKeystoreCipher
@@ -580,7 +581,7 @@ class SettingsViewModelTest {
             initialUpdateMode = UpdateCheckMode.MANUAL,
             refreshSavedUpdateState = FakeUpdateRefresher()::invoke,
             ioDispatcher = dispatcher,
-            phoneAddressServer = PhoneAddressServer(lanAddress = { "127.0.0.1" }),
+            phoneAddressServer = phoneServer { "127.0.0.1" },
         )
         val store = checkNotNull(lastSettingsPreferencesStore)
         val original = store.readTorrServeBaseUrl()
@@ -619,7 +620,7 @@ class SettingsViewModelTest {
             initialUpdateMode = UpdateCheckMode.MANUAL,
             refreshSavedUpdateState = FakeUpdateRefresher()::invoke,
             ioDispatcher = dispatcher,
-            phoneAddressServer = PhoneAddressServer(lanAddress = { "127.0.0.1" }),
+            phoneAddressServer = phoneServer { "127.0.0.1" },
         )
         val store = checkNotNull(lastSettingsPreferencesStore)
         val original = store.readLostFilmBaseUrl()
@@ -664,16 +665,18 @@ class SettingsViewModelTest {
             initialUpdateMode = UpdateCheckMode.MANUAL,
             refreshSavedUpdateState = FakeUpdateRefresher()::invoke,
             ioDispatcher = dispatcher,
-            phoneAddressServer = PhoneAddressServer(lanAddress = { "127.0.0.1" }),
+            phoneAddressServer = phoneServer { "127.0.0.1" },
         )
         viewModel.onTorrServeBaseUrlChanged("previous.local:8090")
         viewModel.startPhoneAddressInput()
         runCurrent()
-        val first = (viewModel.uiState.value.phoneAddressInput as PhoneAddressInput.Waiting).url.toHttpUrl()
+        val first = (viewModel.uiState.value.phoneAddressInput as PhoneAddressInput.Waiting)
+            .url.toHttpUrl()
 
         viewModel.startPhoneAddressInput()
         runCurrent()
-        val second = (viewModel.uiState.value.phoneAddressInput as PhoneAddressInput.Waiting).url.toHttpUrl()
+        val second = (viewModel.uiState.value.phoneAddressInput as PhoneAddressInput.Waiting)
+            .url.toHttpUrl()
         val http = OkHttpClient()
         val staleForm = FormBody.Builder()
             .add("t", requireNotNull(first.fragment).removePrefix("t="))
@@ -869,7 +872,7 @@ class SettingsViewModelTest {
         syncAndroidTvChannel: () -> Unit = {},
         ioDispatcher: CoroutineDispatcher,
         torrServeEndpointChecker: TorrServeEndpointChecker = FakeTorrServeEndpointChecker(),
-        phoneAddressServer: PhoneAddressServer = PhoneAddressServer(lanAddress = { null }),
+        phoneAddressServer: PhoneAddressServer = phoneServer { null },
         cacheCleaner: AppCacheCleaner = mock(AppCacheCleaner::class.java),
     ): SettingsViewModel {
         val context = ApplicationProvider.getApplicationContext<Context>()
@@ -993,6 +996,7 @@ class SettingsViewModelTest {
         }
 
         return SettingsViewModel(
+            strings = AppStrings(ApplicationProvider.getApplicationContext()),
             preferencesStore = preferencesStore,
             appUpdateCoordinator = appUpdateCoordinator,
             homeChannelSyncManager = homeChannelSyncManager,
@@ -1070,3 +1074,6 @@ private fun recordingWorkManager(onInvocation: () -> Unit): WorkManager {
         }
     }
 }
+
+private fun phoneServer(address: () -> String?) =
+    PhoneAddressServer(AppStrings(ApplicationProvider.getApplicationContext()), address)
