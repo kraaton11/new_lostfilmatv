@@ -8,9 +8,11 @@ import com.kraat.lostfilmnewtv.tvchannel.HomeChannelBackgroundScheduler
 import dagger.hilt.android.AndroidEntryPoint
 import java.io.IOException
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 @AndroidEntryPoint
 class HomeChannelRefreshBootstrapReceiver : BroadcastReceiver() {
@@ -29,8 +31,14 @@ class HomeChannelRefreshBootstrapReceiver : BroadcastReceiver() {
         val application = context.applicationContext
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                (application as? LostFilmApplication)?.awaitSettings()
-                homeChannelBackgroundScheduler.syncForCurrentMode()
+                withTimeoutOrNull(BOOT_TIMEOUT_MS) {
+                    (application as? LostFilmApplication)?.awaitSettings()
+                    homeChannelBackgroundScheduler.syncForCurrentMode()
+                }
+            } catch (failure: CancellationException) {
+                throw failure
+            } catch (failure: IllegalStateException) {
+                Log.w("HomeChannelBootstrap", "Channel settings unavailable", failure)
             } catch (failure: IOException) {
                 Log.w("HomeChannelBootstrap", "Could not read channel settings", failure)
             } finally {
@@ -39,3 +47,5 @@ class HomeChannelRefreshBootstrapReceiver : BroadcastReceiver() {
         }
     }
 }
+
+private const val BOOT_TIMEOUT_MS = 8_000L

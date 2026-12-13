@@ -15,11 +15,16 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.Response
 
 /**
  * Скачивает APK по HTTPS во внутренний кэш и открывает системный установщик (один тап в UI).
@@ -66,76 +71,82 @@ open class ReleaseApkLauncher @Inject constructor(
             }
             if (!verified) {
                 apkFile.delete()
-                withContext(mainDispatcher) {
-                    onDownloadingChange(false)
-                }
                 return false
             }
-            withContext(mainDispatcher) {
-                onDownloadingChange(false)
-                startPackageInstaller(apkFile)
-            }
+            withContext(mainDispatcher) { startPackageInstaller(apkFile) }
         } catch (_: IOException) {
-            withContext(mainDispatcher) {
-                onDownloadingChange(false)
-            }
+            currentCoroutineContext().ensureActive()
             false
         } catch (_: ActivityNotFoundException) {
-            withContext(mainDispatcher) {
-                onDownloadingChange(false)
-            }
             false
         } catch (_: SecurityException) {
-            withContext(mainDispatcher) {
-                onDownloadingChange(false)
-            }
             false
+        } finally {
+            withContext(mainDispatcher + NonCancellable) { onDownloadingChange(false) }
         }
     }
 
-    private fun downloadApkToCache(apkUrl: String, onProgress: (Int) -> Unit): File {
-        val url = apkUrl.toHttpUrlOrNull() ?: throw IOException("Invalid APK URL")
+    private suspend fun <T> readDownload(url: HttpUrl, read: (Response) -> T): T =
+        suspendCancellableCoroutine { continuation ->
+            val call = httpClient.newCall(downloadRequest(url))
+            continuation.invokeOnCancellation { call.cancel() }
+            continuation.resumeWith(runCatching { call.execute().use(read) })
+        }
+
+    private fun Response.writeApk(
+        partial: File,
+        digest: MessageDigest,
+        hasChecksum: Boolean,
+        onProgress: (Int) -> Unit,
+        context: kotlin.coroutines.CoroutineContext,
+    ) {
+        if (code != 200) invalidDownload("HTTP $code")
+        val body = this.body ?: invalidDownload("Empty APK body")
+        val contentLength = body.contentLength()
+        if (!hasChecksum && contentLength <= 0) {
+            invalidDownload("Release without a checksum must provide an APK length")
+        }
+        var total = 0L
+        val input = body.byteStream()
+        partial.outputStream().use { output ->
+            val buffer = ByteArray(8192)
+            while (true) {
+                context.ensureActive()
+                val count = input.read(buffer)
+                if (count == -1) break
+                output.write(buffer, 0, count)
+                digest.update(buffer, 0, count)
+                total += count
+                if (contentLength > 0) {
+                    onProgress(((total * 100) / contentLength).toInt().coerceIn(0, 99))
+                }
+            }
+        }
+        if (total == 0L || (contentLength >= 0 && total != contentLength)) {
+            invalidDownload("Unexpected APK length")
+        }
+    }
+
+    private suspend fun downloadApkToCache(apkUrl: String, onProgress: (Int) -> Unit): File {
+        val url = apkUrl.toHttpUrlOrNull() ?: invalidDownload("Invalid APK URL")
         val expectedHash = downloadChecksum(url)
         val dir = File(appContext.cacheDir, CACHE_SUBDIR).apply { mkdirs() }
         deleteStaleDownloads(dir)
         val partial = File.createTempFile("release-", ".part", dir)
         val target = dir.resolve("${partial.nameWithoutExtension}.apk")
         try {
+            val context = currentCoroutineContext()
             val digest = MessageDigest.getInstance("SHA-256")
-            httpClient.newCall(downloadRequest(url)).execute().use { response ->
-                if (response.code != 200) throw IOException("HTTP ${response.code}")
-                val body = response.body ?: throw IOException("Empty APK body")
-                val contentLength = body.contentLength()
-                if (expectedHash == null && contentLength <= 0) {
-                    throw IOException("Release without a checksum must provide an APK length")
-                }
-                var total = 0L
-                body.byteStream().use { input ->
-                    partial.outputStream().use { output ->
-                        val buffer = ByteArray(8192)
-                        while (true) {
-                            val count = input.read(buffer)
-                            if (count == -1) break
-                            output.write(buffer, 0, count)
-                            digest.update(buffer, 0, count)
-                            total += count
-                            if (contentLength > 0) {
-                                onProgress(((total * 100) / contentLength).toInt().coerceIn(0, 99))
-                            }
-                        }
-                    }
-                }
-                if (total == 0L || (contentLength >= 0 && total != contentLength)) {
-                    throw IOException("Unexpected APK length")
-                }
+            readDownload(url) { response ->
+                response.writeApk(partial, digest, expectedHash != null, onProgress, context)
             }
             if (expectedHash != null &&
                 !digest.digest().joinToString("") { "%02x".format(it) }
                     .equals(expectedHash, ignoreCase = true)
             ) {
-                throw IOException("APK checksum mismatch")
+                invalidDownload("APK checksum mismatch")
             }
-            if (!partial.renameTo(target)) throw IOException("Could not publish downloaded APK")
+            if (!partial.renameTo(target)) invalidDownload("Could not publish downloaded APK")
             onProgress(100)
             return target
         } finally {
@@ -143,32 +154,24 @@ open class ReleaseApkLauncher @Inject constructor(
         }
     }
 
-    /**
-     * Удаляет APK и недокачанные файлы прошлых попыток. Каталог лежит в кэше приложения и
-     * иначе растёт на каждое обновление (десятки МБ на приставках с маленькой памятью).
-     */
-    private fun deleteStaleDownloads(dir: File) {
-        dir.listFiles().orEmpty().forEach { it.delete() }
-    }
-
-    private fun downloadChecksum(apkUrl: HttpUrl): String? {
+    private suspend fun downloadChecksum(apkUrl: HttpUrl): String? {
         val url = apkUrl.newBuilder()
             .setPathSegment(apkUrl.pathSegments.lastIndex, apkUrl.pathSegments.last() + ".sha256")
             .build()
-        httpClient.newCall(downloadRequest(url)).execute().use { response ->
+        return readDownload(url) { response ->
             // Releases published before checksum assets were introduced still have an APK length.
-            if (response.code == 404) return null
-            if (response.code != 200) throw IOException("Checksum HTTP ${response.code}")
-            val source = response.body?.source() ?: throw IOException("Empty checksum")
-            if (source.request(1025)) throw IOException("Checksum file is too large")
+            if (response.code == 404) return@readDownload null
+            if (response.code != 200) invalidDownload("Checksum HTTP ${response.code}")
+            val source = response.body?.source() ?: invalidDownload("Empty checksum")
+            if (source.request(1025)) invalidDownload("Checksum file is too large")
             val hash = source.readUtf8().trim().split(Regex("\\s+"), limit = 2).first()
             if (!hash.matches(
                     Regex("[a-fA-F0-9]{64}"),
                 )
             ) {
-                throw IOException("Invalid SHA-256 checksum")
+                invalidDownload("Invalid SHA-256 checksum")
             }
-            return hash
+            hash
         }
     }
 
@@ -201,4 +204,14 @@ open class ReleaseApkLauncher @Inject constructor(
         const val APK_MIME_TYPE = "application/vnd.android.package-archive"
         const val USER_AGENT = "LostFilmNewTV-Update/1 (OkHttp)"
     }
+}
+
+private fun invalidDownload(message: String): Nothing = throw IOException(message)
+
+/**
+ * Удаляет APK и недокачанные файлы прошлых попыток. Каталог лежит в кэше приложения и
+ * иначе растёт на каждое обновление (десятки МБ на приставках с маленькой памятью).
+ */
+private fun deleteStaleDownloads(dir: File) {
+    dir.listFiles().orEmpty().forEach { it.delete() }
 }

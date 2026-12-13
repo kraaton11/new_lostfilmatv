@@ -3,8 +3,6 @@ package com.kraat.lostfilmnewtv.updates
 import android.content.Context
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
-import android.content.pm.SigningInfo
-import android.os.Build
 import java.io.File
 
 /**
@@ -56,45 +54,11 @@ internal object ApkSignatureVerifier {
                     archiveCerts.all { candidate -> past.containsBytes(candidate) }
             }
         }
-        // На API < 28 / в Robolectric история может отсутствовать, а прошлые
-        // сертификаты живут в legacy-поле signatures установленного пакета.
-        // signaturesBytes() для такого пакета уже возвращает это поле, поэтому
-        // достаточно проверки вхождения архивного сертификата в допустимые.
-        @Suppress("DEPRECATION")
-        val legacyPast = installed.signatures
-            ?.map { it.toByteArray() }
-            ?.toSet()
-            .orEmpty()
-        if (
-            legacyPast.isNotEmpty() &&
-            archiveCerts.isNotEmpty() &&
-            archiveCerts.all { candidate -> legacyPast.containsBytes(candidate) }
-        ) {
-            return true
-        }
-        // Старый путь (API < 28): одиночная подпись в поле signatures.
-        return installedCerts.isNotEmpty() &&
-            archiveCerts.size == 1 &&
-            archiveCerts.matches(installedCerts)
+        return false
     }
 
-    private fun PackageInfo.signaturesBytes(): Set<ByteArray> {
-        val signing: SigningInfo? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            signingInfo
-        } else {
-            null
-        }
-        if (signing != null) {
-            val current = signing.apkContentsSigners
-                ?.map { it.toByteArray() }
-                ?.toSet()
-                .orEmpty()
-            if (current.isNotEmpty()) return current
-        }
-        @Suppress("DEPRECATION")
-        val legacy = signatures
-        return legacy?.map { it.toByteArray() }?.toSet().orEmpty()
-    }
+    private fun PackageInfo.signaturesBytes(): Set<ByteArray> =
+        signingInfo?.apkContentsSigners?.map { it.toByteArray() }?.toSet().orEmpty()
 }
 
 /** Сравнение сертификатов как байтовых множеств (ByteArray не равен по значению в Set). */

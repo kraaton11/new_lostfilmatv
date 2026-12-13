@@ -109,6 +109,7 @@ class AppUpdateRepositoryTest {
         assertTrue(updateInfo is AppUpdateInfo.Error)
         assertEquals("1.0.0", (updateInfo as AppUpdateInfo.Error).installedVersion)
         assertEquals("Не удалось проверить обновления.", updateInfo.message)
+        assertEquals(UpdateFailureReason.NETWORK, updateInfo.reason)
     }
 
     @Test

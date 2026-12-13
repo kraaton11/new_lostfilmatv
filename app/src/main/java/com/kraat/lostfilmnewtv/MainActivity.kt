@@ -1,6 +1,7 @@
 package com.kraat.lostfilmnewtv
 
 import android.annotation.SuppressLint
+import android.content.Intent
 import android.os.Bundle
 import android.util.Log
 import android.view.KeyEvent
@@ -20,6 +21,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -61,6 +63,14 @@ class MainActivity : ComponentActivity() {
 
     @Inject lateinit var lostFilmMirror: LostFilmBaseUrl
 
+    private var pendingDetailsUrl by mutableStateOf<String?>(null)
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        AppLaunchTarget.parseDetailsUrl(intent)?.let { pendingDetailsUrl = it }
+    }
+
     private var hasResumedOnce = false
 
     @Suppress("TooGenericExceptionCaught") // Report initialization failures at the UI boundary.
@@ -68,7 +78,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         window.interceptKeyEvents(::handleBackHold)
         hideLauncherBars()
-        val initialDetailsUrl = AppLaunchTarget.parseDetailsUrl(intent)
+        if (savedInstanceState == null) pendingDetailsUrl = AppLaunchTarget.parseDetailsUrl(intent)
         setContent {
             var attempt by remember { mutableIntStateOf(0) }
             val startup by produceState<StartupState>(StartupState.Loading, attempt) {
@@ -96,7 +106,7 @@ class MainActivity : ComponentActivity() {
                     val baseUrl by lostFilmMirror.url.collectAsStateWithLifecycle()
                     CompositionLocalProvider(LocalLostFilmBaseUrl provides baseUrl) {
                         LostFilmTheme(theme) {
-                            LostFilmApp(initialDetailsUrl = initialDetailsUrl)
+                            LostFilmApp(pendingDetailsUrl) { pendingDetailsUrl = null }
                         }
                     }
                 }
@@ -212,6 +222,6 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun LostFilmApp(initialDetailsUrl: String? = null) {
-    AppNavGraph(initialDetailsUrl = initialDetailsUrl)
+fun LostFilmApp(initialDetailsUrl: String? = null, onOpened: () -> Unit = {}) {
+    AppNavGraph(initialDetailsUrl, onOpened)
 }

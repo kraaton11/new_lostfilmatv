@@ -35,23 +35,27 @@ class AppUpdateRepository(
         Log.w(TAG, "GitHub API rate limit exceeded", error)
         AppUpdateInfo.Error(
             installedVersion = installedVersion,
+            reason = UpdateFailureReason.RATE_LIMIT,
             message = "Превышен лимит запросов. Попробуйте позже.",
         )
     } catch (error: java.net.SocketTimeoutException) {
         Log.w(TAG, "Update check timed out", error)
         AppUpdateInfo.Error(
             installedVersion = installedVersion,
+            reason = UpdateFailureReason.TIMEOUT,
             message = "Превышено время ожидания соединения.",
         )
     } catch (error: java.net.UnknownHostException) {
         Log.w(TAG, "No network connectivity", error)
         AppUpdateInfo.Error(
             installedVersion = installedVersion,
+            reason = UpdateFailureReason.NETWORK,
             message = "Нет подключения к сети.",
         )
     } catch (error: IOException) {
         Log.e(TAG, "Update check failed with IO error", error)
         AppUpdateInfo.Error(
+            reason = (error as? ReleaseHttpException)?.reason ?: UpdateFailureReason.NETWORK,
             installedVersion = installedVersion,
             message = "Не удалось проверить обновления.",
         )

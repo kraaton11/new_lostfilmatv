@@ -7,6 +7,16 @@ import org.junit.Test
 
 class DiagnosticsReportTest {
 
+    @Test
+    fun masksSensitiveLogLines() {
+        val lines = listOf(
+            "http://user:hidden@nas",
+            "Authorization: Bearer hidden",
+            "Cookie: id=hidden",
+        )
+        assertFalse(DiagnosticsReport.build(input(logLines = lines)).contains("hidden"))
+    }
+
     private fun input(
         torrServeBaseUrl: String = "http://192.168.1.50:7542",
         logLines: List<String> = listOf("line one", "line two"),

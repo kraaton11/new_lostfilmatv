@@ -55,7 +55,8 @@ class AppUpdateBackgroundWorkerTest {
     fun failedEmpty_mapsToRetry_whenNetworkError() {
         val result = AppUpdateRefreshResult.FailedEmpty(
             installedVersion = "1.0.0",
-            message = "Нет подключения к сети.",
+            reason = UpdateFailureReason.NETWORK,
+            message = "unrelated",
         ).toWorkerResult()
 
         assertTrue(result is ListenableWorker.Result.Retry)
@@ -65,7 +66,8 @@ class AppUpdateBackgroundWorkerTest {
     fun failedEmpty_mapsToRetry_whenTimeoutError() {
         val result = AppUpdateRefreshResult.FailedEmpty(
             installedVersion = "1.0.0",
-            message = "Превышено время ожидания соединения.",
+            reason = UpdateFailureReason.TIMEOUT,
+            message = "unrelated",
         ).toWorkerResult()
 
         assertTrue(result is ListenableWorker.Result.Retry)
@@ -75,7 +77,8 @@ class AppUpdateBackgroundWorkerTest {
     fun failedEmpty_mapsToRetry_whenRateLimitError() {
         val result = AppUpdateRefreshResult.FailedEmpty(
             installedVersion = "1.0.0",
-            message = "Превышен лимит запросов. Попробуйте позже.",
+            reason = UpdateFailureReason.RATE_LIMIT,
+            message = "unrelated",
         ).toWorkerResult()
 
         assertTrue(result is ListenableWorker.Result.Retry)

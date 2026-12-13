@@ -10,6 +10,14 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 
+internal class ReleaseHttpException(code: Int, message: String) : IOException(message) {
+    val reason = if (code in 400..499 && code != 408) {
+        UpdateFailureReason.PERMANENT
+    } else {
+        UpdateFailureReason.NETWORK
+    }
+}
+
 class RateLimitException(val statusCode: Int, message: String) : IOException(message)
 
 open class GitHubReleaseClient(
@@ -34,7 +42,8 @@ open class GitHubReleaseClient(
                     statusCode = response.code,
                     message = "GitHub API rate limit exceeded. HTTP ${response.code}",
                 )
-                !in 200..299 -> throw IOException(
+                !in 200..299 -> throw ReleaseHttpException(
+                    response.code,
                     "Failed to fetch latest release from $url: HTTP ${response.code}",
                 )
             }

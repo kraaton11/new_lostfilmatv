@@ -1,5 +1,7 @@
 package com.kraat.lostfilmnewtv.updates
 
+enum class UpdateFailureReason { PERMANENT, NETWORK, TIMEOUT, RATE_LIMIT }
+
 sealed interface AppUpdateInfo {
     data class UpToDate(val installedVersion: String) : AppUpdateInfo
 
@@ -9,5 +11,9 @@ sealed interface AppUpdateInfo {
         val apkUrl: String,
     ) : AppUpdateInfo
 
-    data class Error(val installedVersion: String, val message: String) : AppUpdateInfo
+    data class Error(
+        val installedVersion: String,
+        val message: String,
+        val reason: UpdateFailureReason = UpdateFailureReason.PERMANENT,
+    ) : AppUpdateInfo
 }

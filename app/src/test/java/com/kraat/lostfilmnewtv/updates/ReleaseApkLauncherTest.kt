@@ -8,11 +8,14 @@ import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import java.io.File
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.SocketPolicy
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -27,13 +30,31 @@ import org.robolectric.annotation.Config
 class ReleaseApkLauncherTest {
 
     @Test
+    fun cancellationResetsDownloadingAndRemovesPartialFile() = runBlocking {
+        MockWebServer().use { server ->
+            server.enqueue(MockResponse().setResponseCode(404))
+            server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE))
+            val context = RecordingContext(ApplicationProvider.getApplicationContext())
+            val launcher = TestReleaseApkLauncher(context, OkHttpClient())
+            val changes = mutableListOf<Boolean>()
+            val url = server.url("/app.apk").toString()
+            val job = launch(Dispatchers.IO) { launcher.launch(url, { changes.add(it) }) }
+            repeat(2) { checkNotNull(server.takeRequest(5, java.util.concurrent.TimeUnit.SECONDS)) }
+            job.cancelAndJoin()
+            assertEquals(listOf(true, false), changes)
+            val files = context.cacheDir.resolve("updates").listFiles().orEmpty()
+            assertFalse(files.any { it.extension == "part" })
+        }
+    }
+
+    @Test
     fun launch_rejectsTruncatedApkAndRemovesPartialFile() = runBlocking {
         MockWebServer().use { server ->
             server.enqueue(MockResponse().setResponseCode(404))
             server.enqueue(
                 MockResponse().setBody("fake-apk-payload")
                     .setHeader("Content-Length", "100")
-                    .setSocketPolicy(okhttp3.mockwebserver.SocketPolicy.DISCONNECT_AT_END),
+                    .setSocketPolicy(SocketPolicy.DISCONNECT_AT_END),
             )
             val context = RecordingContext(ApplicationProvider.getApplicationContext())
             val launcher = TestReleaseApkLauncher(context, OkHttpClient())

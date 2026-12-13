@@ -29,24 +29,9 @@ internal fun AppUpdateRefreshResult.toWorkerResult(): ListenableWorker.Result = 
     is AppUpdateRefreshResult.FailedKeptPrevious,
     -> ListenableWorker.Result.success()
     is AppUpdateRefreshResult.FailedEmpty ->
-        if (isTransientError(message)) {
+        if (reason != UpdateFailureReason.PERMANENT) {
             ListenableWorker.Result.retry()
         } else {
             ListenableWorker.Result.success()
         }
-}
-
-private fun isTransientError(message: String): Boolean {
-    val keywords =
-        listOf(
-            "сети",
-            "подключению",
-            "таймаут",
-            "ожидания",
-            "лимит",
-            "timeout",
-            "network",
-            "connection",
-        )
-    return keywords.any { message.contains(it, ignoreCase = true) }
 }

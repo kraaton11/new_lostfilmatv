@@ -102,7 +102,12 @@ class PhoneLoginServer(
                 return plain(Status.GONE, "Ссылка устарела. Получите новый QR-код на телевизоре.")
             }
             if (request.method == Method.GET && request.path == "/") {
-                return response(Status.OK, "text/html; charset=utf-8", PAGE)
+                return response(Status.OK, "text/html; charset=utf-8", PAGE).apply {
+                    headers["Content-Security-Policy"] =
+                        "default-src 'none'; script-src 'unsafe-inline'; " +
+                        "style-src 'unsafe-inline'; connect-src 'self'; img-src blob:; " +
+                        "form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
+                }
             }
             if (request.method != Method.POST) return plain(Status.NOT_FOUND, "Not found")
             if (request.hasQuery) return plain(Status.UNAUTHORIZED, "Unauthorized")

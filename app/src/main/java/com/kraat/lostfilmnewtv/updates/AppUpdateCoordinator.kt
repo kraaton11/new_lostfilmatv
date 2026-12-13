@@ -40,6 +40,7 @@ class AppUpdateCoordinator(
                     )
                 } else {
                     AppUpdateRefreshResult.FailedEmpty(
+                        reason = updateInfo.reason,
                         installedVersion = updateInfo.installedVersion,
                         message = updateInfo.message,
                     )

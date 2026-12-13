@@ -44,7 +44,9 @@ internal object DiagnosticsReport {
         sb.appendLine("TorrServe address: ${sanitizeTorrServeAddress(input.torrServeBaseUrl)}")
         sb.appendLine()
         sb.appendLine("--- Log (last ${input.logLines.size} lines) ---")
-        input.logLines.forEach { sb.appendLine(it) }
+        input.logLines.forEach { line ->
+            sb.appendLine(if (sensitiveLog.containsMatchIn(line)) "[redacted]" else line)
+        }
         val text = sb.toString()
         return if (text.length <= MAX_CONTENT_LENGTH) {
             text
@@ -53,6 +55,10 @@ internal object DiagnosticsReport {
         }
     }
 
+    private val sensitiveLog = Regex(
+        """(?i)@|authorization|cookie|password|passwd|token|session|api[_-]?key|secret|https?://\S+\?""",
+    )
+
     /** Оставляет только схему, хост и порт: логин, пароль и путь отрезаются. */
     @Suppress("ReturnCount")
     fun sanitizeTorrServeAddress(raw: String): String {
@@ -60,8 +66,7 @@ internal object DiagnosticsReport {
         if (trimmed.isBlank()) return "(not configured)"
         val uri = try {
             URI(trimmed)
-        } catch (failure: URISyntaxException) {
-            Log.w(DIAGNOSTICS_TAG, "Invalid TorrServe address in diagnostics: $trimmed", failure)
+        } catch (_: URISyntaxException) {
             return "(invalid address)"
         }
         val host = uri.host ?: return "(invalid address)"

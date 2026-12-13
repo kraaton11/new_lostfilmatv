@@ -15,7 +15,7 @@ import com.kraat.lostfilmnewtv.ui.auth.AuthViewModel
 import dagger.hilt.android.EntryPointAccessors
 
 @Composable
-fun AppNavGraph(initialDetailsUrl: String? = null) {
+fun AppNavGraph(initialDetailsUrl: String? = null, onOpened: () -> Unit = {}) {
     val context = LocalContext.current
     val navController = rememberNavController()
     val appContext = context.applicationContext
@@ -33,6 +33,7 @@ fun AppNavGraph(initialDetailsUrl: String? = null) {
             navController.navigate(AppDestination.Details.createRoute(url)) {
                 launchSingleTop = true
             }
+            onOpened()
         }
     }
 

@@ -33,6 +33,9 @@ class PhoneLoginServerTest {
 
             http.newCall(Request.Builder().url(qrUrl).build()).execute().use {
                 assertEquals(200, it.code)
+                val policy = checkNotNull(it.header("Content-Security-Policy"))
+                assertTrue(policy.contains("frame-ancestors 'none'"))
+                assertTrue(policy.contains("connect-src 'self'"))
                 val html = it.body!!.string()
                 assertTrue(html.contains("Вход в LostFilm"))
                 assertTrue(!html.contains(token))

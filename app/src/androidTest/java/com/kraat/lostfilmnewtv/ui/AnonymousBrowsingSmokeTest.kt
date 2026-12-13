@@ -1,5 +1,6 @@
 package com.kraat.lostfilmnewtv.ui
 
+import android.content.Intent
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -25,6 +26,7 @@ import com.kraat.lostfilmnewtv.data.repository.DetailsResult
 import com.kraat.lostfilmnewtv.data.repository.LostFilmRepository
 import com.kraat.lostfilmnewtv.data.repository.SearchResultsResult
 import com.kraat.lostfilmnewtv.di.TestFakeRepository
+import com.kraat.lostfilmnewtv.navigation.AppLaunchTarget
 import com.kraat.lostfilmnewtv.ui.home.posterTag
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
@@ -91,6 +93,26 @@ class AnonymousBrowsingSmokeTest {
     fun tearDown() {
         scenario?.close()
         scenario = null
+    }
+
+    @Test
+    fun channelOpensDetailsInRunningActivity() {
+        waitForFocusedPoster()
+        val current = checkNotNull(scenario)
+        lateinit var original: Intent
+        current.onActivity { activity ->
+            original = activity.intent
+            activity.startActivity(
+                AppLaunchTarget.createDetailsIntent(activity, SMOKE_SUMMARY.detailsUrl),
+            )
+        }
+        waitForText("Smoke Series Details")
+        current.onActivity { activity ->
+            val receivedUrl = AppLaunchTarget.parseDetailsUrl(activity.intent)
+            // ActivityScenario matches lifecycle events against its original launcher intent.
+            activity.intent = original
+            assertTrue(receivedUrl == SMOKE_SUMMARY.detailsUrl)
+        }
     }
 
     @Test
