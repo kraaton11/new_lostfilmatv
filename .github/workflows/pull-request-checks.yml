@@ -29,9 +29,9 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-java@v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: "17"
@@ -40,7 +40,7 @@ jobs:
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;36.0.0"
 
-      - uses: gradle/actions/setup-gradle@v6
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
       - name: Ensure Gradle wrapper is executable
         run: chmod +x gradlew
@@ -49,16 +49,16 @@ jobs:
         run: |
           ktlint_count=$(grep -c '<error' app/config/ktlint-baseline.xml || true)
           detekt_count=$(grep -c '<ID>' app/config/detekt-baseline.xml || true)
-          echo "ktlint baseline entries: $ktlint_count (max 85)"
-          echo "detekt baseline entries: $detekt_count (max 420)"
-          test "$ktlint_count" -le 85
-          test "$detekt_count" -le 420
+          echo "ktlint baseline entries: $ktlint_count (max 80)"
+          echo "detekt baseline entries: $detekt_count (max 418)"
+          test "$ktlint_count" -le 80
+          test "$detekt_count" -le 418
 
       - name: Run unit tests and generate coverage
         run: ./gradlew --no-parallel testDebugUnitTest :app:koverHtmlReportDebug :app:koverXmlReportDebug :app:koverVerify
 
       - name: Upload unit test coverage
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: debug-unit-test-coverage
           path: |
@@ -86,9 +86,9 @@ jobs:
       contents: read
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-java@v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: "17"
@@ -97,7 +97,7 @@ jobs:
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;36.0.0"
 
-      - uses: gradle/actions/setup-gradle@v6
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
       - name: Ensure Gradle wrapper is executable
         run: chmod +x gradlew
@@ -137,7 +137,7 @@ jobs:
 
       - name: Upload Android TV test results
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: android-tv-results-api-${{ env.ANDROID_TV_API }}-${{ github.event_name }}
           path: |
