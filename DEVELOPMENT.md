@@ -71,6 +71,14 @@ Debug APK использует пакет `com.kraat.lostfilmnewtv.debug` и у�
 ./gradlew :app:connectedDebugAndroidTest
 ```
 
+### Сбой инкрементальной сборки KSP
+
+Если задача `:app:kspDebugUnitTestKotlin` завершается с сообщением `Number of loaded files in snapshots differs`, очистите результаты сборки модуля и повторите тесты.
+
+```bash
+./gradlew :app:clean :app:testDebugUnitTest
+```
+
 ## Release-сборка
 
 ### Подготовка

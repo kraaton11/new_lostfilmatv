@@ -1224,15 +1224,18 @@ class LostFilmRepositoryFavoritesFeedTest : LostFilmRepositoryTestBase() {
     private fun publishedTodayCacheRepository(
         todayDetailRequests: AtomicInteger,
         todayHandler: () -> String,
+        recordRequest: (String) -> Unit = {},
     ) = createRepository(
         pageHandler = { fixture("new-page-1.html") },
         accountPageHandler = { path ->
+            recordRequest(path)
             when (path) {
                 "/my/type_1" -> favoriteSeriesAccountPageHtml()
                 else -> error("Unexpected account path $path")
             }
         },
         detailsHandler = { requestedUrl ->
+            recordRequest(requestedUrl.removePrefix("https://www.lostfilm.today"))
             when (requestedUrl) {
                 "https://www.lostfilm.today/series/alpha" -> "<html><body></body></html>"
                 "https://www.lostfilm.today/series/alpha/seasons" ->
@@ -1271,6 +1274,10 @@ class LostFilmRepositoryFavoritesFeedTest : LostFilmRepositoryTestBase() {
                 else -> error("Unexpected details request: $requestedUrl")
             }
         },
+        watchedEpisodeMarksHandler = { serialId ->
+            recordRequest("marks/$serialId")
+            "[]"
+        },
         isAuthenticated = true,
     )
 
@@ -1301,24 +1308,37 @@ class LostFilmRepositoryFavoritesFeedTest : LostFilmRepositoryTestBase() {
     }
 
     @Test
-    fun loadFavoriteReleases_reusesPublishedTodayCache_withinTtl() = runTest {
-        val todayDetailRequests = AtomicInteger(0)
-        // The episode stays unreleased on the "server", so a repeat detail request would be
-        // visible in the counter; the second pass must be served from the in-memory cache.
+    fun favorites_refreshesSeasonPagesBeforeMarksAndPublicationChecksExpire() = runTest {
+        val requests = ConcurrentLinkedQueue<String>()
         publishedTodayCacheRepository(
-            todayDetailRequests = todayDetailRequests,
+            todayDetailRequests = AtomicInteger(),
             todayHandler = { seriesEpisodeDetailsHtml(playEpisodeId = null) },
+            recordRequest = { requests.add(it) },
+        )
+        val pages = listOf("/my/type_1", "/series/alpha/seasons", "/series/beta/seasons")
+        // Empty marks trigger a fallback to each series page. Only Alpha airs today.
+        val fullRefresh = pages + listOf(
+            "marks/1001",
+            "marks/2003",
+            "/series/alpha",
+            "/series/beta",
+            "/series/alpha/season_1/episode_2/",
         )
 
-        val first = favoritesRepository.observeFavoriteReleases().last()
-            as FavoriteReleasesResult.Success
-        assertNull(first.todayItemOrNull())
-        assertEquals(1, todayDetailRequests.get())
+        suspend fun checkRequests(expected: List<String>) {
+            requests.clear()
+            val result = favoritesRepository.observeFavoriteReleases().last()
+                as FavoriteReleasesResult.Success
+            assertNull(result.todayItemOrNull())
+            assertEquals(expected.sorted(), requests.sorted())
+        }
 
-        val second = favoritesRepository.observeFavoriteReleases().last()
-            as FavoriteReleasesResult.Success
-        assertNull(second.todayItemOrNull())
-        assertEquals(1, todayDetailRequests.get())
+        checkRequests(fullRefresh)
+        checkRequests(emptyList())
+        advanceClockBy(15 * 60 * 1000L)
+        checkRequests(pages)
+        advanceClockBy(15 * 60 * 1000L)
+        checkRequests(fullRefresh)
     }
 
     @Test
