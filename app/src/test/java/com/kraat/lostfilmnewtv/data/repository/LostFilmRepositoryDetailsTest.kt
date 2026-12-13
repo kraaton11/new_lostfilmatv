@@ -10,6 +10,7 @@ import com.kraat.lostfilmnewtv.data.parser.toEntity
 import com.kraat.lostfilmnewtv.data.repository.FavoritesRepository
 import com.kraat.lostfilmnewtv.data.repository.FavoritesRepositoryImpl
 import java.io.IOException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -18,6 +19,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+
+private const val GENERIC_TORRENT_URL =
+    "https://www.lostfilm.today/V/?c=1103&s=1&e=1&u=999999" +
+        "&h=fixturehash&n=1&newbie=&br=&ts=1773683822"
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
@@ -50,7 +55,7 @@ class LostFilmRepositoryDetailsTest : LostFilmRepositoryTestBase() {
         assertNotNull(result.details.torrentLinks.singleOrNull())
         assertEquals("Вариант 1", result.details.torrentLinks.single().label)
         assertEquals(
-            "https://www.lostfilm.today/V/?c=1103&s=1&e=1&u=999999&h=fixturehash&n=1&newbie=&br=&ts=1773683822",
+            GENERIC_TORRENT_URL,
             result.details.torrentLinks.single().url,
         )
     }
@@ -364,9 +369,9 @@ class LostFilmRepositoryDetailsTest : LostFilmRepositoryTestBase() {
             fetchedAt = NOW - 1_000L,
         ).copy(
             torrentLinks = listOf(
-                com.kraat.lostfilmnewtv.data.model.TorrentLink(
+                TorrentLink(
                     label = "Вариант 1",
-                    url = "https://www.lostfilm.today/V/?c=1103&s=1&e=1&u=999999&h=fixturehash&n=1&newbie=&br=&ts=1773683822",
+                    url = GENERIC_TORRENT_URL,
                 ),
             ),
             seriesStatusRu = "Идет 9 сезон",
@@ -384,6 +389,35 @@ class LostFilmRepositoryDetailsTest : LostFilmRepositoryTestBase() {
         val result = repository.loadDetails(detailsUrl) as DetailsResult.Success
 
         assertEquals(listOf("SD", "1080p", "720p"), result.details.torrentLinks.map { it.label })
+    }
+
+    @Test
+    fun refreshDetailsExtras_propagatesCancellationWhileRecoveringEpisodeId() = runTest {
+        val url = "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/"
+        val preview = LostFilmDetailsParser { BASE_URL }.parseSeries(
+            html = fixture("series-details.html"),
+            detailsUrl = url,
+            fetchedAt = NOW,
+        ).copy(
+            playEpisodeId = null,
+            favoriteTargetId = 1,
+            isFavorite = false,
+            seriesStatusRu = "OK",
+        )
+        val cancelled = CancellationException("Episode request cancelled")
+        val repository = createRepository(
+            pageHandler = { error("Unexpected page request") },
+            detailsHandler = { requested ->
+                if (requested == url) throw cancelled
+                seriesRootPageWithStatusHtml()
+            },
+            isAuthenticated = true,
+        )
+
+        val failure = runCatching { repository.refreshDetailsExtras(preview) }.exceptionOrNull()
+
+        assertTrue(failure is CancellationException)
+        assertEquals(cancelled.message, failure?.message)
     }
 
     @Test

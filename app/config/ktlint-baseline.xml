@@ -102,9 +102,6 @@
     <file name="src/test/java/com/kraat/lostfilmnewtv/data/parser/LostFilmSeriesOverviewParserTest.kt">
         <error line="99" column="101" source="standard:max-line-length" />
     </file>
-    <file name="src/test/java/com/kraat/lostfilmnewtv/data/repository/LostFilmRepositoryDetailsTest.kt">
-        <error line="369" column="101" source="standard:max-line-length" />
-    </file>
     <file name="src/test/java/com/kraat/lostfilmnewtv/data/repository/LostFilmRepositoryFeedTest.kt">
         <error line="121" column="101" source="standard:max-line-length" />
     </file>

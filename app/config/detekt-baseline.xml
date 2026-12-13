@@ -146,7 +146,6 @@
     <ID>LongMethod:PosterCard.kt$@Composable fun PosterCard( item: ReleaseSummary, onClick: () -&gt; Unit, isFocused: Boolean = false, modifier: Modifier = Modifier, preferSeriesPortrait: Boolean = false, showReleaseLabel: Boolean = false, )</ID>
     <ID>LongMethod:ReleaseDetailsLoader.kt$ReleaseDetailsLoader$private suspend fun loadDetailsPreview( detailsUrl: String, includeMovieMetadata: Boolean, ): DetailsResult</ID>
     <ID>LongMethod:ReleaseDetailsLoader.kt$ReleaseDetailsLoader$suspend fun loadDetails(detailsUrl: String): DetailsResult</ID>
-    <ID>LongMethod:ReleaseDetailsLoader.kt$ReleaseDetailsLoader$suspend fun refreshDetailsExtras(details: ReleaseDetails): DetailsResult</ID>
     <ID>LongMethod:ScheduleScreen.kt$@Composable fun ScheduleScreen( state: ScheduleUiState, onRetry: () -&gt; Unit, onOpenItem: (ScheduleItem) -&gt; Unit, onModeSelected: (Boolean) -&gt; Unit = {}, )</ID>
     <ID>LongMethod:ScheduleScreen.kt$@Composable private fun ColumnScope.ScheduleLoadingSkeleton()</ID>
     <ID>LongMethod:ScheduleScreen.kt$@Composable private fun ScheduleItemRow( item: ScheduleItem, groupDate: String, onClick: () -&gt; Unit, onFocused: () -&gt; Unit, modifier: Modifier = Modifier, )</ID>
@@ -210,7 +209,7 @@
     <ID>LongParameterList:PlaybackSettingsSection.kt$( selectedQuality: PlaybackQualityPreference, onQualitySelected: (PlaybackQualityPreference) -&gt; Unit, selectedWatchedMarkingMode: WatchedMarkingMode, onWatchedMarkingModeSelected: (WatchedMarkingMode) -&gt; Unit, qualityOptions: List&lt;PlaybackQualityPreference&gt;, railRequester: FocusRequester, contentRequesters: Map&lt;String, FocusRequester&gt;, onActionFocused: (SettingsFocusTarget) -&gt; Unit, )</ID>
     <ID>LongParameterList:PosterCard.kt$( item: ReleaseSummary, onClick: () -&gt; Unit, isFocused: Boolean = false, modifier: Modifier = Modifier, preferSeriesPortrait: Boolean = false, showReleaseLabel: Boolean = false, )</ID>
     <ID>LongParameterList:PosterImage.kt$( model: Any?, contentDescription: String?, modifier: Modifier = Modifier, contentScale: ContentScale = ContentScale.Crop, alpha: Float = 1f, fillLandscapeBackground: Boolean = true, )</ID>
-    <ID>LongParameterList:ReleaseDetailsLoader.kt$ReleaseDetailsLoader$( private val httpClient: LostFilmHttpClient, private val anonymousHttpClient: LostFilmHttpClient, private val releaseDao: ReleaseDao, private val detailsParser: LostFilmDetailsParser, private val mirror: LostFilmBaseUrl, private val hasAuthenticatedSession: suspend () -&gt; Boolean, private val clock: () -&gt; Long, private val cleanupExpiredDataIfNeeded: suspend () -&gt; Unit, )</ID>
+    <ID>LongParameterList:ReleaseDetailsLoader.kt$ReleaseDetailsLoader$( private val httpClient: LostFilmHttpClient, private val releaseDao: ReleaseDao, private val detailsParser: LostFilmDetailsParser, private val mirror: LostFilmBaseUrl, private val hasAuthenticatedSession: suspend () -&gt; Boolean, private val clock: () -&gt; Long, private val cleanupExpiredDataIfNeeded: suspend () -&gt; Unit, )</ID>
     <ID>LongParameterList:ReleaseFeedLoader.kt$ReleaseFeedLoader$( private val strings: AppStrings, private val httpClient: LostFilmHttpClient, private val anonymousHttpClient: LostFilmHttpClient, private val releaseDao: ReleaseDao, private val listParser: LostFilmListParser, private val mirror: LostFilmBaseUrl, private val seasonEpisodesParser: LostFilmSeasonEpisodesParser, private val seriesCatalogParser: LostFilmSeriesCatalogParser, private val hasAuthenticatedSession: suspend () -&gt; Boolean, private val clock: () -&gt; Long, private val cleanupExpiredDataIfNeeded: suspend () -&gt; Unit, )</ID>
     <ID>LongParameterList:SeriesGuideScreen.kt$( episode: SeriesGuideEpisode, isSelected: Boolean, focusRequester: FocusRequester?, prevEpisodeUrl: String?, nextEpisodeUrl: String?, focusRequesterForUrl: (String) -&gt; FocusRequester?, onClick: () -&gt; Unit, )</ID>
     <ID>LongParameterList:SeriesGuideScreen.kt$( title: String, seasons: List&lt;SeriesGuideSeason&gt;, selectedSeasonIndex: Int, selectedEpisodeDetailsUrl: String?, onSeasonSelected: (Int) -&gt; Unit, onEpisodeClick: (String) -&gt; Unit, )</ID>
@@ -353,9 +352,7 @@
     <ID>ReturnCount:PlaybackPreferencesStore.kt$PlaybackPreferencesStore$suspend fun writeTorrServeBaseUrl( value: String, login: String? = null, password: String? = null, ): Boolean</ID>
     <ID>ReturnCount:ReleaseApkLauncher.kt$ReleaseApkLauncher$open suspend fun launch( apkUrl: String, onDownloadingChange: (Boolean) -&gt; Unit = {}, onDownloadProgress: (Int) -&gt; Unit = {}, ): Boolean</ID>
     <ID>ReturnCount:ReleaseDetailsLoader.kt$ReleaseDetailsLoader$private suspend fun enrichWithSummaryEpisodeTitle(details: ReleaseDetails): ReleaseDetails</ID>
-    <ID>ReturnCount:ReleaseDetailsLoader.kt$ReleaseDetailsLoader$private suspend fun enrichWithTorrentLinks(details: ReleaseDetails): ReleaseDetails</ID>
     <ID>ReturnCount:ReleaseDetailsLoader.kt$ReleaseDetailsLoader$private suspend fun loadDetailsPreview( detailsUrl: String, includeMovieMetadata: Boolean, ): DetailsResult</ID>
-    <ID>ReturnCount:ReleaseDetailsLoader.kt$ReleaseDetailsLoader$private suspend fun refreshCachedTorrentLinksIfNeeded(details: ReleaseDetails): ReleaseDetails</ID>
     <ID>ReturnCount:ReleaseFeedLoader.kt$ReleaseFeedLoader$private suspend fun fallbackPageState(pageNumber: Int, exception: Exception): PageState</ID>
     <ID>ReturnCount:SettingsBackendServices.kt$fun normalizeLostFilmHost(raw: String): String?</ID>
     <ID>ReturnCount:SettingsBackendServices.kt$fun normalizeTorrServeBaseUrl(raw: String): String?</ID>
@@ -371,7 +368,6 @@
     <ID>ThrowsCount:LanHttpServer.kt$LanHttpServer$private fun parseRequest(readByte: () -&gt; Int): Request</ID>
     <ID>ThrowsCount:ReleaseApkLauncher.kt$ReleaseApkLauncher$private fun downloadApkToCache(apkUrl: String, onProgress: (Int) -&gt; Unit): File</ID>
     <ID>ThrowsCount:ReleaseApkLauncher.kt$ReleaseApkLauncher$private fun downloadChecksum(apkUrl: HttpUrl): String?</ID>
-    <ID>ThrowsCount:ReleaseDetailsLoader.kt$ReleaseDetailsLoader$suspend fun refreshDetailsExtras(details: ReleaseDetails): DetailsResult</ID>
     <ID>ThrowsCount:TorrServeTorrentDownloader.kt$TorrServeTorrentDownloader$fun prepare(context: Context, rawUrl: String): String?</ID>
     <ID>TooGenericExceptionCaught:AppUpdateBackgroundScheduler.kt$AppUpdateBackgroundScheduler$error: RuntimeException</ID>
     <ID>TooGenericExceptionCaught:AppUpdateRepository.kt$AppUpdateRepository$error: RuntimeException</ID>
@@ -380,7 +376,7 @@
     <ID>TooGenericExceptionCaught:SettingsViewModel.kt$SettingsViewModel$failure: RuntimeException</ID>
     <ID>TooGenericExceptionCaught:HomeChannelSyncManager.kt$HomeChannelSyncManager$error: Exception</ID>
     <ID>TooGenericExceptionCaught:LostFilmListParser.kt$LostFilmListParser$e: RuntimeException</ID>
-    <ID>TooGenericExceptionCaught:ReleaseDetailsLoader.kt$ReleaseDetailsLoader$e: RuntimeException</ID>
+    <ID>TooGenericExceptionCaught:ReleaseDetailsLoader.kt$e: RuntimeException</ID>
     <ID>TooGenericExceptionCaught:TorrServeActionHandler.kt$TorrServeActionHandler$error: RuntimeException</ID>
     <ID>TooManyFunctions:AndroidHomeChannelPublisher.kt$AndroidHomeChannelPublisher : HomeChannelPublisher</ID>
     <ID>TooManyFunctions:AppModule.kt$AppModule</ID>
@@ -412,7 +408,6 @@
     <ID>UnusedPrivateClass:AppNavGraphTorrServeTest.kt$FakeAuthRepository : AuthRepositoryContract</ID>
     <ID>UnusedPrivateMember:AppNavGraphTorrServeTest.kt$private fun defaultTestAppUpdateCoordinator(): AppUpdateCoordinator</ID>
     <ID>UnusedPrivateProperty:PosterCard.kt$val borderColor = if (isFocused) FocusBorder else HomePanelBorder.copy(alpha = 0.14f)</ID>
-    <ID>UnusedPrivateProperty:ReleaseDetailsLoader.kt$ReleaseDetailsLoader$private val anonymousHttpClient: LostFilmHttpClient</ID>
     <ID>WildcardImport:TorrServeLinkBuilderTest.kt$import org.junit.Assert.*</ID>
   </CurrentIssues>
 </SmellBaseline>

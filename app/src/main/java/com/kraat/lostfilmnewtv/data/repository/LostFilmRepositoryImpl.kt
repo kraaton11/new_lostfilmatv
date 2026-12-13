@@ -66,7 +66,6 @@ class LostFilmRepositoryImpl(
     )
     private val detailsLoader = ReleaseDetailsLoader(
         httpClient,
-        anonymousHttpClient,
         releaseDao,
         detailsParser,
         mirror,

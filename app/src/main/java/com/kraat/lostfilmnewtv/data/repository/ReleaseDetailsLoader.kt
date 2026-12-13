@@ -32,7 +32,6 @@ private fun seriesFavoritePageRegex(baseUrl: String) =
 
 internal class ReleaseDetailsLoader(
     private val httpClient: LostFilmHttpClient,
-    private val anonymousHttpClient: LostFilmHttpClient,
     private val releaseDao: ReleaseDao,
     private val detailsParser: LostFilmDetailsParser,
     private val mirror: LostFilmBaseUrl,
@@ -40,6 +39,13 @@ internal class ReleaseDetailsLoader(
     private val clock: () -> Long,
     private val cleanupExpiredDataIfNeeded: suspend () -> Unit,
 ) {
+    private val torrents = ReleaseTorrentLoader(
+        httpClient,
+        releaseDao,
+        detailsParser,
+        mirror,
+        hasAuthenticatedSession,
+    )
     private val moviePreviewMetadata = LruCache<String, MovieMetadata>(64)
 
     fun clearCache() = moviePreviewMetadata.evictAll()
@@ -65,7 +71,7 @@ internal class ReleaseDetailsLoader(
         ) {
             val cachedModel = enrichWithSummaryEpisodeTitle(
                 refreshFavoriteMetadataIfNeeded(
-                    refreshCachedTorrentLinksIfNeeded(currentCachedDetails.toModel()),
+                    torrents.refreshCached(currentCachedDetails.toModel()),
                 ),
             )
             return DetailsResult.Success(details = cachedModel, isStale = false)
@@ -75,7 +81,7 @@ internal class ReleaseDetailsLoader(
             val html = httpClient.fetchDetails(normalizedDetailsUrl)
             val parsed = enrichWithSummaryEpisodeTitle(
                 refreshFavoriteMetadataIfNeeded(
-                    enrichWithTorrentLinks(parseDetails(html, normalizedDetailsUrl, now)),
+                    torrents.enrich(parseDetails(html, normalizedDetailsUrl, now)),
                 ),
             )
             releaseDao.upsertDetails(parsed.toEntity())
@@ -224,36 +230,14 @@ internal class ReleaseDetailsLoader(
         return try {
             val enriched = coroutineScope {
                 val torrentDetails = async {
-                    try {
-                        refreshCachedTorrentLinksIfNeeded(details)
-                    } catch (exception: CancellationException) {
-                        throw exception
-                    } catch (e: IOException) {
-                        Log.w(TAG, "Failed to refresh cached torrent links", e)
-                        details
-                    } catch (e: IllegalStateException) {
-                        Log.w(TAG, "Failed to refresh cached torrent links", e)
-                        details
-                    } catch (e: RuntimeException) {
-                        Log.w(TAG, "Failed to refresh cached torrent links", e)
-                        details
-                    }
+                    loadOptionalDetail("Failed to refresh cached torrent links") {
+                        torrents.refreshCached(details)
+                    } ?: details
                 }
                 val metadataDetails = async {
-                    try {
+                    loadOptionalDetail("Failed to refresh favorite metadata") {
                         refreshFavoriteMetadataIfNeeded(details)
-                    } catch (exception: CancellationException) {
-                        throw exception
-                    } catch (e: IOException) {
-                        Log.w(TAG, "Failed to refresh favorite metadata", e)
-                        details
-                    } catch (e: IllegalStateException) {
-                        Log.w(TAG, "Failed to refresh favorite metadata", e)
-                        details
-                    } catch (e: RuntimeException) {
-                        Log.w(TAG, "Failed to refresh favorite metadata", e)
-                        details
-                    }
+                    } ?: details
                 }
                 details
                     .mergeTorrentLinksFrom(torrentDetails.await())
@@ -298,89 +282,6 @@ internal class ReleaseDetailsLoader(
                 ReleaseKind.MOVIE -> detailsParser.parseMovie(html, detailsUrl, fetchedAt)
             }
         }
-    }
-
-    private suspend fun enrichWithTorrentLinks(details: ReleaseDetails): ReleaseDetails {
-        val cachedExpanded = expandGenericTorrentLinks(details)
-        if (cachedExpanded != null) {
-            return cachedExpanded
-        }
-
-        val playEpisodeId = details.playEpisodeId ?: return details
-        return try {
-            val redirectHtml = httpClient.fetchTorrentRedirect(playEpisodeId)
-            val torrentLinks = detailsParser.parseTorrentLinks(redirectHtml)
-            val expandedLinks = if (torrentLinks.size == 1 &&
-                torrentLinks.first().label == "Вариант 1"
-            ) {
-                try {
-                    val torrentPageHtml = httpClient.fetchTorrentPage(torrentLinks.first().url)
-                    detailsParser.parseTorrentLinks(torrentPageHtml).ifEmpty { torrentLinks }
-                } catch (e: IOException) {
-                    Log.w(TAG, "Failed to expand single-variant torrent link", e)
-                    torrentLinks
-                }
-            } else {
-                torrentLinks
-            }
-
-            if (expandedLinks.isEmpty()) {
-                return details
-            }
-            details.copy(
-                torrentLinks = expandedLinks,
-            )
-        } catch (e: IOException) {
-            Log.w(TAG, "Failed to fetch torrent redirect", e)
-            details
-        }
-    }
-
-    private suspend fun refreshCachedTorrentLinksIfNeeded(details: ReleaseDetails): ReleaseDetails {
-        if (details.playEpisodeId == null) {
-            if (!hasAuthenticatedSession()) {
-                return details
-            }
-            val refreshed = try {
-                val html = httpClient.fetchDetails(resolveUrl(details.detailsUrl, mirror.get()))
-                val pid = detailsParser.parsePlayEpisodeId(html)
-                if (pid != null) details.copy(playEpisodeId = pid) else null
-            } catch (e: IOException) {
-                Log.w(TAG, "Failed to re-fetch playEpisodeId", e)
-                null
-            } catch (e: IllegalStateException) {
-                Log.w(TAG, "Failed to re-fetch playEpisodeId", e)
-                null
-            } catch (e: RuntimeException) {
-                Log.w(TAG, "Failed to re-fetch playEpisodeId", e)
-                null
-            }
-            if (refreshed == null) {
-                return details
-            }
-            releaseDao.upsertDetails(refreshed.toEntity())
-            val enriched = enrichWithTorrentLinks(refreshed)
-            if (enriched.torrentLinks.isNotEmpty()) {
-                releaseDao.upsertDetails(enriched.toEntity())
-            }
-            return enriched
-        }
-
-        if (details.torrentLinks.isNotEmpty() &&
-            details.torrentLinks.none { it.label == "Вариант 1" }
-        ) {
-            return details
-        }
-
-        if (details.torrentLinks.isEmpty() && !hasAuthenticatedSession()) {
-            return details
-        }
-
-        val enriched = enrichWithTorrentLinks(details)
-        if (enriched.torrentLinks.isNotEmpty()) {
-            releaseDao.upsertDetails(enriched.toEntity())
-        }
-        return enriched
     }
 
     private fun ReleaseDetails.mergeTorrentLinksFrom(other: ReleaseDetails): ReleaseDetails {
@@ -467,25 +368,6 @@ internal class ReleaseDetailsLoader(
         return enriched
     }
 
-    private suspend fun expandGenericTorrentLinks(details: ReleaseDetails): ReleaseDetails? {
-        val singleGenericLink = details.torrentLinks.singleOrNull()
-            ?.takeIf { it.label == "Вариант 1" && it.url.contains("/V/?") }
-            ?: return null
-
-        return try {
-            val torrentPageHtml = httpClient.fetchTorrentPage(singleGenericLink.url)
-            val parsedLinks = detailsParser.parseTorrentLinks(torrentPageHtml)
-            if (parsedLinks.isEmpty()) {
-                details
-            } else {
-                details.copy(torrentLinks = parsedLinks)
-            }
-        } catch (e: IOException) {
-            Log.w(TAG, "Failed to expand generic torrent links", e)
-            details
-        }
-    }
-
     private fun favoriteMetadataPageUrl(detailsUrl: String): String {
         val normalizedDetailsUrl = resolveUrl(detailsUrl, mirror.get())
         val seriesMatch = seriesFavoritePageRegex(mirror.get()).matchEntire(normalizedDetailsUrl)
@@ -528,3 +410,15 @@ internal class ReleaseDetailsLoader(
 
 private fun ReleaseDetailsEntity.needsEpisodeOverviewRefresh(): Boolean =
     kind == ReleaseKind.SERIES.name && episodeOverviewSource != LOSTFILM_OVERVIEW_SOURCE
+
+internal suspend fun <T> loadOptionalDetail(message: String, load: suspend () -> T): T? = try {
+    load()
+} catch (exception: CancellationException) {
+    throw exception
+} catch (e: IOException) {
+    Log.w(TAG, message, e)
+    null
+} catch (e: RuntimeException) {
+    Log.w(TAG, message, e)
+    null
+}
