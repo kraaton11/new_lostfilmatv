@@ -46,6 +46,16 @@ annotation class UpdateOkHttpClient
 
 @Module
 @InstallIn(SingletonComponent::class)
+object PlaybackPreferencesModule {
+    @Provides
+    @Singleton
+    fun providePlaybackPreferencesStore(
+        @ApplicationContext context: Context,
+    ): PlaybackPreferencesStore = PlaybackPreferencesStore(context)
+}
+
+@Module
+@InstallIn(SingletonComponent::class)
 object AppModule {
 
     // region Session / Preferences
@@ -54,12 +64,6 @@ object AppModule {
     @Singleton
     fun provideEncryptedSessionStore(@ApplicationContext context: Context): EncryptedSessionStore =
         EncryptedSessionStore(context)
-
-    @Provides
-    @Singleton
-    fun providePlaybackPreferencesStore(
-        @ApplicationContext context: Context,
-    ): PlaybackPreferencesStore = PlaybackPreferencesStore(context)
 
     @Provides
     @Singleton

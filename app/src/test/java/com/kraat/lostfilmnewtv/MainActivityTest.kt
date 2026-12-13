@@ -9,6 +9,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.work.WorkManager
 import com.kraat.lostfilmnewtv.data.repository.LostFilmRepository
 import com.kraat.lostfilmnewtv.di.AppModule
+import com.kraat.lostfilmnewtv.di.PlaybackPreferencesModule
 import com.kraat.lostfilmnewtv.di.UnitTestAppOverrides
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeActionHandler
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeAvailabilityChecker
@@ -186,7 +187,7 @@ annotation class AppUpdateWorkManager
 @Module
 @TestInstallIn(
     components = [SingletonComponent::class],
-    replaces = [AppModule::class],
+    replaces = [AppModule::class, PlaybackPreferencesModule::class],
 )
 object MainActivityTestAppModule {
 

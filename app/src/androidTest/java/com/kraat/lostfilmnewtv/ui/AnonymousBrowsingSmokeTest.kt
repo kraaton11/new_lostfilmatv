@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
 import com.kraat.lostfilmnewtv.MainActivity
 import com.kraat.lostfilmnewtv.data.model.FavoriteReleasesResult
 import com.kraat.lostfilmnewtv.data.model.LostFilmSearchItem
@@ -25,11 +26,15 @@ import com.kraat.lostfilmnewtv.data.model.ReleaseSummary
 import com.kraat.lostfilmnewtv.data.repository.DetailsResult
 import com.kraat.lostfilmnewtv.data.repository.LostFilmRepository
 import com.kraat.lostfilmnewtv.data.repository.SearchResultsResult
+import com.kraat.lostfilmnewtv.di.PlaybackPreferencesModule
 import com.kraat.lostfilmnewtv.di.TestFakeRepository
 import com.kraat.lostfilmnewtv.navigation.AppLaunchTarget
+import com.kraat.lostfilmnewtv.playback.PlaybackPreferencesStore
 import com.kraat.lostfilmnewtv.ui.home.posterTag
+import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
+import dagger.hilt.android.testing.UninstallModules
 import javax.inject.Inject
 import org.junit.After
 import org.junit.Assert.assertTrue
@@ -46,7 +51,16 @@ import org.junit.rules.RuleChain
  * прямо в тесте.
  */
 @HiltAndroidTest
+@UninstallModules(PlaybackPreferencesModule::class)
 class AnonymousBrowsingSmokeTest {
+
+    // The device may reopen a saved catalog instead of the feed containing SMOKE_SUMMARY.
+    @BindValue
+    @JvmField
+    val preferences = PlaybackPreferencesStore(
+        ApplicationProvider.getApplicationContext(),
+        prefsName = "anonymous_browsing_smoke",
+    )
 
     private val hiltRule = HiltAndroidRule(this)
     private val composeRule = createEmptyComposeRule()
