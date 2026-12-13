@@ -72,6 +72,9 @@ interface LostFilmRepository {
 
     suspend fun loadSeriesGuide(detailsUrl: String): SeriesGuideResult
 
+    /** Серия для открытия сериала из каталога: первая непросмотренная, иначе последняя. */
+    suspend fun resolveSeriesEntryUrl(seriesUrl: String): String?
+
     suspend fun loadSeriesOverview(detailsUrl: String): SeriesOverviewResult
 
     suspend fun search(query: String): SearchResultsResult

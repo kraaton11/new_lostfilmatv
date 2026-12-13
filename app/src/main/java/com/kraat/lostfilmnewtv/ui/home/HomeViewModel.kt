@@ -106,6 +106,30 @@ class HomeViewModel @Inject constructor(
     private val _selectedNavItem = MutableStateFlow(NavItem.HOME)
     val selectedNavItem: StateFlow<NavItem> = _selectedNavItem.asStateFlow()
 
+    private val _openSeriesTarget = MutableStateFlow<OpenSeriesTarget?>(null)
+    val openSeriesTarget: StateFlow<OpenSeriesTarget?> = _openSeriesTarget.asStateFlow()
+    private var seriesEntryJob: Job? = null
+
+    /**
+     * Открывает сериал из каталога в карточке текущей серии.
+     * Если серию определить не удалось, показываем список серий.
+     */
+    fun onSeriesEntryRequested(seriesUrl: String) {
+        if (seriesEntryJob?.isActive == true) return
+        seriesEntryJob = viewModelScope.launch {
+            val entryEpisodeUrl = runCatching {
+                repository.resolveSeriesEntryUrl(seriesUrl)
+            }.getOrNull()
+            _openSeriesTarget.value = entryEpisodeUrl
+                ?.let(OpenSeriesTarget::Episode)
+                ?: OpenSeriesTarget.SeriesGuide(seriesUrl)
+        }
+    }
+
+    fun onSeriesEntryHandled() {
+        _openSeriesTarget.value = null
+    }
+
     val savedAppUpdate: StateFlow<SavedAppUpdate?> = appUpdateCoordinator.savedUpdateState
 
     private fun HomeUiState.resolveSelection(): HomeUiState =

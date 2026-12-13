@@ -6,6 +6,7 @@ import com.kraat.lostfilmnewtv.data.repository.FavoritesRepositoryImpl
 import java.io.IOException
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -79,6 +80,88 @@ class LostFilmRepositoryGuideSearchTest : LostFilmRepositoryTestBase() {
         )
 
         assertEquals(SeriesGuideResult.Error("offline"), result)
+    }
+
+    @Test
+    fun resolveSeriesEntryUrl_returnsFirstUnwatchedEpisode() = runTest {
+        val repository = createRepository(
+            pageHandler = { fixture("new-page-1.html") },
+            detailsHandler = tedDetailsHandler(),
+            watchedEpisodeMarksHandler = { """["810001001"]""" },
+            isAuthenticated = true,
+        )
+
+        val entryUrl = repository.resolveSeriesEntryUrl(
+            "https://www.lostfilm.today/series/Ted/",
+        )
+
+        assertEquals(
+            "https://www.lostfilm.today/series/Ted/season_2/episode_7/",
+            entryUrl,
+        )
+    }
+
+    @Test
+    fun resolveSeriesEntryUrl_returnsLatestEpisode_whenEverythingIsWatched() = runTest {
+        val repository = createRepository(
+            pageHandler = { fixture("new-page-1.html") },
+            detailsHandler = tedDetailsHandler(),
+            watchedEpisodeMarksHandler = { """["810001001","810002007","810002008"]""" },
+            isAuthenticated = true,
+        )
+
+        val entryUrl = repository.resolveSeriesEntryUrl(
+            "https://www.lostfilm.today/series/Ted/",
+        )
+
+        assertEquals(
+            "https://www.lostfilm.today/series/Ted/season_2/episode_8/",
+            entryUrl,
+        )
+    }
+
+    @Test
+    fun resolveSeriesEntryUrl_returnsLatestEpisode_forAnonymousViewer() = runTest {
+        val repository = createRepository(
+            pageHandler = { fixture("new-page-1.html") },
+            detailsHandler = tedDetailsHandler(),
+            isAuthenticated = false,
+        )
+
+        val entryUrl = repository.resolveSeriesEntryUrl(
+            "https://www.lostfilm.today/series/Ted/",
+        )
+
+        assertEquals(
+            "https://www.lostfilm.today/series/Ted/season_2/episode_8/",
+            entryUrl,
+        )
+    }
+
+    @Test
+    fun resolveSeriesEntryUrl_returnsNull_whenGuideFails() = runTest {
+        val repository = createRepository(
+            pageHandler = { fixture("new-page-1.html") },
+            detailsHandler = { throw IOException("offline") },
+            isAuthenticated = true,
+        )
+
+        val entryUrl = repository.resolveSeriesEntryUrl(
+            "https://www.lostfilm.today/series/Ted/",
+        )
+
+        assertNull(entryUrl)
+    }
+
+    private fun tedDetailsHandler(): suspend (String) -> String = { requestedUrl ->
+        when (requestedUrl) {
+            "https://www.lostfilm.today/series/Ted/" -> fixture("series-guide-ted-seasons.html")
+            "https://www.lostfilm.today/series/Ted/seasons" ->
+                org.jsoup.Jsoup.parse(fixture("series-guide-ted-seasons.html")).apply {
+                    select(".main_poster").remove()
+                }.outerHtml()
+            else -> error("Unexpected details request: $requestedUrl")
+        }
     }
 
     @Test

@@ -27,6 +27,7 @@ import com.kraat.lostfilmnewtv.ui.home.HomeScreen
 import com.kraat.lostfilmnewtv.ui.home.HomeScreenServices
 import com.kraat.lostfilmnewtv.ui.home.HomeViewModel
 import com.kraat.lostfilmnewtv.ui.home.NavItem
+import com.kraat.lostfilmnewtv.ui.home.OpenSeriesTarget
 import com.kraat.lostfilmnewtv.ui.overview.MovieOverviewRoute
 import com.kraat.lostfilmnewtv.ui.overview.SeriesOverviewRoute
 import com.kraat.lostfilmnewtv.ui.schedule.ScheduleRoute
@@ -88,6 +89,21 @@ internal fun NavGraphBuilder.homeGraph(
             }
         }
 
+        val openSeriesTarget by homeViewModel.openSeriesTarget.collectAsStateWithLifecycle()
+        LaunchedEffect(openSeriesTarget) {
+            when (val target = openSeriesTarget) {
+                null -> Unit
+                is OpenSeriesTarget.Episode -> {
+                    homeViewModel.onSeriesEntryHandled()
+                    navController.navigate(AppDestination.Details.createRoute(target.detailsUrl))
+                }
+                is OpenSeriesTarget.SeriesGuide -> {
+                    homeViewModel.onSeriesEntryHandled()
+                    navController.navigate(AppDestination.SeriesGuide.createRoute(target.seriesUrl))
+                }
+            }
+        }
+
         HomeScreen(
             state = state,
             services = HomeScreenServices(
@@ -109,9 +125,7 @@ internal fun NavGraphBuilder.homeGraph(
                 onOpenSeriesOverview = { url ->
                     navController.navigate(AppDestination.SeriesOverview.createRoute(url))
                 },
-                onOpenSeriesGuide = { url ->
-                    navController.navigate(AppDestination.SeriesGuide.createRoute(url))
-                },
+                onOpenSeries = homeViewModel::onSeriesEntryRequested,
                 onEndReached = homeViewModel::onEndReached,
                 onRetry = homeViewModel::onRetry,
                 onPagingRetry = homeViewModel::onPagingRetry,

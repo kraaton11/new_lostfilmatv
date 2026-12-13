@@ -100,6 +100,26 @@ internal class SeriesGuideLoader(
         }
     }
 
+    /**
+     * Серия, на которой логично открыть сериал из каталога: первая непросмотренная,
+     * иначе последняя. Без авторизации отметок о просмотре нет, поэтому анонимному
+     * зрителю показываем последнюю серию.
+     */
+    suspend fun resolveEntryEpisodeUrl(seriesUrl: String, strings: AppStrings): String? {
+        val guide = (loadSeriesGuide(seriesUrl, strings) as? SeriesGuideResult.Success)?.guide
+        val episodes = guide?.seasons
+            ?.sortedBy { it.seasonNumber }
+            ?.flatMap { season -> season.episodes.sortedBy { it.episodeNumber } }
+            .orEmpty()
+        val latest = episodes.lastOrNull()
+        val entryEpisode = when {
+            latest == null -> null
+            !hasAuthenticatedSession() -> latest
+            else -> episodes.firstOrNull { !it.isWatched } ?: latest
+        }
+        return entryEpisode?.detailsUrl
+    }
+
     suspend fun loadSeriesOverview(detailsUrl: String, strings: AppStrings): SeriesOverviewResult {
         val normalizedDetailsUrl = resolveUrl(detailsUrl, mirror.get())
         val seriesRootUrl = seriesRootUrl(normalizedDetailsUrl, mirror)

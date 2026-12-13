@@ -1486,7 +1486,7 @@ class HomeScreenTest {
                                 ),
                             )
                         },
-                        onOpenSeriesGuide = { opened = it },
+                        onOpenSeries = { opened = it },
                     ),
                 )
             }
