@@ -4,7 +4,6 @@ import android.view.KeyEvent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -109,6 +108,7 @@ internal fun HistoryRoute(
     val state = if (isAuthenticated) loadedState else HistoryState.SignIn
     val focusRequester = remember { FocusRequester() }
     val filtersRequester = remember { FocusRequester() }
+    val optionRequesters = remember { List(HistoryFilterOptions.size) { FocusRequester() } }
     val focusFilters =
         state == HistoryState.Loading || state is HistoryState.Loaded && state.entries.isEmpty()
     val listState = rememberLazyListState()
@@ -160,20 +160,22 @@ internal fun HistoryRoute(
         )
         if (isAuthenticated) {
             Row(
-                modifier = if (focusFilters) {
-                    Modifier.focusRequester(
-                        filtersRequester,
-                    ).focusable()
-                } else {
-                    Modifier
-                },
+                modifier = Modifier,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                HistoryFilterOptions.forEach { option ->
+                HistoryFilterOptions.forEachIndexed { index, option ->
                     TvColorKeyLabel(
                         stringResource(option.labelRes),
                         option.key,
                         selectedFilter == option.filter,
+                        modifier = Modifier.focusRequester(
+                            if (selectedFilter == option.filter) {
+                                filtersRequester
+                            } else {
+                                optionRequesters[index]
+                            },
+                        ),
+                        isFocusable = true,
                     ) {
                         selectFilter(option.filter)
                     }

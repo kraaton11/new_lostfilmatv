@@ -14,6 +14,10 @@
     <string name="home_empty_series">Пока нет сериалов</string>
     <string name="home_favorites_by_series">Избранное · По сериалам</string>
     <string name="home_favorites_by_episode">Избранное · По эпизодам</string>
+    <string name="home_card_menu_sort">Сортировка</string>
+    <string name="home_card_menu_status">Статус</string>
+    <string name="home_card_menu_filter">Показывать</string>
+    <string name="home_card_menu_view">Вид</string>
     <plurals name="home_favorite_series_count">
         <item quantity="one">%1$d сериал в избранном</item>
         <item quantity="few">%1$d сериала в избранном</item>

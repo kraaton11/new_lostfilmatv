@@ -111,6 +111,8 @@ internal fun HomeHeaderModeSegmentedControl(
 ) {
     val shape = MenuButtonShape
 
+    var focusedMode by remember { mutableStateOf<HomeFeedMode?>(null) }
+
     Column(
         modifier = modifier
             .then(if (showLabels) Modifier.fillMaxWidth() else Modifier.width(46.dp)),
@@ -129,6 +131,14 @@ internal fun HomeHeaderModeSegmentedControl(
                 mode = mode,
                 label = mode.segmentLabel(),
                 selected = currentMode == mode,
+                isFocused = focusedMode == mode,
+                onFocusChange = { isFocused ->
+                    if (isFocused) {
+                        focusedMode = mode
+                    } else if (focusedMode == mode) {
+                        focusedMode = null
+                    }
+                },
                 focusRequester = requester,
                 leftRequester = leftRequester,
                 rightRequester = rightEdgeRequester,
@@ -163,6 +173,8 @@ internal fun HomeModeSegmentButton(
     mode: HomeFeedMode,
     label: String,
     selected: Boolean,
+    isFocused: Boolean = false,
+    onFocusChange: (Boolean) -> Unit = {},
     focusRequester: FocusRequester,
     leftRequester: FocusRequester?,
     rightRequester: FocusRequester?,
@@ -176,7 +188,6 @@ internal fun HomeModeSegmentButton(
     isVisualFocusEnabled: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
-    var isFocused by remember { mutableStateOf(false) }
     val showFocusedStyle = isFocused && isVisualFocusEnabled
     val scale by animateFloatAsState(
         targetValue = if (showFocusedStyle) 1.04f else 1f,
@@ -239,10 +250,9 @@ internal fun HomeModeSegmentButton(
                 shape = shape,
             )
             .onFocusChanged {
-                isFocused = it.isFocused
+                onFocusChange(it.isFocused)
                 if (it.isFocused) onInteraction()
             }
-            .focusable()
             .combinedClickable(
                 role = Role.Button,
                 onClick = onClick,

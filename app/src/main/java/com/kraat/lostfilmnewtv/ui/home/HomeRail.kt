@@ -72,6 +72,7 @@ fun HomeRail(
     onItemFocused: (String) -> Unit,
     onRailFocusChanged: (Boolean) -> Unit,
     onOpenDetails: (String) -> Unit,
+    onItemLongClick: (ReleaseSummary) -> Unit = {},
     onMoveToPreviousMode: (() -> Unit)? = null,
     onMoveToNextMode: (() -> Unit)? = null,
     onEndReached: () -> Unit,
@@ -218,6 +219,7 @@ fun HomeRail(
                             }
                         }
                     val open = { onOpenDetails(item.detailsUrl) }
+                    val openMenu = { onItemLongClick(item) }
                     if (isCarousel) {
                         HomeCarouselCard(
                             item = item,
@@ -226,12 +228,14 @@ fun HomeRail(
                             isSeries = railId == HOME_RAIL_SERIES,
                             onClick = open,
                             modifier = cardModifier.size(carouselCardSize),
+                            onLongClick = openMenu,
                         )
                     } else {
                         PosterCard(
                             item = item,
                             onClick = open,
                             isFocused = focusedCardKey == item.detailsUrl,
+                            onLongClick = openMenu,
                             modifier = cardModifier,
                             preferSeriesPortrait = preferSeriesPortrait,
                             showReleaseLabel = railId == HOME_RAIL_ALL_NEW ||

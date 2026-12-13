@@ -27,12 +27,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.data.model.CatalogSort
+import com.kraat.lostfilmnewtv.data.model.ReleaseSummary
 import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
 import com.kraat.lostfilmnewtv.data.model.SeriesStatus
 import com.kraat.lostfilmnewtv.ui.components.LocalLostFilmBaseUrl
@@ -135,6 +138,7 @@ fun HomeScreen(
     var isContentRailFocused by remember(activeRailId) { mutableStateOf(false) }
     var isFilterFocusPending by remember(activeRailId) { mutableStateOf(false) }
     var showSeriesStatuses by remember(activeRailId) { mutableStateOf(false) }
+    var cardMenuTarget by remember { mutableStateOf<ReleaseSummary?>(null) }
     var statusReturnRequester by remember(activeRailId) { mutableStateOf<FocusRequester?>(null) }
     var isHomeMenuFocused by rememberSaveable { mutableStateOf(true) }
     val shouldShowHomeMenuLabels = state.isHomeMenuLabelsEnabled || isHomeMenuFocused
@@ -303,6 +307,15 @@ fun HomeScreen(
         }
     }
 
+    fun closeCardMenu(restoreFocus: Boolean = true) {
+        val target = cardMenuTarget ?: return
+        cardMenuTarget = null
+        if (restoreFocus) {
+            focusedItemKey = target.detailsUrl
+            contentReturnFocusRequestVersion += 1
+        }
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -444,7 +457,7 @@ fun HomeScreen(
                 showLabels = shouldShowHomeMenuLabels,
                 menuLabelsEnabled = state.isHomeMenuLabelsEnabled,
                 onHomeMenuLabelsVisibilitySelected = actions.onHomeMenuLabelsVisibilitySelected,
-                isVisualFocusEnabled = !isSwitchingModeFromRail,
+                isVisualFocusEnabled = !isSwitchingModeFromRail && !isContentRailFocused,
                 modifier = Modifier
                     .width(if (shouldShowHomeMenuLabels) ExpandedMenuWidth else CollapsedMenuWidth)
                     .fillMaxHeight(),
@@ -495,6 +508,7 @@ fun HomeScreen(
                     focusedItemKey = detailsUrl
                     actions.onItemFocused(detailsUrl)
                 },
+                onItemLongClick = { item -> cardMenuTarget = item },
                 onRailFocusChanged = { isFocused ->
                     isContentRailFocused = isFocused
                     if (isFocused) {
@@ -520,6 +534,103 @@ fun HomeScreen(
                         focusFilterDuringReload()
                         showSeriesStatuses = false
                         actions.onSeriesStatusSelected(status)
+                    }
+                },
+            )
+        }
+        val menuTarget = cardMenuTarget
+        if (menuTarget != null) {
+            BackHandler { closeCardMenu() }
+            HomeCardMenu(
+                title = menuTarget.titleRu,
+                items = buildList {
+                    if (isCatalog || isFavoriteSeries) {
+                        add(
+                            HomeCardMenuItem(
+                                label = stringResource(R.string.home_card_menu_sort),
+                                isHeader = true,
+                            ),
+                        )
+                        sortOptions.forEach { option ->
+                            add(
+                                HomeCardMenuItem(
+                                    label = stringResource(option.labelRes),
+                                    isSelected = option.sort == activeModeData.catalogSort,
+                                    onClick = {
+                                        closeCardMenu(restoreFocus = false)
+                                        selectCatalogSort(option.sort)
+                                    },
+                                ),
+                            )
+                        }
+                    }
+                    if (isSeriesCatalog) {
+                        add(
+                            HomeCardMenuItem(
+                                label = stringResource(R.string.home_card_menu_status),
+                                isHeader = true,
+                            ),
+                        )
+                        SeriesStatus.entries.forEach { status ->
+                            add(
+                                HomeCardMenuItem(
+                                    label = stringResource(status.labelRes),
+                                    isSelected = status == seriesStatus,
+                                    onClick = {
+                                        closeCardMenu(restoreFocus = false)
+                                        actions.onSeriesStatusSelected(status)
+                                    },
+                                ),
+                            )
+                        }
+                    }
+                    if (hasReleaseWatchFilter) {
+                        add(
+                            HomeCardMenuItem(
+                                label = stringResource(R.string.home_card_menu_filter),
+                                isHeader = true,
+                            ),
+                        )
+                        releaseFilterOptions.forEach { option ->
+                            add(
+                                HomeCardMenuItem(
+                                    label = stringResource(option.labelRes),
+                                    isSelected = option.filter == releaseWatchFilter,
+                                    onClick = {
+                                        closeCardMenu(restoreFocus = false)
+                                        selectReleaseFilter(option.filter)
+                                    },
+                                ),
+                            )
+                        }
+                    }
+                    if (isFavorites) {
+                        add(
+                            HomeCardMenuItem(
+                                label = stringResource(R.string.home_card_menu_view),
+                                isHeader = true,
+                            ),
+                        )
+                        add(
+                            HomeCardMenuItem(
+                                label = stringResource(R.string.settings_favorites_by_series),
+                                isSelected = !isFavoriteSeries,
+                                onClick = {
+                                    closeCardMenu(restoreFocus = false)
+                                    switchFavoritesView()
+                                },
+                            ),
+                        )
+                        add(
+                            HomeCardMenuItem(
+                                label = stringResource(R.string.settings_favorites_by_episodes),
+                                isSelected = isFavoriteSeries,
+                                onClick = {
+                                    closeCardMenu(restoreFocus = false)
+                                    switchFavoritesView()
+                                },
+                            ),
+                        )
                     }
                 },
             )

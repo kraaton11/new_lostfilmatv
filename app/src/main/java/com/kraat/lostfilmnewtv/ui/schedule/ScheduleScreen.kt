@@ -6,7 +6,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,7 +36,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
@@ -102,14 +100,14 @@ fun ScheduleScreen(
     val firstItemRequester = remember { FocusRequester() }
     val retryRequester = remember { FocusRequester() }
     val modeRequester = remember { FocusRequester() }
-    var isSwitchingMode by remember { mutableStateOf(false) }
+    val alternateModeRequester = remember { FocusRequester() }
     val days = state.schedule?.days.orEmpty()
     val hasScheduleItems = days.any { it.items.isNotEmpty() }
+    val allModeRequester = if (state.favoritesOnly) alternateModeRequester else modeRequester
+    val favoritesModeRequester = if (state.favoritesOnly) modeRequester else alternateModeRequester
 
     fun selectMode(favoritesOnly: Boolean) {
         if (favoritesOnly == state.favoritesOnly) return
-        isSwitchingMode = true
-        modeRequester.requestFocus()
         onModeSelected(favoritesOnly)
     }
 
@@ -120,7 +118,6 @@ fun ScheduleScreen(
             else -> modeRequester
         }
         requestFocusWhenReady(target)
-        if (target != modeRequester) isSwitchingMode = false
     }
 
     Box(
@@ -153,15 +150,7 @@ fun ScheduleScreen(
             )
 
             Row(
-                modifier = Modifier
-                    .focusRequester(modeRequester)
-                    .focusProperties {
-                        canFocus =
-                            isSwitchingMode ||
-                            !hasScheduleItems &&
-                            state.errorMessage == null
-                    }
-                    .focusable(),
+                modifier = Modifier,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -169,6 +158,8 @@ fun ScheduleScreen(
                     stringResource(R.string.schedule_filter_all),
                     RemoteColorKey.Red,
                     selected = !state.favoritesOnly,
+                    modifier = Modifier.focusRequester(allModeRequester),
+                    isFocusable = true,
                 ) {
                     selectMode(false)
                 }
@@ -176,6 +167,8 @@ fun ScheduleScreen(
                     stringResource(R.string.schedule_filter_favorites),
                     RemoteColorKey.Green,
                     selected = state.favoritesOnly,
+                    modifier = Modifier.focusRequester(favoritesModeRequester),
+                    isFocusable = true,
                 ) {
                     selectMode(true)
                 }

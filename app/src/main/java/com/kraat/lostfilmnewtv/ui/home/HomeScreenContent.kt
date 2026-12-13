@@ -63,6 +63,7 @@ internal fun RowScope.HomeContentColumn(
     onOpenSeriesStatuses: () -> Unit,
     onSwitchFavoritesView: () -> Unit,
     onItemFocused: (String) -> Unit,
+    onItemLongClick: (ReleaseSummary) -> Unit,
     onRailFocusChanged: (Boolean) -> Unit,
     onMoveToPreviousMode: () -> Unit,
     onMoveToNextMode: () -> Unit,
@@ -219,6 +220,7 @@ internal fun RowScope.HomeContentColumn(
                                 leftTargetRequester = headerPrimaryRequester,
                                 isPaging = activeModeData.isPaging,
                                 onItemFocused = onItemFocused,
+                                onItemLongClick = onItemLongClick,
                                 onRailFocusChanged = onRailFocusChanged,
                                 onOpenDetails = if (isSeriesCatalog || isFavoriteSeries) {
                                     actions.onOpenSeries

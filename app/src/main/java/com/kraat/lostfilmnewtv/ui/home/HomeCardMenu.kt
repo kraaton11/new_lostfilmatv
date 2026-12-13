@@ -1,0 +1,152 @@
+package com.kraat.lostfilmnewtv.ui.home
+
+import android.os.SystemClock
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.kraat.lostfilmnewtv.ui.components.isTvActivationKey
+import com.kraat.lostfilmnewtv.ui.components.tvPanelSurface
+import com.kraat.lostfilmnewtv.ui.theme.HomeTextSecondary
+import com.kraat.lostfilmnewtv.ui.theme.LocalLostFilmColors
+import com.kraat.lostfilmnewtv.ui.theme.LostFilmShapes
+import com.kraat.lostfilmnewtv.ui.theme.TextPrimary
+
+/** Пункт контекстного меню карточки. [isHeader] — нефокусируемый заголовок группы. */
+internal data class HomeCardMenuItem(
+    val label: String,
+    val isSelected: Boolean = false,
+    val isHeader: Boolean = false,
+    val onClick: () -> Unit = {},
+)
+
+/** Окно после открытия меню, в котором отпускание клавиши-открывашки не считается нажатием. */
+private const val OPENING_PRESS_WINDOW_MILLIS = 1500L
+
+/** Модальное меню карточки: открывается долгим нажатием OK на постере. */
+@Composable
+internal fun HomeCardMenu(
+    title: String,
+    items: List<HomeCardMenuItem>,
+    modifier: Modifier = Modifier,
+) {
+    val firstRequester = remember { FocusRequester() }
+    val firstFocusableIndex = items.indexOfFirst { !it.isHeader }
+    val lastFocusableIndex = items.indexOfLast { !it.isHeader }
+    LaunchedEffect(items.size) { requestFocusWhenReady(firstRequester) }
+    val openedAt = remember { SystemClock.uptimeMillis() }
+    var swallowedOpeningRelease by remember { mutableStateOf(false) }
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxSize()
+            .onPreviewKeyEvent { event ->
+                val isOpeningRelease = !swallowedOpeningRelease &&
+                    event.type == KeyEventType.KeyUp &&
+                    event.key.isTvActivationKey() &&
+                    SystemClock.uptimeMillis() - openedAt < OPENING_PRESS_WINDOW_MILLIS
+                if (isOpeningRelease) {
+                    swallowedOpeningRelease = true
+                }
+                isOpeningRelease
+            }
+            .background(LocalLostFilmColors.current.scrim.copy(alpha = 0.7f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            modifier = Modifier
+                .widthIn(min = 320.dp, max = 560.dp)
+                .width(IntrinsicSize.Max)
+                .heightIn(max = maxHeight * 0.9f)
+                .testTag("home-card-menu")
+                .tvPanelSurface(gradient = true)
+                .padding(18.dp)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(
+                text = title,
+                color = TextPrimary,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 2,
+            )
+            items.forEachIndexed { index, item ->
+                if (item.isHeader) {
+                    Text(
+                        text = item.label,
+                        color = HomeTextSecondary,
+                        fontSize = 12.sp,
+                        modifier = Modifier.padding(top = 6.dp),
+                    )
+                } else {
+                    var focused by remember(index, item) { mutableStateOf(false) }
+                    Button(
+                        onClick = item.onClick,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("home-card-menu-item:$index")
+                            .border(
+                                2.dp,
+                                if (focused) TextPrimary else Color.Transparent,
+                                LostFilmShapes.ExtraLarge,
+                            )
+                            .onFocusChanged { focused = it.isFocused }
+                            .then(
+                                if (index == firstFocusableIndex) {
+                                    Modifier.focusRequester(firstRequester)
+                                } else {
+                                    Modifier
+                                },
+                            )
+                            .focusProperties {
+                                left = FocusRequester.Cancel
+                                right = FocusRequester.Cancel
+                                if (index == firstFocusableIndex) up = FocusRequester.Cancel
+                                if (index == lastFocusableIndex) down = FocusRequester.Cancel
+                            },
+                    ) {
+                        Text(
+                            text = item.label + if (item.isSelected) " ✓" else "",
+                            maxLines = 2,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
