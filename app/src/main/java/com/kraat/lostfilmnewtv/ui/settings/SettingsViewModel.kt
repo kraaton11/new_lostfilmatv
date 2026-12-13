@@ -1,6 +1,5 @@
 package com.kraat.lostfilmnewtv.ui.settings
 
-import android.os.SystemClock
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -24,9 +23,7 @@ import com.kraat.lostfilmnewtv.ui.theme.AppTheme
 import com.kraat.lostfilmnewtv.ui.theme.ThemeController
 import com.kraat.lostfilmnewtv.updates.AppUpdateBackgroundScheduler
 import com.kraat.lostfilmnewtv.updates.AppUpdateCoordinator
-import com.kraat.lostfilmnewtv.updates.AppUpdateRefreshResult
 import com.kraat.lostfilmnewtv.updates.ReleaseApkLauncher
-import com.kraat.lostfilmnewtv.updates.SavedAppUpdate
 import com.kraat.lostfilmnewtv.updates.UpdateCheckMode
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.IOException
@@ -43,8 +40,6 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -68,16 +63,10 @@ class SettingsViewModel @Inject constructor(
     private val lostFilmMirror: LostFilmBaseUrl = LostFilmBaseUrl(),
 ) : ViewModel() {
 
-    private val savedUpdateState: StateFlow<SavedAppUpdate?> = appUpdateCoordinator.savedUpdateState
-
-    private var activeRefreshJob: Job? = null
-    private var installJob: Job? = null
     private var torrServeClientCheckJob: Job? = null
     private var phoneAddressJob: Job? = null
-    private var refreshRequestToken: Long = 0
-    private var lastCheckElapsedMs: Long? = null
 
-    private val initialSavedUpdate = savedUpdateState.value
+    private val initialSavedUpdate = appUpdateCoordinator.savedUpdateState.value
 
     private val initialLostFilmHost = preferencesStore.readLostFilmBaseUrl()
 
@@ -106,7 +95,8 @@ class SettingsViewModel @Inject constructor(
     )
     val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
 
-    private val _railVisibilityEvents = MutableSharedFlow<Boolean>(extraBufferCapacity = 1)
+    private val _railVisibilityEvents =
+        MutableSharedFlow<Boolean>(extraBufferCapacity = 1)
     val railVisibilityEvents: SharedFlow<Boolean> = _railVisibilityEvents.asSharedFlow()
     private val _homeModeVisibilityEvents =
         MutableSharedFlow<Pair<HomeFeedMode, Boolean>>(extraBufferCapacity = 4)
@@ -117,8 +107,18 @@ class SettingsViewModel @Inject constructor(
     val homeMenuLabelsVisibilityEvents: SharedFlow<Boolean> =
         _homeMenuLabelsVisibilityEvents.asSharedFlow()
 
-    private val _diagnosticsReports = MutableSharedFlow<String>(extraBufferCapacity = 1)
+    private val _diagnosticsReports =
+        MutableSharedFlow<String>(extraBufferCapacity = 1)
     val diagnosticsReports: SharedFlow<String> = _diagnosticsReports.asSharedFlow()
+
+    private val updateController = UpdateSettingsController(
+        strings = strings,
+        appUpdateCoordinator = appUpdateCoordinator,
+        releaseApkLauncher = releaseApkLauncher,
+        scope = viewModelScope,
+        ioDispatcher = ioDispatcher,
+        uiState = _uiState,
+    )
 
     private val torrServeController = TorrServeAndMirrorSettingsController(
         strings = strings,
@@ -141,16 +141,6 @@ class SettingsViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             themeController.theme.collect { theme -> _uiState.update { it.copy(appTheme = theme) } }
-        }
-        viewModelScope.launch(ioDispatcher) {
-            savedUpdateState.drop(1).collectLatest { savedUpdate ->
-                _uiState.update {
-                    it.copy(
-                        savedAppUpdate = savedUpdate,
-                        installUrl = savedUpdate?.apkUrl,
-                    )
-                }
-            }
         }
     }
 
@@ -190,7 +180,9 @@ class SettingsViewModel @Inject constructor(
         ) {
             onCheckTorrServeClick()
         }
-        if (_uiState.value.updateMode == UpdateCheckMode.QUIET_CHECK) refreshUpdateInfo()
+        if (_uiState.value.updateMode == UpdateCheckMode.QUIET_CHECK) {
+            updateController.refreshUpdateInfo()
+        }
     }
 
     private fun checkTorrServeClient() {
@@ -238,7 +230,7 @@ class SettingsViewModel @Inject constructor(
             revert = { _uiState.update { it.copy(updateMode = previousUpdateMode) } },
             afterWrite = {
                 appUpdateBackgroundScheduler.syncForCurrentMode()
-                if (mode == UpdateCheckMode.QUIET_CHECK) refreshUpdateInfo()
+                if (mode == UpdateCheckMode.QUIET_CHECK) updateController.refreshUpdateInfo()
             },
         )
     }
@@ -489,145 +481,14 @@ class SettingsViewModel @Inject constructor(
 
     fun onCheckTorrServeClick() = torrServeController.onCheckTorrServeClick()
 
-    fun onCheckForUpdatesClick() {
-        val now = SystemClock.elapsedRealtime()
-        val lastCheck = lastCheckElapsedMs
-        if (lastCheck != null && now - lastCheck < UPDATE_CHECK_DEBOUNCE_MS) return
-        lastCheckElapsedMs = now
-        refreshUpdateInfo()
-    }
+    fun onCheckForUpdatesClick() = updateController.onCheckForUpdatesClick()
 
-    fun onInstallUpdateFailed() {
-        _uiState.update {
-            it.copy(
-                statusText = strings[R.string.update_open_failed],
-                isDownloadingUpdate = false,
-                installDownloadProgress = null,
-            )
-        }
-    }
+    fun onInstallUpdateFailed() = updateController.onInstallUpdateFailed()
 
-    fun onInstallDownloadProgress(isDownloading: Boolean) {
-        _uiState.update {
-            it.copy(
-                isDownloadingUpdate = isDownloading,
-                installDownloadProgress = if (isDownloading) it.installDownloadProgress else null,
-                statusText = if (isDownloading) {
-                    strings[R.string.update_downloading]
-                } else {
-                    it.statusText
-                },
-            )
-        }
-    }
+    fun onInstallDownloadProgress(isDownloading: Boolean) =
+        updateController.onInstallDownloadProgress(isDownloading)
 
-    private fun onInstallDownloadProgress(progress: Int) {
-        val percent = progress.coerceIn(0, 100)
-        _uiState.update {
-            it.copy(
-                isDownloadingUpdate = true,
-                installDownloadProgress = percent,
-                statusText = "${strings[R.string.update_downloading]} $percent%",
-            )
-        }
-    }
-
-    fun installUpdate() {
-        if (installJob?.isActive == true || _uiState.value.isCheckingForUpdates) return
-        _uiState.update {
-            it.copy(statusText = strings[R.string.update_checking], isCheckingForUpdates = true)
-        }
-        installJob = viewModelScope.launch(ioDispatcher) {
-            try {
-                val result = appUpdateCoordinator.refreshSavedUpdateState()
-                _uiState.update { it.toCheckedState(result, strings) }
-                if (result !is AppUpdateRefreshResult.UpdateSaved) return@launch
-
-                onInstallDownloadProgress(0)
-                val launched = releaseApkLauncher.launch(
-                    apkUrl = result.savedUpdate.apkUrl,
-                    onDownloadingChange = { onInstallDownloadProgress(it) },
-                    onDownloadProgress = { onInstallDownloadProgress(it) },
-                )
-                if (launched) {
-                    _uiState.update {
-                        it.copy(
-                            statusText = strings[R.string.update_installer_open],
-                            isDownloadingUpdate = false,
-                            installDownloadProgress = null,
-                        )
-                    }
-                } else {
-                    onInstallUpdateFailed()
-                }
-            } finally {
-                installJob = null
-            }
-        }
-    }
-
-    private fun refreshUpdateInfo() {
-        if (installJob?.isActive == true) return
-        val requestToken = ++refreshRequestToken
-        activeRefreshJob?.cancel()
-        _uiState.update {
-            it.copy(
-                statusText = strings[R.string.update_checking],
-                isCheckingForUpdates = true,
-                isDownloadingUpdate = false,
-                installDownloadProgress = null,
-            )
-        }
-        activeRefreshJob = viewModelScope.launch(ioDispatcher) {
-            val result = appUpdateCoordinator.refreshSavedUpdateState()
-            if (refreshRequestToken == requestToken) {
-                _uiState.update { it.toCheckedState(result, strings) }
-            }
-        }
-    }
-}
-
-private fun SettingsUiState.toCheckedState(
-    result: AppUpdateRefreshResult,
-    strings: AppStrings,
-): SettingsUiState = when (result) {
-    is AppUpdateRefreshResult.UpToDate -> copy(
-        installedVersionText = result.installedVersion,
-        savedAppUpdate = null,
-        latestVersionText = result.installedVersion,
-        statusText = strings[R.string.update_current],
-        isCheckingForUpdates = false,
-        isDownloadingUpdate = false,
-        installDownloadProgress = null,
-        installUrl = null,
-    )
-    is AppUpdateRefreshResult.UpdateSaved -> copy(
-        savedAppUpdate = result.savedUpdate.copy(manuallyChecked = true),
-        latestVersionText = result.savedUpdate.latestVersion,
-        statusText = strings[R.string.settings_updates_available],
-        isCheckingForUpdates = false,
-        isDownloadingUpdate = false,
-        installDownloadProgress = null,
-        installUrl = result.savedUpdate.apkUrl,
-    )
-    is AppUpdateRefreshResult.FailedKeptPrevious -> copy(
-        installedVersionText = result.installedVersion,
-        statusText = result.message,
-        isCheckingForUpdates = false,
-        isDownloadingUpdate = false,
-        installDownloadProgress = null,
-    )
-    is AppUpdateRefreshResult.FailedEmpty -> copy(
-        installedVersionText = result.installedVersion,
-        savedAppUpdate = null,
-        latestVersionText = null,
-        statusText = result.message,
-        isCheckingForUpdates = false,
-        isDownloadingUpdate = false,
-        installDownloadProgress = null,
-        installUrl = null,
-    )
+    fun installUpdate() = updateController.installUpdate()
 }
 
 private const val TAG = "SettingsViewModel"
-private const val UPDATE_CHECK_DEBOUNCE_MS = 1000L

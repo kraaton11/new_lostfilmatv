@@ -49,6 +49,8 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mockito.mock
@@ -130,6 +132,39 @@ class SettingsViewModelTest {
         assertEquals("1.0.0", viewModel.uiState.value.installedVersionText)
         assertEquals("1.0.0", viewModel.uiState.value.latestVersionText)
         assertEquals("Установлена последняя версия", viewModel.uiState.value.statusText)
+    }
+
+    @Test
+    fun installIgnoresRepeatedClicksAndChecksUntilInstallerOpens() = runTest(dispatcher) {
+        val refresher = FakeUpdateRefresher()
+        val pending = refresher.enqueueDeferred()
+        val viewModel = createViewModel(
+            installedVersion = "1.0.0",
+            initialPlaybackQuality = PlaybackQualityPreference.Q1080,
+            initialUpdateMode = UpdateCheckMode.MANUAL,
+            refreshSavedUpdateState = refresher::invoke,
+            ioDispatcher = dispatcher,
+        )
+
+        viewModel.installUpdate()
+        advanceUntilIdle()
+        viewModel.installUpdate()
+        viewModel.onCheckForUpdatesClick()
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.isCheckingForUpdates)
+        assertEquals(1, refresher.callCount)
+
+        pending.complete(
+            AppUpdateRefreshResult.UpdateSaved(
+                SavedAppUpdate("1.1.0", "https://example.test/app.apk"),
+            ),
+        )
+        advanceUntilIdle()
+        val state = viewModel.uiState.value
+        assertEquals("Открыт установщик обновления", state.statusText)
+        assertFalse(state.isCheckingForUpdates)
+        assertFalse(state.isDownloadingUpdate)
+        assertEquals(null, state.installDownloadProgress)
     }
 
     @Test
