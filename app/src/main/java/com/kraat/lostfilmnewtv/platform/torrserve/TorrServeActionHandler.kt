@@ -26,16 +26,17 @@ class TorrServeActionHandler(
     ): TorrServeOpenResult {
         val builtUrl = builder.build(rawUrl) ?: return TorrServeOpenResult.LaunchError
 
-        // Адрес SiLO-сервера задан в настройках — идём через него в первую очередь:
-        // добавляем magnet на сервер и открываем поток в локальном клиенте.
-        val siloBaseUrl = siloServerBaseUrl().trim()
-        if (siloBaseUrl.isNotBlank() && siloServerClient != null) {
-            val openedViaSilo = openViaSiloServer(context, builtUrl, title, poster, siloBaseUrl)
-            if (openedViaSilo) return TorrServeOpenResult.Success
+        // SiLO выдаёт видеопоток напрямую, без Android-клиента TorrServe.
+        val baseUrl = siloServerBaseUrl().trim()
+        val serverAvailable = baseUrl.isNotBlank() && siloServerClient?.isAvailable(baseUrl) == true
+        if (serverAvailable && openViaSiloServer(context, builtUrl, title, poster, baseUrl)) {
+            return TorrServeOpenResult.Success
         }
 
         val clients = resolveClients()
-        if (clients.isEmpty()) return TorrServeOpenResult.Unavailable
+        if (clients.isEmpty()) {
+            return if (serverAvailable) TorrServeOpenResult.LaunchError else TorrServeOpenResult.Unavailable
+        }
 
         val taggedTitle = if (title.isNotBlank()) "[LF] $title" else ""
         // Основной клиент — первый в списке, остальные пробуем при неудаче запуска.
@@ -83,25 +84,14 @@ class TorrServeActionHandler(
             null
         } ?: return false
 
-        // Поток с SiLO-сервера открываем в SiLO-клиенте: MatriX получает URL потока
-        // и пытается добавить его как торрент («Не удалось добавить торрент»).
-        // Если SiLO-клиента нет, пробуем остальные клиенты как запасной вариант.
-        val clients = resolveClients()
-        val ordered = listOf(TorrServeClient.SILO) + clients.filter { it != TorrServeClient.SILO }
-        for (client in ordered) {
-            val launched = withContext(mainDispatcher) {
-                launcher.launch(context, streamUrl, taggedTitle, poster, client)
-            }
-            if (launched) return true
+        // Сервер уже добавил торрент. Готовый поток открывает видеоплеер.
+        return withContext(mainDispatcher) {
+            launcher.launchVideo(context, streamUrl, taggedTitle)
         }
-        return false
     }
 
     private suspend fun resolveClients(): List<TorrServeClient> {
-        val resolved = clientResolver?.let { withContext(ioDispatcher) { it.resolveClients() } }
-        if (!resolved.isNullOrEmpty()) return resolved
-        // Resolver не задан или не знает клиента — уточняем через probe:
-        // если он доступен, открываем через MatriX (основной клиент).
+        clientResolver?.let { return withContext(ioDispatcher) { it.resolveClients() } }
         return if (withContext(ioDispatcher) { probe.isAvailable() }) {
             listOf(TorrServeClient.MATRIX)
         } else {

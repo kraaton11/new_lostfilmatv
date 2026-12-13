@@ -17,6 +17,8 @@ fun interface TorrServeClientResolver {
 }
 
 fun interface TorrServeUrlLauncher {
+    suspend fun launchVideo(context: android.content.Context, url: String, title: String): Boolean = false
+
     suspend fun launch(
         context: android.content.Context,
         torrServeUrl: String,

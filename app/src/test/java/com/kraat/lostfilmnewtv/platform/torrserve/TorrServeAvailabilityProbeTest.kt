@@ -27,7 +27,7 @@ class TorrServeAvailabilityProbeTest {
     }
 
     @Test
-    fun available_whenTorrServeMainActivityResolves() = runTest {
+    fun available_whenTorrServePlayActivityResolves() = runTest {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         registerMatrix(context)
 
@@ -38,7 +38,7 @@ class TorrServeAvailabilityProbeTest {
     }
 
     @Test
-    fun unavailable_whenTorrServeMainActivityDoesNotResolve() = runTest {
+    fun unavailable_whenTorrServePlayActivityDoesNotResolve() = runTest {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
 
         val probe = TorrServeAvailabilityProbe(context)
@@ -77,13 +77,13 @@ class TorrServeAvailabilityProbeTest {
         val resolveInfo = ResolveInfo().apply {
             activityInfo = ActivityInfo().apply {
                 packageName = TorrServeLauncher.TORRSERVE_PACKAGE
-                name = TorrServeLauncher.TORRSERVE_MAIN_ACTIVITY
+                name = TorrServeLauncher.TORRSERVE_PLAY_ACTIVITY
             }
         }
         shadowOf(context.packageManager).addResolveInfoForIntent(
-            Intent(Intent.ACTION_MAIN).setClassName(
+            Intent(Intent.ACTION_VIEW).setClassName(
                 TorrServeLauncher.TORRSERVE_PACKAGE,
-                TorrServeLauncher.TORRSERVE_MAIN_ACTIVITY,
+                TorrServeLauncher.TORRSERVE_PLAY_ACTIVITY,
             ),
             resolveInfo,
         )

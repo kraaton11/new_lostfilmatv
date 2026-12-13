@@ -2,8 +2,7 @@ package com.kraat.lostfilmnewtv.ui.settings
 
 import com.kraat.lostfilmnewtv.data.mirror.LostFilmBaseUrl
 import com.kraat.lostfilmnewtv.data.mirror.LostFilmMirrorChecker
-import com.kraat.lostfilmnewtv.platform.torrserve.SiloServerClient
-import com.kraat.lostfilmnewtv.platform.torrserve.normalizeSiloBaseUrl
+import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeClient
 import com.kraat.lostfilmnewtv.playback.PlaybackPreferencesStore
 import com.kraat.lostfilmnewtv.tvchannel.AndroidTvChannelMode
 import kotlinx.coroutines.CancellationException
@@ -24,7 +23,6 @@ import kotlinx.coroutines.withContext
 internal class TorrServeAndMirrorSettingsController(
     private val preferencesStore: PlaybackPreferencesStore,
     private val torrServeEndpointChecker: TorrServeEndpointChecker,
-    private val siloServerClient: SiloServerClient? = null,
     private val lostFilmMirrorChecker: LostFilmMirrorChecker,
     private val lostFilmMirror: LostFilmBaseUrl,
     private val scope: CoroutineScope,
@@ -41,8 +39,6 @@ internal class TorrServeAndMirrorSettingsController(
 ) {
     private var torrServeCheckJob: Job? = null
     private var lostFilmCheckJob: Job? = null
-    private var siloServerCheckJob: Job? = null
-    private var siloServerEditJob: Job? = null
 
     private fun persist(
         write: suspend () -> Result<Unit>,
@@ -247,106 +243,6 @@ internal class TorrServeAndMirrorSettingsController(
         )
     }
 
-    internal fun onSiloServerBaseUrlChanged(value: String) {
-        siloServerCheckJob?.cancel()
-        siloServerEditJob?.cancel()
-        uiState.update {
-            it.copy(
-                siloServerBaseUrl = value,
-                siloServerStatusText = null,
-                isCheckingSiloServer = false,
-                isSiloServerConnected = false,
-            )
-        }
-        siloServerEditJob = scope.launch(ioDispatcher) {
-            val saved = preferencesStore.readSiloServerBaseUrl()
-            uiState.update {
-                val equivalent = it.siloServerBaseUrl == saved ||
-                    normalizeSiloBaseUrl(it.siloServerBaseUrl)?.let { normalized ->
-                        normalized == normalizeSiloBaseUrl(saved)
-                    } == true ||
-                    (it.siloServerBaseUrl.isBlank() && saved.isBlank())
-                it.copy(hasUnsavedSiloServerChanges = !equivalent)
-            }
-        }
-    }
-
-    internal fun onSaveSiloServerClick() {
-        val raw = uiState.value.siloServerBaseUrl.trim()
-        val normalized = if (raw.isBlank()) "" else normalizeSiloBaseUrl(raw)
-        if (raw.isNotBlank() && normalized == null) {
-            uiState.update { it.copy(siloServerStatusText = "Неверный адрес SiLO") }
-            return
-        }
-        scope.launch(ioDispatcher) {
-            val result = preferencesStore.writeSiloServerBaseUrl(normalized.orEmpty())
-            if (result.isFailure) {
-                uiState.update {
-                    it.copy(siloServerStatusText = "Не удалось сохранить настройки SiLO")
-                }
-                return@launch
-            }
-            uiState.update {
-                it.copy(
-                    siloServerBaseUrl = normalized.orEmpty(),
-                    hasUnsavedSiloServerChanges = false,
-                    settingsSaveErrorText = null,
-                )
-            }
-            onCheckSiloServerClick()
-        }
-    }
-
-    internal fun onResetSiloServerClick() {
-        persist(
-            { preferencesStore.writeSiloServerBaseUrl("") },
-            {
-                uiState.update {
-                    it.copy(
-                        siloServerBaseUrl = "",
-                        hasUnsavedSiloServerChanges = false,
-                        isSiloServerConnected = false,
-                        siloServerStatusText = null,
-                    )
-                }
-            },
-        )
-    }
-
-    internal fun onCheckSiloServerClick() {
-        if (siloServerCheckJob?.isActive == true) return
-        val settings = uiState.value
-        uiState.update {
-            it.copy(
-                isCheckingSiloServer = true,
-                isSiloServerConnected = false,
-                siloServerStatusText = "Проверяем SiLO…",
-            )
-        }
-        siloServerCheckJob = scope.launch {
-            val client = siloServerClient
-            val result = if (client == null) {
-                false
-            } else {
-                runCatching {
-                    withContext(ioDispatcher) { client.isAvailable(settings.siloServerBaseUrl) }
-                }.getOrDefault(false)
-            }
-            uiState.update {
-                val message = when {
-                    settings.siloServerBaseUrl.isBlank() -> "Адрес SiLO не указан"
-                    result -> "SiLO подключён"
-                    else -> "SiLO по указанному адресу не ответил"
-                }
-                it.copy(
-                    isCheckingSiloServer = false,
-                    isSiloServerConnected = result,
-                    siloServerStatusText = message,
-                )
-            }
-        }
-    }
-
     internal fun onCheckTorrServeClick() {
         if (torrServeCheckJob?.isActive == true) return
         val settings = uiState.value
@@ -374,7 +270,11 @@ internal class TorrServeAndMirrorSettingsController(
                 val message = when {
                     result == null -> "Не удалось проверить TorrServe"
                     result.normalizedBaseUrl == null -> "Неверный адрес TorrServe"
-                    result.isEndpointReachable -> "Подключён"
+                    result.isEndpointReachable -> when (result.client) {
+                        TorrServeClient.SILO -> "SiLO подключён"
+                        TorrServeClient.MATRIX -> "MatriX подключён"
+                        null -> "Подключён"
+                    }
                     result.isAuthorizationRejected -> "Проверьте логин и пароль"
                     else -> "Сервер по указанному адресу не ответил"
                 }

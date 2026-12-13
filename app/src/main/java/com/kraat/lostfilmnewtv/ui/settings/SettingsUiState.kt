@@ -1,5 +1,6 @@
 package com.kraat.lostfilmnewtv.ui.settings
 
+import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeClient
 import com.kraat.lostfilmnewtv.playback.PlaybackQualityPreference
 import com.kraat.lostfilmnewtv.playback.WatchedMarkingMode
 import com.kraat.lostfilmnewtv.tvchannel.AndroidTvChannelMode
@@ -20,15 +21,11 @@ data class SettingsUiState(
     val isHomeMenuLabelsEnabled: Boolean = true,
     val watchedMarkingMode: WatchedMarkingMode = WatchedMarkingMode.AUTO,
     val torrServeBaseUrl: String = "",
-    val siloServerBaseUrl: String = "",
-    val hasUnsavedSiloServerChanges: Boolean = false,
-    val siloServerStatusText: String? = null,
-    val isCheckingSiloServer: Boolean = false,
-    val isSiloServerConnected: Boolean = false,
     val settingsSaveErrorText: String? = null,
     val torrServeLogin: String = "",
     val torrServePassword: String = "",
     val hasUnsavedTorrServeChanges: Boolean = false,
+    val installedClients: List<TorrServeClient> = emptyList(),
     val isTorrServeClientAvailable: Boolean? = null,
     val isTorrServeConnected: Boolean = false,
     val lostFilmHost: String = "",

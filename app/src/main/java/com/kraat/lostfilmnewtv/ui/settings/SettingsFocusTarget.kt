@@ -13,10 +13,6 @@ sealed class SettingsFocusTarget {
     data object TorrServePassword : SettingsFocusTarget()
     data object TorrServePasswordVisibility : SettingsFocusTarget()
     data object TorrServeBaseUrl : SettingsFocusTarget()
-    data object SiloServerBaseUrl : SettingsFocusTarget()
-    data object SiloServerSave : SettingsFocusTarget()
-    data object SiloServerCheck : SettingsFocusTarget()
-    data object SiloServerReset : SettingsFocusTarget()
     data object TorrServeSave : SettingsFocusTarget()
     data object TorrServeCheck : SettingsFocusTarget()
     data object TorrServeReset : SettingsFocusTarget()
@@ -53,10 +49,6 @@ fun SettingsFocusTarget.toTag(): String = when (this) {
     SettingsFocusTarget.TorrServePassword -> "settings-torrserve-password"
     SettingsFocusTarget.TorrServePasswordVisibility -> "settings-torrserve-password-visibility"
     SettingsFocusTarget.TorrServeBaseUrl -> "settings-torrserve-base-url"
-    SettingsFocusTarget.SiloServerBaseUrl -> "settings-silo-server-base-url"
-    SettingsFocusTarget.SiloServerSave -> "settings-silo-server-save"
-    SettingsFocusTarget.SiloServerCheck -> "settings-silo-server-check"
-    SettingsFocusTarget.SiloServerReset -> "settings-silo-server-reset"
     SettingsFocusTarget.TorrServeSave -> "settings-torrserve-save"
     SettingsFocusTarget.TorrServeCheck -> "settings-torrserve-check"
     SettingsFocusTarget.TorrServeReset -> "settings-torrserve-reset"

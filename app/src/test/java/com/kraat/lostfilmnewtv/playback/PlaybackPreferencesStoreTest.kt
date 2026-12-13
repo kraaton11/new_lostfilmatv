@@ -212,7 +212,11 @@ class PlaybackPreferencesStoreTest {
         store.writeSiloServerBaseUrl("http://192.168.2.244:8091")
         assertEquals("http://192.168.2.244:8091", store.readSiloServerBaseUrl())
 
-        store.writeSiloServerBaseUrl("")
+        assertEquals("http://192.168.2.244:8091", store.readTorrServeBaseUrl())
+        store.writeTorrServeBaseUrl("http://127.0.0.1:17777")
+        assertEquals("http://127.0.0.1:17777", store.readTorrServeBaseUrl())
+        store.resetTorrServeBaseUrl()
+        assertEquals("http://127.0.0.1:8090", store.readTorrServeBaseUrl())
         assertEquals("", store.readSiloServerBaseUrl())
     }
 

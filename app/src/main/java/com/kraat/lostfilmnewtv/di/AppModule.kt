@@ -94,7 +94,8 @@ object AppModule {
     fun provideTorrServeEndpointChecker(
         okHttpClient: OkHttpClient,
         probe: TorrServeAvailabilityProbe,
-    ): TorrServeEndpointChecker = OkHttpTorrServeEndpointChecker(okHttpClient, probe)
+        silo: com.kraat.lostfilmnewtv.platform.torrserve.SiloServerClient,
+    ): TorrServeEndpointChecker = OkHttpTorrServeEndpointChecker(okHttpClient, probe, silo = silo)
 
     @Provides
     @Singleton
@@ -129,7 +130,7 @@ object AppModule {
         launcher = launcher,
         torrentDownloader = torrentDownloader,
         clientResolver = probe,
-        siloServerBaseUrl = { playbackPreferencesStore.readSiloServerBaseUrl() },
+        siloServerBaseUrl = { playbackPreferencesStore.readTorrServeBaseUrl() },
         siloServerClient = siloServerClient,
     )
 

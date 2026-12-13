@@ -19,17 +19,7 @@ class TorrServeAvailabilityProbe(private val context: Context) :
     }
 
     private fun isInstalled(client: TorrServeClient): Boolean {
-        val intent = when (client) {
-            TorrServeClient.MATRIX -> Intent(Intent.ACTION_MAIN).setClassName(
-                client.packageName,
-                TorrServeLauncher.TORRSERVE_MAIN_ACTIVITY,
-            )
-
-            TorrServeClient.SILO -> Intent(Intent.ACTION_VIEW).setClassName(
-                client.packageName,
-                client.launcherActivity,
-            )
-        }
+        val intent = Intent(Intent.ACTION_VIEW).setClassName(client.packageName, client.launcherActivity)
         return context.packageManager.resolveActivity(intent, 0) != null
     }
 }

@@ -1,6 +1,9 @@
 package com.kraat.lostfilmnewtv.ui.settings
 
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeAvailabilityChecker
+import com.kraat.lostfilmnewtv.platform.torrserve.SiloServerClient
+import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeClient
+import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeClientResolver
 import java.io.IOException
 import java.net.Inet6Address
 import java.net.InetAddress
@@ -22,10 +25,13 @@ data class TorrServeEndpointCheck(
     val isAppInstalled: Boolean,
     val isEndpointReachable: Boolean,
     val isAuthorizationRejected: Boolean = false,
+    val client: TorrServeClient? = null,
 )
 
 interface TorrServeEndpointChecker {
     suspend fun isClientAvailable(): Boolean
+    suspend fun installedClients(): List<TorrServeClient> =
+        if (isClientAvailable()) listOf(TorrServeClient.MATRIX) else emptyList()
     suspend fun check(
         baseUrl: String,
         login: String = "",
@@ -37,8 +43,12 @@ class OkHttpTorrServeEndpointChecker(
     private val okHttpClient: OkHttpClient,
     private val availabilityChecker: TorrServeAvailabilityChecker,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val silo: SiloServerClient = SiloServerClient(okHttpClient),
 ) : TorrServeEndpointChecker {
     override suspend fun isClientAvailable(): Boolean = availabilityChecker.isAvailable()
+
+    override suspend fun installedClients(): List<TorrServeClient> =
+        (availabilityChecker as? TorrServeClientResolver)?.resolveClients() ?: super.installedClients()
 
     override suspend fun check(
         baseUrl: String,
@@ -46,11 +56,19 @@ class OkHttpTorrServeEndpointChecker(
         password: String,
     ): TorrServeEndpointCheck = withContext(ioDispatcher) {
         val normalized = normalizeTorrServeBaseUrl(baseUrl)
-        val appInstalled = isClientAvailable()
+        val clients = installedClients()
+        val appInstalled = clients.isNotEmpty()
+        val siloAvailable = normalized != null && silo.isAvailable(normalized)
+        if (siloAvailable || TorrServeClient.MATRIX !in clients) {
+            return@withContext TorrServeEndpointCheck(
+                normalized, appInstalled, siloAvailable, client = TorrServeClient.SILO,
+            )
+        }
         val status = normalized?.let { responseStatus(it, login, password) }
         TorrServeEndpointCheck(
             normalizedBaseUrl = normalized,
             isAppInstalled = appInstalled,
+            client = TorrServeClient.MATRIX,
             isEndpointReachable = status in 200..299,
             isAuthorizationRejected = status == 401 || status == 403,
         )

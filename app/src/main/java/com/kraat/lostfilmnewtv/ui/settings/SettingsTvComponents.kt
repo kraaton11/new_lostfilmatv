@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -24,12 +26,19 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -376,7 +385,21 @@ fun SettingsTextField(
     showPassword: Boolean = false,
     onFocused: (() -> Unit)? = null,
 ) {
+    // Перемещение фокуса пультом не должно начинать сеанс ввода.
+    var editing by remember { mutableStateOf(false) }
+    val keyboard = LocalSoftwareKeyboardController.current
+    val interactions = remember { MutableInteractionSource() }
+    fun startEditing() {
+        if (editing) keyboard?.show() else editing = true
+    }
+    LaunchedEffect(interactions, keyboard) {
+        interactions.interactions.collect {
+            if (it is PressInteraction.Release) startEditing()
+        }
+    }
     OutlinedTextField(
+        readOnly = !editing,
+        interactionSource = interactions,
         value = value,
         onValueChange = onValueChange,
         singleLine = true,
@@ -399,7 +422,16 @@ fun SettingsTextField(
         modifier = modifier
             .fillMaxWidth()
             .onFocusChanged {
-                if (it.isFocused) onFocused?.invoke()
+                if (it.isFocused) onFocused?.invoke() else editing = false
+            }
+            .onPreviewKeyEvent { event ->
+                when (event.key) {
+                    Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> {
+                        if (event.type == KeyEventType.KeyUp) startEditing()
+                        true
+                    }
+                    else -> false
+                }
             }
             .then(if (tag != null) Modifier.testTag(tag) else Modifier),
     )

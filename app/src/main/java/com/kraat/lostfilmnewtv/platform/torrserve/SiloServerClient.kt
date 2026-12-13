@@ -37,12 +37,11 @@ class SiloServerClient(
     private val connectTimeoutMs = TimeUnit.SECONDS.toMillis(4).toInt()
     private val readTimeoutMs = TimeUnit.SECONDS.toMillis(8).toInt()
 
-    /** true, если по адресу отвечает именно SiLO (ping или список торрентов). */
+    /** true, если по адресу отвечает именно SiLO. */
     suspend fun isAvailable(baseUrl: String): Boolean = withContext(ioDispatcher) {
         val normalized = normalizeSiloBaseUrl(baseUrl) ?: return@withContext false
         val pingUrl = "$normalized/api/system/ping"
-        val listUrl = "$normalized/api/torrents"
-        isOk(pingUrl) || isOk(listUrl)
+        isOk(pingUrl)
     }
 
     /**
@@ -85,8 +84,8 @@ class SiloServerClient(
         val isHttps = uri.scheme.equals("https", ignoreCase = true)
         if (!isHttps && !host.isLanHost()) return false
         return try {
-            val (code, _) = httpGet(url)
-            code in 200..299
+            val (code, body) = httpGet(url)
+            code in 200..299 && extractJsonStringField(body, "status") == "ok"
         } catch (_: IOException) {
             false
         } catch (_: IllegalArgumentException) {

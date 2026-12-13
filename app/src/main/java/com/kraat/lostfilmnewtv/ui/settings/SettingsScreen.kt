@@ -1,8 +1,12 @@
 package com.kraat.lostfilmnewtv.ui.settings
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -20,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -113,10 +118,6 @@ fun SettingsScreen(
             put(SettingsFocusTarget.TorrServePassword.toTag(), FocusRequester())
             put(SettingsFocusTarget.TorrServePasswordVisibility.toTag(), FocusRequester())
             put(SettingsFocusTarget.TorrServeBaseUrl.toTag(), FocusRequester())
-            put(SettingsFocusTarget.SiloServerBaseUrl.toTag(), FocusRequester())
-            put(SettingsFocusTarget.SiloServerSave.toTag(), FocusRequester())
-            put(SettingsFocusTarget.SiloServerCheck.toTag(), FocusRequester())
-            put(SettingsFocusTarget.SiloServerReset.toTag(), FocusRequester())
             put(SettingsFocusTarget.TorrServeSave.toTag(), FocusRequester())
             put(SettingsFocusTarget.TorrServeCheck.toTag(), FocusRequester())
             put(SettingsFocusTarget.TorrServeReset.toTag(), FocusRequester())
@@ -298,12 +299,7 @@ fun SettingsScreen(
                     .focusGroup()
                     .padding(16.dp),
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(contentScrollState),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
+                SettingsContentColumn(contentScrollState) {
                     val rememberAction: (SettingsFocusTarget) -> Unit = { target ->
                         rememberedActionBySection =
                             rememberedActionBySection + (selectedSection.name to target)
@@ -322,6 +318,7 @@ fun SettingsScreen(
                             )
 
                             TorrServeSettingsSection(
+                                installedClients = state.installedClients,
                                 expanded = torrServeExpanded,
                                 onExpandedChange = { torrServeExpanded = it },
                                 onStartPhoneAddressInput = actions.onStartPhoneAddressInput,
@@ -344,15 +341,6 @@ fun SettingsScreen(
                                 onSaveTorrServeClick = actions.onSaveTorrServeClick,
                                 onResetTorrServeClick = actions.onResetTorrServeClick,
                                 onCheckTorrServeClick = actions.onCheckTorrServeClick,
-                                siloServerBaseUrl = state.siloServerBaseUrl,
-                                hasUnsavedSiloServerChanges = state.hasUnsavedSiloServerChanges,
-                                isSiloServerConnected = state.isSiloServerConnected,
-                                siloServerStatusText = state.siloServerStatusText,
-                                isCheckingSiloServer = state.isCheckingSiloServer,
-                                onSiloServerBaseUrlChanged = actions.onSiloServerBaseUrlChanged,
-                                onSaveSiloServerClick = actions.onSaveSiloServerClick,
-                                onResetSiloServerClick = actions.onResetSiloServerClick,
-                                onCheckSiloServerClick = actions.onCheckSiloServerClick,
                                 contentRequesters = contentRequesters,
                                 onActionFocused = rememberAction,
                             )
@@ -472,6 +460,26 @@ fun SettingsScreen(
         SettingsRemoteHints(
             contentHasFocus = contentHasFocus,
             focusedAction = rememberedActionBySection[selectedSection.name],
+        )
+    }
+}
+
+// Стандартная прокрутка без привязки к позиции на ТВ оставляет видимое поле
+// на месте, даже когда поле и курсор по очереди запрашивают прокрутку.
+@OptIn(ExperimentalFoundationApi::class)
+private val settingsScrollSpec = object : BringIntoViewSpec {}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun SettingsContentColumn(
+    scrollState: ScrollState,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    CompositionLocalProvider(LocalBringIntoViewSpec provides settingsScrollSpec) {
+        Column(
+            modifier = Modifier.fillMaxSize().verticalScroll(scrollState),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            content = content,
         )
     }
 }

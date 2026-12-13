@@ -57,7 +57,6 @@ class SettingsViewModel @Inject constructor(
     private val appUpdateBackgroundScheduler: AppUpdateBackgroundScheduler,
     private val releaseApkLauncher: ReleaseApkLauncher,
     private val torrServeEndpointChecker: TorrServeEndpointChecker,
-    private val siloServerClient: com.kraat.lostfilmnewtv.platform.torrserve.SiloServerClient,
     private val lostFilmMirrorChecker: LostFilmMirrorChecker,
     private val themeController: ThemeController,
     private val phoneAddressServer: PhoneAddressServer,
@@ -92,7 +91,6 @@ class SettingsViewModel @Inject constructor(
             isHomeMenuLabelsEnabled = preferencesStore.readHomeMenuLabelsEnabled(),
             watchedMarkingMode = preferencesStore.readWatchedMarkingMode(),
             torrServeBaseUrl = preferencesStore.readTorrServeBaseUrl(),
-            siloServerBaseUrl = preferencesStore.readSiloServerBaseUrl(),
             torrServeLogin = preferencesStore.readTorrServeLogin(),
             torrServePassword = preferencesStore.readTorrServePassword(),
             lostFilmHost = initialLostFilmHost,
@@ -122,7 +120,6 @@ class SettingsViewModel @Inject constructor(
     private val torrServeController = TorrServeAndMirrorSettingsController(
         preferencesStore = preferencesStore,
         torrServeEndpointChecker = torrServeEndpointChecker,
-        siloServerClient = siloServerClient,
         lostFilmMirrorChecker = lostFilmMirrorChecker,
         lostFilmMirror = lostFilmMirror,
         scope = viewModelScope,
@@ -187,18 +184,16 @@ class SettingsViewModel @Inject constructor(
         ) {
             onCheckTorrServeClick()
         }
-        if (settings.siloServerBaseUrl.isNotBlank() && settings.siloServerStatusText == null) {
-            onCheckSiloServerClick()
-        }
         if (_uiState.value.updateMode == UpdateCheckMode.QUIET_CHECK) refreshUpdateInfo()
     }
 
     private fun checkTorrServeClient() {
         if (torrServeClientCheckJob?.isActive == true) return
         torrServeClientCheckJob = viewModelScope.launch {
-            val available =
-                withContext(ioDispatcher) { torrServeEndpointChecker.isClientAvailable() }
-            _uiState.update { it.copy(isTorrServeClientAvailable = available) }
+            val clients = withContext(ioDispatcher) { torrServeEndpointChecker.installedClients() }
+            _uiState.update {
+                it.copy(isTorrServeClientAvailable = clients.isNotEmpty(), installedClients = clients)
+            }
         }
     }
 
@@ -484,15 +479,6 @@ class SettingsViewModel @Inject constructor(
     fun onResetLostFilmHostClick() = torrServeController.onResetLostFilmHostClick()
 
     fun onCheckTorrServeClick() = torrServeController.onCheckTorrServeClick()
-
-    fun onSiloServerBaseUrlChanged(value: String) =
-        torrServeController.onSiloServerBaseUrlChanged(value)
-
-    fun onSaveSiloServerClick() = torrServeController.onSaveSiloServerClick()
-
-    fun onResetSiloServerClick() = torrServeController.onResetSiloServerClick()
-
-    fun onCheckSiloServerClick() = torrServeController.onCheckSiloServerClick()
 
     fun onCheckForUpdatesClick() {
         val now = SystemClock.elapsedRealtime()

@@ -88,7 +88,21 @@ class TorrServeLauncherTest {
     }
 
     @Test
-    fun launch_silo_passes_plain_http_link_to_magnet_activity() = runBlocking {
+    fun siloStreamOpensInVideoPlayerWithoutTargetingTorrentClient() = runBlocking {
+        val activity = Robolectric.buildActivity(android.app.Activity::class.java).get()
+        val url = "http://127.0.0.1:8091/api/stream/abc/0"
+        val launcher = TorrServeLauncher(Dispatchers.Unconfined)
+        assertTrue(launcher.launchVideo(activity, url, "Title"))
+        val intent = org.robolectric.Shadows.shadowOf(activity).nextStartedActivity
+        assertEquals(Intent.ACTION_VIEW, intent.action)
+        assertEquals(Uri.parse(url), intent.data)
+        assertEquals("video/*", intent.type)
+        assertNull(intent.component)
+        assertNull(intent.`package`)
+    }
+
+    @Test
+    fun launch_silo_passes_magnet_to_magnet_activity() = runBlocking {
         val activity = Robolectric.buildActivity(android.app.Activity::class.java).get()
         val shadowPackageManager = org.robolectric.Shadows.shadowOf(activity.packageManager)
         val componentName = ComponentName(
@@ -99,10 +113,10 @@ class TorrServeLauncherTest {
         shadowPackageManager.addIntentFilterForActivity(
             componentName,
             IntentFilter(Intent.ACTION_VIEW).apply {
-                addDataScheme("https")
+                addDataScheme("magnet")
             },
         )
-        val url = "https://www.lostfilm.tv/V/?c=1&s=abc"
+        val url = "magnet:?xt=urn:btih:0123456789012345678901234567890123456789"
 
         val launcher = TorrServeLauncher(Dispatchers.Unconfined)
         val result = launcher.launch(activity, url, "Test Title", "poster-url", TorrServeClient.SILO)

@@ -32,6 +32,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.playback.WatchedMarkingMode
+import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeClient
 import com.kraat.lostfilmnewtv.ui.home.requestFocusWhenReady
 import com.kraat.lostfilmnewtv.ui.theme.HomeAccentGold
 import com.kraat.lostfilmnewtv.ui.theme.HomePanelSurface
@@ -40,6 +41,7 @@ import com.kraat.lostfilmnewtv.ui.theme.LostFilmShapes
 
 @Composable
 internal fun TorrServeSettingsSection(
+    installedClients: List<TorrServeClient>,
     expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
     onStartPhoneAddressInput: () -> Unit,
@@ -60,15 +62,6 @@ internal fun TorrServeSettingsSection(
     onSaveTorrServeClick: () -> Unit,
     onResetTorrServeClick: () -> Unit,
     onCheckTorrServeClick: () -> Unit,
-    siloServerBaseUrl: String = "",
-    hasUnsavedSiloServerChanges: Boolean = false,
-    isSiloServerConnected: Boolean = false,
-    siloServerStatusText: String? = null,
-    isCheckingSiloServer: Boolean = false,
-    onSiloServerBaseUrlChanged: (String) -> Unit = {},
-    onSaveSiloServerClick: () -> Unit = {},
-    onResetSiloServerClick: () -> Unit = {},
-    onCheckSiloServerClick: () -> Unit = {},
     contentRequesters: Map<String, FocusRequester>,
     onActionFocused: (SettingsFocusTarget) -> Unit,
 ) {
@@ -83,10 +76,6 @@ internal fun TorrServeSettingsSection(
     val visibility = SettingsFocusTarget.TorrServePasswordVisibility
     val save = SettingsFocusTarget.TorrServeSave
     val reset = SettingsFocusTarget.TorrServeReset
-    val siloAddress = SettingsFocusTarget.SiloServerBaseUrl
-    val siloSave = SettingsFocusTarget.SiloServerSave
-    val siloCheck = SettingsFocusTarget.SiloServerCheck
-    val siloReset = SettingsFocusTarget.SiloServerReset
     val watched = SettingsFocusTarget.WatchedMarking(
         WatchedMarkingMode.entries.last(),
     )
@@ -104,8 +93,10 @@ internal fun TorrServeSettingsSection(
         }
     }
 
+    val showCredentials = TorrServeClient.MATRIX in installedClients
     SettingsOptionsSection {
-        SettingsGroupLabel("TorrServe", HomeAccentGold)
+        val title = if (showCredentials) "TorrServe · MatriX / SiLO" else "SiLO"
+        SettingsGroupLabel(title, HomeAccentGold)
         val colors = LocalLostFilmColors.current
         val statusColor = when {
             isTorrServeConnected -> colors.statusSuccess
@@ -140,7 +131,7 @@ internal fun TorrServeSettingsSection(
                 }
                 SettingsOverviewValue(text = status)
             }
-            if (isTorrServeClientAvailable == false) {
+            if (isTorrServeClientAvailable == false && !isTorrServeConnected) {
                 SettingsOverviewValue(
                     text = stringResource(R.string.settings_torrserve_client_unavailable_value),
                 )
@@ -233,41 +224,43 @@ internal fun TorrServeSettingsSection(
                     modifier = fieldFocus(
                         address,
                         configure,
-                        login,
+                        if (showCredentials) login else save,
                     ).bringIntoViewRequester(addressVisibility),
                 )
-                SettingsTextField(
-                    value = torrServeLogin,
-                    onValueChange = onTorrServeLoginChanged,
-                    label = stringResource(R.string.settings_torrserve_login_label),
-                    tag = login.toTag(),
-                    onFocused = { onActionFocused(login) },
-                    modifier = fieldFocus(login, address, password),
-                )
-                SettingsTextField(
-                    value = torrServePassword,
-                    onValueChange = onTorrServePasswordChanged,
-                    label = stringResource(R.string.settings_torrserve_password_label),
-                    tag = password.toTag(),
-                    onFocused = { onActionFocused(password) },
-                    modifier = fieldFocus(password, login, visibility),
-                    isPassword = true,
-                    showPassword = showPassword,
-                )
-                SettingsRowButton(
-                    title = stringResource(R.string.settings_torrserve_show_password),
-                    value = "",
-                    toggle = true,
-                    isSelected = showPassword,
-                    onClick = { showPassword = !showPassword },
-                    tag = visibility.toTag(),
-                    onFocused = { onActionFocused(visibility) },
-                    modifier = Modifier.focusRequester(requester(visibility)).focusProperties {
-                        up = requester(password)
-                        down = requester(save)
-                        left = railRequester
-                    },
-                )
+                if (showCredentials) {
+                    SettingsTextField(
+                        value = torrServeLogin,
+                        onValueChange = onTorrServeLoginChanged,
+                        label = stringResource(R.string.settings_torrserve_login_label),
+                        tag = login.toTag(),
+                        onFocused = { onActionFocused(login) },
+                        modifier = fieldFocus(login, address, password),
+                    )
+                    SettingsTextField(
+                        value = torrServePassword,
+                        onValueChange = onTorrServePasswordChanged,
+                        label = stringResource(R.string.settings_torrserve_password_label),
+                        tag = password.toTag(),
+                        onFocused = { onActionFocused(password) },
+                        modifier = fieldFocus(password, login, visibility),
+                        isPassword = true,
+                        showPassword = showPassword,
+                    )
+                    SettingsRowButton(
+                        title = stringResource(R.string.settings_torrserve_show_password),
+                        value = "",
+                        toggle = true,
+                        isSelected = showPassword,
+                        onClick = { showPassword = !showPassword },
+                        tag = visibility.toTag(),
+                        onFocused = { onActionFocused(visibility) },
+                        modifier = Modifier.focusRequester(requester(visibility)).focusProperties {
+                            up = requester(password)
+                            down = requester(save)
+                            left = railRequester
+                        },
+                    )
+                }
                 if (hasUnsavedTorrServeChanges) {
                     SettingsOverviewValue(text = stringResource(R.string.settings_unsaved_changes))
                 }
@@ -284,7 +277,7 @@ internal fun TorrServeSettingsSection(
                         onFocused = { onActionFocused(save) },
                         modifier = Modifier.weight(1f).bringIntoViewRequester(saveVisibility)
                             .focusRequester(requester(save)).focusProperties {
-                                up = requester(visibility)
+                                up = requester(if (showCredentials) visibility else address)
                                 left = railRequester
                                 right = requester(reset)
                             },
@@ -302,88 +295,9 @@ internal fun TorrServeSettingsSection(
                         modifier = Modifier.weight(
                             1f,
                         ).focusRequester(requester(reset)).focusProperties {
-                            up = requester(visibility)
+                            up = requester(if (showCredentials) visibility else address)
                             left = requester(save)
                         },
-                    )
-                }
-                SettingsGroupLabel(
-                    stringResource(R.string.settings_silo_server_title),
-                    HomeAccentGold,
-                )
-                SettingsOverviewValue(text = stringResource(R.string.settings_silo_server_hint))
-                val siloStatusColor = when {
-                    isSiloServerConnected -> colors.statusSuccess
-                    !isCheckingSiloServer && siloServerStatusText != null -> colors.statusDanger
-                    else -> colors.textMuted
-                }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Canvas(Modifier.size(8.dp)) { drawCircle(siloStatusColor) }
-                    val siloStatus = when {
-                        isCheckingSiloServer -> stringResource(R.string.settings_torrserve_checking)
-                        siloServerStatusText != null -> siloServerStatusText
-                        isSiloServerConnected -> stringResource(
-                            R.string.settings_silo_server_connected,
-                        )
-                        siloServerBaseUrl.isBlank() -> stringResource(
-                            R.string.settings_silo_server_not_set,
-                        )
-                        else -> stringResource(R.string.settings_torrserve_address_unchecked)
-                    }
-                    SettingsOverviewValue(text = siloStatus)
-                }
-                SettingsTextField(
-                    value = siloServerBaseUrl,
-                    onValueChange = onSiloServerBaseUrlChanged,
-                    label = stringResource(R.string.settings_silo_server_address_label),
-                    tag = siloAddress.toTag(),
-                    onFocused = { onActionFocused(siloAddress) },
-                    modifier = fieldFocus(siloAddress, reset, siloSave),
-                )
-                if (hasUnsavedSiloServerChanges) {
-                    SettingsOverviewValue(text = stringResource(R.string.settings_unsaved_changes))
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    SettingsRowButton(
-                        title = stringResource(R.string.settings_action_save),
-                        value = "",
-                        onClick = onSaveSiloServerClick,
-                        tag = siloSave.toTag(),
-                        onFocused = { onActionFocused(siloSave) },
-                        modifier = Modifier.weight(1f)
-                            .focusRequester(requester(siloSave)).focusProperties {
-                                up = requester(siloAddress)
-                                left = railRequester
-                                right = requester(siloCheck)
-                            },
-                    )
-                    SettingsRowButton(
-                        title = stringResource(R.string.settings_torrserve_check_title),
-                        value = "",
-                        onClick = onCheckSiloServerClick,
-                        tag = siloCheck.toTag(),
-                        onFocused = { onActionFocused(siloCheck) },
-                        modifier = Modifier.weight(1f)
-                            .focusRequester(requester(siloCheck)).focusProperties {
-                                up = requester(siloAddress)
-                                left = requester(siloSave)
-                                right = requester(siloReset)
-                            },
-                    )
-                    SettingsRowButton(
-                        title = stringResource(R.string.settings_action_reset),
-                        value = "",
-                        onClick = onResetSiloServerClick,
-                        tag = siloReset.toTag(),
-                        onFocused = { onActionFocused(siloReset) },
-                        modifier = Modifier.weight(1f)
-                            .focusRequester(requester(siloReset)).focusProperties {
-                                up = requester(siloAddress)
-                                left = requester(siloCheck)
-                            },
                     )
                 }
             }
