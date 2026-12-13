@@ -1,6 +1,9 @@
 package com.kraat.lostfilmnewtv.ui.settings
 
 import com.kraat.lostfilmnewtv.di.NetworkModule
+import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeAvailabilityChecker
+import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeClient
+import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeClientResolver
 import java.io.IOException
 import java.net.InetAddress
 import java.net.InetSocketAddress
@@ -19,6 +22,47 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TorrServeEndpointCheckerTest {
+    private class Clients(vararg val installed: TorrServeClient) :
+        TorrServeAvailabilityChecker,
+        TorrServeClientResolver {
+        override suspend fun isAvailable() = installed.isNotEmpty()
+        override suspend fun resolveClient() = installed.firstOrNull()
+        override suspend fun resolveClients() = installed.toList()
+    }
+
+    @Test
+    fun siloUsesOnlyPingOnConfiguredPortAndRejectsUnrelatedHttpServices() = runTest {
+        MockWebServer().use { server ->
+            server.enqueue(MockResponse().setBody("unrelated"))
+            server.enqueue(MockResponse().setBody("""{"status":"ok"}"""))
+            val checker =
+                OkHttpTorrServeEndpointChecker(OkHttpClient(), Clients(TorrServeClient.SILO))
+            val address = server.url("/").toString()
+            assertFalse(checker.check(address, "name", "password").isEndpointReachable)
+            assertTrue(checker.check(address).isEndpointReachable)
+            repeat(2) {
+                val request = server.takeRequest()
+                assertEquals("/api/system/ping", request.path)
+                assertEquals(null, request.getHeader("Authorization"))
+            }
+        }
+    }
+
+    @Test
+    fun bothClientsUseMatrixWhenSiloPingFailsOnSamePort() = runTest {
+        MockWebServer().use { server ->
+            server.enqueue(MockResponse().setResponseCode(404))
+            server.enqueue(MockResponse().setBody("MatriX"))
+            val clients = Clients(TorrServeClient.MATRIX, TorrServeClient.SILO)
+            val result = OkHttpTorrServeEndpointChecker(OkHttpClient(), clients)
+                .check(server.url("/").toString())
+            assertTrue(result.isEndpointReachable)
+            assertEquals(TorrServeClient.MATRIX, result.client)
+            assertEquals("/api/system/ping", server.takeRequest().path)
+            assertEquals("/echo", server.takeRequest().path)
+        }
+    }
+
     @Test
     fun check_rejectsPublicCleartextDestinationBeforeSendingRequest() = runTest {
         MockWebServer().use { server ->
@@ -43,21 +87,42 @@ class TorrServeEndpointCheckerTest {
     }
 
     @Test
+    fun standaloneSiloNeedsNoInstalledClient() = runTest {
+        MockWebServer().use { server ->
+            server.enqueue(MockResponse().setBody("""{"status":"ok"}"""))
+            val result = OkHttpTorrServeEndpointChecker(OkHttpClient(), Clients())
+                .check(server.url("/").toString())
+            assertFalse(result.isAppInstalled)
+            assertTrue(result.isEndpointReachable)
+            assertEquals(TorrServeClient.SILO, result.client)
+            assertEquals("/api/system/ping", server.takeRequest().path)
+            assertEquals(1, server.requestCount)
+        }
+    }
+
+    @Test
     fun check_sendsBasicAuthAndReportsServerResponse() = runTest {
         MockWebServer().use { server ->
+            server.enqueue(MockResponse().setResponseCode(404))
             server.enqueue(MockResponse().setResponseCode(401))
+            server.enqueue(MockResponse().setResponseCode(404))
             server.enqueue(MockResponse().setBody("MatriX"))
             val checker =
-                OkHttpTorrServeEndpointChecker(NetworkModule.provideOkHttpClient(), { false })
+                OkHttpTorrServeEndpointChecker(
+                    NetworkModule.provideOkHttpClient(),
+                    Clients(TorrServeClient.MATRIX),
+                )
             val baseUrl = server.url("/").toString()
 
             val unauthorized = checker.check(baseUrl)
             assertTrue(unauthorized.isAuthorizationRejected)
             assertFalse(unauthorized.isEndpointReachable)
+            assertEquals("/api/system/ping", server.takeRequest().path)
             assertEquals(null, server.takeRequest().getHeader("Authorization"))
 
             val connected = checker.check(baseUrl, "viewer", "test-password")
             assertTrue(connected.isEndpointReachable)
+            assertEquals("/api/system/ping", server.takeRequest().path)
             val request = server.takeRequest()
             assertEquals("/echo", request.path)
             assertEquals(

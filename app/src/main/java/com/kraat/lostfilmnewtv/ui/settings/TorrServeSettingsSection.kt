@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.kraat.lostfilmnewtv.R
+import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeClient
 import com.kraat.lostfilmnewtv.playback.WatchedMarkingMode
 import com.kraat.lostfilmnewtv.ui.home.requestFocusWhenReady
 import com.kraat.lostfilmnewtv.ui.theme.HomeAccentGold
@@ -40,6 +41,7 @@ import com.kraat.lostfilmnewtv.ui.theme.LostFilmShapes
 
 @Composable
 internal fun TorrServeSettingsSection(
+    installedClients: List<TorrServeClient>,
     expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
     onStartPhoneAddressInput: () -> Unit,
@@ -91,8 +93,10 @@ internal fun TorrServeSettingsSection(
         }
     }
 
+    val showCredentials = TorrServeClient.MATRIX in installedClients
     SettingsOptionsSection {
-        SettingsGroupLabel("TorrServe", HomeAccentGold)
+        val title = if (showCredentials) "TorrServe · MatriX / SiLO" else "SiLO"
+        SettingsGroupLabel(title, HomeAccentGold)
         val colors = LocalLostFilmColors.current
         val statusColor = when {
             isTorrServeConnected -> colors.statusSuccess
@@ -127,7 +131,7 @@ internal fun TorrServeSettingsSection(
                 }
                 SettingsOverviewValue(text = status)
             }
-            if (isTorrServeClientAvailable == false) {
+            if (isTorrServeClientAvailable == false && !isTorrServeConnected) {
                 SettingsOverviewValue(
                     text = stringResource(R.string.settings_torrserve_client_unavailable_value),
                 )
@@ -220,41 +224,43 @@ internal fun TorrServeSettingsSection(
                     modifier = fieldFocus(
                         address,
                         configure,
-                        login,
+                        if (showCredentials) login else save,
                     ).bringIntoViewRequester(addressVisibility),
                 )
-                SettingsTextField(
-                    value = torrServeLogin,
-                    onValueChange = onTorrServeLoginChanged,
-                    label = stringResource(R.string.settings_torrserve_login_label),
-                    tag = login.toTag(),
-                    onFocused = { onActionFocused(login) },
-                    modifier = fieldFocus(login, address, password),
-                )
-                SettingsTextField(
-                    value = torrServePassword,
-                    onValueChange = onTorrServePasswordChanged,
-                    label = stringResource(R.string.settings_torrserve_password_label),
-                    tag = password.toTag(),
-                    onFocused = { onActionFocused(password) },
-                    modifier = fieldFocus(password, login, visibility),
-                    isPassword = true,
-                    showPassword = showPassword,
-                )
-                SettingsRowButton(
-                    title = stringResource(R.string.settings_torrserve_show_password),
-                    value = "",
-                    toggle = true,
-                    isSelected = showPassword,
-                    onClick = { showPassword = !showPassword },
-                    tag = visibility.toTag(),
-                    onFocused = { onActionFocused(visibility) },
-                    modifier = Modifier.focusRequester(requester(visibility)).focusProperties {
-                        up = requester(password)
-                        down = requester(save)
-                        left = railRequester
-                    },
-                )
+                if (showCredentials) {
+                    SettingsTextField(
+                        value = torrServeLogin,
+                        onValueChange = onTorrServeLoginChanged,
+                        label = stringResource(R.string.settings_torrserve_login_label),
+                        tag = login.toTag(),
+                        onFocused = { onActionFocused(login) },
+                        modifier = fieldFocus(login, address, password),
+                    )
+                    SettingsTextField(
+                        value = torrServePassword,
+                        onValueChange = onTorrServePasswordChanged,
+                        label = stringResource(R.string.settings_torrserve_password_label),
+                        tag = password.toTag(),
+                        onFocused = { onActionFocused(password) },
+                        modifier = fieldFocus(password, login, visibility),
+                        isPassword = true,
+                        showPassword = showPassword,
+                    )
+                    SettingsRowButton(
+                        title = stringResource(R.string.settings_torrserve_show_password),
+                        value = "",
+                        toggle = true,
+                        isSelected = showPassword,
+                        onClick = { showPassword = !showPassword },
+                        tag = visibility.toTag(),
+                        onFocused = { onActionFocused(visibility) },
+                        modifier = Modifier.focusRequester(requester(visibility)).focusProperties {
+                            up = requester(password)
+                            down = requester(save)
+                            left = railRequester
+                        },
+                    )
+                }
                 if (hasUnsavedTorrServeChanges) {
                     SettingsOverviewValue(text = stringResource(R.string.settings_unsaved_changes))
                 }
@@ -271,7 +277,7 @@ internal fun TorrServeSettingsSection(
                         onFocused = { onActionFocused(save) },
                         modifier = Modifier.weight(1f).bringIntoViewRequester(saveVisibility)
                             .focusRequester(requester(save)).focusProperties {
-                                up = requester(visibility)
+                                up = requester(if (showCredentials) visibility else address)
                                 left = railRequester
                                 right = requester(reset)
                             },
@@ -289,7 +295,7 @@ internal fun TorrServeSettingsSection(
                         modifier = Modifier.weight(
                             1f,
                         ).focusRequester(requester(reset)).focusProperties {
-                            up = requester(visibility)
+                            up = requester(if (showCredentials) visibility else address)
                             left = requester(save)
                         },
                     )

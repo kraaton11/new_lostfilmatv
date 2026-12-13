@@ -1,13 +1,17 @@
 package com.kraat.lostfilmnewtv.ui.settings
 
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import com.kraat.lostfilmnewtv.playback.PlaybackQualityPreference
 import com.kraat.lostfilmnewtv.tvchannel.AndroidTvChannelMode
 import com.kraat.lostfilmnewtv.ui.settings.SettingsUiState
@@ -145,11 +149,14 @@ class SettingsServerSectionTest {
     }
 
     @Test
+    @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
     fun hostField_receivesText_throughCallback() {
         val typed = mutableListOf<String>()
         setServerSection(onChanged = { typed += it })
 
         composeRule.onNodeWithTag("settings-lostfilm-host", useUnmergedTree = true)
+            .requestFocus()
+            .performKeyInput { pressKey(Key.DirectionCenter) }
             .performTextInput("https://mirror.example.com")
 
         assertTrue(typed.isNotEmpty())

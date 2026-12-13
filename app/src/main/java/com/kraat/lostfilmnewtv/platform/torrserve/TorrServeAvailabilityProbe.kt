@@ -5,12 +5,22 @@ import android.content.Intent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-class TorrServeAvailabilityProbe(private val context: Context) : TorrServeAvailabilityChecker {
-    override suspend fun isAvailable(): Boolean = withContext(Dispatchers.IO) {
-        val intent = Intent(Intent.ACTION_MAIN).setClassName(
-            TorrServeLauncher.TORRSERVE_PACKAGE,
-            TorrServeLauncher.TORRSERVE_MAIN_ACTIVITY,
-        )
-        context.packageManager.resolveActivity(intent, 0) != null
+class TorrServeAvailabilityProbe(private val context: Context) :
+    TorrServeAvailabilityChecker,
+    TorrServeClientResolver {
+
+    override suspend fun isAvailable(): Boolean = resolveClient() != null
+
+    override suspend fun resolveClient(): TorrServeClient? = resolveClients().firstOrNull()
+
+    override suspend fun resolveClients(): List<TorrServeClient> = withContext(Dispatchers.IO) {
+        TorrServeClient.PREFERRED_ORDER.filter(::isInstalled)
+    }
+
+    private fun isInstalled(client: TorrServeClient): Boolean {
+        val intent = Intent(
+            Intent.ACTION_VIEW,
+        ).setClassName(client.packageName, client.launcherActivity)
+        return context.packageManager.resolveActivity(intent, 0) != null
     }
 }

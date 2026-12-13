@@ -55,7 +55,7 @@ Android TV приложение для просмотра новых релиз�
 ## Требования
 
 - **Устройство:** Android TV / Google TV с Android 9.0+ (API 28+)
-- **TorrServe:** Обязателен для воспроизведения видео ([скачать TorrServe](https://github.com/YouROK/TorrServe/releases))
+- **TorrServe:** Обязателен для воспроизведения видео, поддерживаются клиенты MatriX и SiLO ([скачать TorrServe](https://github.com/YouROK/TorrServe/releases))
 - **Аккаунт LostFilm:** Не обязателен для просмотра новых релизов и фильмов, но нужен для избранного и персональных функций
 
 ## Установка
@@ -66,6 +66,7 @@ Android TV приложение для просмотра новых релиз�
 
 2. **Установите TorrServe**
    - Скачайте [TorrServe для Android](https://github.com/YouROK/TorrServe/releases)
+   - Подойдёт любой клиент: MatriX (`TorrServe_MatriX.*.apk`) или SiLO (`TorrServe_Silo.*.apk`)
    - Установите на ваше Android TV устройство
    - Запустите TorrServe (работает на `http://127.0.0.1:8090`)
 

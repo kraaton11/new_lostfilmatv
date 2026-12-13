@@ -120,7 +120,7 @@
     <string name="settings_marking_disabled">Off</string>
     <string name="settings_marking_disabled_desc">Mark manually in the card</string>
     <string name="settings_torrserve_title">TorrServe</string>
-    <string name="settings_torrserve_address_label">TorrServe address</string>
+    <string name="settings_torrserve_address_label">Server address</string>
     <string name="settings_torrserve_address_unchecked">Address not checked yet</string>
     <string name="settings_torrserve_login_label">Login</string>
     <string name="settings_torrserve_password_label">Password</string>
@@ -186,7 +186,7 @@
     <string name="settings_action_save">Save</string>
     <string name="settings_action_reset">Reset</string>
     <string name="settings_unsaved_changes">You have unsaved changes</string>
-    <string name="settings_torrserve_client_unavailable_value">TorrServe client unavailable on TV</string>
+    <string name="settings_torrserve_client_unavailable_value">SiLO only needs a server address and a video player.</string>
     <string name="settings_mirror_active_server">Active server: %1$s</string>
     <string name="settings_mirror_active">Active</string>
     <string name="settings_mirror_enabled">Enabled</string>

@@ -2,6 +2,7 @@ package com.kraat.lostfilmnewtv.ui.settings
 
 import com.kraat.lostfilmnewtv.data.mirror.LostFilmBaseUrl
 import com.kraat.lostfilmnewtv.data.mirror.LostFilmMirrorChecker
+import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeClient
 import com.kraat.lostfilmnewtv.playback.PlaybackPreferencesStore
 import com.kraat.lostfilmnewtv.tvchannel.AndroidTvChannelMode
 import kotlinx.coroutines.CancellationException
@@ -180,7 +181,11 @@ internal class TorrServeAndMirrorSettingsController(
             uiState.update {
                 it.copy(
                     isCheckingLostFilmHost = false,
-                    lostFilmHostStatusText = if (available) "Сервер доступен" else "Сервер недоступен",
+                    lostFilmHostStatusText = if (available) {
+                        "Сервер доступен"
+                    } else {
+                        "Сервер недоступен"
+                    },
                 )
             }
         }
@@ -269,7 +274,11 @@ internal class TorrServeAndMirrorSettingsController(
                 val message = when {
                     result == null -> "Не удалось проверить TorrServe"
                     result.normalizedBaseUrl == null -> "Неверный адрес TorrServe"
-                    result.isEndpointReachable -> "Подключён"
+                    result.isEndpointReachable -> when (result.client) {
+                        TorrServeClient.SILO -> "SiLO подключён"
+                        TorrServeClient.MATRIX -> "MatriX подключён"
+                        null -> "Подключён"
+                    }
                     result.isAuthorizationRejected -> "Проверьте логин и пароль"
                     else -> "Сервер по указанному адресу не ответил"
                 }

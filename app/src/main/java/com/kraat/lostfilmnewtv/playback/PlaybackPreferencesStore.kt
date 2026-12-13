@@ -120,17 +120,24 @@ class PlaybackPreferencesStore internal constructor(
     suspend fun writeWatchedMarkingMode(value: WatchedMarkingMode): Result<Unit> =
         prefs.update { this[KEY_WATCHED_MARKING_MODE] = value.storageValue }
 
-    fun readTorrServeBaseUrl(): String =
-        (prefs.peekSnapshot() ?: emptyPreferences())[KEY_TORRSERVE_BASE_URL]
+    fun readTorrServeBaseUrl(): String = readSiloServerBaseUrl().takeIf { it.isNotBlank() }
+        ?: (prefs.peekSnapshot() ?: emptyPreferences())[KEY_TORRSERVE_BASE_URL]
             ?.takeIf { it.isNotBlank() }
-            ?: DEFAULT_TORRSERVE_BASE_URL
+        ?: DEFAULT_TORRSERVE_BASE_URL
 
     fun readTorrServeLogin(): String =
-        (prefs.peekSnapshot() ?: emptyPreferences())[KEY_TORRSERVE_LOGIN].orEmpty()
+        if (hasSeparateSiloHost()) "" else prefs.peekSnapshot()?.get(KEY_TORRSERVE_LOGIN).orEmpty()
+
+    private fun hasSeparateSiloHost(): Boolean {
+        val snapshot = prefs.peekSnapshot() ?: return false
+        val silo = snapshot[KEY_SILO_SERVER_BASE_URL]
+        val matrix = snapshot[KEY_TORRSERVE_BASE_URL] ?: DEFAULT_TORRSERVE_BASE_URL
+        return !silo.isNullOrBlank() && silo != matrix
+    }
 
     fun readTorrServePassword(): String {
-        val encrypted = (prefs.peekSnapshot() ?: emptyPreferences())[ENCRYPTED_TORRSERVE_PASSWORD]
-            ?: return ""
+        val encrypted = prefs.peekSnapshot()?.get(ENCRYPTED_TORRSERVE_PASSWORD)
+        if (hasSeparateSiloHost() || encrypted == null) return ""
         return runCatching { cipher.decrypt(encrypted).decodeToString() }.getOrDefault("")
     }
 
@@ -151,6 +158,7 @@ class PlaybackPreferencesStore internal constructor(
             }
         }
         return prefs.update {
+            remove(KEY_SILO_SERVER_BASE_URL)
             this[KEY_TORRSERVE_BASE_URL] = value
             if (login != null) this[KEY_TORRSERVE_LOGIN] = login
             if (encrypted != null) this[ENCRYPTED_TORRSERVE_PASSWORD] = encrypted
@@ -159,9 +167,23 @@ class PlaybackPreferencesStore internal constructor(
     }
 
     suspend fun resetTorrServeBaseUrl(): Result<Unit> = prefs.update {
+        remove(KEY_SILO_SERVER_BASE_URL)
         remove(KEY_TORRSERVE_BASE_URL)
         remove(KEY_TORRSERVE_LOGIN)
         remove(ENCRYPTED_TORRSERVE_PASSWORD)
+    }
+
+    /** Старый отдельный адрес SiLO сохраняет приоритет до первого сохранения общего адреса. */
+    fun readSiloServerBaseUrl(): String =
+        (prefs.peekSnapshot() ?: emptyPreferences())[KEY_SILO_SERVER_BASE_URL].orEmpty()
+
+    suspend fun writeSiloServerBaseUrl(value: String): Result<Unit> = prefs.update {
+        if (value.isBlank()) {
+            remove(KEY_SILO_SERVER_BASE_URL)
+        } else {
+            this[KEY_SILO_SERVER_BASE_URL] =
+                value
+        }
     }
 
     fun readLostFilmAutomaticMirror(): Boolean =
@@ -261,6 +283,7 @@ class PlaybackPreferencesStore internal constructor(
         val KEY_TORRSERVE_LOGIN = stringPreferencesKey("torrserve_login")
         val KEY_LOSTFILM_AUTOMATIC_MIRROR = booleanPreferencesKey("lostfilm_automatic_mirror")
         val KEY_TORRSERVE_BASE_URL = stringPreferencesKey("torrserve_base_url")
+        val KEY_SILO_SERVER_BASE_URL = stringPreferencesKey("silo_server_base_url")
         val KEY_LOSTFILM_BASE_URL = stringPreferencesKey("lostfilm_base_url")
         const val DEFAULT_LOSTFILM_BASE_URL = LostFilmBaseUrl.DEFAULT
     }

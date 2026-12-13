@@ -94,7 +94,8 @@ object AppModule {
     fun provideTorrServeEndpointChecker(
         okHttpClient: OkHttpClient,
         probe: TorrServeAvailabilityProbe,
-    ): TorrServeEndpointChecker = OkHttpTorrServeEndpointChecker(okHttpClient, probe)
+        silo: com.kraat.lostfilmnewtv.platform.torrserve.SiloServerClient,
+    ): TorrServeEndpointChecker = OkHttpTorrServeEndpointChecker(okHttpClient, probe, silo = silo)
 
     @Provides
     @Singleton
@@ -109,16 +110,29 @@ object AppModule {
 
     @Provides
     @Singleton
+    fun provideSiloServerClient(
+        okHttpClient: OkHttpClient,
+    ): com.kraat.lostfilmnewtv.platform.torrserve.SiloServerClient =
+        com.kraat.lostfilmnewtv.platform.torrserve.SiloServerClient(okHttpClient)
+
+    @Provides
+    @Singleton
+    @Suppress("LongParameterList")
     fun provideTorrServeActionHandler(
         linkBuilder: TorrServeLinkBuilder,
         probe: TorrServeAvailabilityProbe,
         launcher: TorrServeLauncher,
         torrentDownloader: TorrServeTorrentDownloader,
+        siloServerClient: com.kraat.lostfilmnewtv.platform.torrserve.SiloServerClient,
+        playbackPreferencesStore: PlaybackPreferencesStore,
     ): TorrServeActionHandler = TorrServeActionHandler(
         builder = linkBuilder,
         probe = probe,
         launcher = launcher,
         torrentDownloader = torrentDownloader,
+        clientResolver = probe,
+        siloServerBaseUrl = { playbackPreferencesStore.readTorrServeBaseUrl() },
+        siloServerClient = siloServerClient,
     )
 
     // endregion
@@ -220,7 +234,11 @@ object AppModule {
         workManager: WorkManager,
     ): AppUpdateBackgroundScheduler = AppUpdateBackgroundScheduler(
         readMode = {
-            if (BuildConfig.DEBUG) UpdateCheckMode.MANUAL else playbackPreferencesStore.readUpdateCheckMode()
+            if (BuildConfig.DEBUG) {
+                UpdateCheckMode.MANUAL
+            } else {
+                playbackPreferencesStore.readUpdateCheckMode()
+            }
         },
         workManager = workManager,
     )

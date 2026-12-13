@@ -235,6 +235,11 @@ object MainActivityTestAppModule {
 
     @Provides
     @Singleton
+    fun provideSiloServerClient(): com.kraat.lostfilmnewtv.platform.torrserve.SiloServerClient =
+        com.kraat.lostfilmnewtv.platform.torrserve.SiloServerClient(OkHttpClient())
+
+    @Provides
+    @Singleton
     fun provideTorrServeEndpointChecker(): TorrServeEndpointChecker =
         object : TorrServeEndpointChecker {
             override suspend fun isClientAvailable(): Boolean = true

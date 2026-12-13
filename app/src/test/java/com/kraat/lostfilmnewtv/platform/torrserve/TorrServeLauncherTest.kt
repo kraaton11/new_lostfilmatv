@@ -8,6 +8,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -84,5 +85,59 @@ class TorrServeLauncherTest {
         val result = launcher.launch(context, "http://example.com/torrent", "Test Title", "")
 
         assertFalse(result)
+    }
+
+    @Test
+    fun siloStreamOpensInVideoPlayerWithoutTargetingTorrentClient() = runBlocking {
+        val activity = Robolectric.buildActivity(android.app.Activity::class.java).get()
+        val url = "http://127.0.0.1:8091/api/stream/abc/0"
+        val launcher = TorrServeLauncher(Dispatchers.Unconfined)
+        assertTrue(launcher.launchVideo(activity, url, "Title"))
+        val intent = org.robolectric.Shadows.shadowOf(activity).nextStartedActivity
+        assertEquals(Intent.ACTION_VIEW, intent.action)
+        assertEquals(Uri.parse(url), intent.data)
+        assertEquals("video/*", intent.type)
+        assertNull(intent.component)
+        assertNull(intent.`package`)
+    }
+
+    @Test
+    fun launch_silo_passes_magnet_to_magnet_activity() = runBlocking {
+        val activity = Robolectric.buildActivity(android.app.Activity::class.java).get()
+        val shadowPackageManager = org.robolectric.Shadows.shadowOf(activity.packageManager)
+        val componentName = ComponentName(
+            TorrServeClient.SILO_PACKAGE,
+            TorrServeClient.SILO_MAGNET_ACTIVITY,
+        )
+        shadowPackageManager.addActivityIfNotPresent(componentName)
+        shadowPackageManager.addIntentFilterForActivity(
+            componentName,
+            IntentFilter(Intent.ACTION_VIEW).apply {
+                addDataScheme("magnet")
+            },
+        )
+        val url = "magnet:?xt=urn:btih:0123456789012345678901234567890123456789"
+
+        val launcher = TorrServeLauncher(Dispatchers.Unconfined)
+        val result = launcher.launch(
+            activity,
+            url,
+            "Test Title",
+            "poster-url",
+            TorrServeClient.SILO,
+        )
+
+        assertTrue(result)
+        val startedIntent = org.robolectric.Shadows.shadowOf(activity).nextStartedActivity
+        assertEquals(componentName, startedIntent.component)
+        assertEquals(Uri.parse(url), startedIntent.data)
+        assertNull(startedIntent.type)
+        assertEquals("Test Title", startedIntent.getStringExtra("title"))
+        assertEquals("poster-url", startedIntent.getStringExtra("poster"))
+        assertEquals(
+            TorrServeLauncher.SILO_ACTION_PLAY,
+            startedIntent.getStringExtra(TorrServeLauncher.SILO_EXTRA_ACTION),
+        )
+        assertEquals(0, startedIntent.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
 }

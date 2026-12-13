@@ -190,9 +190,13 @@ class SettingsViewModel @Inject constructor(
     private fun checkTorrServeClient() {
         if (torrServeClientCheckJob?.isActive == true) return
         torrServeClientCheckJob = viewModelScope.launch {
-            val available =
-                withContext(ioDispatcher) { torrServeEndpointChecker.isClientAvailable() }
-            _uiState.update { it.copy(isTorrServeClientAvailable = available) }
+            val clients = withContext(ioDispatcher) { torrServeEndpointChecker.installedClients() }
+            _uiState.update {
+                it.copy(
+                    isTorrServeClientAvailable = clients.isNotEmpty(),
+                    installedClients = clients,
+                )
+            }
         }
     }
 

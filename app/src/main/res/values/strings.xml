@@ -122,7 +122,7 @@
     <string name="settings_marking_disabled">Выкл</string>
     <string name="settings_marking_disabled_desc">Отмечать вручную в карточке</string>
     <string name="settings_torrserve_title">TorrServe</string>
-    <string name="settings_torrserve_address_label">Адрес TorrServe</string>
+    <string name="settings_torrserve_address_label">Адрес сервера</string>
     <string name="settings_torrserve_address_unchecked">Адрес ещё не проверен</string>
     <string name="settings_torrserve_login_label">Логин</string>
     <string name="settings_torrserve_password_label">Пароль</string>
@@ -188,7 +188,7 @@
     <string name="settings_action_save">Сохранить</string>
     <string name="settings_action_reset">Сбросить</string>
     <string name="settings_unsaved_changes">Есть несохранённые изменения</string>
-    <string name="settings_torrserve_client_unavailable_value">Клиент TorrServe на ТВ недоступен</string>
+    <string name="settings_torrserve_client_unavailable_value">Для SiLO достаточно адреса сервера и видеоплеера.</string>
     <string name="settings_mirror_active_server">Активный сервер: %1$s</string>
     <string name="settings_mirror_active">Активен</string>
     <string name="settings_mirror_enabled">Включено</string>
