@@ -98,7 +98,7 @@ fun HomeScreen(
     } else {
         activeModeData.contentState
     }
-    val isEmptyRail = activeModeState == HomeModeContentState.Empty
+    val hasFilterRow = hasReleaseWatchFilter || isCatalog || isFavoriteSeries
     val isAllNewMode by remember(state.selectedMode) {
         derivedStateOf { state.selectedMode == HomeFeedMode.AllNew }
     }
@@ -133,7 +133,7 @@ fun HomeScreen(
     val isSwitchingModeFromRail = pendingRailMode != null
     var contentReturnFocusRequestVersion by remember { mutableStateOf(0) }
     var isContentRailFocused by remember(activeRailId) { mutableStateOf(false) }
-    var isFilterFocusPending by remember(activeRailId) { mutableStateOf(false) }
+    var isFilterRowFocused by remember(activeRailId) { mutableStateOf(false) }
     var showSeriesStatuses by remember(activeRailId) { mutableStateOf(false) }
     var statusReturnRequester by remember(activeRailId) { mutableStateOf<FocusRequester?>(null) }
     var isHomeMenuFocused by rememberSaveable { mutableStateOf(true) }
@@ -231,6 +231,21 @@ fun HomeScreen(
         actions.onModeSelected(nextMode)
     }
 
+    fun focusFilterRow() {
+        isFilterRowFocused = true
+        focusScope.launch { requestFocusWhenReady(filterFocusRequester) }
+    }
+
+    fun focusContentOrNextMode() {
+        isFilterRowFocused = false
+        val target = contentFocusTarget
+        if (target != null && activeModeState is HomeModeContentState.Content) {
+            focusScope.launch { requestFocusWhenReady(target) }
+        } else {
+            switchModeFromRail(offset = 1)
+        }
+    }
+
     val startupAuxFocusTarget = when (activeModeState) {
         is HomeModeContentState.Error -> retryActionRequester
         is HomeModeContentState.LoginRequired -> loginActionRequester
@@ -254,13 +269,13 @@ fun HomeScreen(
         if (requestFocusWhenReady(startupAuxFocusTarget)) {
             pendingRailMode = null
             startupContentFocusPending = false
-            isFilterFocusPending = false
+            isFilterRowFocused = false
         }
     }
 
     fun focusFilterDuringReload() {
-        isFilterFocusPending = true
-        startupContentFocusPending = true
+        isFilterRowFocused = true
+        startupContentFocusPending = false
         focusScope.launch { requestFocusWhenReady(filterFocusRequester) }
         suppressNextHeaderInteraction = true
         isHomeMenuFocused = false
@@ -310,6 +325,26 @@ fun HomeScreen(
                 val keyEvent = event.nativeKeyEvent
                 val isInitialPress =
                     keyEvent.action == KeyEvent.ACTION_DOWN && keyEvent.repeatCount == 0
+                if (isInitialPress && keyEvent.keyCode == KeyEvent.KEYCODE_DPAD_UP) {
+                    if (isFilterRowFocused) {
+                        switchModeFromRail(offset = -1)
+                        return@onPreviewKeyEvent true
+                    }
+                    if (isContentRailFocused && hasFilterRow) {
+                        focusFilterRow()
+                        return@onPreviewKeyEvent true
+                    }
+                }
+                if (isInitialPress && keyEvent.keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
+                    if (isFilterRowFocused) {
+                        focusContentOrNextMode()
+                        return@onPreviewKeyEvent true
+                    }
+                    if (isContentRailFocused) {
+                        switchModeFromRail(offset = 1)
+                        return@onPreviewKeyEvent true
+                    }
+                }
                 val channelStep = when (keyEvent.keyCode) {
                     KeyEvent.KEYCODE_CHANNEL_UP, KeyEvent.KEYCODE_PAGE_UP -> 1
                     KeyEvent.KEYCODE_CHANNEL_DOWN, KeyEvent.KEYCODE_PAGE_DOWN -> -1
@@ -389,7 +424,7 @@ fun HomeScreen(
                         return@HomeHeader Unit
                     }
                     if (!isSwitchingModeFromRail) {
-                        isFilterFocusPending = false
+                        isFilterRowFocused = false
                         if (initialMenuFocusIgnored) {
                             startupContentFocusPending = false
                         } else {
@@ -465,7 +500,6 @@ fun HomeScreen(
                 releaseFilterOptions = releaseFilterOptions,
                 sortOptions = sortOptions,
                 seriesStatus = seriesStatus,
-                isEmptyRail = isEmptyRail,
                 filteredPagingError = filteredPagingError,
                 heroItem = heroItem,
                 focusedItem = focusedItem,
@@ -476,7 +510,6 @@ fun HomeScreen(
                 contentEntryRequester = contentEntryRequester,
                 shouldFocusContent = shouldFocusContent,
                 contentReturnFocusRequestVersion = contentReturnFocusRequestVersion,
-                isFilterFocusPending = isFilterFocusPending,
                 headerPrimaryRequester = headerPrimaryRequester,
                 filterFocusRequester = filterFocusRequester,
                 retryActionRequester = retryActionRequester,
@@ -486,7 +519,7 @@ fun HomeScreen(
                 onOpenSeriesStatuses = { openSeriesStatuses() },
                 onSwitchFavoritesView = { switchFavoritesView() },
                 onItemFocused = { detailsUrl ->
-                    isFilterFocusPending = false
+                    isFilterRowFocused = false
                     startupContentFocusPending = false
                     isHomeMenuFocused = false
                     if (pendingRailMode == state.selectedMode) {
@@ -498,6 +531,7 @@ fun HomeScreen(
                 onRailFocusChanged = { isFocused ->
                     isContentRailFocused = isFocused
                     if (isFocused) {
+                        isFilterRowFocused = false
                         isHomeMenuFocused = false
                     }
                 },

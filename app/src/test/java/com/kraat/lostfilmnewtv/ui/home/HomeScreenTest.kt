@@ -28,6 +28,7 @@ import com.kraat.lostfilmnewtv.ui.theme.LostFilmTheme
 import com.kraat.lostfilmnewtv.updates.SavedAppUpdate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -246,7 +247,7 @@ class HomeScreenTest {
 
     @Test
     @OptIn(ExperimentalTestApi::class)
-    fun homeScreen_posterVerticalKeysStayOnPoster_andBackFocusesMenu() {
+    fun homeScreen_posterUpMovesToFilterChips_andDownReturnsToPoster() {
         composeRule.setContent {
             LostFilmTheme {
                 HomeScreen(
@@ -265,11 +266,26 @@ class HomeScreenTest {
 
         composeRule.onNodeWithTag(posterTag(FIRST_DETAILS_URL))
             .performKeyInput { pressKey(Key.DirectionUp) }
-        composeRule.onNodeWithTag(posterTag(FIRST_DETAILS_URL)).assertIsFocused()
 
-        composeRule.onNodeWithTag(posterTag(FIRST_DETAILS_URL))
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            val node = composeRule.onAllNodesWithText("Все", substring = true)
+                .fetchSemanticsNodes()
+                .singleOrNull()
+                ?: return@waitUntil false
+            SemanticsProperties.Focused in node.config && node.config[SemanticsProperties.Focused]
+        }
+        composeRule.onNodeWithText("Все", substring = true).assertIsFocused()
+
+        composeRule.onNodeWithText("Все", substring = true)
             .performKeyInput { pressKey(Key.DirectionDown) }
-        composeRule.onNodeWithTag(posterTag(FIRST_DETAILS_URL)).assertIsFocused()
+
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            val node = composeRule.onAllNodesWithTag(posterTag(FIRST_DETAILS_URL))
+                .fetchSemanticsNodes()
+                .singleOrNull()
+                ?: return@waitUntil false
+            SemanticsProperties.Focused in node.config && node.config[SemanticsProperties.Focused]
+        }
 
         composeRule.onNodeWithTag(posterTag(FIRST_DETAILS_URL))
             .performKeyInput { pressKey(Key.Back) }
@@ -313,6 +329,66 @@ class HomeScreenTest {
 
         composeRule.waitUntil(timeoutMillis = 5_000) { openedUrl == FIRST_DETAILS_URL }
         assertEquals(FIRST_DETAILS_URL, openedUrl)
+    }
+
+    @Test
+    @OptIn(ExperimentalTestApi::class)
+    fun homeScreen_filterChipPress_keepsFocusOnChipsAndDoesNotOpenPoster() {
+        var openedUrl: String? = null
+
+        composeRule.setContent {
+            LostFilmTheme {
+                HomeScreen(
+                    state = seededState(),
+                    actions = HomeActions(
+                        onOpenDetails = { openedUrl = it },
+                    ),
+                )
+            }
+        }
+
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            val node = composeRule.onAllNodesWithTag(posterTag(FIRST_DETAILS_URL))
+                .fetchSemanticsNodes()
+                .singleOrNull()
+                ?: return@waitUntil false
+            SemanticsProperties.Focused in node.config && node.config[SemanticsProperties.Focused]
+        }
+
+        composeRule.onNodeWithTag(posterTag(FIRST_DETAILS_URL))
+            .performKeyInput { pressKey(Key.DirectionUp) }
+
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            val node = composeRule.onAllNodesWithText("Все", substring = true)
+                .fetchSemanticsNodes()
+                .singleOrNull()
+                ?: return@waitUntil false
+            SemanticsProperties.Focused in node.config && node.config[SemanticsProperties.Focused]
+        }
+
+        composeRule.onNodeWithText("Все", substring = true)
+            .performKeyInput { pressKey(Key.DirectionRight) }
+
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            val node = composeRule.onAllNodesWithText("Непросмотренные", substring = true)
+                .fetchSemanticsNodes()
+                .singleOrNull()
+                ?: return@waitUntil false
+            SemanticsProperties.Focused in node.config && node.config[SemanticsProperties.Focused]
+        }
+
+        composeRule.onNodeWithText("Непросмотренные", substring = true)
+            .performKeyInput { keyDown(Key.DirectionCenter) }
+        composeRule.waitForIdle()
+        assertNull(openedUrl)
+        composeRule.onNodeWithTag(posterTag(FIRST_DETAILS_URL)).assertIsNotFocused()
+
+        composeRule.onNodeWithText("Непросмотренные", substring = true)
+            .performKeyInput { keyUp(Key.DirectionCenter) }
+        composeRule.waitForIdle()
+
+        assertNull(openedUrl)
+        composeRule.onNodeWithTag(posterTag(FIRST_DETAILS_URL)).assertIsNotFocused()
     }
 
     @Test
@@ -472,7 +548,7 @@ class HomeScreenTest {
 
     @Test
     @OptIn(ExperimentalTestApi::class)
-    fun homeScreen_railUpDownSwitchesModesAndKeepsFocusInRail() {
+    fun homeScreen_railDownSwitchesModes_andUpOpensFilterChips() {
         val allModes = listOf(
             HomeFeedMode.AllNew,
             HomeFeedMode.Favorites,
@@ -571,6 +647,19 @@ class HomeScreenTest {
             .performKeyInput { pressKey(Key.DirectionUp) }
 
         composeRule.waitUntil(timeoutMillis = 5_000) {
+            val node = composeRule.onAllNodesWithText("Все", substring = true)
+                .fetchSemanticsNodes()
+                .singleOrNull()
+                ?: return@waitUntil false
+            SemanticsProperties.Focused in node.config && node.config[SemanticsProperties.Focused]
+        }
+        composeRule.onNodeWithText("Все", substring = true).assertIsFocused()
+        composeRule.onNodeWithTag("home-mode-toggle").assertIsNotFocused()
+
+        composeRule.onNodeWithText("Все", substring = true)
+            .performKeyInput { pressKey(Key.DirectionUp) }
+
+        composeRule.waitUntil(timeoutMillis = 5_000) {
             val node = composeRule.onAllNodesWithTag(allNewPosterTag)
                 .fetchSemanticsNodes()
                 .singleOrNull()
@@ -579,6 +668,68 @@ class HomeScreenTest {
         }
         composeRule.onNodeWithText("9-1-1").assertExists()
         composeRule.onNodeWithTag("home-mode-toggle").assertIsNotFocused()
+    }
+
+    @Test
+    @OptIn(ExperimentalTestApi::class)
+    fun homeScreen_railDownFromLastModeWrapsToFirstMode() {
+        val allModes = listOf(
+            HomeFeedMode.AllNew,
+            HomeFeedMode.Favorites,
+            HomeFeedMode.Movies,
+            HomeFeedMode.Series,
+        )
+        val item = release(
+            detailsUrl = FIRST_DETAILS_URL,
+            titleRu = "9-1-1",
+            episodeTitleRu = "Маменькин сынок",
+            releaseDateRu = "14.03.2026",
+            seasonNumber = 9,
+            episodeNumber = 13,
+            kind = ReleaseKind.SERIES,
+        )
+        fun stateFor(mode: HomeFeedMode): HomeUiState = homeStateWithModes(
+            selectedMode = mode,
+            allNewItems = listOf(item),
+            favoriteItems = listOf(item),
+            movieItems = listOf(item),
+            seriesItems = listOf(item),
+        ).copy(availableModes = allModes)
+
+        var state by mutableStateOf(stateFor(HomeFeedMode.Series))
+        composeRule.setContent {
+            LostFilmTheme {
+                HomeScreen(
+                    state = state,
+                    actions = HomeActions(
+                        onModeSelected = { mode -> state = stateFor(mode) },
+                    ),
+                )
+            }
+        }
+
+        val seriesPosterTag = posterTag(HOME_RAIL_SERIES, FIRST_DETAILS_URL)
+        val allNewPosterTag = posterTag(HOME_RAIL_ALL_NEW, FIRST_DETAILS_URL)
+
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            val node = composeRule.onAllNodesWithTag(seriesPosterTag)
+                .fetchSemanticsNodes()
+                .singleOrNull()
+                ?: return@waitUntil false
+            SemanticsProperties.Focused in node.config && node.config[SemanticsProperties.Focused]
+        }
+
+        composeRule.onNodeWithTag(seriesPosterTag)
+            .performKeyInput { pressKey(Key.DirectionDown) }
+
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            val node = composeRule.onAllNodesWithTag(allNewPosterTag)
+                .fetchSemanticsNodes()
+                .singleOrNull()
+                ?: return@waitUntil false
+            SemanticsProperties.Focused in node.config && node.config[SemanticsProperties.Focused]
+        }
+        composeRule.onNodeWithTag(allNewPosterTag).assertIsFocused()
     }
 
     // Note: homeScreen_serviceInfo_staysAboveBottomEdge removed — flaky in Robolectric

@@ -1,7 +1,5 @@
 package com.kraat.lostfilmnewtv.ui.home
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,22 +7,17 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.data.model.CatalogSort
 import com.kraat.lostfilmnewtv.data.model.ReleaseSummary
 import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
 import com.kraat.lostfilmnewtv.data.model.SeriesStatus
-import com.kraat.lostfilmnewtv.ui.theme.HomeTextSecondary
 
 @Composable
 internal fun RowScope.HomeContentColumn(
@@ -42,7 +35,6 @@ internal fun RowScope.HomeContentColumn(
     releaseFilterOptions: List<FavoriteFilterOption>,
     sortOptions: List<CatalogSortOption>,
     seriesStatus: SeriesStatus,
-    isEmptyRail: Boolean,
     filteredPagingError: String?,
     heroItem: ReleaseSummary?,
     focusedItem: ReleaseSummary?,
@@ -53,7 +45,6 @@ internal fun RowScope.HomeContentColumn(
     contentEntryRequester: FocusRequester,
     shouldFocusContent: Boolean,
     contentReturnFocusRequestVersion: Int,
-    isFilterFocusPending: Boolean,
     headerPrimaryRequester: FocusRequester,
     filterFocusRequester: FocusRequester,
     retryActionRequester: FocusRequester,
@@ -74,13 +65,7 @@ internal fun RowScope.HomeContentColumn(
     ) {
         if (hasReleaseWatchFilter || isFavoriteSeries) {
             Row(
-                modifier = Modifier
-                    .focusRequester(filterFocusRequester)
-                    .focusProperties {
-                        canFocus = isFilterFocusPending || isEmptyRail
-                        left = headerPrimaryRequester
-                    }
-                    .focusable(),
+                modifier = Modifier,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -89,22 +74,18 @@ internal fun RowScope.HomeContentColumn(
                         options = sortOptions,
                         selectedSort = activeModeData.catalogSort,
                         onSortSelected = onSelectCatalogSort,
+                        entryFocusRequester = filterFocusRequester,
                     )
                 } else {
                     ReleaseWatchFilterLegend(
                         selectedFilter = releaseWatchFilter,
                         options = releaseFilterOptions,
                         onFilterSelected = onSelectReleaseFilter,
+                        entryFocusRequester = filterFocusRequester,
                     )
                 }
                 if (isFavorites) {
-                    Text(
-                        text = stringResource(R.string.home_favorites_view_shortcut),
-                        modifier = Modifier.focusProperties { canFocus = false }
-                            .clickable(onClick = onSwitchFavoritesView),
-                        color = HomeTextSecondary,
-                        fontSize = 12.sp,
-                    )
+                    FavoritesViewSwitch(onClick = onSwitchFavoritesView)
                 }
             }
         }
@@ -114,13 +95,7 @@ internal fun RowScope.HomeContentColumn(
                 selectedSort = activeModeData.catalogSort,
                 onSortSelected = onSelectCatalogSort,
                 onStatusClick = if (isSeriesCatalog) onOpenSeriesStatuses else null,
-                modifier = Modifier
-                    .focusRequester(filterFocusRequester)
-                    .focusProperties {
-                        canFocus = isFilterFocusPending || isEmptyRail
-                        left = headerPrimaryRequester
-                    }
-                    .focusable(),
+                entryFocusRequester = filterFocusRequester,
             )
         }
 

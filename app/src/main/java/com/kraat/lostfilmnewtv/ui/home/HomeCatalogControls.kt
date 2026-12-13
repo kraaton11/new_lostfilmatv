@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,6 +30,11 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -153,6 +159,7 @@ internal fun SeriesStatusPicker(selectedStatus: SeriesStatus, onSelected: (Serie
     }
 }
 
+@Suppress("LongParameterList")
 @Composable
 internal fun CatalogSortLegend(
     options: List<CatalogSortOption>,
@@ -160,21 +167,30 @@ internal fun CatalogSortLegend(
     onSortSelected: (CatalogSort) -> Unit,
     modifier: Modifier = Modifier,
     onStatusClick: (() -> Unit)? = null,
+    entryFocusRequester: FocusRequester? = null,
 ) {
+    val optionRequesters = remember(options) { options.map { FocusRequester() } }
     Row(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        options.forEach { option ->
+        options.forEachIndexed { index, option ->
+            val isSelected = option.sort == selectedSort
             TvColorKeyLabel(
-                stringResource(option.labelRes),
-                option.key,
-                selected =
-                option.sort == selectedSort,
-            ) {
-                onSortSelected(option.sort)
-            }
+                label = stringResource(option.labelRes),
+                key = option.key,
+                selected = isSelected,
+                onClick = { onSortSelected(option.sort) },
+                isFocusable = true,
+                modifier = Modifier.focusRequester(
+                    if (isSelected && entryFocusRequester != null) {
+                        entryFocusRequester
+                    } else {
+                        optionRequesters[index]
+                    },
+                ),
+            )
         }
         if (onStatusClick != null) {
             Text(
@@ -189,6 +205,35 @@ internal fun CatalogSortLegend(
             )
         }
     }
+}
+
+@Composable
+internal fun FavoritesViewSwitch(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    var isFocused by remember { mutableStateOf(false) }
+    Text(
+        text = stringResource(R.string.home_favorites_view_shortcut),
+        modifier = modifier
+            .onFocusChanged { isFocused = it.isFocused }
+            .onPreviewKeyEvent { event ->
+                val isActivationKey = event.key == Key.DirectionCenter ||
+                    event.key == Key.Enter ||
+                    event.key == Key.NumPadEnter
+                if (!isActivationKey) return@onPreviewKeyEvent false
+                if (event.type == KeyEventType.KeyUp) onClick()
+                true
+            }
+            .focusable()
+            .clickable(onClick = onClick)
+            .border(
+                2.dp,
+                if (isFocused) HomeAccentGold else Color.Transparent,
+                LostFilmShapes.Small,
+            )
+            .padding(horizontal = 7.dp, vertical = 4.dp),
+        color = if (isFocused) TextPrimary else HomeTextSecondary,
+        fontSize = 12.sp,
+        maxLines = 1,
+    )
 }
 
 internal data class FavoriteFilterOption(
@@ -224,21 +269,30 @@ internal fun ReleaseWatchFilterLegend(
     options: List<FavoriteFilterOption>,
     onFilterSelected: (ReleaseWatchFilter) -> Unit,
     modifier: Modifier = Modifier,
+    entryFocusRequester: FocusRequester? = null,
 ) {
+    val optionRequesters = remember(options) { options.map { FocusRequester() } }
     Row(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        options.forEach { option ->
+        options.forEachIndexed { index, option ->
+            val isSelected = option.filter == selectedFilter
             TvColorKeyLabel(
-                stringResource(option.labelRes),
-                option.key,
-                selected =
-                option.filter == selectedFilter,
-            ) {
-                onFilterSelected(option.filter)
-            }
+                label = stringResource(option.labelRes),
+                key = option.key,
+                selected = isSelected,
+                onClick = { onFilterSelected(option.filter) },
+                isFocusable = true,
+                modifier = Modifier.focusRequester(
+                    if (isSelected && entryFocusRequester != null) {
+                        entryFocusRequester
+                    } else {
+                        optionRequesters[index]
+                    },
+                ),
+            )
         }
     }
 }
