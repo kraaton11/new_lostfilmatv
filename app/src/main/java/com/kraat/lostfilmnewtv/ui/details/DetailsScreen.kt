@@ -160,10 +160,6 @@ private fun ContentState(
     torrentRows: List<DetailsTorrentRowUiModel>,
 ) {
     val details = state.details
-    val seasonWord = stringResource(R.string.details_season_word)
-    val episodeWord = stringResource(R.string.details_episode_word)
-    val nextEpisodeTemplate = stringResource(R.string.details_next_episode)
-    val nextEpisodeLowercaseTemplate = stringResource(R.string.details_next_episode_lowercase)
     val stageUi = buildDetailsStageUi(
         state = state,
         isAuthenticated = isAuthenticated,
@@ -173,10 +169,12 @@ private fun ContentState(
         isTorrServeBusy = isTorrServeBusy,
         torrServeMessageText = torrServeMessage?.text,
         torrentRows = torrentRows,
-        seasonWord = seasonWord,
-        episodeWord = episodeWord,
-        nextEpisodeLabel = { date -> nextEpisodeTemplate.format(date) },
-        nextEpisodeLowercaseLabel = { date -> nextEpisodeLowercaseTemplate.format(date) },
+        labels = DetailsStageLabels(
+            season = stringResource(R.string.details_season_number),
+            episode = stringResource(R.string.details_episode_number),
+            nextEpisode = stringResource(R.string.details_next_episode),
+            nextEpisodeLowercase = stringResource(R.string.details_next_episode_lowercase),
+        ),
     )
 
     val context = LocalContext.current

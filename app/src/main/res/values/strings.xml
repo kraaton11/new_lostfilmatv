@@ -98,8 +98,8 @@
     <string name="details_episodes_subtitle">Все сезоны и серии</string>
     <string name="details_add_to_favorites">В избранное</string>
     <string name="details_remove_from_favorites">Из избранного</string>
-    <string name="details_season_word">сезон</string>
-    <string name="details_episode_word">серия</string>
+    <string name="details_season_number">%1$d сезон</string>
+    <string name="details_episode_number">%1$d серия</string>
     <string name="details_next_episode">Следующая серия %1$s</string>
     <string name="details_next_episode_lowercase">следующая серия %1$s</string>
     <string name="details_quality_content_description">Выбор качества</string>

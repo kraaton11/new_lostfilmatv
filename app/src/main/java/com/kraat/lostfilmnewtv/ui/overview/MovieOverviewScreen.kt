@@ -241,8 +241,8 @@ private fun MovieOverviewContent(details: ReleaseDetails?) {
 
 internal fun movieOverviewReadingBlocks(
     rawDescription: String,
-    descriptionHeading: String = "Описание",
-    plotHeading: String = "Сюжет",
+    descriptionHeading: String,
+    plotHeading: String,
 ): List<MovieOverviewBlock> {
     val description = rawDescription.replace(movieOverviewWhitespaceRegex, " ").trim()
     val heading = moviePlotHeadingRegex.find(description)

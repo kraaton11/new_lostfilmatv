@@ -6,6 +6,13 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class DetailsStageModelsTest {
+    private val labels = DetailsStageLabels(
+        season = "%d сезон",
+        episode = "%d серия",
+        nextEpisode = "Следующая серия %s",
+        nextEpisodeLowercase = "следующая серия %s",
+    )
+
     @Test
     fun buildStageUi_usesResolvedPlaybackRow_asPrimaryWatchAction() {
         val playbackRow = DetailsTorrentRowUiModel(
@@ -16,6 +23,7 @@ class DetailsStageModelsTest {
         )
 
         val ui = buildDetailsStageUi(
+            labels = labels,
             state = DetailsUiState(details = seriesDetails()),
             isAuthenticated = true,
             availableTorrentRowsCount = 2,
@@ -41,6 +49,7 @@ class DetailsStageModelsTest {
         val alternative = DetailsTorrentRowUiModel("alternative", "720p", "https://example.com/720")
         fun buildUi(isAuthenticated: Boolean, rows: List<DetailsTorrentRowUiModel>) =
             buildDetailsStageUi(
+                labels = labels,
                 state = DetailsUiState(details = seriesDetails()),
                 isAuthenticated = isAuthenticated,
                 availableTorrentRowsCount = rows.size,
@@ -82,6 +91,7 @@ class DetailsStageModelsTest {
         )
 
         val ui = buildDetailsStageUi(
+            labels = labels,
             state = DetailsUiState(details = seriesDetails()),
             isAuthenticated = false,
             availableTorrentRowsCount = 1,
@@ -109,6 +119,7 @@ class DetailsStageModelsTest {
     @Test
     fun buildStageUi_routesPrimaryWatchActionToAuth_whenAnonymousAndNoPlaybackRow() {
         val ui = buildDetailsStageUi(
+            labels = labels,
             state = DetailsUiState(details = seriesDetails()),
             isAuthenticated = false,
             availableTorrentRowsCount = 0,
@@ -137,6 +148,7 @@ class DetailsStageModelsTest {
     @Test
     fun buildStageUi_addsGuideAction_forSeriesDetails() {
         val ui = buildDetailsStageUi(
+            labels = labels,
             state = DetailsUiState(
                 details = seriesDetails(),
                 isWatched = false,
@@ -179,6 +191,7 @@ class DetailsStageModelsTest {
     @Test
     fun buildStageUi_highlightsWatchedAction_whenEpisodeAlreadyWatched() {
         val ui = buildDetailsStageUi(
+            labels = labels,
             state = DetailsUiState(
                 details = seriesDetails(),
                 isWatched = true,
@@ -203,6 +216,7 @@ class DetailsStageModelsTest {
     @Test
     fun buildStageUi_keepsFavoriteActionOutsideOverflow() {
         val ui = buildDetailsStageUi(
+            labels = labels,
             state = DetailsUiState(
                 details = seriesDetails().copy(
                     favoriteTargetId = 915,
@@ -233,8 +247,24 @@ class DetailsStageModelsTest {
     }
 
     @Test
+    fun heroMetaUsesTranslatedNumberOrder() {
+        val ui = buildDetailsStageUi(
+            labels = labels.copy(season = "Season %d", episode = "Episode %d"),
+            state = DetailsUiState(details = seriesDetails()),
+            isAuthenticated = false,
+            availableTorrentRowsCount = 0,
+            playbackRow = null,
+            activeTorrServeRowId = null,
+            isTorrServeBusy = false,
+        )
+
+        assertEquals("Season 1 · Episode 5", ui.heroMetaLine)
+    }
+
+    @Test
     fun buildStageUi_exposesCompactHeroMetaLines() {
         val ui = buildDetailsStageUi(
+            labels = labels,
             state = DetailsUiState(
                 details = seriesDetails(),
             ),
@@ -258,6 +288,7 @@ class DetailsStageModelsTest {
     @Test
     fun buildStageUi_usesMovieMetaInHero() {
         val ui = buildDetailsStageUi(
+            labels = labels,
             state = DetailsUiState(
                 details = movieDetails(),
             ),
@@ -291,6 +322,7 @@ class DetailsStageModelsTest {
     @Test
     fun buildStageUi_handlesTorrServeFallback() {
         val ui = buildDetailsStageUi(
+            labels = labels,
             state = DetailsUiState(
                 details = movieDetails(),
                 showStaleBanner = true,
@@ -318,6 +350,7 @@ class DetailsStageModelsTest {
     @Test
     fun buildStageUi_disablesPrimaryPlaybackActionWhileBusy() {
         val ui = buildDetailsStageUi(
+            labels = labels,
             state = DetailsUiState(details = seriesDetails()),
             isAuthenticated = true,
             availableTorrentRowsCount = 2,
@@ -342,6 +375,7 @@ class DetailsStageModelsTest {
     @Test
     fun buildStageUi_usesDisabledPrimaryActionWhenNoPlaybackRowExists() {
         val ui = buildDetailsStageUi(
+            labels = labels,
             state = DetailsUiState(details = seriesDetails()),
             isAuthenticated = true,
             availableTorrentRowsCount = 0,
@@ -367,6 +401,7 @@ class DetailsStageModelsTest {
     @Test
     fun buildStageUi_showsStatusWithoutNextEpisode() {
         val ui = buildDetailsStageUi(
+            labels = labels,
             state = DetailsUiState(
                 details = seriesDetails().copy(seriesStatusRu = "Статус: Завершён"),
             ),

@@ -46,6 +46,13 @@ data class DetailsStageActionUiModel(
     val isHighlighted: Boolean = false,
 )
 
+data class DetailsStageLabels(
+    val season: String,
+    val episode: String,
+    val nextEpisode: String,
+    val nextEpisodeLowercase: String,
+)
+
 fun buildDetailsStageUi(
     state: DetailsUiState,
     isAuthenticated: Boolean,
@@ -55,10 +62,7 @@ fun buildDetailsStageUi(
     isTorrServeBusy: Boolean,
     torrServeMessageText: String? = null,
     torrentRows: List<DetailsTorrentRowUiModel> = emptyList(),
-    seasonWord: String = "сезон",
-    episodeWord: String = "серия",
-    nextEpisodeLabel: (String) -> String = { "Следующая серия $it" },
-    nextEpisodeLowercaseLabel: (String) -> String = { "следующая серия $it" },
+    labels: DetailsStageLabels,
 ): DetailsStageUiModel {
     val details = state.details
     val isBusy = isTorrServeBusy && activeTorrServeRowId == playbackRow?.rowId
@@ -86,13 +90,8 @@ fun buildDetailsStageUi(
             enabled = false,
         )
     }
-    val heroMetaLine =
-        buildHeroMetaLine(details = details, seasonWord = seasonWord, episodeWord = episodeWord)
-    val heroStatusLine = buildHeroStatusLine(
-        details = details,
-        nextEpisodeLabel = nextEpisodeLabel,
-        nextEpisodeLowercaseLabel = nextEpisodeLowercaseLabel,
-    )
+    val heroMetaLine = buildHeroMetaLine(details, labels)
+    val heroStatusLine = buildHeroStatusLine(details, labels)
     val showAccountActions = isAuthenticated && details?.kind == ReleaseKind.SERIES
     val favoriteAction = details
         ?.takeIf {
@@ -224,23 +223,15 @@ private fun buildHeroEpisodeTitle(details: ReleaseDetails?): String {
     return details.episodeTitleRu?.trim().orEmpty()
 }
 
-private fun buildHeroMetaLine(
-    details: ReleaseDetails?,
-    seasonWord: String,
-    episodeWord: String,
-): String {
+private fun buildHeroMetaLine(details: ReleaseDetails?, labels: DetailsStageLabels): String {
     if (details?.kind != ReleaseKind.SERIES) return ""
     return listOfNotNull(
-        details.seasonNumber?.let { "$it $seasonWord" },
-        details.episodeNumber?.let { "$it $episodeWord" },
+        details.seasonNumber?.let { labels.season.format(it) },
+        details.episodeNumber?.let { labels.episode.format(it) },
     ).joinToString(" · ")
 }
 
-private fun buildHeroStatusLine(
-    details: ReleaseDetails?,
-    nextEpisodeLabel: (String) -> String,
-    nextEpisodeLowercaseLabel: (String) -> String,
-): String {
+private fun buildHeroStatusLine(details: ReleaseDetails?, labels: DetailsStageLabels): String {
     if (details?.kind != ReleaseKind.SERIES) return ""
 
     val rawStatus = details.seriesStatusRu?.replace(stageWhitespaceRegex, " ")?.trim().orEmpty()
@@ -252,7 +243,8 @@ private fun buildHeroStatusLine(
     return listOfNotNull(
         status.takeIf { it.isNotBlank() },
         nextDate?.let {
-            if (status.isBlank()) nextEpisodeLabel(it) else nextEpisodeLowercaseLabel(it)
+            val template = if (status.isBlank()) labels.nextEpisode else labels.nextEpisodeLowercase
+            template.format(it)
         },
     ).joinToString(" · ")
 }

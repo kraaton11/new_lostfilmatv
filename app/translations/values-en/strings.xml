@@ -28,7 +28,7 @@
     <string name="home_series_with_status">Series · %1$s</string>
     <string name="details_stale_data">Data shown from cache and may be outdated</string>
     <string name="details_retry_description">Retry loading details</string>
-    <string name="details_series_status_description">Series status</string>
+    <string name="details_series_status_description">Series status. %1$s</string>
     <string name="startup_settings_error">Could not load settings.</string>
     <string name="startup_settings_retry">Retry</string>
     <string name="catalog_sort_added">By addition</string>
@@ -96,8 +96,8 @@
     <string name="details_episodes_subtitle">All seasons and episodes</string>
     <string name="details_add_to_favorites">Add to favorites</string>
     <string name="details_remove_from_favorites">In favorites</string>
-    <string name="details_season_word">season</string>
-    <string name="details_episode_word">episode</string>
+    <string name="details_season_number">Season %1$d</string>
+    <string name="details_episode_number">Episode %1$d</string>
     <string name="details_next_episode">Next episode %1$s</string>
     <string name="details_next_episode_lowercase">next episode %1$s</string>
     <string name="details_quality_content_description">Quality selection</string>
