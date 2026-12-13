@@ -8,6 +8,7 @@ import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.net.URLDecoder
+import java.security.SecureRandom
 import java.util.Locale
 import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.SynchronousQueue
@@ -17,6 +18,13 @@ import kotlin.concurrent.thread
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.runBlocking
+
+private const val SESSION_TOKEN_BYTES = 16
+
+internal fun newLanSessionToken(): String =
+    ByteArray(SESSION_TOKEN_BYTES).also(SecureRandom()::nextBytes).joinToString("") {
+        "%02x".format(it)
+    }
 
 /** One request per connection, with bounded in-memory headers and form data. */
 internal abstract class LanHttpServer(private val ip: String, private val port: Int) {

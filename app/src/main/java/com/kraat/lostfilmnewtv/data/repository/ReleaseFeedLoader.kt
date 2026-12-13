@@ -12,6 +12,8 @@ import com.kraat.lostfilmnewtv.data.model.ReleaseSummary
 import com.kraat.lostfilmnewtv.data.model.SeriesStatus
 import com.kraat.lostfilmnewtv.data.network.LostFilmConcurrencyLimits.WATCHED_MARKS_LOAD_CONCURRENCY
 import com.kraat.lostfilmnewtv.data.network.LostFilmHttpClient
+import com.kraat.lostfilmnewtv.data.network.MOVIES_PAGE_SIZE
+import com.kraat.lostfilmnewtv.data.network.SERIES_CATALOG_PAGE_SIZE
 import com.kraat.lostfilmnewtv.data.parser.LostFilmListParser
 import com.kraat.lostfilmnewtv.data.parser.LostFilmSeasonEpisodesParser
 import com.kraat.lostfilmnewtv.data.parser.LostFilmSeriesCatalogParser
@@ -36,8 +38,6 @@ private const val TAG = "LostFilmRepository"
 // How long a Room-persisted new releases page stays fresh. While the cache is fresh,
 // observePage skips the network request and serves data directly from Room.
 private const val NEW_RELEASES_ROOM_FRESH_MS = 30 * 60 * 1000L
-private const val MOVIES_PAGE_SIZE = 20
-private const val SERIES_CATALOG_PAGE_SIZE = 20
 private val paginatorRegex = Regex("""/new/page_(\d+)""")
 
 private data class FetchedPage(val items: List<ReleaseSummary>, val hasNextPage: Boolean)

@@ -36,6 +36,10 @@ annotation class AuthenticatedHttpClient
 @Module
 @InstallIn(SingletonComponent::class)
 object NetworkModule {
+    private const val CONNECT_TIMEOUT_SECONDS = 15L
+    private const val READ_TIMEOUT_SECONDS = 20L
+    private const val CALL_TIMEOUT_SECONDS = 60L
+    private const val ANONYMOUS_CACHE_BYTES = 10L * 1024 * 1024
 
     /**
      * Shared, cache-less OkHttp client. Holds the connection pool / dispatcher that every other
@@ -67,9 +71,9 @@ object NetworkModule {
         return OkHttpClient.Builder()
             .connectionSpecs(listOf(ConnectionSpec.MODERN_TLS))
             .dispatcher(dispatcher)
-            .connectTimeout(15, TimeUnit.SECONDS)
-            .readTimeout(20, TimeUnit.SECONDS)
-            .callTimeout(60, TimeUnit.SECONDS)
+            .connectTimeout(CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .readTimeout(READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .callTimeout(CALL_TIMEOUT_SECONDS, TimeUnit.SECONDS)
             .build()
     }
 
@@ -84,7 +88,7 @@ object NetworkModule {
         // Anonymous pages (new releases, movies, series catalog) are not account-specific, so
         // caching them on disk is safe and saves a full reparse on quick repeat navigation.
         val cachedClient = okHttpClient.newBuilder()
-            .cache(Cache(File(context.cacheDir, "okhttp_cache_anonymous"), 10L * 1024 * 1024))
+            .cache(Cache(File(context.cacheDir, "okhttp_cache_anonymous"), ANONYMOUS_CACHE_BYTES))
             .build()
         return OkHttpLostFilmHttpClient(
             sessionStore = null,

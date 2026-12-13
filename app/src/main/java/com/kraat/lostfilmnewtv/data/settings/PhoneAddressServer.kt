@@ -4,12 +4,14 @@ import com.kraat.lostfilmnewtv.AppStrings
 import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.data.network.LanHttpServer
 import com.kraat.lostfilmnewtv.data.network.findLanIpv4
+import com.kraat.lostfilmnewtv.data.network.newLanSessionToken
 import java.io.IOException
 import java.security.MessageDigest
-import java.security.SecureRandom
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import kotlinx.coroutines.CompletableDeferred
+
+private const val MAX_ADDRESS_LENGTH = 512
 
 class PhoneAddressServer internal constructor(
     private val strings: AppStrings,
@@ -29,9 +31,7 @@ class PhoneAddressServer internal constructor(
         onReady: suspend (String) -> Unit,
     ): String {
         val ip = lanAddress() ?: throw IOException("No LAN address")
-        val token = ByteArray(16).also(SecureRandom()::nextBytes).joinToString("") {
-            "%02x".format(it)
-        }
+        val token = newLanSessionToken()
         val server = Session(ip, token, form, normalize)
         try {
             server.start()
@@ -69,12 +69,13 @@ class PhoneAddressServer internal constructor(
             if (!MessageDigest.isEqual(token.toByteArray(), supplied.toByteArray())) {
                 return text(Status.UNAUTHORIZED, "Unauthorized")
             }
-            val normalized =
-                params["address"]?.singleOrNull()?.takeIf { it.length <= 512 }?.let(normalize)
-                    ?: return text(
-                        Status.BAD_REQUEST,
-                        strings.format(R.string.phone_address_invalid, form.example),
-                    )
+            val normalized = params["address"]?.singleOrNull()
+                ?.takeIf { it.length <= MAX_ADDRESS_LENGTH }
+                ?.let(normalize)
+                ?: return text(
+                    Status.BAD_REQUEST,
+                    strings.format(R.string.phone_address_invalid, form.example),
+                )
             if (!accepted.compareAndSet(
                     false,
                     true,

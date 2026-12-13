@@ -4,9 +4,9 @@ import com.kraat.lostfilmnewtv.AppStrings
 import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.data.network.LanHttpServer
 import com.kraat.lostfilmnewtv.data.network.findLanIpv4
+import com.kraat.lostfilmnewtv.data.network.newLanSessionToken
 import java.io.IOException
 import java.security.MessageDigest
-import java.security.SecureRandom
 import java.util.Timer
 import java.util.TimerTask
 import java.util.concurrent.atomic.AtomicInteger
@@ -48,7 +48,7 @@ class PhoneLoginServer(
     fun start(): String {
         stop()
         val ip = lanAddress() ?: throw IOException("No LAN address")
-        token = randomToken()
+        token = newLanSessionToken()
         expiresAt = System.currentTimeMillis() + ttlMillis
         attempts.set(0)
 
@@ -166,7 +166,7 @@ class PhoneLoginServer(
             }
             return when (result) {
                 PasswordLoginResult.Authenticated -> {
-                    stopAfter(this, 3_000L)
+                    stopAfter(this, LOGIN_RESPONSE_GRACE_MS)
                     json(Status.OK, "ok")
                 }
                 PasswordLoginResult.NeedCaptcha -> json(Status.OK, "need_captcha")
@@ -177,10 +177,10 @@ class PhoneLoginServer(
             }
         }
         private fun ByteArray.isPng(): Boolean =
-            size > 3 && this[0] == 0x89.toByte() && this[1] == 'P'.code.toByte()
+            size >= MIN_IMAGE_BYTES && this[0] == 0x89.toByte() && this[1] == 'P'.code.toByte()
 
         private fun ByteArray.isGif(): Boolean =
-            size > 3 && this[0] == 'G'.code.toByte() && this[1] == 'I'.code.toByte()
+            size >= MIN_IMAGE_BYTES && this[0] == 'G'.code.toByte() && this[1] == 'I'.code.toByte()
 
         private fun json(status: Status, code: String) =
             response(status, "application/json; charset=utf-8", "{\"status\":\"$code\"}")
@@ -189,14 +189,11 @@ class PhoneLoginServer(
             response(status, "text/plain; charset=utf-8", text)
     }
 
-    private fun randomToken(): String {
-        val bytes = ByteArray(16).also { SecureRandom().nextBytes(it) }
-        return bytes.joinToString("") { "%02x".format(it) }
-    }
-
     companion object {
         const val LOGIN_TTL_MS = 10 * 60 * 1000L
         private val PORTS = 8765..8775
+        private const val LOGIN_RESPONSE_GRACE_MS = 3_000L
+        private const val MIN_IMAGE_BYTES = 4
         private const val MAX_ATTEMPTS = 15
     }
 }

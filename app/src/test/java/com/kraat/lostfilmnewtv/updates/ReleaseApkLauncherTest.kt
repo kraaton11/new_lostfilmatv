@@ -66,6 +66,44 @@ class ReleaseApkLauncherTest {
     }
 
     @Test
+    fun launch_acceptsOneKiBChecksumAndReportsCompletionAfterDownload() = runBlocking {
+        MockWebServer().use { server ->
+            server.enqueue(MockResponse().setBody(checksumPaddedTo(1024)))
+            server.enqueue(MockResponse().setBody("fake-apk-payload"))
+            val context = RecordingContext(ApplicationProvider.getApplicationContext())
+            val launcher = TestReleaseApkLauncher(context, OkHttpClient())
+            val progress = mutableListOf<Int>()
+
+            val launched = launcher.launch(server.url("/app.apk").toString()) { progress.add(it) }
+
+            assertTrue(launched)
+            assertEquals(100, progress.last())
+            assertEquals(99, progress.dropLast(1).last())
+            assertTrue(progress.dropLast(1).all { it in 0..99 })
+        }
+    }
+
+    @Test
+    fun launch_rejectsOversizedChecksumBeforeRequestingApk() = runBlocking {
+        MockWebServer().use { server ->
+            server.enqueue(MockResponse().setBody(checksumPaddedTo(1025)))
+            server.enqueue(MockResponse().setBody("fake-apk-payload"))
+            val context = RecordingContext(ApplicationProvider.getApplicationContext())
+            val launcher = TestReleaseApkLauncher(context, OkHttpClient())
+
+            assertFalse(launcher.launch(server.url("/app.apk").toString()))
+            assertEquals(1, server.requestCount)
+            assertEquals(null, context.startedIntent)
+        }
+    }
+
+    private fun checksumPaddedTo(bytes: Int): String =
+        java.security.MessageDigest.getInstance("SHA-256")
+            .digest("fake-apk-payload".encodeToByteArray())
+            .joinToString("") { "%02x".format(it) }
+            .padEnd(bytes)
+
+    @Test
     fun launch_rejectsInvalidChecksum() = runBlocking {
         MockWebServer().use { server ->
             server.enqueue(MockResponse().setBody("0".repeat(64)))

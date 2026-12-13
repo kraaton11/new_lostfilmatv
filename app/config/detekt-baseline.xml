@@ -236,32 +236,10 @@
     <ID>MagicNumber:KeystoreCipher.kt$KeystoreCipher.Companion$256</ID>
     <ID>MagicNumber:LostFilmApplication.kt$LostFilmApplication$0.05</ID>
     <ID>MagicNumber:LostFilmApplication.kt$LostFilmApplication$0.25</ID>
-    <ID>MagicNumber:LostFilmHttpClient.kt$20</ID>
-    <ID>MagicNumber:LostFilmHttpClient.kt$443</ID>
-    <ID>MagicNumber:LostFilmHttpClient.kt$403</ID>
-    <ID>MagicNumber:LostFilmHttpClient.kt$451</ID>
-    <ID>MagicNumber:LostFilmHttpClient.kt$500</ID>
-    <ID>MagicNumber:LostFilmHttpClient.kt$599</ID>
     <ID>MagicNumber:LostFilmScheduleParser.kt$ActiveMonth$12</ID>
     <ID>MagicNumber:LostFilmScheduleParser.kt$LostFilmScheduleParser$3</ID>
     <ID>MagicNumber:LostFilmScheduleParser.kt$LostFilmScheduleParser$4</ID>
-    <ID>MagicNumber:NetworkModule.kt$NetworkModule$1024</ID>
-    <ID>MagicNumber:NetworkModule.kt$NetworkModule$10L</ID>
-    <ID>MagicNumber:NetworkModule.kt$NetworkModule$15</ID>
-    <ID>MagicNumber:NetworkModule.kt$NetworkModule$20</ID>
-    <ID>MagicNumber:NetworkModule.kt$NetworkModule$60</ID>
-    <ID>MagicNumber:PhoneAddressServer.kt$PhoneAddressServer$16</ID>
-    <ID>MagicNumber:PhoneAddressServer.kt$PhoneAddressServer.Session$512</ID>
-    <ID>MagicNumber:PhoneLoginServer.kt$PhoneLoginServer$16</ID>
-    <ID>MagicNumber:PhoneLoginServer.kt$PhoneLoginServer.Server$3</ID>
-    <ID>MagicNumber:PhoneLoginServer.kt$PhoneLoginServer.Server$3_000L</ID>
     <ID>MagicNumber:PlaybackPreferencesDataStore.kt$PlaybackPreferencesDataStore$100</ID>
-    <ID>MagicNumber:ReleaseApkLauncher.kt$ReleaseApkLauncher$100</ID>
-    <ID>MagicNumber:ReleaseApkLauncher.kt$ReleaseApkLauncher$1025</ID>
-    <ID>MagicNumber:ReleaseApkLauncher.kt$ReleaseApkLauncher$200</ID>
-    <ID>MagicNumber:ReleaseApkLauncher.kt$ReleaseApkLauncher$404</ID>
-    <ID>MagicNumber:ReleaseApkLauncher.kt$ReleaseApkLauncher$8192</ID>
-    <ID>MagicNumber:ReleaseApkLauncher.kt$ReleaseApkLauncher$99</ID>
     <ID>MagicNumber:RemoteColorKey.kt$RemoteColorKey.Blue$3</ID>
     <ID>MagicNumber:SearchViewModel.kt$SearchViewModel$120</ID>
     <ID>MagicNumber:SeriesStatus.kt$SeriesStatus.Completed$5</ID>

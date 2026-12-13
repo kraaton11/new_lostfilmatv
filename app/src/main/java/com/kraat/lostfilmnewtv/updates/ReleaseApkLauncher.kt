@@ -10,6 +10,7 @@ import com.kraat.lostfilmnewtv.di.UpdateOkHttpClient
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.io.IOException
+import java.net.HttpURLConnection
 import java.security.MessageDigest
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -25,6 +26,10 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
+
+private const val MAX_CHECKSUM_BYTES = 1024L
+private const val COMPLETE_PERCENT = 100
+private const val MAX_TRANSFER_PERCENT = COMPLETE_PERCENT - 1
 
 /**
  * Скачивает APK по HTTPS во внутренний кэш и открывает системный установщик (один тап в UI).
@@ -100,7 +105,7 @@ open class ReleaseApkLauncher @Inject constructor(
         onProgress: (Int) -> Unit,
         context: kotlin.coroutines.CoroutineContext,
     ) {
-        if (code != 200) invalidDownload("HTTP $code")
+        if (code != HttpURLConnection.HTTP_OK) invalidDownload("HTTP $code")
         val body = this.body ?: invalidDownload("Empty APK body")
         val contentLength = body.contentLength()
         if (!hasChecksum && contentLength <= 0) {
@@ -109,7 +114,7 @@ open class ReleaseApkLauncher @Inject constructor(
         var total = 0L
         val input = body.byteStream()
         partial.outputStream().use { output ->
-            val buffer = ByteArray(8192)
+            val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
             while (true) {
                 context.ensureActive()
                 val count = input.read(buffer)
@@ -118,7 +123,8 @@ open class ReleaseApkLauncher @Inject constructor(
                 digest.update(buffer, 0, count)
                 total += count
                 if (contentLength > 0) {
-                    onProgress(((total * 100) / contentLength).toInt().coerceIn(0, 99))
+                    val percent = ((total * COMPLETE_PERCENT) / contentLength).toInt()
+                    onProgress(percent.coerceIn(0, MAX_TRANSFER_PERCENT))
                 }
             }
         }
@@ -147,7 +153,7 @@ open class ReleaseApkLauncher @Inject constructor(
                 invalidDownload("APK checksum mismatch")
             }
             if (!partial.renameTo(target)) invalidDownload("Could not publish downloaded APK")
-            onProgress(100)
+            onProgress(COMPLETE_PERCENT)
             return target
         } finally {
             partial.delete()
@@ -160,10 +166,14 @@ open class ReleaseApkLauncher @Inject constructor(
             .build()
         return readDownload(url) { response ->
             // Releases published before checksum assets were introduced still have an APK length.
-            if (response.code == 404) return@readDownload null
-            if (response.code != 200) invalidDownload("Checksum HTTP ${response.code}")
+            if (response.code == HttpURLConnection.HTTP_NOT_FOUND) return@readDownload null
+            if (response.code != HttpURLConnection.HTTP_OK) {
+                invalidDownload("Checksum HTTP ${response.code}")
+            }
             val source = response.body?.source() ?: invalidDownload("Empty checksum")
-            if (source.request(1025)) invalidDownload("Checksum file is too large")
+            if (source.request(MAX_CHECKSUM_BYTES + 1)) {
+                invalidDownload("Checksum file is too large")
+            }
             val hash = source.readUtf8().trim().split(Regex("\\s+"), limit = 2).first()
             if (!hash.matches(
                     Regex("[a-fA-F0-9]{64}"),

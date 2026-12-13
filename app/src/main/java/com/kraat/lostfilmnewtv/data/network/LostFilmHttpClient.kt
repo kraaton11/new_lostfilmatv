@@ -10,6 +10,7 @@ import com.kraat.lostfilmnewtv.data.model.SeriesStatus
 import com.kraat.lostfilmnewtv.data.parser.BASE_URL
 import com.kraat.lostfilmnewtv.data.parser.resolveUrl
 import java.io.IOException
+import java.net.HttpURLConnection
 import kotlin.coroutines.coroutineContext
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.Dispatchers
@@ -303,10 +304,11 @@ class OkHttpLostFilmHttpClient(
     }
 }
 
+internal const val MOVIES_PAGE_SIZE = 20
 internal const val SERIES_CATALOG_PAGE_SIZE = 20
 
 private fun moviesPageUrl(pageNumber: Int, sort: CatalogSort, baseUrl: String = BASE_URL): String {
-    val offset = ((pageNumber.coerceAtLeast(1) - 1) * 20).coerceAtLeast(0)
+    val offset = ((pageNumber.coerceAtLeast(1) - 1) * MOVIES_PAGE_SIZE).coerceAtLeast(0)
     return if (offset == 0) {
         "$baseUrl/movies/?type=search&s=${sort.queryValue}&t=0"
     } else {
@@ -320,12 +322,19 @@ typealias AuthenticatedLostFilmHttpClient = OkHttpLostFilmHttpClient
 
 private val ajaxResultRegex = Regex(""""result"\s*:\s*"(on|off)"""")
 
+private const val HTTP_UNAVAILABLE_FOR_LEGAL_REASONS = 451
+private const val HTTP_SERVER_ERROR_MAX = 599
+private val serverErrorCodes = HttpURLConnection.HTTP_INTERNAL_ERROR..HTTP_SERVER_ERROR_MAX
+
 private class LostFilmHttpFailure(val code: Int, url: HttpUrl) :
     IOException("HTTP $code for ${url.redactedForError()}")
 
 private fun IOException.allowsMirrorRetry(): Boolean = when (this) {
     is RejectedLostFilmUrl -> false
-    is LostFilmHttpFailure -> code == 403 || code == 451 || code in 500..599
+    is LostFilmHttpFailure ->
+        code == HttpURLConnection.HTTP_FORBIDDEN ||
+            code == HTTP_UNAVAILABLE_FOR_LEGAL_REASONS ||
+            code in serverErrorCodes
     else -> true
 }
 
@@ -367,7 +376,7 @@ private const val TORRENT_PAGE_HOST = "n.tracktor.site"
 private fun lostFilmOrigins(baseUrl: String = BASE_URL): Set<String> {
     val parsed = baseUrl.toHttpUrlOrNull()
     val host = parsed?.host?.takeIf { it.isNotBlank() } ?: FALLBACK_LOSTFILM_HOST
-    val port = parsed?.port ?: 443
+    val port = parsed?.port ?: HttpUrl.defaultPort("https")
     val bareHost = host.removePrefix("www.")
     return setOf(bareHost, "www.$bareHost").mapTo(mutableSetOf()) { "https://$it:$port" }
 }
