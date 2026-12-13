@@ -6,7 +6,6 @@ import org.gradle.jvm.toolchain.JavaLanguageVersion
 
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     alias(libs.plugins.kotlin.serialization)
@@ -100,6 +99,15 @@ ksp {
     arg("room.schemaLocation", file("schemas").path)
 }
 
+kotlin {
+    compilerOptions {
+        optIn.addAll(
+            "androidx.compose.foundation.ExperimentalFoundationApi",
+            "androidx.compose.ui.ExperimentalComposeUiApi",
+        )
+    }
+}
+
 android {
     namespace = "com.kraat.lostfilmnewtv"
     compileSdk = 37
@@ -164,15 +172,6 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = "17"
-        freeCompilerArgs =
-            listOf(
-                "-opt-in=androidx.compose.foundation.ExperimentalFoundationApi",
-                "-opt-in=androidx.compose.ui.ExperimentalComposeUiApi",
-            )
-    }
-
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
@@ -180,7 +179,7 @@ android {
     }
 
     sourceSets.named("test") {
-        resources.srcDir("schemas")
+        resources.directories.add("schemas")
     }
 
     testOptions {

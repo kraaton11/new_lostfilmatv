@@ -1,7 +1,7 @@
 [versions]
 agp = "9.1.1"
 kotlin = "2.2.21"
-ksp = "2.2.21-2.0.5"
+ksp = "2.3.15"
 composeBom = "2025.10.01"
 tvMaterial = "1.1.0"
 tvProvider = "1.1.0"
@@ -25,7 +25,7 @@ robolectric = "4.16.1"
 serialization = "1.7.3"
 zxing = "3.5.4"
 mockito = "5.11.0"
-hilt = "2.58"
+hilt = "2.59.2"
 hiltNavigationCompose = "1.2.0"
 hiltWork = "1.2.0"
 profileinstaller = "1.4.1"
@@ -84,7 +84,6 @@ hilt-work-compiler = { module = "androidx.hilt:hilt-compiler", version.ref = "hi
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
-kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }

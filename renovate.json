@@ -25,17 +25,23 @@
       "separateMinorPatch": false
     },
     {
-      "description": "Kotlin и KSP обновлять группой, версии >= 2.3 пока не трогать",
+      "description": "Обновлять плагины Kotlin одной группой",
       "matchPackageNames": [
-        "/^org\\.jetbrains\\.kotlin/",
-        "/^com\\.google\\.devtools\\.ksp/"
+        "/^org\\.jetbrains\\.kotlin\\./"
       ],
       "groupName": "kotlin-toolchain",
-      "rangeStrategy": "pin",
-      "allowedVersions": "<2.3.0"
+      "rangeStrategy": "pin"
     },
     {
-      "description": "AGP, Gradle wrapper и Kotlin обновлять только вручную одной правкой",
+      "description": "Обновлять KSP независимо от версии Kotlin",
+      "matchPackageNames": [
+        "/^com\\.google\\.devtools\\.ksp/"
+      ],
+      "groupName": "ksp",
+      "rangeStrategy": "pin"
+    },
+    {
+      "description": "AGP и Gradle wrapper обновлять вручную",
       "matchPackageNames": [
         "com.android.application",
         "com.android.library",
