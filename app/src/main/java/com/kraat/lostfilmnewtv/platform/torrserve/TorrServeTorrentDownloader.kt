@@ -3,9 +3,9 @@ package com.kraat.lostfilmnewtv.platform.torrserve
 import android.content.Context
 import android.util.Log
 import androidx.core.content.FileProvider
-import com.kraat.lostfilmnewtv.data.mirror.LostFilmBaseUrl
 import com.kraat.lostfilmnewtv.data.network.OkHttpLostFilmHttpClient
 import com.kraat.lostfilmnewtv.data.network.readCancellable
+import com.kraat.lostfilmnewtv.data.network.requireBounded
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
@@ -15,7 +15,7 @@ import okhttp3.Request
 
 open class TorrServeTorrentDownloader(
     okHttpClient: OkHttpClient,
-    private val baseUrl: () -> String = { LostFilmBaseUrl.DEFAULT },
+    private val baseUrl: () -> String,
 ) {
     private val downloadClient = okHttpClient.newBuilder()
         .connectTimeout(8, TimeUnit.SECONDS)
@@ -55,7 +55,7 @@ open class TorrServeTorrentDownloader(
             }
 
             val body = requireBody(response)
-            val bytes = body.bytes()
+            val bytes = body.requireBounded().bytes()
             if (!looksLikeTorrent(bytes, body.contentType()?.toString().orEmpty())) {
                 Log.w(TAG, "Torrent download did not return a torrent file")
                 throw IOException("Response is not a torrent file")

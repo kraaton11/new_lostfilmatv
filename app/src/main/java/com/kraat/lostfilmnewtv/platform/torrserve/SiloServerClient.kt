@@ -1,13 +1,10 @@
 package com.kraat.lostfilmnewtv.platform.torrserve
 
+import com.kraat.lostfilmnewtv.data.network.LanHttpClient
+import com.kraat.lostfilmnewtv.data.network.RESPONSE_LIMIT
 import com.kraat.lostfilmnewtv.data.network.readCancellable
-import com.kraat.lostfilmnewtv.data.network.useCancellable
+import com.kraat.lostfilmnewtv.data.network.requireBounded
 import java.io.IOException
-import java.net.Inet6Address
-import java.net.InetAddress
-import java.net.InetSocketAddress
-import java.net.Socket
-import java.net.UnknownHostException
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -25,12 +22,9 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
-import okio.buffer
-import okio.source
 
 private const val CONNECT_MS = 4000
 private const val READ_MS = 8000
-private const val RESPONSE_LIMIT = 2L * 1024 * 1024
 private const val MIN_SUCCESS = 200
 private const val MAX_SUCCESS = 299
 
@@ -91,34 +85,15 @@ class SiloServerClient(
         if (body != null) request.post(body.toRequestBody("application/json".toMediaType()))
         return https.newCall(request.build()).readCancellable { response ->
             if (!response.isSuccessful) throw IOException("SiLO HTTP ${response.code}")
-            response.peekBody(RESPONSE_LIMIT).string()
+            response.body.requireBounded().string()
         }
     }
 
-    // Android запрещает HTTP для произвольных адресов. Подключаемся только
-    // к проверенному локальному IP без повторного DNS-запроса и редиректов.
-    private suspend fun localRequest(url: HttpUrl, body: String?): String {
-        val address = InetAddress.getAllByName(url.host).firstOrNull { it.isLanAddress() }
-            ?: throw UnknownHostException("SiLO HTTP requires a local address")
-        return Socket().useCancellable { socket ->
-            socket.connect(InetSocketAddress(address, url.port), CONNECT_MS)
-            socket.soTimeout = READ_MS
-            val header = requestHeader(url, body)
-            socket.getOutputStream().apply {
-                write(header.toByteArray())
-                if (body != null) write(body.toByteArray())
-                flush()
-            }
-            val input = socket.source().buffer()
-            val status = input.readUtf8LineStrict(RESPONSE_LIMIT).split(' ').getOrNull(1)
-            if (status?.toIntOrNull() !in
-                MIN_SUCCESS..MAX_SUCCESS
-            ) {
-                throw IOException("SiLO HTTP $status")
-            }
+    private suspend fun localRequest(url: HttpUrl, body: String?): String =
+        LanHttpClient(CONNECT_MS, READ_MS).request(url, body) { status, input ->
+            if (status !in MIN_SUCCESS..MAX_SUCCESS) throw IOException("SiLO HTTP $status")
             readBody(input)
         }
-    }
 
     private fun readBody(input: okio.BufferedSource): String {
         val headers = generateSequence { input.readUtf8LineStrict(RESPONSE_LIMIT) }
@@ -131,27 +106,7 @@ class SiloServerClient(
         if (input.request(RESPONSE_LIMIT)) throw IOException("SiLO response too large")
         return input.readUtf8()
     }
-
-    private fun requestHeader(url: HttpUrl, body: String?) = buildString {
-        val method = if (body == null) "GET" else "POST"
-        val host = if (':' in url.host) "[${url.host}]" else url.host
-        append("$method ${url.encodedPath} HTTP/1.0\r\n")
-        append("Host: $host:${url.port}\r\nConnection: close\r\n")
-        if (body != null) {
-            append("Content-Type: application/json; charset=utf-8\r\n")
-            append("Content-Length: ${body.toByteArray().size}\r\n")
-        }
-        append("\r\n")
-    }
 }
-
-private const val ULA_MASK = 0xfe
-private const val ULA_PREFIX = 0xfc
-
-private fun InetAddress.isLanAddress(): Boolean = isLoopbackAddress ||
-    isSiteLocalAddress ||
-    isLinkLocalAddress ||
-    (this is Inet6Address && (address[0].toInt() and ULA_MASK) == ULA_PREFIX)
 
 fun normalizeSiloBaseUrl(raw: String): String? {
     val value = raw.trim()

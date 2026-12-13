@@ -444,19 +444,11 @@ private fun ScheduleDaySection(
 
 @Composable
 private fun ScheduleDay.relativeDayLabel(todayDate: LocalDate): String? = when (date) {
-    todayDate -> stringResource(R.string.schedule_today).takeUnless { dayHasSchedulePeriodLabel() }
+    todayDate -> stringResource(R.string.schedule_today).takeUnless { hasPeriodLabel }
     todayDate.plusDays(1) -> stringResource(R.string.schedule_tomorrow).takeUnless {
-        dayHasSchedulePeriodLabel()
+        hasPeriodLabel
     }
     else -> null
-}
-
-private fun ScheduleDay.dayHasSchedulePeriodLabel(): Boolean {
-    val normalized = label.lowercase()
-    return normalized == "сегодня" ||
-        normalized == "на этой неделе" ||
-        normalized == "на следующей неделе" ||
-        normalized == "позже"
 }
 
 @Composable

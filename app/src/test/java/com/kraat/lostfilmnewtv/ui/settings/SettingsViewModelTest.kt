@@ -21,6 +21,7 @@ import com.kraat.lostfilmnewtv.tvchannel.HomeChannelPublisherResult
 import com.kraat.lostfilmnewtv.tvchannel.HomeChannelSyncManager
 import com.kraat.lostfilmnewtv.ui.home.HomeFeedMode
 import com.kraat.lostfilmnewtv.ui.theme.ThemeController
+import com.kraat.lostfilmnewtv.updates.ApkLaunchResult
 import com.kraat.lostfilmnewtv.updates.AppUpdateAvailabilityStore
 import com.kraat.lostfilmnewtv.updates.AppUpdateBackgroundScheduler
 import com.kraat.lostfilmnewtv.updates.AppUpdateCoordinator
@@ -1027,7 +1028,7 @@ class SettingsViewModelTest {
                 apkUrl: String,
                 onDownloadingChange: (Boolean) -> Unit,
                 onDownloadProgress: (Int) -> Unit,
-            ): Boolean = true
+            ): ApkLaunchResult = ApkLaunchResult.OPENED
         }
 
         return SettingsViewModel(

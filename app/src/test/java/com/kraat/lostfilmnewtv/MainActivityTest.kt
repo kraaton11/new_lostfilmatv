@@ -28,6 +28,7 @@ import com.kraat.lostfilmnewtv.tvchannel.HomeChannelSyncManager
 import com.kraat.lostfilmnewtv.ui.settings.TorrServeEndpointCheck
 import com.kraat.lostfilmnewtv.ui.settings.TorrServeEndpointChecker
 import com.kraat.lostfilmnewtv.ui.settings.normalizeTorrServeBaseUrl
+import com.kraat.lostfilmnewtv.updates.ApkLaunchResult
 import com.kraat.lostfilmnewtv.updates.AppUpdateAvailabilityStore
 import com.kraat.lostfilmnewtv.updates.AppUpdateBackgroundScheduler
 import com.kraat.lostfilmnewtv.updates.AppUpdateCoordinator
@@ -360,6 +361,6 @@ object MainActivityTestAppModule {
                 apkUrl: String,
                 onDownloadingChange: (Boolean) -> Unit,
                 onDownloadProgress: (Int) -> Unit,
-            ): Boolean = true
+            ): ApkLaunchResult = ApkLaunchResult.OPENED
         }
 }

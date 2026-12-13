@@ -54,6 +54,7 @@ import com.kraat.lostfilmnewtv.tvchannel.HomeChannelPublisherResult
 import com.kraat.lostfilmnewtv.tvchannel.HomeChannelSyncManager
 import com.kraat.lostfilmnewtv.ui.home.posterTag
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmTheme
+import com.kraat.lostfilmnewtv.updates.ApkLaunchResult
 import com.kraat.lostfilmnewtv.updates.AppUpdateAvailabilityStore
 import com.kraat.lostfilmnewtv.updates.AppUpdateBackgroundScheduler as QuietAppUpdateBackgroundScheduler
 import com.kraat.lostfilmnewtv.updates.AppUpdateCoordinator
@@ -624,9 +625,9 @@ private class RecordingReleaseApkLauncher(private val launchResult: Boolean = tr
         apkUrl: String,
         onDownloadingChange: (Boolean) -> Unit,
         onDownloadProgress: (Int) -> Unit,
-    ): Boolean {
+    ): ApkLaunchResult {
         launchedUrls.add(apkUrl)
-        return launchResult
+        return if (launchResult) ApkLaunchResult.OPENED else ApkLaunchResult.FAILED
     }
 }
 

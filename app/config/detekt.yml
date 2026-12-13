@@ -13,3 +13,9 @@ style:
     ignoreAnnotated:
       - 'Composable'
     ignorePropertyDeclaration: true
+
+complexity:
+  LongMethod:
+    ignoreAnnotated: ['Composable']
+  LongParameterList:
+    ignoreAnnotated: ['Composable']

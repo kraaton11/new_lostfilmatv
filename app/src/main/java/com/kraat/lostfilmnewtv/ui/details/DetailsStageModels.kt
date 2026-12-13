@@ -5,10 +5,6 @@ import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.data.model.ReleaseDetails
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
 
-private val stageWhitespaceRegex = Regex("""\s+""")
-private val stageNextEpisodeRegex =
-    Regex("""\s*\.?\s*Следующая серия:\s*(.*)$""", RegexOption.IGNORE_CASE)
-
 /** Текст для UI-сцены деталей: ресурс или динамическое значение. */
 sealed interface DetailsUiText {
     data class Res(@androidx.annotation.StringRes val id: Int) : DetailsUiText
@@ -234,12 +230,7 @@ private fun buildHeroMetaLine(details: ReleaseDetails?, labels: DetailsStageLabe
 private fun buildHeroStatusLine(details: ReleaseDetails?, labels: DetailsStageLabels): String {
     if (details?.kind != ReleaseKind.SERIES) return ""
 
-    val rawStatus = details.seriesStatusRu?.replace(stageWhitespaceRegex, " ")?.trim().orEmpty()
-    val nextEpisode = stageNextEpisodeRegex.find(rawStatus)
-    val status = rawStatus.substring(0, nextEpisode?.range?.first ?: rawStatus.length)
-        .replaceFirst(Regex("""^Статус:\s*""", RegexOption.IGNORE_CASE), "")
-        .trim()
-    val nextDate = nextEpisode?.groupValues?.get(1)?.takeIf { it.isNotBlank() }
+    val (status, nextDate) = details.seriesStatus
     return listOfNotNull(
         status.takeIf { it.isNotBlank() },
         nextDate?.let {

@@ -60,7 +60,7 @@
     <string name="action_get_new_code">Получить новый код</string>
     <string name="action_back">Назад</string>
     <string name="auth_phone_title">Вход с телефона</string>
-    <string name="auth_phone_instructions">1. Подключите телефон к той же Wi-Fi сети, что и ТВ\n2. Отсканируйте QR и войдите в LostFilm\n3. Вернитесь к ТВ, экран обновится сам</string>
+    <string name="auth_phone_instructions">Только для доверенной сети. Логин и пароль передаются на ТВ по HTTP без шифрования.\n1. Подключите телефон к той же Wi-Fi сети, что и ТВ\n2. Отсканируйте QR и войдите в LostFilm\n3. Вернитесь к ТВ, экран обновится сам</string>
     <string name="auth_link_valid_10_minutes">Ссылка действует 10 минут</string>
     <string name="auth_refresh_qr">Обновить QR-код</string>
     <string name="action_cancel">Отмена</string>
@@ -359,6 +359,9 @@
     <string name="update_downloading">Скачивание обновления...</string>
     <string name="update_installer_open">Открыт установщик обновления</string>
     <string name="update_open_failed">Не удалось открыть обновление.</string>
+    <string name="update_no_space">Недостаточно места для обновления. Освободите 100 МБ.</string>
+    <string name="update_checksum_failed">Не удалось подтвердить контрольную сумму APK.</string>
+    <string name="update_package_rejected">Пакет или подпись APK не совпадают с установленным приложением.</string>
     <string name="torr_invalid">Неверный адрес TorrServe</string>
     <string name="torr_save_failed">Не удалось сохранить настройки TorrServe</string>
     <string name="torr_checking">Проверяем TorrServe…</string>

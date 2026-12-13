@@ -16,9 +16,9 @@ import org.junit.runner.RunWith
  * по уже загруженному кешу устройства).
  *
  * Запуск на реальном Android TV устройстве:
- * `./gradlew :baselineprofile:generateBaselineProfile`
+ * `./gradlew :app:generateBaselineProfile`
  *
- * Результат пишется плагином в `app/src/main/baseline-prof.txt`.
+ * Результат пишется плагином в `app/src/main/generated/baselineProfiles/baseline-prof.txt`.
  */
 @RunWith(AndroidJUnit4::class)
 class BaselineProfileGenerator {
@@ -31,12 +31,14 @@ class BaselineProfileGenerator {
         baselineProfileRule.collect(
             packageName = APP_PACKAGE,
             includeInStartupProfile = true,
+            filterPredicate = { rule ->
+                "\$r8\$" !in rule && "\$\$ExternalSynthetic" !in rule && "\$\$Lambda" !in rule
+            },
         ) {
             val device = UiDevice.getInstance()
 
             // Холодный старт: пропускаем экран инициализации темы и настроек.
             pressHome()
-            device.wait(Until.hasObject(By.pkg(APP_PACKAGE).depth(0)), STARTUP_TIMEOUT_MS)
             startActivityAndWait()
 
             // Главная лента грузится из кеша/пустой: ждём хотя бы заголовок режима.
@@ -68,7 +70,6 @@ class BaselineProfileGenerator {
     private companion object {
         const val APP_PACKAGE = "com.kraat.lostfilmnewtv"
         const val TIMEOUT_MS = 5_000L
-        const val STARTUP_TIMEOUT_MS = 10_000L
         const val SCROLL_JUMPS = 3
         const val SCROLL_PERCENT = 0.5f
     }

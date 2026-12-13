@@ -167,6 +167,7 @@ class LostFilmScheduleParser(private val baseUrl: () -> String) {
                 .map { builder ->
                     ScheduleDay(
                         date = builder.date,
+                        hasPeriodLabel = builder.label in periodLabels,
                         label = builder.label,
                         isToday = builder.isToday,
                         items = builder.items,
@@ -256,12 +257,11 @@ private fun String.toCompactEpisodeLabel(): String {
     return "${season}х${episode.toString().padStart(2, '0')}"
 }
 
-private fun String.toScheduleSectionLabel(): String = when (normalizeText().lowercase()) {
-    "сегодня" -> "Сегодня"
-    "на этой неделе" -> "На этой неделе"
-    "на следующей неделе" -> "На следующей неделе"
-    "позже" -> "Позже"
-    else -> normalizeText()
+private val periodLabels = listOf("Сегодня", "На этой неделе", "На следующей неделе", "Позже")
+
+private fun String.toScheduleSectionLabel(): String {
+    val text = normalizeText()
+    return periodLabels.firstOrNull { it.equals(text, ignoreCase = true) } ?: text
 }
 
 private data class ActiveMonth(val month: Int, val year: Int) {

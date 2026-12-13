@@ -4,6 +4,7 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.FileProvider
+import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.di.IoDispatcher
 import com.kraat.lostfilmnewtv.di.MainDispatcher
 import com.kraat.lostfilmnewtv.di.UpdateOkHttpClient
@@ -31,6 +32,16 @@ private const val MAX_CHECKSUM_BYTES = 1024L
 private const val COMPLETE_PERCENT = 100
 private const val MAX_TRANSFER_PERCENT = COMPLETE_PERCENT - 1
 
+enum class ApkLaunchResult(val message: Int) {
+    OPENED(R.string.update_installer_open),
+    NO_SPACE(R.string.update_no_space),
+    CHECKSUM_FAILED(R.string.update_checksum_failed),
+    PACKAGE_REJECTED(R.string.update_package_rejected),
+    FAILED(R.string.update_open_failed),
+}
+
+private class InvalidChecksum : IOException()
+
 /**
  * Скачивает APK по HTTPS во внутренний кэш и открывает системный установщик (один тап в UI).
  */
@@ -52,15 +63,14 @@ open class ReleaseApkLauncher @Inject constructor(
         apkUrl: String,
         onDownloadingChange: (Boolean) -> Unit = {},
         onDownloadProgress: (Int) -> Unit = {},
-    ): Boolean {
-        val parsed = apkUrl.toHttpUrlOrNull() ?: return false
-        if (!isAllowedDirectDownloadUrl(parsed)) {
-            return false
+    ): ApkLaunchResult {
+        val parsed = apkUrl.toHttpUrlOrNull()
+        val failure = when {
+            parsed == null || !isAllowedDirectDownloadUrl(parsed) -> ApkLaunchResult.FAILED
+            !hasEnoughDiskSpace() -> ApkLaunchResult.NO_SPACE
+            else -> null
         }
-
-        if (!hasEnoughDiskSpace()) {
-            return false
-        }
+        if (failure != null) return failure
 
         return try {
             withContext(mainDispatcher) {
@@ -76,16 +86,26 @@ open class ReleaseApkLauncher @Inject constructor(
             }
             if (!verified) {
                 apkFile.delete()
-                return false
+                ApkLaunchResult.PACKAGE_REJECTED
+            } else {
+                withContext(mainDispatcher) {
+                    if (startPackageInstaller(apkFile)) {
+                        ApkLaunchResult.OPENED
+                    } else {
+                        ApkLaunchResult.FAILED
+                    }
+                }
             }
-            withContext(mainDispatcher) { startPackageInstaller(apkFile) }
+        } catch (_: InvalidChecksum) {
+            currentCoroutineContext().ensureActive()
+            ApkLaunchResult.CHECKSUM_FAILED
         } catch (_: IOException) {
             currentCoroutineContext().ensureActive()
-            false
+            ApkLaunchResult.FAILED
         } catch (_: ActivityNotFoundException) {
-            false
+            ApkLaunchResult.FAILED
         } catch (_: SecurityException) {
-            false
+            ApkLaunchResult.FAILED
         } finally {
             withContext(mainDispatcher + NonCancellable) { onDownloadingChange(false) }
         }
@@ -150,7 +170,7 @@ open class ReleaseApkLauncher @Inject constructor(
                 !digest.digest().joinToString("") { "%02x".format(it) }
                     .equals(expectedHash, ignoreCase = true)
             ) {
-                invalidDownload("APK checksum mismatch")
+                throw InvalidChecksum()
             }
             if (!partial.renameTo(target)) invalidDownload("Could not publish downloaded APK")
             onProgress(COMPLETE_PERCENT)
@@ -170,16 +190,16 @@ open class ReleaseApkLauncher @Inject constructor(
             if (response.code != HttpURLConnection.HTTP_OK) {
                 invalidDownload("Checksum HTTP ${response.code}")
             }
-            val source = response.body?.source() ?: invalidDownload("Empty checksum")
-            if (source.request(MAX_CHECKSUM_BYTES + 1)) {
-                invalidDownload("Checksum file is too large")
+            val source = response.body?.source()
+            if (source == null || source.request(MAX_CHECKSUM_BYTES + 1)) {
+                throw InvalidChecksum()
             }
             val hash = source.readUtf8().trim().split(Regex("\\s+"), limit = 2).first()
             if (!hash.matches(
                     Regex("[a-fA-F0-9]{64}"),
                 )
             ) {
-                invalidDownload("Invalid SHA-256 checksum")
+                throw InvalidChecksum()
             }
             hash
         }

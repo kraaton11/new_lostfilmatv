@@ -1,14 +1,9 @@
 package com.kraat.lostfilmnewtv.tvchannel
 
 import android.util.Log
-import androidx.work.Constraints
-import androidx.work.ExistingPeriodicWorkPolicy
-import androidx.work.ExistingWorkPolicy
-import androidx.work.NetworkType
-import androidx.work.OneTimeWorkRequestBuilder
-import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
-import java.util.concurrent.TimeUnit
+import com.kraat.lostfilmnewtv.enqueueRefresh
+import com.kraat.lostfilmnewtv.scheduleRefresh
 
 class HomeChannelBackgroundScheduler(
     private val readMode: suspend () -> AndroidTvChannelMode,
@@ -24,20 +19,7 @@ class HomeChannelBackgroundScheduler(
                 AndroidTvChannelMode.ALL_NEW,
                 AndroidTvChannelMode.UNWATCHED,
                 -> {
-                    workManager.enqueueUniquePeriodicWork(
-                        UNIQUE_WORK_NAME,
-                        ExistingPeriodicWorkPolicy.UPDATE,
-                        PeriodicWorkRequestBuilder<HomeChannelRefreshWorker>(
-                            REFRESH_INTERVAL_HOURS,
-                            TimeUnit.HOURS,
-                        )
-                            .setConstraints(
-                                Constraints.Builder()
-                                    .setRequiredNetworkType(NetworkType.CONNECTED)
-                                    .build(),
-                            )
-                            .build(),
-                    )
+                    workManager.scheduleRefresh<HomeChannelRefreshWorker>(UNIQUE_WORK_NAME)
                 }
             }
         } catch (error: RuntimeException) {
@@ -55,17 +37,7 @@ class HomeChannelBackgroundScheduler(
                 AndroidTvChannelMode.ALL_NEW,
                 AndroidTvChannelMode.UNWATCHED,
                 -> {
-                    workManager.enqueueUniqueWork(
-                        IMMEDIATE_WORK_NAME,
-                        ExistingWorkPolicy.KEEP,
-                        OneTimeWorkRequestBuilder<HomeChannelRefreshWorker>()
-                            .setConstraints(
-                                Constraints.Builder()
-                                    .setRequiredNetworkType(NetworkType.CONNECTED)
-                                    .build(),
-                            )
-                            .build(),
-                    )
+                    workManager.enqueueRefresh<HomeChannelRefreshWorker>(IMMEDIATE_WORK_NAME)
                 }
             }
         } catch (error: RuntimeException) {
@@ -76,7 +48,6 @@ class HomeChannelBackgroundScheduler(
     companion object {
         internal const val UNIQUE_WORK_NAME = "android-tv-home-channel-refresh"
         internal const val IMMEDIATE_WORK_NAME = "android-tv-home-channel-refresh-immediate"
-        private const val REFRESH_INTERVAL_HOURS = 6L
         private const val TAG = "HomeChannelScheduler"
     }
 }

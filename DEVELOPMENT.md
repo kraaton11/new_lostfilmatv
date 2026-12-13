@@ -6,9 +6,11 @@
 
 | Зависимость | Версия |
 |---|---|
-| JDK | 17 |
+| JDK | 17 для сборки и 21 для unit-тестов Robolectric |
 | Android SDK | compileSdk 37, targetSdk 36, minSdk 28 |
 | Gradle | 9.3.1 (через `./gradlew`) |
+
+Проверьте обе JDK командой `./gradlew -q javaToolchains`. Если Gradle не видит JDK 21, укажите `org.gradle.java.installations.paths=/путь/к/jdk-21` в `~/.gradle/gradle.properties`. Автоматическое скачивание JDK не настроено.
 
 ## Сборка из исходников
 
@@ -185,11 +187,12 @@ new_lostfilmatv/
 
 ## CI/CD
 
-- `pull-request-checks` на pull request и push в `main`: unit-тесты с Kover (порог покрытия), ktlint, detekt, Android Lint и сборка unsigned release APK. Дополнительно запускается Android TV smoke-тест на эмуляторе.
+- `pull-request-checks` на pull request и push в `main`: unit-тесты с Kover (порог покрытия), ktlint, detekt, Android Lint и сборка release APK с R8. На эмуляторе Android TV проверяется запуск release APK с локальной debug-подписью и выполняются инструментальные тесты debug-сборки.
 - На push в `main` и при ручном запуске (`workflow_dispatch`) вместо smoke запускается полный набор instrumented-тестов Android TV; ручной запуск дополнительно проверяет API 34.
 - `release` запускается вручную через **Run workflow**, собирает подписанный APK и публикует его в GitHub Releases.
 
-Baseline-профиль генерируется модулем `:baselineprofile` на подключённом Android TV устройстве: `./gradlew :baselineprofile:generateBaselineProfile`.
+Baseline-профиль генерируется модулем `:baselineprofile` на подключённом Android TV устройстве: `./gradlew :app:generateBaselineProfile`.
+Профиль хранится в `app/src/main/generated/baselineProfiles/`. В него входят правила приложения для запуска, ленты и перехода к деталям. После изменений навигации и зависимостей обновите профиль на отдельном тестовом устройстве с Android 13+ или root. Генератор устанавливает сборку с тем же applicationId, что и релиз. Проверьте, что в файле сохранены исходные имена классов, и включите результат в коммит. Обычная сборка использует сохранённые правила без подключения ТВ.
 
 ## Дополнительная документация
 

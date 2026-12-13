@@ -3,6 +3,7 @@ package com.kraat.lostfilmnewtv.ui.settings
 import android.os.SystemClock
 import com.kraat.lostfilmnewtv.AppStrings
 import com.kraat.lostfilmnewtv.R
+import com.kraat.lostfilmnewtv.updates.ApkLaunchResult
 import com.kraat.lostfilmnewtv.updates.AppUpdateCoordinator
 import com.kraat.lostfilmnewtv.updates.AppUpdateRefreshResult
 import com.kraat.lostfilmnewtv.updates.ReleaseApkLauncher
@@ -49,10 +50,10 @@ internal class UpdateSettingsController(
         refreshUpdateInfo()
     }
 
-    fun onInstallUpdateFailed() {
+    fun onInstallUpdateFailed(result: ApkLaunchResult = ApkLaunchResult.FAILED) {
         uiState.update {
             it.copy(
-                statusText = strings[R.string.update_open_failed],
+                statusText = strings[result.message],
                 isDownloadingUpdate = false,
                 installDownloadProgress = null,
             )
@@ -101,7 +102,7 @@ internal class UpdateSettingsController(
                     onDownloadingChange = { onInstallDownloadProgress(it) },
                     onDownloadProgress = { onInstallDownloadProgress(it) },
                 )
-                if (launched) {
+                if (launched == ApkLaunchResult.OPENED) {
                     uiState.update {
                         it.copy(
                             statusText = strings[R.string.update_installer_open],
@@ -110,7 +111,7 @@ internal class UpdateSettingsController(
                         )
                     }
                 } else {
-                    onInstallUpdateFailed()
+                    onInstallUpdateFailed(launched)
                 }
             } finally {
                 installJob = null

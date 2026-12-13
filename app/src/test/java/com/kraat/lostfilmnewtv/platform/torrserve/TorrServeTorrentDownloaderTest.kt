@@ -32,7 +32,7 @@ class TorrServeTorrentDownloaderTest {
         val client = OkHttpClient.Builder()
             .addInterceptor { error("Unexpected download") }
             .build()
-        val downloader = TorrServeTorrentDownloader(client)
+        val downloader = TorrServeTorrentDownloader(client) { BASE_URL }
 
         for (url in listOf("magnet:?xt=urn:btih:123", "http://example.test/release.torrent")) {
             assertEquals(url, runBlocking { downloader.prepare(context, url) })

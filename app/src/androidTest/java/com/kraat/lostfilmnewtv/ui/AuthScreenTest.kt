@@ -29,6 +29,7 @@ class AuthScreenTest {
         composeRule.onNodeWithText("Войти с телефона (по Wi-Fi)").performClick()
 
         composeRule.onNodeWithContentDescription("QR code for phone login").assertIsDisplayed()
+        composeRule.onNodeWithText("по HTTP без шифрования", substring = true).assertIsDisplayed()
         composeRule.onNodeWithText("Ссылка действует 10 минут").assertIsDisplayed()
         composeRule.onNodeWithText("Отмена").assertIsDisplayed()
     }

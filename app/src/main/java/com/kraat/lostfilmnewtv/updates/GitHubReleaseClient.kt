@@ -1,5 +1,6 @@
 package com.kraat.lostfilmnewtv.updates
 
+import com.kraat.lostfilmnewtv.BuildConfig
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -29,7 +30,7 @@ open class GitHubReleaseClient(
     }
 
     open suspend fun fetchLatestRelease(): GitHubRelease = withContext(Dispatchers.IO) {
-        val url = "$baseUrl/repos/kraaton11/new_lostfilmatv/releases/latest"
+        val url = "$baseUrl/repos/${BuildConfig.GITHUB_REPOSITORY}/releases/latest"
         val request = Request.Builder()
             .url(url)
             .header("User-Agent", USER_AGENT)

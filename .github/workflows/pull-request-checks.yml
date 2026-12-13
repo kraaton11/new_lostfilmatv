@@ -34,7 +34,9 @@ jobs:
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: |
+            21
+            17
 
       - name: Install Android SDK 37
         run: |
@@ -49,10 +51,10 @@ jobs:
         run: |
           ktlint_count=$(grep -c '<error' app/config/ktlint-baseline.xml || true)
           detekt_count=$(grep -c '<ID>' app/config/detekt-baseline.xml || true)
-          echo "ktlint baseline entries: $ktlint_count (max 66)"
-          echo "detekt baseline entries: $detekt_count (max 418)"
-          test "$ktlint_count" -le 66
-          test "$detekt_count" -le 418
+          echo "ktlint baseline entries: $ktlint_count (max 0)"
+          echo "detekt baseline entries: $detekt_count (max 361)"
+          test "$ktlint_count" -le 0
+          test "$detekt_count" -le 361
 
       - name: Run unit tests and generate coverage
         run: ./gradlew --no-parallel testDebugUnitTest :app:koverHtmlReportDebug :app:koverXmlReportDebug :app:koverVerify
@@ -72,7 +74,7 @@ jobs:
       - name: Run Android Lint
         run: ./gradlew --no-parallel lint
 
-      - name: Build unsigned release APK
+      - name: Build minified release APK
         run: ./gradlew --no-parallel assembleRelease
 
   # Двухуровневая схема без расписания: на PR — только быстрый smoke,
@@ -81,7 +83,7 @@ jobs:
     env:
       ANDROID_TV_API: ${{ github.event_name == 'workflow_dispatch' && '34' || '28' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     permissions:
       contents: read
 
@@ -105,6 +107,9 @@ jobs:
       - name: Enable KVM access
         run: sudo chmod a+rw /dev/kvm
 
+      - name: Build release for startup smoke test
+        run: ./gradlew --no-parallel :app:assembleRelease
+
       - name: Run navigation smoke tests on Android TV (PR)
         if: github.event_name == 'pull_request'
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
@@ -119,9 +124,9 @@ jobs:
           # с ru-RU до старта тестов (флаг -locale эмулятор не знает, setprop
           # на user-сборке запрещён, settings put локаль процессов не меняет).
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -change-locale ru-RU
-          script: >-
-            ./gradlew --no-parallel :app:connectedDebugAndroidTest
-            -Pandroid.testInstrumentationRunnerArguments.class=com.kraat.lostfilmnewtv.ui.AnonymousBrowsingSmokeTest
+          script: |
+            bash .github/scripts/release-smoke.sh
+            ./gradlew --no-parallel :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.kraat.lostfilmnewtv.ui.AnonymousBrowsingSmokeTest
 
       - name: Run full Android TV instrumented tests (main)
         if: github.event_name != 'pull_request'
@@ -133,7 +138,9 @@ jobs:
           arch: x86
           profile: tv_1080p
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -change-locale ru-RU
-          script: ./gradlew --no-parallel :app:connectedDebugAndroidTest
+          script: |
+            bash .github/scripts/release-smoke.sh
+            ./gradlew --no-parallel :app:connectedDebugAndroidTest
 
       - name: Upload Android TV test results
         if: ${{ !cancelled() }}

@@ -13,6 +13,7 @@ import com.kraat.lostfilmnewtv.data.db.LostFilmDatabase
 import com.kraat.lostfilmnewtv.data.mirror.LostFilmBaseUrl
 import com.kraat.lostfilmnewtv.data.network.LostFilmPortraitInterceptor
 import com.kraat.lostfilmnewtv.playback.PlaybackPreferencesStore
+import com.kraat.lostfilmnewtv.ui.settings.LastCrash
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -66,6 +67,7 @@ class LostFilmApplication :
 
     override fun onCreate() {
         super.onCreate()
+        LastCrash.install(noBackupFilesDir)
         settingsReady = loadSettings()
         startupScope.launch {
             okHttpClient.get()

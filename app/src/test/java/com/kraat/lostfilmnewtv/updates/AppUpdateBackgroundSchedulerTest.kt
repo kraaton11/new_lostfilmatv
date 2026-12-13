@@ -14,6 +14,23 @@ import org.mockito.Mockito.mockingDetails
 
 class AppUpdateBackgroundSchedulerTest {
     @Test
+    fun resumeChecksAreLimitedToOnePerHalfHour() = runBlocking {
+        var now = 0L
+        val manager = mock(WorkManager::class.java)
+        val scheduler = AppUpdateBackgroundScheduler(
+            { UpdateCheckMode.QUIET_CHECK },
+            manager,
+        ) { now }
+        scheduler.requestImmediateRefresh()
+        now = 1_799_999L
+        scheduler.requestImmediateRefresh()
+        now++
+        scheduler.requestImmediateRefresh()
+        val calls = mockingDetails(manager).invocations
+        assertEquals(2, calls.count { it.method.name == "enqueueUniqueWork" })
+    }
+
+    @Test
     fun quietMode_syncForCurrentMode_enqueuesUniquePeriodicWork() {
         val workManager = mock(WorkManager::class.java)
         val scheduler = AppUpdateBackgroundScheduler(

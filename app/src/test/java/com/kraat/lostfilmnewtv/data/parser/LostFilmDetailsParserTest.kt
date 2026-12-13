@@ -102,6 +102,9 @@ class LostFilmDetailsParserTest {
         val status = LostFilmDetailsParser { BASE_URL }.parseSeriesStatus(html)
 
         assertEquals("Идет 1 сезон. Следующая серия: 12 апреля 2026 года", status)
+        val parsed = parseSeriesStatusText(status)
+        assertEquals("Идет 1 сезон", parsed.status)
+        assertEquals("12 апреля 2026 года", parsed.nextDate)
     }
 
     @Test

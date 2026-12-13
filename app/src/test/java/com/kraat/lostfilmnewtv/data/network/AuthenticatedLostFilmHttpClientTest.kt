@@ -57,6 +57,7 @@ class AuthenticatedLostFilmHttpClientTest {
             override fun source() = source
         }
         val client = AuthenticatedLostFilmHttpClient(
+            mirror = LostFilmBaseUrl(),
             okHttpClient = OkHttpClient.Builder().addInterceptor { chain ->
                 body.activeCall = chain.call()
                 Response.Builder()
@@ -79,6 +80,7 @@ class AuthenticatedLostFilmHttpClientTest {
     @Test
     fun watchedMarks_httpErrorOmitsResponseBody() = runTest {
         val client = AuthenticatedLostFilmHttpClient(
+            mirror = LostFilmBaseUrl(),
             okHttpClient = OkHttpClient.Builder().addInterceptor { chain ->
                 Response.Builder()
                     .request(chain.request())
@@ -102,6 +104,7 @@ class AuthenticatedLostFilmHttpClientTest {
     fun fetchDetails_addsCookieHeader_whenSessionExists() = runTest {
         var capturedRequest: Request? = null
         val client = AuthenticatedLostFilmHttpClient(
+            mirror = LostFilmBaseUrl(),
             sessionStore = FakeSessionStore(
                 LostFilmSession(
                     cookies = listOf(
@@ -126,6 +129,7 @@ class AuthenticatedLostFilmHttpClientTest {
     fun fetchDetails_skipsCookieHeader_whenSessionMissing() = runTest {
         var capturedRequest: Request? = null
         val client = AuthenticatedLostFilmHttpClient(
+            mirror = LostFilmBaseUrl(),
             sessionStore = FakeSessionStore(null),
             okHttpClient = recordingClient { request ->
                 capturedRequest = request
@@ -143,6 +147,7 @@ class AuthenticatedLostFilmHttpClientTest {
     fun fetchSchedulePage_requestsFilteredSchedulePage() = runTest {
         var capturedRequest: Request? = null
         val client = AuthenticatedLostFilmHttpClient(
+            mirror = LostFilmBaseUrl(),
             sessionStore = FakeSessionStore(null),
             okHttpClient = recordingClient { request ->
                 capturedRequest = request
@@ -199,6 +204,7 @@ class AuthenticatedLostFilmHttpClientTest {
     fun fetchMoviesPage_requestsMoviesSearchWithLatestSort() = runTest {
         var capturedRequest: Request? = null
         val client = AuthenticatedLostFilmHttpClient(
+            mirror = LostFilmBaseUrl(),
             sessionStore = FakeSessionStore(null),
             okHttpClient = recordingClient { request ->
                 capturedRequest = request
@@ -226,6 +232,7 @@ class AuthenticatedLostFilmHttpClientTest {
     fun fetchSeriesCatalogPage_postsSeriesSearchWithLatestSort() = runTest {
         var capturedRequest: Request? = null
         val client = AuthenticatedLostFilmHttpClient(
+            mirror = LostFilmBaseUrl(),
             sessionStore = FakeSessionStore(null),
             okHttpClient = recordingClient { request ->
                 capturedRequest = request
@@ -258,6 +265,7 @@ class AuthenticatedLostFilmHttpClientTest {
     fun fetchSeriesCatalogPage_postsFavoriteFilterWithSession() = runTest {
         var capturedRequest: Request? = null
         val client = AuthenticatedLostFilmHttpClient(
+            mirror = LostFilmBaseUrl(),
             sessionStore = FakeSessionStore(
                 LostFilmSession(
                     listOf(LostFilmCookie("lf_session", "cookie-value", ".lostfilm.today")),
@@ -293,6 +301,7 @@ class AuthenticatedLostFilmHttpClientTest {
             ),
         )
         val client = AuthenticatedLostFilmHttpClient(
+            mirror = LostFilmBaseUrl(),
             sessionStore = sessionStore,
             okHttpClient = recordingClient {
                 """<html><body><form id="lf-login-form"></form></body></html>"""
@@ -308,6 +317,7 @@ class AuthenticatedLostFilmHttpClientTest {
     fun fetchDetails_rejectsThirdPartyUrlBeforeSendingCookies() = runTest {
         var capturedRequest: Request? = null
         val client = AuthenticatedLostFilmHttpClient(
+            mirror = LostFilmBaseUrl(),
             sessionStore = FakeSessionStore(
                 LostFilmSession(
                     cookies = listOf(
@@ -383,6 +393,7 @@ class AuthenticatedLostFilmHttpClientTest {
     fun fetchTorrentPage_doesNotSendSessionCookieToAllowedTorrentHost() = runTest {
         var capturedRequest: Request? = null
         val client = AuthenticatedLostFilmHttpClient(
+            mirror = LostFilmBaseUrl(),
             sessionStore = FakeSessionStore(
                 LostFilmSession(
                     cookies = listOf(
@@ -406,6 +417,7 @@ class AuthenticatedLostFilmHttpClientTest {
     fun markEpisodeWatched_addsAjaxHeadersAndSessionCookie() = runTest {
         var capturedRequest: Request? = null
         val client = AuthenticatedLostFilmHttpClient(
+            mirror = LostFilmBaseUrl(),
             sessionStore = FakeSessionStore(
                 LostFilmSession(
                     cookies = listOf(
@@ -458,6 +470,7 @@ class AuthenticatedLostFilmHttpClientTest {
     fun setEpisodeWatched_offMode_addsAjaxHeadersAndSessionCookie() = runTest {
         var capturedRequest: Request? = null
         val client = AuthenticatedLostFilmHttpClient(
+            mirror = LostFilmBaseUrl(),
             sessionStore = FakeSessionStore(
                 LostFilmSession(
                     cookies = listOf(
@@ -503,6 +516,7 @@ class AuthenticatedLostFilmHttpClientTest {
     fun toggleFavorite_addsAjaxHeadersAndSessionCookie() = runTest {
         var capturedRequest: Request? = null
         val client = AuthenticatedLostFilmHttpClient(
+            mirror = LostFilmBaseUrl(),
             sessionStore = FakeSessionStore(
                 LostFilmSession(
                     cookies = listOf(

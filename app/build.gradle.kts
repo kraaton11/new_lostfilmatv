@@ -1,6 +1,3 @@
-import java.time.LocalDateTime
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import java.util.Base64
 import org.gradle.jvm.toolchain.JavaLanguageVersion
 
@@ -13,6 +10,14 @@ plugins {
     alias(libs.plugins.ktlint)
     alias(libs.plugins.detekt)
     alias(libs.plugins.kover)
+    alias(libs.plugins.baselineprofile)
+}
+
+baselineProfile {
+    mergeIntoMain = true
+    filter {
+        include("com.kraat.lostfilmnewtv.**")
+    }
 }
 
 ktlint {
@@ -118,6 +123,7 @@ android {
         targetSdk = 36
         versionCode = releaseVersionCodeProvider.get().toInt()
         versionName = releaseVersionNameProvider.get()
+        buildConfigField("String", "GITHUB_REPOSITORY", "\"kraaton11/new_lostfilmatv\"")
         testInstrumentationRunner = "com.kraat.lostfilmnewtv.HiltTestRunner"
     }
 
@@ -135,12 +141,7 @@ android {
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
-            // Локальное время сборки: по версии сразу видно, когда собран APK
-            // (раньше стоял UTC, из-за чего время расходилось с поясом ТВ на 2 часа).
-            versionNameSuffix =
-                "-debug-${DateTimeFormatter.ofPattern(
-                    "yyyy-MM-dd HH:mm",
-                ).format(LocalDateTime.now(ZoneId.systemDefault()))}"
+            versionNameSuffix = "-debug"
         }
         release {
             // Enable release shrinking to reduce APK size and strip unused bytecode/resources.
@@ -192,7 +193,7 @@ android {
 
 // Robolectric SDK 36 (targetSdk 36) requires a Java 21 runtime for unit tests,
 // while the app itself targets JVM 17. Run test tasks on a Java 21 toolchain
-// when one is available; Gradle auto-provisions it otherwise.
+// installed locally (see DEVELOPMENT.md).
 tasks.withType<Test>().configureEach {
     javaLauncher.set(
         javaToolchains.launcherFor {
@@ -202,6 +203,7 @@ tasks.withType<Test>().configureEach {
 }
 
 dependencies {
+    baselineProfile(project(":baselineprofile"))
     implementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(platform(libs.androidx.compose.bom))
 

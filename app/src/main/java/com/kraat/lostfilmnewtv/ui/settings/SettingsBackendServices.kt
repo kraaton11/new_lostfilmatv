@@ -1,27 +1,20 @@
 package com.kraat.lostfilmnewtv.ui.settings
 
+import com.kraat.lostfilmnewtv.data.network.LanHttpClient
 import com.kraat.lostfilmnewtv.platform.torrserve.SiloServerClient
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeAvailabilityChecker
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeClient
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeClientResolver
 import java.io.IOException
-import java.net.Inet6Address
-import java.net.InetAddress
-import java.net.InetSocketAddress
-import java.net.Proxy
-import java.net.Socket
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.Credentials
-import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import okio.buffer
-import okio.source
 
 data class TorrServeEndpointCheck(
     val normalizedBaseUrl: String?,
@@ -81,7 +74,7 @@ class OkHttpTorrServeEndpointChecker(
         )
     }
 
-    private fun responseStatus(baseUrl: String, login: String, password: String): Int? {
+    private suspend fun responseStatus(baseUrl: String, login: String, password: String): Int? {
         val echoUrl = baseUrl.toHttpUrl().newBuilder().encodedPath("/echo").build()
         val clientBuilder = okHttpClient.newBuilder()
             .followRedirects(false)
@@ -99,7 +92,9 @@ class OkHttpTorrServeEndpointChecker(
             if (echoUrl.isHttps) {
                 client.newCall(request).execute().use { it.code }
             } else {
-                localEcho(echoUrl, request.header("Authorization"))
+                val auth = request.header("Authorization")
+                LanHttpClient(ECHO_TIMEOUT_MS, ECHO_TIMEOUT_MS, okHttpClient.dns)
+                    .request(echoUrl, authorization = auth) { code, _ -> code }
             }
         } catch (error: IOException) {
             null
@@ -107,36 +102,9 @@ class OkHttpTorrServeEndpointChecker(
             null
         }
     }
-
-    // Connect to the validated address directly, without a proxy, redirects or a second DNS lookup.
-    private fun localEcho(url: HttpUrl, authorization: String?): Int? {
-        val address = okHttpClient.dns.lookup(url.host)
-            .firstOrNull(InetAddress::isLocalTorrServeAddress) ?: return null
-        val host = if (':' in url.host) "[${url.host}]" else url.host
-        return Socket(Proxy.NO_PROXY).use { socket ->
-            socket.connect(InetSocketAddress(address, url.port), ECHO_TIMEOUT_MS)
-            socket.soTimeout = ECHO_TIMEOUT_MS
-            val request = buildString {
-                append("GET /echo HTTP/1.1\r\nHost: $host:${url.port}\r\n")
-                if (authorization != null) append("Authorization: $authorization\r\n")
-                append("Connection: close\r\n\r\n")
-            }
-            socket.getOutputStream().write(request.encodeToByteArray())
-            val input = socket.source().buffer()
-            input.timeout().deadline(3, TimeUnit.SECONDS)
-            val line = input.readUtf8LineStrict(STATUS_LINE_LIMIT)
-            line.takeIf { it.startsWith("HTTP/1.") }?.split(' ')?.getOrNull(1)?.toIntOrNull()
-        }
-    }
 }
 
 private const val ECHO_TIMEOUT_MS = 2_000
-private const val STATUS_LINE_LIMIT = 1024L
-
-private fun InetAddress.isLocalTorrServeAddress(): Boolean = isLoopbackAddress ||
-    isSiteLocalAddress ||
-    isLinkLocalAddress ||
-    (this is Inet6Address && (address[0].toInt() and 0xfe) == 0xfc)
 
 fun normalizeTorrServeBaseUrl(raw: String): String? {
     val withScheme = raw.trim()

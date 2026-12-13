@@ -7,7 +7,6 @@ import com.kraat.lostfilmnewtv.data.mirror.isLostFilmReleasePage
 import com.kraat.lostfilmnewtv.data.model.CatalogSort
 import com.kraat.lostfilmnewtv.data.model.FavoriteToggleNetworkResult
 import com.kraat.lostfilmnewtv.data.model.SeriesStatus
-import com.kraat.lostfilmnewtv.data.parser.BASE_URL
 import com.kraat.lostfilmnewtv.data.parser.resolveUrl
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -27,7 +26,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
 
-private fun schedulePageUrl(baseUrl: String = BASE_URL): String = "$baseUrl/schedule/my_0/type_0"
+private fun schedulePageUrl(baseUrl: String): String = "$baseUrl/schedule/my_0/type_0"
 
 interface LostFilmHttpClient {
     fun clearCache() = Unit
@@ -80,7 +79,7 @@ interface LostFilmHttpClient {
 class OkHttpLostFilmHttpClient(
     private val sessionStore: SessionStore? = null,
     private val okHttpClient: OkHttpClient,
-    private val mirror: LostFilmBaseUrl = LostFilmBaseUrl(),
+    private val mirror: LostFilmBaseUrl,
 ) : LostFilmHttpClient {
 
     override fun clearCache() {
@@ -307,7 +306,7 @@ class OkHttpLostFilmHttpClient(
 internal const val MOVIES_PAGE_SIZE = 20
 internal const val SERIES_CATALOG_PAGE_SIZE = 20
 
-private fun moviesPageUrl(pageNumber: Int, sort: CatalogSort, baseUrl: String = BASE_URL): String {
+private fun moviesPageUrl(pageNumber: Int, sort: CatalogSort, baseUrl: String): String {
     val offset = ((pageNumber.coerceAtLeast(1) - 1) * MOVIES_PAGE_SIZE).coerceAtLeast(0)
     return if (offset == 0) {
         "$baseUrl/movies/?type=search&s=${sort.queryValue}&t=0"
@@ -340,7 +339,7 @@ private fun IOException.allowsMirrorRetry(): Boolean = when (this) {
 
 private class RejectedLostFilmUrl(message: String) : IOException(message)
 
-private fun requireLostFilmUrl(url: String, baseUrl: String = BASE_URL): HttpUrl {
+private fun requireLostFilmUrl(url: String, baseUrl: String): HttpUrl {
     val parsed = url.toHttpUrlOrNull() ?: throw RejectedLostFilmUrl("Invalid LostFilm URL")
     if (parsed.scheme != "https" || parsed.origin() !in lostFilmOrigins(baseUrl)) {
         throw RejectedLostFilmUrl("Rejected non-LostFilm URL: ${parsed.redactedForError()}")
@@ -369,11 +368,11 @@ private const val TORRENT_PAGE_HOST = "n.tracktor.site"
 
 /**
  * Origins allowed for LostFilm requests, derived from the currently configured base URL
- * (`BASE_URL`). Changing the mirror in Settings therefore also updates this allowlist.
+ * Changing the mirror in Settings therefore also updates this allowlist.
  * Both the `www.` and bare host forms are accepted because a custom mirror may answer
  * redirects between them, and the configured port (including a non-default one) is kept.
  */
-private fun lostFilmOrigins(baseUrl: String = BASE_URL): Set<String> {
+private fun lostFilmOrigins(baseUrl: String): Set<String> {
     val parsed = baseUrl.toHttpUrlOrNull()
     val host = parsed?.host?.takeIf { it.isNotBlank() } ?: FALLBACK_LOSTFILM_HOST
     val port = parsed?.port ?: HttpUrl.defaultPort("https")
@@ -394,7 +393,7 @@ internal fun accountOrigins(mirror: LostFilmBaseUrl): Set<String> = lostFilmOrig
  * against the same-origin variants generated from the user-configured mirror, including
  * its port, so arbitrary mirrors (and their `www.` redirects) keep working.
  */
-private fun lostFilmHosts(baseUrl: String = BASE_URL): Set<String> =
+private fun lostFilmHosts(baseUrl: String): Set<String> =
     lostFilmOrigins(baseUrl).mapNotNull { it.toHttpUrlOrNull()?.host }.toSet()
 
 private fun torrentPageHosts(baseUrl: String): Set<String> =
@@ -412,7 +411,7 @@ internal suspend fun Call.awaitBody(): String = suspendCancellableCoroutine { co
                 response.use {
                     val url = request().url
                     if (!it.isSuccessful) throw LostFilmHttpFailure(it.code, url)
-                    it.body?.string()
+                    it.body?.requireBounded()?.string()
                         ?: throw IOException(
                             "Empty response body for ${url.redactedForError()}",
                         )

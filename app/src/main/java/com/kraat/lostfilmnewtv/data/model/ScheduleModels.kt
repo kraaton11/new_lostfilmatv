@@ -9,6 +9,7 @@ data class ScheduleDay(
     val label: String,
     val isToday: Boolean,
     val items: List<ScheduleItem>,
+    val hasPeriodLabel: Boolean = false,
 )
 
 data class ScheduleItem(

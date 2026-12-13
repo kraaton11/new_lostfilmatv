@@ -78,7 +78,7 @@ private class RecordingLauncher : TorrServeUrlLauncher {
 }
 
 private class RecordingDownloader(private val torrentBytes: ByteArray? = null) :
-    TorrServeTorrentDownloader(OkHttpClient()) {
+    TorrServeTorrentDownloader(OkHttpClient(), { com.kraat.lostfilmnewtv.data.parser.BASE_URL }) {
     var prepareCalls = 0
     var downloadCalls = 0
 

@@ -1,19 +1,18 @@
 package com.kraat.lostfilmnewtv.updates
 
 import android.util.Log
-import androidx.work.Constraints
-import androidx.work.ExistingPeriodicWorkPolicy
-import androidx.work.ExistingWorkPolicy
-import androidx.work.NetworkType
-import androidx.work.OneTimeWorkRequestBuilder
-import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
+import com.kraat.lostfilmnewtv.enqueueRefresh
+import com.kraat.lostfilmnewtv.scheduleRefresh
 import java.util.concurrent.TimeUnit
 
 class AppUpdateBackgroundScheduler(
     private val readMode: suspend () -> UpdateCheckMode,
     private val workManager: WorkManager,
+    private val now: () -> Long = { TimeUnit.NANOSECONDS.toMillis(System.nanoTime()) },
 ) {
+    private var lastRequest: Long? = null
+
     suspend fun syncForCurrentMode() {
         try {
             when (readMode()) {
@@ -23,20 +22,7 @@ class AppUpdateBackgroundScheduler(
                 }
 
                 UpdateCheckMode.QUIET_CHECK -> {
-                    workManager.enqueueUniquePeriodicWork(
-                        UNIQUE_WORK_NAME,
-                        ExistingPeriodicWorkPolicy.UPDATE,
-                        PeriodicWorkRequestBuilder<AppUpdateBackgroundWorker>(
-                            REFRESH_INTERVAL_HOURS,
-                            TimeUnit.HOURS,
-                        )
-                            .setConstraints(
-                                Constraints.Builder()
-                                    .setRequiredNetworkType(NetworkType.CONNECTED)
-                                    .build(),
-                            )
-                            .build(),
-                    )
+                    workManager.scheduleRefresh<AppUpdateBackgroundWorker>(UNIQUE_WORK_NAME)
                 }
             }
         } catch (error: RuntimeException) {
@@ -52,17 +38,7 @@ class AppUpdateBackgroundScheduler(
                 }
 
                 UpdateCheckMode.QUIET_CHECK -> {
-                    workManager.enqueueUniqueWork(
-                        IMMEDIATE_WORK_NAME,
-                        ExistingWorkPolicy.KEEP,
-                        OneTimeWorkRequestBuilder<AppUpdateBackgroundWorker>()
-                            .setConstraints(
-                                Constraints.Builder()
-                                    .setRequiredNetworkType(NetworkType.CONNECTED)
-                                    .build(),
-                            )
-                            .build(),
-                    )
+                    enqueueIfDue()
                 }
             }
         } catch (error: RuntimeException) {
@@ -70,10 +46,18 @@ class AppUpdateBackgroundScheduler(
         }
     }
 
+    @Synchronized
+    private fun enqueueIfDue() {
+        val time = now()
+        if (lastRequest?.let { time - it < MIN_INTERVAL_MS } == true) return
+        workManager.enqueueRefresh<AppUpdateBackgroundWorker>(IMMEDIATE_WORK_NAME)
+        lastRequest = time
+    }
+
     companion object {
+        private const val MIN_INTERVAL_MS = 30 * 60 * 1000L
         internal const val UNIQUE_WORK_NAME = "app-update-quiet-check"
         internal const val IMMEDIATE_WORK_NAME = "app-update-quiet-check-immediate"
-        private const val REFRESH_INTERVAL_HOURS = 6L
         private const val TAG = "AppUpdateScheduler"
     }
 }

@@ -1,11 +1,11 @@
 package com.kraat.lostfilmnewtv.updates
 
+import com.kraat.lostfilmnewtv.BuildConfig
 import okhttp3.HttpUrl
 
 internal object AppUpdateUrlPolicy {
-    private const val OWNER = "kraaton11"
-    private const val REPO = "new_lostfilmatv"
-    private val githubDownloadPathPrefix = listOf(OWNER, REPO, "releases", "download")
+    private val githubDownloadPathPrefix =
+        BuildConfig.GITHUB_REPOSITORY.split('/') + listOf("releases", "download")
 
     fun isAllowedReleaseApkUrl(url: HttpUrl): Boolean {
         if (url.scheme != "https" || url.host != "github.com") {

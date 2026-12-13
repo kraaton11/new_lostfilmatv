@@ -1,5 +1,6 @@
 package com.kraat.lostfilmnewtv.data.model
 
+import com.kraat.lostfilmnewtv.data.parser.parseSeriesStatusText
 import kotlinx.serialization.Serializable
 
 data class ReleaseDetails(
@@ -23,7 +24,9 @@ data class ReleaseDetails(
     val episodeOverviewRu: String? = null,
     val episodeOverviewSource: String? = null,
     val movieMetadata: MovieMetadata? = null,
-)
+) {
+    internal val seriesStatus = parseSeriesStatusText(seriesStatusRu)
+}
 
 @Serializable
 data class MovieMetadata(

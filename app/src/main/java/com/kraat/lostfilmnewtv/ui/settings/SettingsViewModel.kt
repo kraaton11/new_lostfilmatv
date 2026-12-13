@@ -416,6 +416,7 @@ class SettingsViewModel @Inject constructor(
                             androidSdkInt = android.os.Build.VERSION.SDK_INT,
                             deviceManufacturer = android.os.Build.MANUFACTURER.orEmpty(),
                             deviceModel = android.os.Build.MODEL.orEmpty(),
+                            crashLines = LastCrash.previous(),
                             logLines = LogcatDiagnosticsLogSource.readLastLines(
                                 DiagnosticsReport.MAX_LOG_LINES,
                             ),

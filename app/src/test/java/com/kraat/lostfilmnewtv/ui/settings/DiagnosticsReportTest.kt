@@ -1,11 +1,31 @@
 package com.kraat.lostfilmnewtv.ui.settings
 
+import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DiagnosticsReportTest {
+    @Test
+    fun lastCrashSurvivesRestartAndRedactsBeforeSaving() {
+        val dir = java.nio.file.Files.createTempDirectory("crash").toFile()
+        try {
+            val store = LastCrash(dir)
+            assertTrue(store.read().isEmpty())
+            store.save(IllegalStateException("old crash"))
+            store.save(IllegalArgumentException("token=hidden", IOException("network failed")))
+            val saved = LastCrash(dir).read()
+            assertTrue(saved.any { it.contains("network failed") })
+            assertFalse(saved.any { it.contains("hidden") || it.contains("old crash") })
+            val data = input().copy(crashLines = saved + "password=hidden")
+            val report = DiagnosticsReport.build(data)
+            assertTrue(report.contains("network failed"))
+            assertFalse(report.contains("hidden"))
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
 
     @Test
     fun masksSensitiveLogLines() {

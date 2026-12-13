@@ -59,7 +59,7 @@ class ReleaseApkLauncherTest {
             val context = RecordingContext(ApplicationProvider.getApplicationContext())
             val launcher = TestReleaseApkLauncher(context, OkHttpClient())
 
-            assertFalse(launcher.launch(server.url("/app.apk").toString()))
+            assertEquals(ApkLaunchResult.FAILED, launcher.launch(server.url("/app.apk").toString()))
             assertEquals(null, context.startedIntent)
             assertTrue(context.cacheDir.resolve("updates").listFiles().orEmpty().isEmpty())
         }
@@ -76,7 +76,7 @@ class ReleaseApkLauncherTest {
 
             val launched = launcher.launch(server.url("/app.apk").toString()) { progress.add(it) }
 
-            assertTrue(launched)
+            assertEquals(ApkLaunchResult.OPENED, launched)
             assertEquals(100, progress.last())
             assertEquals(99, progress.dropLast(1).last())
             assertTrue(progress.dropLast(1).all { it in 0..99 })
@@ -91,7 +91,8 @@ class ReleaseApkLauncherTest {
             val context = RecordingContext(ApplicationProvider.getApplicationContext())
             val launcher = TestReleaseApkLauncher(context, OkHttpClient())
 
-            assertFalse(launcher.launch(server.url("/app.apk").toString()))
+            val result = launcher.launch(server.url("/app.apk").toString())
+            assertEquals(ApkLaunchResult.CHECKSUM_FAILED, result)
             assertEquals(1, server.requestCount)
             assertEquals(null, context.startedIntent)
         }
@@ -111,7 +112,8 @@ class ReleaseApkLauncherTest {
             val context = RecordingContext(ApplicationProvider.getApplicationContext())
             val launcher = TestReleaseApkLauncher(context, OkHttpClient())
 
-            assertFalse(launcher.launch(server.url("/app.apk").toString()))
+            val result = launcher.launch(server.url("/app.apk").toString())
+            assertEquals(ApkLaunchResult.CHECKSUM_FAILED, result)
             assertEquals(null, context.startedIntent)
         }
     }
@@ -150,7 +152,7 @@ class ReleaseApkLauncherTest {
 
         val result = launcher.launch(server.url("/app.apk").toString())
 
-        assertTrue(result)
+        assertEquals(ApkLaunchResult.OPENED, result)
         assertEquals(Intent.ACTION_VIEW, context.startedIntent?.action)
         assertEquals("application/vnd.android.package-archive", context.startedIntent?.type)
         assertEquals("content", context.startedIntent?.data?.scheme)
@@ -174,7 +176,7 @@ class ReleaseApkLauncherTest {
             val stalePart = updatesDir.resolve("release-old.part").apply { writeText("old part") }
             val launcher = TestReleaseApkLauncher(context, OkHttpClient())
 
-            assertTrue(launcher.launch(server.url("/app.apk").toString()))
+            assertEquals(ApkLaunchResult.OPENED, launcher.launch(server.url("/app.apk").toString()))
 
             assertFalse(staleApk.exists())
             assertFalse(stalePart.exists())
@@ -205,7 +207,7 @@ class ReleaseApkLauncherTest {
 
         val result = launcher.launch(server.url("/app.apk").toString())
 
-        assertFalse(result)
+        assertEquals(ApkLaunchResult.PACKAGE_REJECTED, result)
         assertEquals(null, context.startedIntent)
         val updatesDir = context.cacheDir.resolve("updates")
         assertTrue(updatesDir.listFiles().orEmpty().isEmpty())
@@ -213,7 +215,7 @@ class ReleaseApkLauncherTest {
     }
 
     @Test
-    fun launch_returnsFalse_whenHttpError() = runBlocking {
+    fun launch_fails_whenHttpError() = runBlocking {
         val server = MockWebServer()
         server.enqueue(MockResponse().setResponseCode(404))
         server.start()
@@ -224,12 +226,12 @@ class ReleaseApkLauncherTest {
 
         val result = launcher.launch(server.url("/missing.apk").toString())
 
-        assertFalse(result)
+        assertEquals(ApkLaunchResult.FAILED, result)
         server.shutdown()
     }
 
     @Test
-    fun launch_returnsFalse_whenUrlIsNotHttps() = runBlocking {
+    fun launch_fails_whenUrlIsNotHttps() = runBlocking {
         val base = ApplicationProvider.getApplicationContext<Context>()
         val context = RecordingContext(base)
         val launcher = ReleaseApkLauncher(
@@ -241,12 +243,12 @@ class ReleaseApkLauncherTest {
 
         val result = launcher.launch("http://example.test/app.apk")
 
-        assertFalse(result)
+        assertEquals(ApkLaunchResult.FAILED, result)
         assertEquals(null, context.startedIntent)
     }
 
     @Test
-    fun launch_returnsFalse_whenHttpsUrlIsNotExpectedGitHubDownload() = runBlocking {
+    fun launch_fails_whenHttpsUrlIsNotExpectedGitHubDownload() = runBlocking {
         val base = ApplicationProvider.getApplicationContext<Context>()
         val context = RecordingContext(base)
         val launcher = ReleaseApkLauncher(
@@ -258,12 +260,12 @@ class ReleaseApkLauncherTest {
 
         val result = launcher.launch("https://evil.example/app.apk")
 
-        assertFalse(result)
+        assertEquals(ApkLaunchResult.FAILED, result)
         assertEquals(null, context.startedIntent)
     }
 
     @Test
-    fun launch_returnsFalse_whenDiskSpaceInsufficient() = runBlocking {
+    fun launch_fails_whenDiskSpaceInsufficient() = runBlocking {
         val server = MockWebServer()
         server.enqueue(MockResponse().setBody("fake-apk-payload"))
         server.start()
@@ -276,11 +278,12 @@ class ReleaseApkLauncherTest {
             mainDispatcher = Dispatchers.Unconfined,
         ) {
             override fun hasEnoughDiskSpace(): Boolean = false
+            override fun isAllowedDirectDownloadUrl(url: HttpUrl): Boolean = true
         }
 
         val result = launcher.launch(server.url("/app.apk").toString())
 
-        assertFalse(result)
+        assertEquals(ApkLaunchResult.NO_SPACE, result)
         assertEquals(null, context.startedIntent)
         server.shutdown()
     }

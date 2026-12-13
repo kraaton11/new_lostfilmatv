@@ -20,6 +20,7 @@ class LostFilmScheduleParserTest {
         val firstDay = schedule.days.first()
         assertEquals(LocalDate.of(2026, 4, 27), firstDay.date)
         assertEquals("Пн 27.04", firstDay.label)
+        assertTrue(!firstDay.hasPeriodLabel)
         assertEquals("Грызня", firstDay.items.single().title)
         assertEquals("2х07", firstDay.items.single().episodeLabel)
         assertEquals(
@@ -55,6 +56,7 @@ class LostFilmScheduleParserTest {
         val schedule = parser.parse(fixture("schedule-list.html"))
 
         assertEquals("Расписание", schedule.title)
+        assertTrue(schedule.days.all { it.hasPeriodLabel })
         assertEquals(
             listOf("Сегодня", "На этой неделе", "На следующей неделе", "Позже"),
             schedule.days.map { it.label },

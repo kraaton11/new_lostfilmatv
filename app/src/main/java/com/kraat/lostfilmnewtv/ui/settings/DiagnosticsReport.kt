@@ -32,6 +32,7 @@ internal object DiagnosticsReport {
         val deviceManufacturer: String,
         val deviceModel: String,
         val logLines: List<String>,
+        val crashLines: List<String> = emptyList(),
     )
 
     fun build(input: Input): String {
@@ -43,9 +44,13 @@ internal object DiagnosticsReport {
         sb.appendLine("LostFilm mirror: ${input.lostFilmMirror}")
         sb.appendLine("TorrServe address: ${sanitizeTorrServeAddress(input.torrServeBaseUrl)}")
         sb.appendLine()
+        if (input.crashLines.isNotEmpty()) {
+            sb.appendLine("--- Last uncaught exception ---")
+            input.crashLines.forEach { sb.appendLine(redact(it)) }
+        }
         sb.appendLine("--- Log (last ${input.logLines.size} lines) ---")
         input.logLines.forEach { line ->
-            sb.appendLine(if (sensitiveLog.containsMatchIn(line)) "[redacted]" else line)
+            sb.appendLine(redact(line))
         }
         val text = sb.toString()
         return if (text.length <= MAX_CONTENT_LENGTH) {
@@ -54,6 +59,9 @@ internal object DiagnosticsReport {
             text.take(MAX_CONTENT_LENGTH) + "\n…[truncated]"
         }
     }
+
+    fun redact(line: String): String =
+        if (sensitiveLog.containsMatchIn(line)) "[redacted]" else line
 
     private val sensitiveLog = Regex(
         """(?i)@|authorization|cookie|password|passwd|token|session|api[_-]?key|secret|https?://\S+\?""",

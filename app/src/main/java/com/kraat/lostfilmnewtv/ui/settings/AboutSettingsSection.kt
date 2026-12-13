@@ -104,7 +104,7 @@ internal fun AboutSettingsSection(
                     context.startActivity(
                         Intent(
                             Intent.ACTION_VIEW,
-                            Uri.parse("https://github.com/kraaton11/new_lostfilmatv"),
+                            Uri.parse("https://github.com/${BuildConfig.GITHUB_REPOSITORY}"),
                         ).apply {
                             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                         },

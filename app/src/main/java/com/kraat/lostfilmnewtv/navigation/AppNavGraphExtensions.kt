@@ -34,6 +34,7 @@ import com.kraat.lostfilmnewtv.ui.schedule.ScheduleRoute
 import com.kraat.lostfilmnewtv.ui.search.SearchRoute
 import com.kraat.lostfilmnewtv.ui.settings.SettingsRoute
 import com.kraat.lostfilmnewtv.ui.settings.SettingsViewModel
+import com.kraat.lostfilmnewtv.updates.ApkLaunchResult
 import com.kraat.lostfilmnewtv.updates.AppUpdateRefreshResult
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -187,7 +188,7 @@ internal fun NavGraphBuilder.homeGraph(
                                         return@launch
                                     }
                                 }
-                                appGraphEntryPoint.releaseApkLauncher().launch(
+                                val outcome = appGraphEntryPoint.releaseApkLauncher().launch(
                                     apkUrl = apkUrl,
                                     onDownloadingChange = { isDownloading ->
                                         isUpdateDownloading = isDownloading
@@ -199,6 +200,13 @@ internal fun NavGraphBuilder.homeGraph(
                                         updateDownloadProgress = progress
                                     },
                                 )
+                                if (outcome != ApkLaunchResult.OPENED) {
+                                    Toast.makeText(
+                                        context,
+                                        outcome.message,
+                                        Toast.LENGTH_LONG,
+                                    ).show()
+                                }
                             } finally {
                                 isUpdateDownloading = false
                                 updateDownloadProgress = null

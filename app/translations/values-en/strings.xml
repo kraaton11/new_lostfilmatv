@@ -58,7 +58,7 @@
     <string name="action_get_new_code">Get a new code</string>
     <string name="action_back">Back</string>
     <string name="auth_phone_title">Phone sign-in</string>
-    <string name="auth_phone_instructions">1. Connect your phone to the same Wi-Fi network as the TV\n2. Scan the QR code and sign in to LostFilm\n3. Return to the TV; the screen updates automatically</string>
+    <string name="auth_phone_instructions">Use a trusted network only. Your login and password are sent to the TV over unencrypted HTTP.\n1. Connect your phone to the same Wi-Fi network as the TV\n2. Scan the QR code and sign in to LostFilm\n3. Return to the TV; the screen updates automatically</string>
     <string name="auth_link_valid_10_minutes">Link is valid for 10 minutes</string>
     <string name="auth_refresh_qr">Refresh QR code</string>
     <string name="action_cancel">Cancel</string>
@@ -357,6 +357,9 @@
     <string name="update_downloading">Downloading update...</string>
     <string name="update_installer_open">Update installer opened</string>
     <string name="update_open_failed">Failed to open the update.</string>
+    <string name="update_no_space">Not enough space for the update. Free up 100 MB.</string>
+    <string name="update_checksum_failed">Could not verify the APK checksum.</string>
+    <string name="update_package_rejected">The APK package or signature does not match the installed app.</string>
     <string name="torr_invalid">Invalid TorrServe address</string>
     <string name="torr_save_failed">Failed to save TorrServe settings</string>
     <string name="torr_checking">Checking TorrServe…</string>

@@ -145,10 +145,7 @@ internal abstract class LanHttpServer(private val ip: String, private val port: 
 
     private suspend fun handle(socket: Socket) {
         val address: InetAddress = socket.inetAddress
-        val isLocal = address.isSiteLocalAddress ||
-            address.isLoopbackAddress ||
-            address.isLinkLocalAddress
-        if (!isLocal) {
+        if (!LanAddressPolicy.acceptsPeer(address)) {
             send(socket, response(Status.FORBIDDEN, TEXT, "Forbidden"))
             return
         }

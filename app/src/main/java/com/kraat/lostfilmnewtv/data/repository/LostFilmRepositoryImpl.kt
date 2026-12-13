@@ -38,7 +38,7 @@ class LostFilmRepositoryImpl(
     private val releaseDao: ReleaseDao,
     listParser: LostFilmListParser,
     detailsParser: LostFilmDetailsParser,
-    private val mirror: LostFilmBaseUrl = LostFilmBaseUrl(),
+    private val mirror: LostFilmBaseUrl,
     seasonEpisodesParser: LostFilmSeasonEpisodesParser = LostFilmSeasonEpisodesParser(mirror::get),
     searchParser: LostFilmSearchParser = LostFilmSearchParser(mirror::get),
     scheduleParser: LostFilmScheduleParser = LostFilmScheduleParser(mirror::get),
