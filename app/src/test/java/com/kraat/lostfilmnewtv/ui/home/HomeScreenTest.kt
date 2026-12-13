@@ -9,6 +9,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -16,6 +17,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.pressKey
@@ -23,7 +25,9 @@ import androidx.compose.ui.text.TextLayoutResult
 import com.kraat.lostfilmnewtv.data.model.MovieMetadata
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
 import com.kraat.lostfilmnewtv.data.model.ReleaseSummary
+import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
 import com.kraat.lostfilmnewtv.data.model.SeriesOverview
+import com.kraat.lostfilmnewtv.data.model.SeriesStatus
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmTheme
 import com.kraat.lostfilmnewtv.updates.SavedAppUpdate
 import org.junit.Assert.assertEquals
@@ -1764,6 +1768,127 @@ class HomeScreenTest {
         }
 
         composeRule.onNodeWithTag(allNewFirstTag).assertIsFocused()
+    }
+
+    @Test
+    @OptIn(ExperimentalTestApi::class)
+    fun homeScreen_longPressOnPosterOpensCardMenu() {
+        composeRule.setContent {
+            LostFilmTheme {
+                HomeScreen(state = seededState())
+            }
+        }
+        waitForPosterFocus()
+
+        composeRule.onNodeWithTag(posterTag(FIRST_DETAILS_URL))
+            .performSemanticsAction(SemanticsActions.OnLongClick)
+
+        composeRule.onNodeWithTag("home-card-menu").assertExists()
+        composeRule.onNodeWithTag("home-card-menu-item:2").assertTextContains("Непросмотренные")
+        composeRule.onNodeWithTag("home-card-menu-item:3").assertTextContains("Просмотренные")
+    }
+
+    @Test
+    fun homeScreen_longCenterKeyPressOpensCardMenu_andReleaseKeepsItOpen() {
+        composeRule.setContent {
+            LostFilmTheme {
+                HomeScreen(state = seededState())
+            }
+        }
+        waitForPosterFocus()
+
+        composeRule.onNodeWithTag(posterTag(FIRST_DETAILS_URL))
+            .performKeyInput { keyDown(Key.DirectionCenter) }
+        composeRule.mainClock.advanceTimeBy(700)
+        composeRule.onNodeWithTag(posterTag(FIRST_DETAILS_URL))
+            .performKeyInput { keyUp(Key.DirectionCenter) }
+
+        composeRule.onNodeWithTag("home-card-menu").assertExists()
+    }
+
+    @Test
+    @OptIn(ExperimentalTestApi::class)
+    fun homeScreen_cardMenuFilterSelectionAppliesFilter_andClosesMenu() {
+        var selectedFilter: ReleaseWatchFilter? = null
+        composeRule.setContent {
+            LostFilmTheme {
+                HomeScreen(
+                    state = seededState(),
+                    actions = HomeActions(
+                        onReleaseFilterSelected = { selectedFilter = it },
+                    ),
+                )
+            }
+        }
+        waitForPosterFocus()
+
+        composeRule.onNodeWithTag(posterTag(FIRST_DETAILS_URL))
+            .performSemanticsAction(SemanticsActions.OnLongClick)
+        composeRule.onNodeWithTag("home-card-menu-item:2").performClick()
+
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            selectedFilter == ReleaseWatchFilter.Unwatched
+        }
+        composeRule.onNodeWithTag("home-card-menu").assertDoesNotExist()
+    }
+
+    @Test
+    @OptIn(ExperimentalTestApi::class)
+    fun homeScreen_cardMenuAppliesSeriesStatus() {
+        val seriesItem = release(
+            detailsUrl = FIRST_DETAILS_URL,
+            titleRu = "9-1-1",
+            episodeTitleRu = "Серия",
+            releaseDateRu = "14.03.2026",
+            seasonNumber = 9,
+            episodeNumber = 13,
+            kind = ReleaseKind.SERIES,
+        )
+        var selectedStatus: SeriesStatus? = null
+        composeRule.setContent {
+            LostFilmTheme {
+                HomeScreen(
+                    state = homeStateWithModes(
+                        selectedMode = HomeFeedMode.Series,
+                        allNewItems = listOf(seriesItem),
+                        favoriteItems = listOf(seriesItem),
+                    ),
+                    actions = HomeActions(onSeriesStatusSelected = { selectedStatus = it }),
+                )
+            }
+        }
+        waitForRailPosterFocus(HOME_RAIL_SERIES)
+
+        composeRule.onNodeWithTag(posterTag(HOME_RAIL_SERIES, FIRST_DETAILS_URL))
+            .performSemanticsAction(SemanticsActions.OnLongClick)
+        composeRule.onNodeWithTag("home-card-menu-item:8").assertTextContains("Снимающиеся")
+        composeRule.onNodeWithTag("home-card-menu-item:8")
+            .performSemanticsAction(SemanticsActions.OnClick)
+
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            selectedStatus == SeriesStatus.Ongoing
+        }
+        composeRule.onNodeWithTag("home-card-menu").assertDoesNotExist()
+    }
+
+    private fun waitForRailPosterFocus(railId: String) {
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            val node = composeRule.onAllNodesWithTag(posterTag(railId, FIRST_DETAILS_URL))
+                .fetchSemanticsNodes()
+                .singleOrNull()
+                ?: return@waitUntil false
+            SemanticsProperties.Focused in node.config && node.config[SemanticsProperties.Focused]
+        }
+    }
+
+    private fun waitForPosterFocus() {
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            val node = composeRule.onAllNodesWithTag(posterTag(FIRST_DETAILS_URL))
+                .fetchSemanticsNodes()
+                .singleOrNull()
+                ?: return@waitUntil false
+            SemanticsProperties.Focused in node.config && node.config[SemanticsProperties.Focused]
+        }
     }
 }
 

@@ -14,6 +14,10 @@
     <string name="home_empty_series">No series yet</string>
     <string name="home_favorites_by_series">Favorites · By series</string>
     <string name="home_favorites_by_episode">Favorites · By episode</string>
+    <string name="home_card_menu_sort">Sorting</string>
+    <string name="home_card_menu_status">Status</string>
+    <string name="home_card_menu_filter">Show</string>
+    <string name="home_card_menu_view">View</string>
     <plurals name="home_favorite_series_count">
         <item quantity="one">%1$d favorite series</item>
         <item quantity="other">%1$d favorite series</item>

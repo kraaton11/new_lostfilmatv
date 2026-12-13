@@ -29,6 +29,7 @@ import androidx.tv.material3.CardDefaults
 import com.kraat.lostfilmnewtv.data.model.ReleaseSummary
 import com.kraat.lostfilmnewtv.ui.components.PosterImage
 import com.kraat.lostfilmnewtv.ui.components.resolveArtworkForDisplay
+import com.kraat.lostfilmnewtv.ui.components.tvLongPressClickable
 import com.kraat.lostfilmnewtv.ui.theme.FocusBorder
 import com.kraat.lostfilmnewtv.ui.theme.HomePanelSurfaceStrong
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmShapes
@@ -43,6 +44,7 @@ internal fun HomeCarouselCard(
     isSeries: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onLongClick: (() -> Unit)? = null,
 ) {
     val emphasis by animateFloatAsState(if (selected) 1f else 0f, label = "Carousel card focus")
     val poster = resolveArtworkForDisplay(item.posterUrl)
@@ -52,7 +54,9 @@ internal fun HomeCarouselCard(
 
     Card(
         onClick = onClick,
+        onLongClick = null,
         modifier = modifier
+            .tvLongPressClickable(onLongClick = onLongClick, onClick = onClick)
             .zIndex(if (selected) 1f else 0f)
             .graphicsLayer {
                 scaleX = 0.82f + 0.18f * emphasis

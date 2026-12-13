@@ -55,6 +55,7 @@ fun PosterCard(
     item: ReleaseSummary,
     onClick: () -> Unit,
     isFocused: Boolean = false,
+    onLongClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     preferSeriesPortrait: Boolean = false,
     showReleaseLabel: Boolean = false,
@@ -73,7 +74,9 @@ fun PosterCard(
 
     Card(
         onClick = onClick,
+        onLongClick = null,
         modifier = modifier
+            .tvLongPressClickable(onLongClick = onLongClick, onClick = onClick)
             .size(width = POSTER_CARD_WIDTH, height = POSTER_CARD_HEIGHT),
         shape = CardDefaults.shape(shape),
         scale = CardDefaults.scale(focusedScale = POSTER_FOCUSED_SCALE),
