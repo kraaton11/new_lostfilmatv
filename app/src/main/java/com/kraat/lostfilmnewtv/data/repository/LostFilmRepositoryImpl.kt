@@ -120,6 +120,9 @@ class LostFilmRepositoryImpl(
     override suspend fun loadSeriesGuide(detailsUrl: String): SeriesGuideResult =
         guideLoader.loadSeriesGuide(detailsUrl)
 
+    override suspend fun resolveSeriesEntryUrl(seriesUrl: String): String? =
+        guideLoader.resolveEntryEpisodeUrl(seriesUrl)
+
     override suspend fun loadSeriesOverview(detailsUrl: String): SeriesOverviewResult =
         guideLoader.loadSeriesOverview(detailsUrl)
 

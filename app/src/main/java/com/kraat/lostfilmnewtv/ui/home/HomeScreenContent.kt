@@ -221,7 +221,7 @@ internal fun RowScope.HomeContentColumn(
                                 onItemFocused = onItemFocused,
                                 onRailFocusChanged = onRailFocusChanged,
                                 onOpenDetails = if (isSeriesCatalog || isFavoriteSeries) {
-                                    actions.onOpenSeriesGuide
+                                    actions.onOpenSeries
                                 } else {
                                     actions.onOpenDetails
                                 },

@@ -122,6 +122,7 @@ class TestFakeRepository :
     override suspend fun loadPage(pageNumber: Int): PageState = pageState
     override suspend fun loadDetails(detailsUrl: String): DetailsResult = detailsResult
     override suspend fun loadSeriesGuide(detailsUrl: String): SeriesGuideResult = seriesGuideResult
+    override suspend fun resolveSeriesEntryUrl(seriesUrl: String): String? = null
     override suspend fun search(query: String): SearchResultsResult =
         when (val result = searchResult) {
             is SearchResultsResult.Success -> result.copy(query = query)

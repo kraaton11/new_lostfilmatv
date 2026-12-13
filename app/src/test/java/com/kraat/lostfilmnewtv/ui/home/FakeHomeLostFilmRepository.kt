@@ -75,6 +75,10 @@ internal class FakeHomeLostFilmRepository(
     var favoriteReleaseCalls = 0
     val observePageCalls = mutableListOf<Int>()
 
+    var seriesEntryUrl: String? = null
+
+    override suspend fun resolveSeriesEntryUrl(seriesUrl: String): String? = seriesEntryUrl
+
     override suspend fun loadPage(pageNumber: Int): PageState {
         pageRequests += pageNumber
         return checkNotNull(pageResults[pageNumber]) {
