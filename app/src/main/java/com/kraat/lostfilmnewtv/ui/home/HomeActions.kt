@@ -10,7 +10,7 @@ class HomeActions(
     val onModeSelected: (HomeFeedMode) -> Unit = {},
     val onOpenDetails: (String) -> Unit = {},
     val onOpenSeriesOverview: (String) -> Unit = onOpenDetails,
-    val onOpenSeriesGuide: (String) -> Unit = onOpenSeriesOverview,
+    val onOpenSeries: (String) -> Unit = onOpenDetails,
     val onEndReached: () -> Unit = {},
     val onSearchClick: () -> Unit = {},
     val onScheduleClick: () -> Unit = {},

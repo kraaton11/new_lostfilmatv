@@ -38,6 +38,8 @@ internal abstract class RepositoryFake :
     override suspend fun loadSeriesOverview(detailsUrl: String): SeriesOverviewResult =
         error("Unexpected loadSeriesOverview call")
 
+    override suspend fun resolveSeriesEntryUrl(seriesUrl: String): String? = null
+
     override suspend fun search(query: String): SearchResultsResult =
         error("Unexpected search call")
 
