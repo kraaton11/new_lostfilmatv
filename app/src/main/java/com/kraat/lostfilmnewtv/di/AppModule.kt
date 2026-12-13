@@ -109,17 +109,28 @@ object AppModule {
 
     @Provides
     @Singleton
+    fun provideSiloServerClient(
+        okHttpClient: OkHttpClient,
+    ): com.kraat.lostfilmnewtv.platform.torrserve.SiloServerClient =
+        com.kraat.lostfilmnewtv.platform.torrserve.SiloServerClient(okHttpClient)
+
+    @Provides
+    @Singleton
     fun provideTorrServeActionHandler(
         linkBuilder: TorrServeLinkBuilder,
         probe: TorrServeAvailabilityProbe,
         launcher: TorrServeLauncher,
         torrentDownloader: TorrServeTorrentDownloader,
+        siloServerClient: com.kraat.lostfilmnewtv.platform.torrserve.SiloServerClient,
+        playbackPreferencesStore: PlaybackPreferencesStore,
     ): TorrServeActionHandler = TorrServeActionHandler(
         builder = linkBuilder,
         probe = probe,
         launcher = launcher,
         torrentDownloader = torrentDownloader,
         clientResolver = probe,
+        siloServerBaseUrl = { playbackPreferencesStore.readSiloServerBaseUrl() },
+        siloServerClient = siloServerClient,
     )
 
     // endregion

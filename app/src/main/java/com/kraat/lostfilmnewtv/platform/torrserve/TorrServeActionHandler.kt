@@ -15,6 +15,8 @@ class TorrServeActionHandler(
     private val mainDispatcher: CoroutineDispatcher = Dispatchers.Main,
     private val torrentDownloader: TorrServeTorrentDownloader? = null,
     private val clientResolver: TorrServeClientResolver? = null,
+    private val siloServerBaseUrl: () -> String = { "" },
+    private val siloServerClient: SiloServerClient? = null,
 ) {
     suspend fun open(
         context: Context,
@@ -23,6 +25,14 @@ class TorrServeActionHandler(
         poster: String,
     ): TorrServeOpenResult {
         val builtUrl = builder.build(rawUrl) ?: return TorrServeOpenResult.LaunchError
+
+        // Адрес SiLO-сервера задан в настройках — идём через него в первую очередь:
+        // добавляем magnet на сервер и открываем поток в локальном клиенте.
+        val siloBaseUrl = siloServerBaseUrl().trim()
+        if (siloBaseUrl.isNotBlank() && siloServerClient != null) {
+            val openedViaSilo = openViaSiloServer(context, builtUrl, title, poster, siloBaseUrl)
+            if (openedViaSilo) return TorrServeOpenResult.Success
+        }
 
         val clients = resolveClients()
         if (clients.isEmpty()) return TorrServeOpenResult.Unavailable
@@ -38,6 +48,53 @@ class TorrServeActionHandler(
             if (launched) return TorrServeOpenResult.Success
         }
         return TorrServeOpenResult.LaunchError
+    }
+
+    private suspend fun openViaSiloServer(
+        context: Context,
+        builtUrl: String,
+        title: String,
+        poster: String,
+        siloBaseUrl: String,
+    ): Boolean {
+        val taggedTitle = if (title.isNotBlank()) "[LF] $title" else ""
+        val magnet = try {
+            withContext(ioDispatcher) {
+                if (builtUrl.startsWith("magnet:", ignoreCase = true)) builtUrl
+                else torrentDownloader?.download(builtUrl)?.let(TorrentMagnetBuilder::buildMagnet)
+            }
+        } catch (error: IOException) {
+            Log.w(TAG, "Could not build magnet for SiLO server", error)
+            null
+        } catch (error: RuntimeException) {
+            Log.w(TAG, "Could not build magnet for SiLO server", error)
+            null
+        } ?: return false
+
+        val streamUrl = try {
+            withContext(ioDispatcher) {
+                siloServerClient?.addMagnetAndGetStreamUrl(siloBaseUrl, magnet, taggedTitle, poster)
+            }
+        } catch (error: IOException) {
+            Log.w(TAG, "SiLO server add failed, falling back to local clients", error)
+            null
+        } catch (error: RuntimeException) {
+            Log.w(TAG, "SiLO server add failed, falling back to local clients", error)
+            null
+        } ?: return false
+
+        // Поток с SiLO-сервера открываем в SiLO-клиенте: MatriX получает URL потока
+        // и пытается добавить его как торрент («Не удалось добавить торрент»).
+        // Если SiLO-клиента нет, пробуем остальные клиенты как запасной вариант.
+        val clients = resolveClients()
+        val ordered = listOf(TorrServeClient.SILO) + clients.filter { it != TorrServeClient.SILO }
+        for (client in ordered) {
+            val launched = withContext(mainDispatcher) {
+                launcher.launch(context, streamUrl, taggedTitle, poster, client)
+            }
+            if (launched) return true
+        }
+        return false
     }
 
     private suspend fun resolveClients(): List<TorrServeClient> {

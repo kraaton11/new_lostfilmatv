@@ -183,6 +183,12 @@
     <string name="settings_torrserve_collapse">Collapse</string>
     <string name="settings_torrserve_save_desc">Apply settings and check the connection.</string>
     <string name="settings_torrserve_reset_desc">Reset to default settings.</string>
+    <string name="settings_silo_server_title">SiLO server</string>
+    <string name="settings_silo_server_address_label">SiLO server address</string>
+    <string name="settings_silo_server_hint">For example, 192.168.2.244:8091. Empty — SiLO is not used.</string>
+    <string name="settings_silo_server_connected">SiLO connected</string>
+    <string name="settings_silo_server_unreachable">SiLO did not respond at the given address</string>
+    <string name="settings_silo_server_not_set">SiLO address not set</string>
     <string name="settings_action_save">Save</string>
     <string name="settings_action_reset">Reset</string>
     <string name="settings_unsaved_changes">You have unsaved changes</string>

@@ -60,6 +60,15 @@ internal fun TorrServeSettingsSection(
     onSaveTorrServeClick: () -> Unit,
     onResetTorrServeClick: () -> Unit,
     onCheckTorrServeClick: () -> Unit,
+    siloServerBaseUrl: String = "",
+    hasUnsavedSiloServerChanges: Boolean = false,
+    isSiloServerConnected: Boolean = false,
+    siloServerStatusText: String? = null,
+    isCheckingSiloServer: Boolean = false,
+    onSiloServerBaseUrlChanged: (String) -> Unit = {},
+    onSaveSiloServerClick: () -> Unit = {},
+    onResetSiloServerClick: () -> Unit = {},
+    onCheckSiloServerClick: () -> Unit = {},
     contentRequesters: Map<String, FocusRequester>,
     onActionFocused: (SettingsFocusTarget) -> Unit,
 ) {
@@ -74,6 +83,10 @@ internal fun TorrServeSettingsSection(
     val visibility = SettingsFocusTarget.TorrServePasswordVisibility
     val save = SettingsFocusTarget.TorrServeSave
     val reset = SettingsFocusTarget.TorrServeReset
+    val siloAddress = SettingsFocusTarget.SiloServerBaseUrl
+    val siloSave = SettingsFocusTarget.SiloServerSave
+    val siloCheck = SettingsFocusTarget.SiloServerCheck
+    val siloReset = SettingsFocusTarget.SiloServerReset
     val watched = SettingsFocusTarget.WatchedMarking(
         WatchedMarkingMode.entries.last(),
     )
@@ -292,6 +305,85 @@ internal fun TorrServeSettingsSection(
                             up = requester(visibility)
                             left = requester(save)
                         },
+                    )
+                }
+                SettingsGroupLabel(
+                    stringResource(R.string.settings_silo_server_title),
+                    HomeAccentGold,
+                )
+                SettingsOverviewValue(text = stringResource(R.string.settings_silo_server_hint))
+                val siloStatusColor = when {
+                    isSiloServerConnected -> colors.statusSuccess
+                    !isCheckingSiloServer && siloServerStatusText != null -> colors.statusDanger
+                    else -> colors.textMuted
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Canvas(Modifier.size(8.dp)) { drawCircle(siloStatusColor) }
+                    val siloStatus = when {
+                        isCheckingSiloServer -> stringResource(R.string.settings_torrserve_checking)
+                        siloServerStatusText != null -> siloServerStatusText
+                        isSiloServerConnected -> stringResource(
+                            R.string.settings_silo_server_connected,
+                        )
+                        siloServerBaseUrl.isBlank() -> stringResource(
+                            R.string.settings_silo_server_not_set,
+                        )
+                        else -> stringResource(R.string.settings_torrserve_address_unchecked)
+                    }
+                    SettingsOverviewValue(text = siloStatus)
+                }
+                SettingsTextField(
+                    value = siloServerBaseUrl,
+                    onValueChange = onSiloServerBaseUrlChanged,
+                    label = stringResource(R.string.settings_silo_server_address_label),
+                    tag = siloAddress.toTag(),
+                    onFocused = { onActionFocused(siloAddress) },
+                    modifier = fieldFocus(siloAddress, reset, siloSave),
+                )
+                if (hasUnsavedSiloServerChanges) {
+                    SettingsOverviewValue(text = stringResource(R.string.settings_unsaved_changes))
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    SettingsRowButton(
+                        title = stringResource(R.string.settings_action_save),
+                        value = "",
+                        onClick = onSaveSiloServerClick,
+                        tag = siloSave.toTag(),
+                        onFocused = { onActionFocused(siloSave) },
+                        modifier = Modifier.weight(1f)
+                            .focusRequester(requester(siloSave)).focusProperties {
+                                up = requester(siloAddress)
+                                left = railRequester
+                                right = requester(siloCheck)
+                            },
+                    )
+                    SettingsRowButton(
+                        title = stringResource(R.string.settings_torrserve_check_title),
+                        value = "",
+                        onClick = onCheckSiloServerClick,
+                        tag = siloCheck.toTag(),
+                        onFocused = { onActionFocused(siloCheck) },
+                        modifier = Modifier.weight(1f)
+                            .focusRequester(requester(siloCheck)).focusProperties {
+                                up = requester(siloAddress)
+                                left = requester(siloSave)
+                                right = requester(siloReset)
+                            },
+                    )
+                    SettingsRowButton(
+                        title = stringResource(R.string.settings_action_reset),
+                        value = "",
+                        onClick = onResetSiloServerClick,
+                        tag = siloReset.toTag(),
+                        onFocused = { onActionFocused(siloReset) },
+                        modifier = Modifier.weight(1f)
+                            .focusRequester(requester(siloReset)).focusProperties {
+                                up = requester(siloAddress)
+                                left = requester(siloCheck)
+                            },
                     )
                 }
             }

@@ -185,6 +185,12 @@
     <string name="settings_torrserve_collapse">Свернуть</string>
     <string name="settings_torrserve_save_desc">Применить настройки и проверить подключение.</string>
     <string name="settings_torrserve_reset_desc">Вернуть настройки по умолчанию.</string>
+    <string name="settings_silo_server_title">SiLO сервер</string>
+    <string name="settings_silo_server_address_label">Адрес SiLO сервера</string>
+    <string name="settings_silo_server_hint">Например, 192.168.2.244:8091. Пусто — SiLO не используется.</string>
+    <string name="settings_silo_server_connected">SiLO подключён</string>
+    <string name="settings_silo_server_unreachable">SiLO по указанному адресу не ответил</string>
+    <string name="settings_silo_server_not_set">Адрес SiLO не указан</string>
     <string name="settings_action_save">Сохранить</string>
     <string name="settings_action_reset">Сбросить</string>
     <string name="settings_unsaved_changes">Есть несохранённые изменения</string>

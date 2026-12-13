@@ -164,6 +164,14 @@ class PlaybackPreferencesStore internal constructor(
         remove(ENCRYPTED_TORRSERVE_PASSWORD)
     }
 
+    /** Адрес удалённого SiLO-сервера; пустая строка — сервер не задан, SiLO не используется. */
+    fun readSiloServerBaseUrl(): String =
+        (prefs.peekSnapshot() ?: emptyPreferences())[KEY_SILO_SERVER_BASE_URL].orEmpty()
+
+    suspend fun writeSiloServerBaseUrl(value: String): Result<Unit> = prefs.update {
+        if (value.isBlank()) remove(KEY_SILO_SERVER_BASE_URL) else this[KEY_SILO_SERVER_BASE_URL] = value
+    }
+
     fun readLostFilmAutomaticMirror(): Boolean =
         (prefs.peekSnapshot() ?: emptyPreferences())[KEY_LOSTFILM_AUTOMATIC_MIRROR] ?: false
 
@@ -261,6 +269,7 @@ class PlaybackPreferencesStore internal constructor(
         val KEY_TORRSERVE_LOGIN = stringPreferencesKey("torrserve_login")
         val KEY_LOSTFILM_AUTOMATIC_MIRROR = booleanPreferencesKey("lostfilm_automatic_mirror")
         val KEY_TORRSERVE_BASE_URL = stringPreferencesKey("torrserve_base_url")
+        val KEY_SILO_SERVER_BASE_URL = stringPreferencesKey("silo_server_base_url")
         val KEY_LOSTFILM_BASE_URL = stringPreferencesKey("lostfilm_base_url")
         const val DEFAULT_LOSTFILM_BASE_URL = LostFilmBaseUrl.DEFAULT
     }

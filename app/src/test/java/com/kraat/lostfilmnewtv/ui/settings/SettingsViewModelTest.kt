@@ -1000,6 +1000,9 @@ class SettingsViewModelTest {
             appUpdateBackgroundScheduler = appUpdateBackgroundScheduler,
             releaseApkLauncher = releaseApkLauncher,
             torrServeEndpointChecker = torrServeEndpointChecker,
+            siloServerClient = com.kraat.lostfilmnewtv.platform.torrserve.SiloServerClient(
+                OkHttpClient(),
+            ),
             lostFilmMirrorChecker = LostFilmMirrorChecker(OkHttpClient()),
             themeController = ThemeController(preferencesStore),
             phoneAddressServer = phoneAddressServer,

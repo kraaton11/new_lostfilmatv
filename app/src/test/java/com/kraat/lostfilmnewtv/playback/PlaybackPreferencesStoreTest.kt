@@ -201,6 +201,22 @@ class PlaybackPreferencesStoreTest {
     }
 
     @Test
+    fun siloServerBaseUrl_defaultsEmptyAndPersistsAndClears() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val prefsName = "playback-store-silo-${System.nanoTime()}"
+        val store = PlaybackPreferencesStore(context, prefsName)
+        store.awaitInitialRead()
+
+        assertEquals("", store.readSiloServerBaseUrl())
+
+        store.writeSiloServerBaseUrl("http://192.168.2.244:8091")
+        assertEquals("http://192.168.2.244:8091", store.readSiloServerBaseUrl())
+
+        store.writeSiloServerBaseUrl("")
+        assertEquals("", store.readSiloServerBaseUrl())
+    }
+
+    @Test
     fun readDefaultQuality_returns1080_whenNothingWasSaved() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val prefsName = "playback-store-default"

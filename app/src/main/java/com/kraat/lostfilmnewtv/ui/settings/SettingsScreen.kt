@@ -113,6 +113,10 @@ fun SettingsScreen(
             put(SettingsFocusTarget.TorrServePassword.toTag(), FocusRequester())
             put(SettingsFocusTarget.TorrServePasswordVisibility.toTag(), FocusRequester())
             put(SettingsFocusTarget.TorrServeBaseUrl.toTag(), FocusRequester())
+            put(SettingsFocusTarget.SiloServerBaseUrl.toTag(), FocusRequester())
+            put(SettingsFocusTarget.SiloServerSave.toTag(), FocusRequester())
+            put(SettingsFocusTarget.SiloServerCheck.toTag(), FocusRequester())
+            put(SettingsFocusTarget.SiloServerReset.toTag(), FocusRequester())
             put(SettingsFocusTarget.TorrServeSave.toTag(), FocusRequester())
             put(SettingsFocusTarget.TorrServeCheck.toTag(), FocusRequester())
             put(SettingsFocusTarget.TorrServeReset.toTag(), FocusRequester())
@@ -340,6 +344,15 @@ fun SettingsScreen(
                                 onSaveTorrServeClick = actions.onSaveTorrServeClick,
                                 onResetTorrServeClick = actions.onResetTorrServeClick,
                                 onCheckTorrServeClick = actions.onCheckTorrServeClick,
+                                siloServerBaseUrl = state.siloServerBaseUrl,
+                                hasUnsavedSiloServerChanges = state.hasUnsavedSiloServerChanges,
+                                isSiloServerConnected = state.isSiloServerConnected,
+                                siloServerStatusText = state.siloServerStatusText,
+                                isCheckingSiloServer = state.isCheckingSiloServer,
+                                onSiloServerBaseUrlChanged = actions.onSiloServerBaseUrlChanged,
+                                onSaveSiloServerClick = actions.onSaveSiloServerClick,
+                                onResetSiloServerClick = actions.onResetSiloServerClick,
+                                onCheckSiloServerClick = actions.onCheckSiloServerClick,
                                 contentRequesters = contentRequesters,
                                 onActionFocused = rememberAction,
                             )
