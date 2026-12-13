@@ -1,6 +1,7 @@
 package com.kraat.lostfilmnewtv.ui
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.input.key.Key
@@ -21,6 +22,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.text.AnnotatedString
 import androidx.test.platform.app.InstrumentationRegistry
+import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeClient
 import com.kraat.lostfilmnewtv.playback.PlaybackQualityPreference
 import com.kraat.lostfilmnewtv.tvchannel.AndroidTvChannelMode
 import com.kraat.lostfilmnewtv.ui.settings.CacheClearState
@@ -144,9 +146,32 @@ class SettingsScreenFocusTest {
     }
 
     @Test
+    fun standaloneSilo_movesFocusBetweenAddressAndSaveWithoutCredentials() {
+        showSettings(SettingsUiState(isTorrServeClientAvailable = false))
+        val configure = composeRule.onNodeWithTag("settings-torrserve-configure")
+        configure.performSemanticsAction(SemanticsActions.RequestFocus)
+        configure.assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
+        composeRule.onNodeWithTag("settings-torrserve-login").assertDoesNotExist()
+        composeRule.onNodeWithTag("settings-torrserve-password").assertDoesNotExist()
+
+        configure.performKeyInput { pressKey(Key.DirectionDown) }
+        val address = composeRule.onNodeWithTag("settings-torrserve-base-url")
+        address.assertIsFocused().performKeyInput { pressKey(Key.DirectionDown) }
+        composeRule.onNodeWithTag("settings-torrserve-save").assertIsFocused()
+            .performKeyInput { pressKey(Key.DirectionUp) }
+        address.assertIsFocused()
+    }
+
+    @Test
     fun playbackFields_restoreFocusAfterReturningToRail() {
         val testPassword = "test-password"
-        showSettings(torrServePassword = testPassword)
+        showSettings(
+            SettingsUiState(
+                torrServePassword = testPassword,
+                installedClients = listOf(TorrServeClient.MATRIX),
+                isTorrServeClientAvailable = true,
+            ),
+        )
         val rail = composeRule.onNodeWithTag("settings-section-playback")
         rail.performSemanticsAction(SemanticsActions.RequestFocus)
         rail.performKeyInput { pressKey(Key.DirectionUp) }
@@ -319,7 +344,7 @@ class SettingsScreenFocusTest {
     fun mirrorQrReturnsFocusToSourceActions() {
         val state = mutableStateOf<PhoneAddressInput>(PhoneAddressInput.Idle)
         showSettings(
-            section = SettingsSection.SOURCE,
+            SettingsUiState(currentSection = SettingsSection.SOURCE),
             phoneInput = { state.value },
             onPhoneStart = {
                 state.value =
@@ -348,9 +373,8 @@ class SettingsScreenFocusTest {
     fun aboutCacheActionShowsResultAndKeepsFocus() {
         val cacheState = mutableStateOf(CacheClearState.IDLE)
         showSettings(
-            section = SettingsSection.ABOUT,
-            cacheClearState = { cacheState.value },
-            onClearCache = { cacheState.value = CacheClearState.CLEARED },
+            SettingsUiState(currentSection = SettingsSection.ABOUT),
+            cacheState = cacheState,
         )
 
         composeRule.onNodeWithTag("settings-section-about")
@@ -366,25 +390,21 @@ class SettingsScreenFocusTest {
     }
 
     private fun showSettings(
-        section: SettingsSection = SettingsSection.PLAYBACK,
-        torrServePassword: String = "",
+        initialState: SettingsUiState = SettingsUiState(),
         phoneInput: () -> PhoneAddressInput = { PhoneAddressInput.Idle },
         onPhoneStart: () -> Unit = {},
         onPhoneClose: () -> Unit = {},
-        cacheClearState: () -> CacheClearState = { CacheClearState.IDLE },
-        onClearCache: () -> Unit = {},
+        cacheState: MutableState<CacheClearState> = mutableStateOf(CacheClearState.IDLE),
     ) {
         composeRule.setContent {
             // Exercise app focus without letting the device keyboard take the window.
             InterceptPlatformTextInput(interceptor = { _, _ -> awaitCancellation() }) {
                 LostFilmTheme {
                     SettingsScreen(
-                        state = SettingsUiState(
-                            currentSection = section,
-                            torrServePassword = torrServePassword,
-                            phoneAddressSection = section,
+                        state = initialState.copy(
+                            phoneAddressSection = initialState.currentSection,
                             phoneAddressInput = phoneInput(),
-                            cacheClearState = cacheClearState(),
+                            cacheClearState = cacheState.value,
                             playbackQuality = PlaybackQualityPreference.Q1080,
                             updateMode = UpdateCheckMode.MANUAL,
                             channelMode = AndroidTvChannelMode.ALL_NEW,
@@ -395,7 +415,7 @@ class SettingsScreenFocusTest {
                             installUrl = null,
                         ),
                         actions = SettingsActions(
-                            onClearCache = onClearCache,
+                            onClearCache = { cacheState.value = CacheClearState.CLEARED },
                             onStartPhoneAddressInput = onPhoneStart,
                             onStartPhoneMirrorAddressInput = onPhoneStart,
                             onClosePhoneAddressInput = onPhoneClose,
@@ -409,6 +429,6 @@ class SettingsScreenFocusTest {
                 }
             }
         }
-        composeRule.onNodeWithTag(section.tag).assertIsFocused()
+        composeRule.onNodeWithTag(initialState.currentSection.tag).assertIsFocused()
     }
 }
