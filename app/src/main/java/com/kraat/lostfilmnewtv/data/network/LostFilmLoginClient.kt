@@ -58,7 +58,7 @@ class LostFilmLoginClient(
     /** Получаем стартовые cookie сайта (как это делал браузер на телефоне до ввода пароля). */
     suspend fun warmUp() = withContext(Dispatchers.IO) {
         val request = baseRequest("${base()}/").get().build()
-        client.newCall(request).execute().use { /* нужны только Set-Cookie */ }
+        client.newCall(request).readCancellable { /* нужны только Set-Cookie */ }
     }
 
     suspend fun fetchCaptcha(): ByteArray = withContext(Dispatchers.IO) {
@@ -66,7 +66,7 @@ class LostFilmLoginClient(
             .header("Accept", "image/*,*/*;q=0.8")
             .get()
             .build()
-        client.newCall(request).execute().use { response ->
+        client.newCall(request).readCancellable { response ->
             if (!response.isSuccessful) throw IOException("Captcha HTTP ${response.code}")
             response.body?.bytes() ?: throw IOException("Empty captcha body")
         }
@@ -93,7 +93,7 @@ class LostFilmLoginClient(
                 .post(form)
                 .build()
 
-            val text = client.newCall(request).execute().use { response ->
+            val text = client.newCall(request).readCancellable { response ->
                 if (!response.isSuccessful) throw IOException("Login HTTP ${response.code}")
                 response.body?.string() ?: throw IOException("Empty login body")
             }

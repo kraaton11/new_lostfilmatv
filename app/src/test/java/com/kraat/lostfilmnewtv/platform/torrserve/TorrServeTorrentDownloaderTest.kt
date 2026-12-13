@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.kraat.lostfilmnewtv.data.network.OkHttpLostFilmHttpClient
 import java.io.File
 import java.io.IOException
+import kotlinx.coroutines.runBlocking
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
@@ -34,7 +35,7 @@ class TorrServeTorrentDownloaderTest {
         val downloader = TorrServeTorrentDownloader(client)
 
         for (url in listOf("magnet:?xt=urn:btih:123", "http://example.test/release.torrent")) {
-            assertEquals(url, downloader.prepare(context, url))
+            assertEquals(url, runBlocking { downloader.prepare(context, url) })
         }
     }
 
@@ -74,7 +75,7 @@ class TorrServeTorrentDownloaderTest {
     }
 
     private fun assertSavedTorrent(downloader: TorrServeTorrentDownloader, expectedBody: String) {
-        val uri = Uri.parse(checkNotNull(downloader.prepare(context, TORRENT_URL)))
+        val uri = Uri.parse(checkNotNull(runBlocking { downloader.prepare(context, TORRENT_URL) }))
 
         assertEquals("content", uri.scheme)
         assertEquals("${context.packageName}.fileprovider", uri.authority)
@@ -86,7 +87,7 @@ class TorrServeTorrentDownloaderTest {
 
     private fun assertRejected(downloader: TorrServeTorrentDownloader, message: String) {
         val failure = assertThrows(IOException::class.java) {
-            downloader.prepare(context, TORRENT_URL)
+            runBlocking { downloader.prepare(context, TORRENT_URL) }
         }
 
         assertEquals(message, failure.message)

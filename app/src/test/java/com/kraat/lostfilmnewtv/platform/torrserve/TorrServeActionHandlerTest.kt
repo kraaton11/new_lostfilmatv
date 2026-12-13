@@ -82,12 +82,12 @@ private class RecordingDownloader(private val torrentBytes: ByteArray? = null) :
     var prepareCalls = 0
     var downloadCalls = 0
 
-    override fun prepare(context: Context, rawUrl: String): String? {
+    override suspend fun prepare(context: Context, rawUrl: String): String? {
         prepareCalls++
         return "content://com.kraat.lostfilmnewtv.fileprovider/torrents/test.torrent"
     }
 
-    override fun download(rawUrl: String): ByteArray? {
+    override suspend fun download(rawUrl: String): ByteArray? {
         downloadCalls++
         return torrentBytes
     }

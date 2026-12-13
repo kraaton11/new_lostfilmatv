@@ -5,6 +5,7 @@ import android.util.Log
 import androidx.core.content.FileProvider
 import com.kraat.lostfilmnewtv.data.mirror.LostFilmBaseUrl
 import com.kraat.lostfilmnewtv.data.network.OkHttpLostFilmHttpClient
+import com.kraat.lostfilmnewtv.data.network.readCancellable
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
@@ -22,7 +23,7 @@ open class TorrServeTorrentDownloader(
         .callTimeout(12, TimeUnit.SECONDS)
         .build()
 
-    open fun prepare(context: Context, rawUrl: String): String? {
+    open suspend fun prepare(context: Context, rawUrl: String): String? {
         val bytes = download(rawUrl) ?: return rawUrl
 
         val torrentsDir = File(context.cacheDir, "torrents").apply { mkdirs() }
@@ -34,7 +35,7 @@ open class TorrServeTorrentDownloader(
     }
 
     /** Байты .torrent-файла; null, если ссылка не https (её не нужно скачивать). */
-    open fun download(rawUrl: String): ByteArray? {
+    open suspend fun download(rawUrl: String): ByteArray? {
         if (!rawUrl.startsWith("https://", ignoreCase = true)) {
             return null
         }
@@ -47,7 +48,7 @@ open class TorrServeTorrentDownloader(
             .header("Cache-Control", "no-cache")
             .build()
 
-        downloadClient.newCall(request).execute().use { response ->
+        return downloadClient.newCall(request).readCancellable { response ->
             if (!response.isSuccessful) {
                 Log.w(TAG, "Torrent download failed with HTTP ${response.code}")
                 throw IOException("HTTP ${response.code}")
@@ -60,7 +61,7 @@ open class TorrServeTorrentDownloader(
                 throw IOException("Response is not a torrent file")
             }
 
-            return bytes
+            bytes
         }
     }
 

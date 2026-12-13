@@ -1,5 +1,7 @@
 package com.kraat.lostfilmnewtv.platform.torrserve
 
+import com.kraat.lostfilmnewtv.data.network.readCancellable
+import com.kraat.lostfilmnewtv.data.network.useCancellable
 import java.io.IOException
 import java.net.Inet6Address
 import java.net.InetAddress
@@ -73,7 +75,7 @@ class SiloServerClient(
         }
     }
 
-    private fun request(url: String, field: String, body: String? = null): String? {
+    private suspend fun request(url: String, field: String, body: String? = null): String? {
         val target = url.toHttpUrl()
         val text = if (target.isHttps) secureRequest(target, body) else localRequest(target, body)
         val json = try {
@@ -84,10 +86,10 @@ class SiloServerClient(
         return (json?.get(field) as? JsonPrimitive)?.contentOrNull
     }
 
-    private fun secureRequest(url: HttpUrl, body: String?): String {
+    private suspend fun secureRequest(url: HttpUrl, body: String?): String {
         val request = Request.Builder().url(url)
         if (body != null) request.post(body.toRequestBody("application/json".toMediaType()))
-        return https.newCall(request.build()).execute().use { response ->
+        return https.newCall(request.build()).readCancellable { response ->
             if (!response.isSuccessful) throw IOException("SiLO HTTP ${response.code}")
             response.peekBody(RESPONSE_LIMIT).string()
         }
@@ -95,10 +97,10 @@ class SiloServerClient(
 
     // Android запрещает HTTP для произвольных адресов. Подключаемся только
     // к проверенному локальному IP без повторного DNS-запроса и редиректов.
-    private fun localRequest(url: HttpUrl, body: String?): String {
+    private suspend fun localRequest(url: HttpUrl, body: String?): String {
         val address = InetAddress.getAllByName(url.host).firstOrNull { it.isLanAddress() }
             ?: throw UnknownHostException("SiLO HTTP requires a local address")
-        return Socket().use { socket ->
+        return Socket().useCancellable { socket ->
             socket.connect(InetSocketAddress(address, url.port), CONNECT_MS)
             socket.soTimeout = READ_MS
             val header = requestHeader(url, body)
