@@ -141,6 +141,13 @@ class DetailsViewModel @Inject constructor(
         }
 
         if (evaluatePendingPlaybackReturn(pending) != ReturningFromPlaybackResult.READY_TO_MARK) {
+            // Короткий заход в плеер серию не отмечает, но отметка могла измениться
+            // на другом устройстве — тихо перечитаем актуальное состояние.
+            refreshWatchedState(
+                requestToken = loadRequestToken,
+                detailsUrl = pending.detailsUrl,
+                playEpisodeId = pending.playEpisodeId,
+            )
             return
         }
         viewModelScope.launch(ioDispatcher) {

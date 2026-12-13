@@ -7,6 +7,7 @@ import com.kraat.lostfilmnewtv.data.model.FavoriteToggleNetworkResult
 import com.kraat.lostfilmnewtv.data.parser.fixture
 import com.kraat.lostfilmnewtv.data.repository.FavoritesRepository
 import com.kraat.lostfilmnewtv.data.repository.FavoritesRepositoryImpl
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -59,6 +60,14 @@ class LostFilmRepositoryWatchedFavoriteTest : LostFilmRepositoryTestBase() {
 
         assertTrue(marked == true)
         assertTrue(releaseDao.getSummary(detailsUrl)?.isWatched == true)
+        assertEquals(
+            EpisodeWatchedChange(
+                detailsUrl = detailsUrl,
+                playEpisodeId = "362009013",
+                isWatched = true,
+            ),
+            repository.observeEpisodeWatchedChanges().first(),
+        )
     }
 
     @Test

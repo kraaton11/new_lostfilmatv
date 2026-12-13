@@ -39,7 +39,6 @@ fun DetailsRoute(
     linkBuilder: TorrServeLinkBuilder,
     viewModel: DetailsViewModel? = null,
     onMarkedWatched: (String) -> Unit = {},
-    onWatchedStateChanged: (String, Boolean) -> Unit = { _, _ -> },
     onOpenMovieOverview: (String) -> Unit = {},
     onOpenSeriesOverview: (String) -> Unit = {},
     onOpenSeriesGuide: (String) -> Unit = {},
@@ -109,14 +108,6 @@ fun DetailsRoute(
             }
         }
     }
-    val watchedDetailsUrl = state.details?.detailsUrl
-    LaunchedEffect(watchedDetailsUrl, state.isWatched) {
-        val isWatched = state.isWatched
-        if (watchedDetailsUrl != null && isWatched != null) {
-            onWatchedStateChanged(watchedDetailsUrl, isWatched)
-        }
-    }
-
     LaunchedEffect(state.watchedContentVersion) {
         if (state.watchedContentVersion > handledWatchedContentVersion) {
             handledWatchedContentVersion = state.watchedContentVersion

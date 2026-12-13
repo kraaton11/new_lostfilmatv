@@ -30,6 +30,7 @@ import com.kraat.lostfilmnewtv.data.model.ReleaseKind
 import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
 import com.kraat.lostfilmnewtv.data.model.TorrentLink
 import com.kraat.lostfilmnewtv.data.repository.DetailsResult
+import com.kraat.lostfilmnewtv.data.repository.EpisodeWatchedChange
 import com.kraat.lostfilmnewtv.data.repository.FavoritesRepository
 import com.kraat.lostfilmnewtv.data.repository.LostFilmRepository
 import com.kraat.lostfilmnewtv.data.repository.RepositoryFake
@@ -45,9 +46,14 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -695,6 +701,7 @@ class DetailsRouteTest {
         val repository = RouteFakeDetailsRepository.success(detailsUrl, watchedStateResult = true)
         val watchedChanges = CopyOnWriteArrayList<Pair<String, Boolean>>()
         val channelSyncCalls = AtomicInteger(0)
+        var collectJob: Job? = null
 
         composeRule.setContent {
             DetailsRoute(
@@ -702,11 +709,18 @@ class DetailsRouteTest {
                 viewModel = routeViewModel(detailsUrl, repository),
                 actionHandler = succeedingActionHandler(),
                 linkBuilder = TorrServeLinkBuilder(),
-                onWatchedStateChanged = { url, isWatched -> watchedChanges += url to isWatched },
                 onChannelContentChanged = { channelSyncCalls.incrementAndGet() },
             )
         }
 
+        // Подписываемся на Flow репозитория, как это делают Home/Guide/History.
+        composeRule.runOnIdle {
+            collectJob = CoroutineScope(Dispatchers.Unconfined).launch {
+                repository.observeEpisodeWatchedChanges().collect { change ->
+                    watchedChanges += change.detailsUrl to change.isWatched
+                }
+            }
+        }
         composeRule.waitUntil(timeoutMillis = 5_000) {
             watchedChanges == listOf(detailsUrl to true)
         }
@@ -715,7 +729,10 @@ class DetailsRouteTest {
         composeRule.waitForNodeWithTag("details-watched-action")
         composeRule.onNodeWithTag("details-watched-action")
             .performSemanticsAction(SemanticsActions.OnClick)
-        composeRule.waitUntil(timeoutMillis = 5_000) { watchedChanges.size == 2 }
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            watchedChanges == listOf(detailsUrl to true, detailsUrl to false)
+        }
+        composeRule.runOnIdle { collectJob?.cancel() }
 
         assertEquals(listOf(detailsUrl to "362009013"), repository.markedEpisodes)
         assertEquals(listOf(detailsUrl to true, detailsUrl to false), watchedChanges)
@@ -904,6 +921,13 @@ private class RouteFakeDetailsRepository(
     val loadedWatchedUrls = CopyOnWriteArrayList<String>()
     val favoriteResults = CopyOnWriteArrayList<FavoriteMutationResult>()
     val favoriteRequests = CopyOnWriteArrayList<Pair<String, Boolean>>()
+    val watchedChangesFlow = MutableSharedFlow<EpisodeWatchedChange>(
+        replay = 1,
+        extraBufferCapacity = 64,
+    )
+
+    override fun observeEpisodeWatchedChanges(): Flow<EpisodeWatchedChange> =
+        watchedChangesFlow.asSharedFlow()
 
     override suspend fun loadPage(pageNumber: Int): PageState {
         error("Page loading is not used in details route tests")
@@ -922,6 +946,11 @@ private class RouteFakeDetailsRepository(
 
     override suspend fun loadWatchedState(detailsUrl: String): Boolean? {
         loadedWatchedUrls += detailsUrl
+        watchedStateResult?.let { isWatched ->
+            watchedChangesFlow.tryEmit(
+                EpisodeWatchedChange(detailsUrl = detailsUrl, isWatched = isWatched),
+            )
+        }
         return watchedStateResult
     }
 
@@ -931,7 +960,17 @@ private class RouteFakeDetailsRepository(
         targetWatched: Boolean,
     ): Boolean? {
         markedEpisodes += detailsUrl to playEpisodeId
-        return if (markedResults.isEmpty()) targetWatched else markedResults.removeAt(0)
+        val result = if (markedResults.isEmpty()) targetWatched else markedResults.removeAt(0)
+        result?.let { isWatched ->
+            watchedChangesFlow.tryEmit(
+                EpisodeWatchedChange(
+                    detailsUrl = detailsUrl,
+                    playEpisodeId = playEpisodeId,
+                    isWatched = isWatched,
+                ),
+            )
+        }
+        return result
     }
 
     override suspend fun setFavorite(

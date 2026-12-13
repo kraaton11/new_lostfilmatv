@@ -121,6 +121,7 @@ internal fun HistoryRoute(
     }
 
     LaunchedEffect(isAuthenticated) { viewModel.setAuthenticated(isAuthenticated) }
+
     LaunchedEffect(state) {
         if (state == HistoryState.SignIn || state == HistoryState.Error) {
             requestFocusWhenReady(focusRequester)
