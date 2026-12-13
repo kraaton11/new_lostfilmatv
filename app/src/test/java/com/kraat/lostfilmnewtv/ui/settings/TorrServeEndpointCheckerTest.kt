@@ -23,7 +23,8 @@ import org.junit.Test
 
 class TorrServeEndpointCheckerTest {
     private class Clients(vararg val installed: TorrServeClient) :
-        TorrServeAvailabilityChecker, TorrServeClientResolver {
+        TorrServeAvailabilityChecker,
+        TorrServeClientResolver {
         override suspend fun isAvailable() = installed.isNotEmpty()
         override suspend fun resolveClient() = installed.firstOrNull()
         override suspend fun resolveClients() = installed.toList()
@@ -34,7 +35,8 @@ class TorrServeEndpointCheckerTest {
         MockWebServer().use { server ->
             server.enqueue(MockResponse().setBody("unrelated"))
             server.enqueue(MockResponse().setBody("""{"status":"ok"}"""))
-            val checker = OkHttpTorrServeEndpointChecker(OkHttpClient(), Clients(TorrServeClient.SILO))
+            val checker =
+                OkHttpTorrServeEndpointChecker(OkHttpClient(), Clients(TorrServeClient.SILO))
             val address = server.url("/").toString()
             assertFalse(checker.check(address, "name", "password").isEndpointReachable)
             assertTrue(checker.check(address).isEndpointReachable)
@@ -106,7 +108,10 @@ class TorrServeEndpointCheckerTest {
             server.enqueue(MockResponse().setResponseCode(404))
             server.enqueue(MockResponse().setBody("MatriX"))
             val checker =
-                OkHttpTorrServeEndpointChecker(NetworkModule.provideOkHttpClient(), Clients(TorrServeClient.MATRIX))
+                OkHttpTorrServeEndpointChecker(
+                    NetworkModule.provideOkHttpClient(),
+                    Clients(TorrServeClient.MATRIX),
+                )
             val baseUrl = server.url("/").toString()
 
             val unauthorized = checker.check(baseUrl)

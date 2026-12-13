@@ -1,7 +1,7 @@
 package com.kraat.lostfilmnewtv.ui.settings
 
-import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeAvailabilityChecker
 import com.kraat.lostfilmnewtv.platform.torrserve.SiloServerClient
+import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeAvailabilityChecker
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeClient
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeClientResolver
 import java.io.IOException
@@ -48,7 +48,8 @@ class OkHttpTorrServeEndpointChecker(
     override suspend fun isClientAvailable(): Boolean = availabilityChecker.isAvailable()
 
     override suspend fun installedClients(): List<TorrServeClient> =
-        (availabilityChecker as? TorrServeClientResolver)?.resolveClients() ?: super.installedClients()
+        (availabilityChecker as? TorrServeClientResolver)?.resolveClients()
+            ?: super.installedClients()
 
     override suspend fun check(
         baseUrl: String,
@@ -61,7 +62,10 @@ class OkHttpTorrServeEndpointChecker(
         val siloAvailable = normalized != null && silo.isAvailable(normalized)
         if (siloAvailable || TorrServeClient.MATRIX !in clients) {
             return@withContext TorrServeEndpointCheck(
-                normalized, appInstalled, siloAvailable, client = TorrServeClient.SILO,
+                normalized,
+                appInstalled,
+                siloAvailable,
+                client = TorrServeClient.SILO,
             )
         }
         val status = normalized?.let { responseStatus(it, login, password) }

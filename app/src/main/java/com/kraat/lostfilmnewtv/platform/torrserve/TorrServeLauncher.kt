@@ -25,25 +25,22 @@ class TorrServeLauncher(private val mainDispatcher: CoroutineDispatcher = Dispat
         private const val TAG = "TorrServeLauncher"
     }
 
-    override suspend fun launchVideo(
-        context: Context,
-        url: String,
-        title: String,
-    ): Boolean = withContext(mainDispatcher) {
-        val intent = Intent(Intent.ACTION_VIEW).apply {
-            setDataAndType(Uri.parse(url), "video/*")
-            putExtra("title", title)
-            if (context !is android.app.Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    override suspend fun launchVideo(context: Context, url: String, title: String): Boolean =
+        withContext(mainDispatcher) {
+            val intent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(Uri.parse(url), "video/*")
+                putExtra("title", title)
+                if (context !is android.app.Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            try {
+                context.startActivity(intent)
+                true
+            } catch (_: ActivityNotFoundException) {
+                false
+            } catch (_: SecurityException) {
+                false
+            }
         }
-        try {
-            context.startActivity(intent)
-            true
-        } catch (_: ActivityNotFoundException) {
-            false
-        } catch (_: SecurityException) {
-            false
-        }
-    }
 
     override suspend fun launch(
         context: Context,

@@ -23,10 +23,6 @@ open class TorrServeTorrentDownloader(
         .build()
 
     open fun prepare(context: Context, rawUrl: String): String? {
-        if (!rawUrl.startsWith("https://", ignoreCase = true)) {
-            return rawUrl
-        }
-
         val bytes = download(rawUrl) ?: return rawUrl
 
         val torrentsDir = File(context.cacheDir, "torrents").apply { mkdirs() }
@@ -57,7 +53,7 @@ open class TorrServeTorrentDownloader(
                 throw IOException("HTTP ${response.code}")
             }
 
-            val body = response.body ?: throw IOException("Empty torrent response")
+            val body = requireBody(response)
             val bytes = body.bytes()
             if (!looksLikeTorrent(bytes, body.contentType()?.toString().orEmpty())) {
                 Log.w(TAG, "Torrent download did not return a torrent file")
@@ -67,6 +63,9 @@ open class TorrServeTorrentDownloader(
             return bytes
         }
     }
+
+    private fun requireBody(response: okhttp3.Response) =
+        response.body ?: throw IOException("Empty torrent response")
 
     private fun looksLikeTorrent(bytes: ByteArray, contentType: String): Boolean {
         if (bytes.isEmpty()) return false

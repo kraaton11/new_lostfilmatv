@@ -31,8 +31,14 @@ class SiloServerClientTest {
     @Test
     fun normalize_addsSchemeAndStripsPath() {
         assertEquals("http://192.168.2.244:8091", normalizeSiloBaseUrl("192.168.2.244:8091"))
-        assertEquals("http://192.168.2.244:8091", normalizeSiloBaseUrl(" http://192.168.2.244:8091/ "))
-        assertEquals("https://example.com:8443", normalizeSiloBaseUrl("https://example.com:8443/api"))
+        assertEquals(
+            "http://192.168.2.244:8091",
+            normalizeSiloBaseUrl(" http://192.168.2.244:8091/ "),
+        )
+        assertEquals(
+            "https://example.com:8443",
+            normalizeSiloBaseUrl("https://example.com:8443/api"),
+        )
         assertNull(normalizeSiloBaseUrl(""))
         assertNull(normalizeSiloBaseUrl("   "))
         assertNull(normalizeSiloBaseUrl("ftp://example.com"))

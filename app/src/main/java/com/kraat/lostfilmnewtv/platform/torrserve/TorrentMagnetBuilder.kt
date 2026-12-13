@@ -10,7 +10,10 @@ import java.security.MessageDigest
  * прямые https-ссылки и content://, поэтому для него torrent превращается
  * в magnet с тем же info-hash и списком трекеров из файла.
  */
+// Граничные проверки bencode прекращают разбор при первом некорректном смещении.
+@Suppress("ReturnCount", "TooManyFunctions")
 object TorrentMagnetBuilder {
+    private const val DECIMAL_BASE = 10
 
     private const val MAX_DEPTH = 16
     private const val MAX_STRING_LENGTH = 1 shl 20
@@ -44,10 +47,7 @@ object TorrentMagnetBuilder {
         return digest.digest().joinToString(separator = "") { "%02x".format(it) }
     }
 
-    private fun trackers(
-        torrentBytes: ByteArray,
-        entries: Map<String, Span>,
-    ): List<String> {
+    private fun trackers(torrentBytes: ByteArray, entries: Map<String, Span>): List<String> {
         val result = LinkedHashSet<String>()
         stringValue(torrentBytes, entries["announce"])?.let(result::add)
         entries["announce-list"]?.let { collectStringList(torrentBytes, it, result) }
@@ -114,7 +114,7 @@ object TorrentMagnetBuilder {
         if (cursor >= data.size || !data[cursor].isDigit()) return null
 
         while (cursor < data.size && data[cursor].isDigit()) {
-            length = length * 10 + (data[cursor] - DIGIT_ZERO)
+            length = length * DECIMAL_BASE + (data[cursor] - DIGIT_ZERO)
             if (length > data.size) return null
             cursor++
         }
@@ -128,12 +128,22 @@ object TorrentMagnetBuilder {
     private fun readListEnd(data: ByteArray, startPos: Int, depth: Int): Int? {
         if (depth > MAX_DEPTH) return null
 
+        // Границы вложенных списков ищем без рекурсии. Глубину извлечения
+        // трекеров по-прежнему ограничивает collectStringList.
+        var nesting = 1
         var pos = startPos + 1
-        while (true) {
-            if (pos >= data.size) return null
-            if (data[pos] == LIST_END) return pos + 1
-            pos = valueEnd(data, pos, depth + 1) ?: return null
+        while (pos < data.size) {
+            when (data[pos]) {
+                LIST_START -> nesting++
+                LIST_END -> if (--nesting == 0) return pos + 1
+                else -> {
+                    pos = valueEnd(data, pos, depth + 1) ?: return null
+                    continue
+                }
+            }
+            pos++
         }
+        return null
     }
 
     private fun collectStringList(
@@ -151,9 +161,7 @@ object TorrentMagnetBuilder {
             if (data[pos] == LIST_START) {
                 collectStringList(data, Span(pos, itemEnd), result, depth + 1)
             } else {
-                readText(data, pos)?.let { (text, after) ->
-                    if (after == itemEnd) result.add(text)
-                }
+                stringValue(data, Span(pos, itemEnd))?.let(result::add)
             }
             pos = itemEnd
         }
@@ -165,7 +173,7 @@ object TorrentMagnetBuilder {
         if (cursor >= data.size || !data[cursor].isDigit()) return null
 
         while (cursor < data.size && data[cursor].isDigit()) {
-            length = length * 10 + (data[cursor] - DIGIT_ZERO)
+            length = length * DECIMAL_BASE + (data[cursor] - DIGIT_ZERO)
             if (length > MAX_STRING_LENGTH) return null
             cursor++
         }
@@ -185,8 +193,7 @@ object TorrentMagnetBuilder {
 
     private fun Byte.isDigit(): Boolean = this in DIGIT_ZERO..DIGIT_NINE
 
-    private fun String.urlEncoded(): String =
-        URLEncoder.encode(this, "UTF-8").replace("+", "%20")
+    private fun String.urlEncoded(): String = URLEncoder.encode(this, "UTF-8").replace("+", "%20")
 
     private data class Span(val start: Int, val endExclusive: Int)
 

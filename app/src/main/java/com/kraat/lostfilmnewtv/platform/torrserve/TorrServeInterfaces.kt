@@ -12,12 +12,12 @@ fun interface TorrServeClientResolver {
     suspend fun resolveClient(): TorrServeClient?
 
     /** Все установленные клиенты в порядке предпочтения: основной первый, запасные следом. */
-    suspend fun resolveClients(): List<TorrServeClient> =
-        listOfNotNull(resolveClient())
+    suspend fun resolveClients(): List<TorrServeClient> = listOfNotNull(resolveClient())
 }
 
 fun interface TorrServeUrlLauncher {
-    suspend fun launchVideo(context: android.content.Context, url: String, title: String): Boolean = false
+    suspend fun launchVideo(context: android.content.Context, url: String, title: String): Boolean =
+        false
 
     suspend fun launch(
         context: android.content.Context,

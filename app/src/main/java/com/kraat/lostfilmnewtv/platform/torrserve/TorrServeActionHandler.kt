@@ -7,6 +7,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+@Suppress("LongParameterList")
 class TorrServeActionHandler(
     private val builder: TorrServeSourceBuilder,
     private val probe: TorrServeAvailabilityChecker,
@@ -35,7 +36,11 @@ class TorrServeActionHandler(
 
         val clients = resolveClients()
         if (clients.isEmpty()) {
-            return if (serverAvailable) TorrServeOpenResult.LaunchError else TorrServeOpenResult.Unavailable
+            return if (serverAvailable) {
+                TorrServeOpenResult.LaunchError
+            } else {
+                TorrServeOpenResult.Unavailable
+            }
         }
 
         val taggedTitle = if (title.isNotBlank()) "[LF] $title" else ""
@@ -61,8 +66,11 @@ class TorrServeActionHandler(
         val taggedTitle = if (title.isNotBlank()) "[LF] $title" else ""
         val magnet = try {
             withContext(ioDispatcher) {
-                if (builtUrl.startsWith("magnet:", ignoreCase = true)) builtUrl
-                else torrentDownloader?.download(builtUrl)?.let(TorrentMagnetBuilder::buildMagnet)
+                if (builtUrl.startsWith("magnet:", ignoreCase = true)) {
+                    builtUrl
+                } else {
+                    torrentDownloader?.download(builtUrl)?.let(TorrentMagnetBuilder::buildMagnet)
+                }
             }
         } catch (error: IOException) {
             Log.w(TAG, "Could not build magnet for SiLO server", error)
@@ -82,11 +90,11 @@ class TorrServeActionHandler(
         } catch (error: RuntimeException) {
             Log.w(TAG, "SiLO server add failed, falling back to local clients", error)
             null
-        } ?: return false
+        }
 
         // Сервер уже добавил торрент. Готовый поток открывает видеоплеер.
         return withContext(mainDispatcher) {
-            launcher.launchVideo(context, streamUrl, taggedTitle)
+            streamUrl != null && launcher.launchVideo(context, streamUrl, taggedTitle)
         }
     }
 

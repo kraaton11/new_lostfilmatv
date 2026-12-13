@@ -119,7 +119,13 @@ class TorrServeLauncherTest {
         val url = "magnet:?xt=urn:btih:0123456789012345678901234567890123456789"
 
         val launcher = TorrServeLauncher(Dispatchers.Unconfined)
-        val result = launcher.launch(activity, url, "Test Title", "poster-url", TorrServeClient.SILO)
+        val result = launcher.launch(
+            activity,
+            url,
+            "Test Title",
+            "poster-url",
+            TorrServeClient.SILO,
+        )
 
         assertTrue(result)
         val startedIntent = org.robolectric.Shadows.shadowOf(activity).nextStartedActivity
@@ -128,7 +134,10 @@ class TorrServeLauncherTest {
         assertNull(startedIntent.type)
         assertEquals("Test Title", startedIntent.getStringExtra("title"))
         assertEquals("poster-url", startedIntent.getStringExtra("poster"))
-        assertEquals(TorrServeLauncher.SILO_ACTION_PLAY, startedIntent.getStringExtra(TorrServeLauncher.SILO_EXTRA_ACTION))
+        assertEquals(
+            TorrServeLauncher.SILO_ACTION_PLAY,
+            startedIntent.getStringExtra(TorrServeLauncher.SILO_EXTRA_ACTION),
+        )
         assertEquals(0, startedIntent.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
 }

@@ -181,7 +181,11 @@ internal class TorrServeAndMirrorSettingsController(
             uiState.update {
                 it.copy(
                     isCheckingLostFilmHost = false,
-                    lostFilmHostStatusText = if (available) "Сервер доступен" else "Сервер недоступен",
+                    lostFilmHostStatusText = if (available) {
+                        "Сервер доступен"
+                    } else {
+                        "Сервер недоступен"
+                    },
                 )
             }
         }

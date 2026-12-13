@@ -120,11 +120,10 @@ class PlaybackPreferencesStore internal constructor(
     suspend fun writeWatchedMarkingMode(value: WatchedMarkingMode): Result<Unit> =
         prefs.update { this[KEY_WATCHED_MARKING_MODE] = value.storageValue }
 
-    fun readTorrServeBaseUrl(): String =
-        readSiloServerBaseUrl().takeIf { it.isNotBlank() }
-            ?: (prefs.peekSnapshot() ?: emptyPreferences())[KEY_TORRSERVE_BASE_URL]
+    fun readTorrServeBaseUrl(): String = readSiloServerBaseUrl().takeIf { it.isNotBlank() }
+        ?: (prefs.peekSnapshot() ?: emptyPreferences())[KEY_TORRSERVE_BASE_URL]
             ?.takeIf { it.isNotBlank() }
-            ?: DEFAULT_TORRSERVE_BASE_URL
+        ?: DEFAULT_TORRSERVE_BASE_URL
 
     fun readTorrServeLogin(): String =
         if (hasSeparateSiloHost()) "" else prefs.peekSnapshot()?.get(KEY_TORRSERVE_LOGIN).orEmpty()
@@ -137,9 +136,8 @@ class PlaybackPreferencesStore internal constructor(
     }
 
     fun readTorrServePassword(): String {
-        if (hasSeparateSiloHost()) return ""
-        val encrypted = (prefs.peekSnapshot() ?: emptyPreferences())[ENCRYPTED_TORRSERVE_PASSWORD]
-            ?: return ""
+        val encrypted = prefs.peekSnapshot()?.get(ENCRYPTED_TORRSERVE_PASSWORD)
+        if (hasSeparateSiloHost() || encrypted == null) return ""
         return runCatching { cipher.decrypt(encrypted).decodeToString() }.getOrDefault("")
     }
 
@@ -180,7 +178,12 @@ class PlaybackPreferencesStore internal constructor(
         (prefs.peekSnapshot() ?: emptyPreferences())[KEY_SILO_SERVER_BASE_URL].orEmpty()
 
     suspend fun writeSiloServerBaseUrl(value: String): Result<Unit> = prefs.update {
-        if (value.isBlank()) remove(KEY_SILO_SERVER_BASE_URL) else this[KEY_SILO_SERVER_BASE_URL] = value
+        if (value.isBlank()) {
+            remove(KEY_SILO_SERVER_BASE_URL)
+        } else {
+            this[KEY_SILO_SERVER_BASE_URL] =
+                value
+        }
     }
 
     fun readLostFilmAutomaticMirror(): Boolean =

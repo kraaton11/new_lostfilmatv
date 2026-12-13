@@ -77,9 +77,8 @@ private class RecordingLauncher : TorrServeUrlLauncher {
     }
 }
 
-private class RecordingDownloader(
-    private val torrentBytes: ByteArray? = null,
-) : TorrServeTorrentDownloader(OkHttpClient()) {
+private class RecordingDownloader(private val torrentBytes: ByteArray? = null) :
+    TorrServeTorrentDownloader(OkHttpClient()) {
     var prepareCalls = 0
     var downloadCalls = 0
 
@@ -300,7 +299,8 @@ class TorrServeActionHandlerTest {
     fun configuredServerPlaysWithoutAnyTorrentClient() = verifyServerPlayback(emptyList())
 
     @Test
-    fun configuredServerPlaysWithOnlyMatrixInstalled() = verifyServerPlayback(listOf(TorrServeClient.MATRIX))
+    fun configuredServerPlaysWithOnlyMatrixInstalled() =
+        verifyServerPlayback(listOf(TorrServeClient.MATRIX))
 
     private fun verifyServerPlayback(clients: List<TorrServeClient>) = runBlocking {
         MockWebServer().use { server ->

@@ -81,8 +81,12 @@ class TorrentMagnetBuilderTest {
         // Не должен падать со StackOverflowError; magnet по-прежнему собирается.
         val magnet = TorrentMagnetBuilder.buildMagnet(torrent)
 
-        assertEquals("magnet:?xt=urn:btih:${SampleTorrent.infoHash()}&dn=${SampleTorrent.NAME}", magnet)
+        assertEquals(
+            "magnet:?xt=urn:btih:${SampleTorrent.infoHash()}&dn=${SampleTorrent.NAME}",
+            magnet,
+        )
     }
 
-    private fun bencodeBytes(value: ByteArray): String = "${value.size}:" + String(value, Charsets.UTF_8)
+    private fun bencodeBytes(value: ByteArray): String =
+        "${value.size}:" + String(value, Charsets.UTF_8)
 }

@@ -27,10 +27,9 @@ internal object SampleTorrent {
         append("e")
     }
 
-    fun infoHash(): String =
-        MessageDigest.getInstance("SHA-1")
-            .digest(info().toByteArray())
-            .joinToString(separator = "") { "%02x".format(it) }
+    fun infoHash(): String = MessageDigest.getInstance("SHA-1")
+        .digest(info().toByteArray())
+        .joinToString(separator = "") { "%02x".format(it) }
 
     fun magnet(): String = buildString {
         append("magnet:?xt=urn:btih:").append(infoHash())
@@ -41,6 +40,5 @@ internal object SampleTorrent {
 
     private fun bencode(value: String): String = "${value.toByteArray().size}:$value"
 
-    private fun String.urlEncoded(): String =
-        URLEncoder.encode(this, "UTF-8").replace("+", "%20")
+    private fun String.urlEncoded(): String = URLEncoder.encode(this, "UTF-8").replace("+", "%20")
 }

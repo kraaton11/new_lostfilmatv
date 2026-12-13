@@ -117,6 +117,7 @@ object AppModule {
 
     @Provides
     @Singleton
+    @Suppress("LongParameterList")
     fun provideTorrServeActionHandler(
         linkBuilder: TorrServeLinkBuilder,
         probe: TorrServeAvailabilityProbe,
@@ -233,7 +234,11 @@ object AppModule {
         workManager: WorkManager,
     ): AppUpdateBackgroundScheduler = AppUpdateBackgroundScheduler(
         readMode = {
-            if (BuildConfig.DEBUG) UpdateCheckMode.MANUAL else playbackPreferencesStore.readUpdateCheckMode()
+            if (BuildConfig.DEBUG) {
+                UpdateCheckMode.MANUAL
+            } else {
+                playbackPreferencesStore.readUpdateCheckMode()
+            }
         },
         workManager = workManager,
     )
