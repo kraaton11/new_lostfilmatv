@@ -124,6 +124,7 @@ jobs:
           # с ru-RU до старта тестов (флаг -locale эмулятор не знает, setprop
           # на user-сборке запрещён, settings put локаль процессов не меняет).
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -change-locale ru-RU
+          disable-animations: false
           script: |
             bash .github/scripts/release-smoke.sh
             ./gradlew --no-parallel :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.kraat.lostfilmnewtv.ui.AnonymousBrowsingSmokeTest
@@ -138,6 +139,7 @@ jobs:
           arch: x86
           profile: tv_1080p
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -change-locale ru-RU
+          disable-animations: false
           script: |
             bash .github/scripts/release-smoke.sh
             ./gradlew --no-parallel :app:connectedDebugAndroidTest

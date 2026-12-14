@@ -24,14 +24,14 @@ internal class ReleaseTorrentLoader(
     suspend fun refreshCached(details: ReleaseDetails): ReleaseDetails {
         val candidate = when {
             details.playEpisodeId == null -> recoverEpisodeId(details)
-            details.torrentLinks.isEmpty() -> details.takeIf { hasAuthenticatedSession() }
+            details.torrentLinks.isEmpty() -> details
             details.torrentLinks.any { it.label == GENERIC_LABEL } -> details
             else -> null
         } ?: return details
 
         val enriched = enrich(candidate)
         if (enriched.torrentLinks.isNotEmpty()) {
-            releaseDao.upsertDetails(enriched.toEntity())
+            releaseDao.updatePlayback(enriched.toEntity())
         }
         return enriched
     }
@@ -44,7 +44,7 @@ internal class ReleaseTorrentLoader(
         }
         return id?.let {
             val recovered = details.copy(playEpisodeId = it)
-            releaseDao.upsertDetails(recovered.toEntity())
+            releaseDao.updatePlayback(recovered.toEntity())
             recovered
         }
     }

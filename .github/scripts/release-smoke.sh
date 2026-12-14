@@ -20,6 +20,24 @@ wait_for_package_manager() {
     return 1
 }
 
+disable_animations() {
+    local scale
+    for scale in window_animation_scale transition_animation_scale animator_duration_scale; do
+        timeout 5s adb shell settings put global "$scale" 0.0 || return 1
+    done
+}
+
+# Apply settings after the framework restart, with the same readiness check as APK install.
+for attempt in 1 2 3; do
+    wait_for_package_manager
+    if disable_animations; then break; fi
+    if (( attempt == 3 )); then
+        echo "Could not disable emulator animations after three attempts" >&2
+        exit 1
+    fi
+    sleep 3
+done
+
 for attempt in 1 2 3; do
     wait_for_package_manager
     if output=$(adb install -r app/build/outputs/apk/release/app-release.apk 2>&1); then

@@ -9,6 +9,7 @@ import com.kraat.lostfilmnewtv.data.model.PageState
 import com.kraat.lostfilmnewtv.data.model.ReleaseDetails
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
 import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
+import com.kraat.lostfilmnewtv.data.model.TorrentLink
 import com.kraat.lostfilmnewtv.data.repository.DetailsResult
 import com.kraat.lostfilmnewtv.data.repository.RepositoryFake
 import com.kraat.lostfilmnewtv.navigation.AppDestination
@@ -194,6 +195,77 @@ class DetailsViewModelTest {
     }
 
     @Test
+    fun feedAndPlaybackDoNotWaitForMetadataOrWatchState() = runTest(dispatcher) {
+        val item = details(ReleaseKind.SERIES, "Feed", 1, 2, "today")
+        val preview = CompletableDeferred<DetailsResult>()
+        val metadata = CompletableDeferred<DetailsResult>()
+        val watched = CompletableDeferred<Boolean>()
+        val links = listOf(TorrentLink("SD", "https://example.org/video"))
+        val repository = object : PreviewThenExtrasRepository(
+            DetailsResult.Success(item, false),
+            metadata,
+        ) {
+            override suspend fun loadFeedPreview(detailsUrl: String) = item
+            override suspend fun loadDetailsPreview(detailsUrl: String) = preview.await()
+            override suspend fun refreshPlayback(details: ReleaseDetails) =
+                details.copy(torrentLinks = links)
+            override suspend fun loadWatchedState(detailsUrl: String) = watched.await()
+        }
+        val viewModel = createProgressiveViewModel(repository)
+        viewModel.onStart()
+        runCurrent()
+        assertEquals(item, viewModel.uiState.value.details)
+        assertEquals(true, viewModel.uiState.value.isPlaybackLoading)
+
+        val full = item.copy(titleRu = "Preview", playEpisodeId = "42")
+        preview.complete(DetailsResult.Success(full, false))
+        runCurrent()
+        assertEquals(links, viewModel.uiState.value.details?.torrentLinks)
+        assertEquals(false, viewModel.uiState.value.isPlaybackLoading)
+        assertEquals(true, viewModel.uiState.value.isWatchedStateLoading)
+
+        metadata.complete(DetailsResult.Success(full.copy(isFavorite = true), false))
+        watched.complete(true)
+        advanceUntilIdle()
+        assertEquals(true, viewModel.uiState.value.details?.isFavorite)
+        assertEquals(true, viewModel.uiState.value.isWatched)
+        assertEquals(links, viewModel.uiState.value.details?.torrentLinks)
+    }
+
+    @Test
+    fun metadataDoesNotWaitForPlaybackAndSurvivesLateLinks() = runTest(dispatcher) {
+        val item = details(ReleaseKind.SERIES, "Preview", 1, 2, "today")
+        val playback = CompletableDeferred<ReleaseDetails>()
+        val repository = object : PreviewThenExtrasRepository(
+            DetailsResult.Success(item, false),
+            CompletableDeferred(DetailsResult.Success(item.copy(isFavorite = true), false)),
+        ) {
+            override suspend fun refreshPlayback(details: ReleaseDetails) = playback.await()
+        }
+        val viewModel = createProgressiveViewModel(repository)
+        viewModel.onStart()
+        runCurrent()
+        assertEquals(true, viewModel.uiState.value.details?.isFavorite)
+        assertEquals(true, viewModel.uiState.value.isPlaybackLoading)
+        playback.complete(item.copy(playEpisodeId = "42"))
+        advanceUntilIdle()
+        assertEquals(true, viewModel.uiState.value.details?.isFavorite)
+        assertEquals("42", viewModel.uiState.value.details?.playEpisodeId)
+        assertEquals(false, viewModel.uiState.value.isPlaybackLoading)
+    }
+
+    private fun createProgressiveViewModel(repository: RepositoryFake) = DetailsViewModel(
+        repository = repository,
+        favoritesRepository = repository,
+        authRepository = DetailsTestAuthRepository(),
+        savedStateHandle = SavedStateHandle(
+            mapOf(AppDestination.Details.DETAILS_URL_ARG to "https://www.lostfilm.today/example"),
+        ),
+        ioDispatcher = dispatcher,
+        clock = { 0L },
+    )
+
+    @Test
     fun onStart_showsPreviewBeforeDetailsExtrasComplete() = runTest(dispatcher) {
         val extrasResult = CompletableDeferred<DetailsResult>()
         val repository = PreviewThenExtrasRepository(
@@ -233,17 +305,17 @@ class DetailsViewModelTest {
             DetailsResult.Success(
                 details = details(
                     kind = ReleaseKind.SERIES,
-                    titleRu = "Enriched",
+                    titleRu = "Preview",
                     seasonNumber = 9,
                     episodeNumber = 13,
                     releaseDateRu = "14 марта 2026",
-                ),
+                ).copy(seriesStatusRu = "Enriched"),
                 isStale = false,
             ),
         )
         advanceUntilIdle()
 
-        assertEquals("Enriched", viewModel.uiState.value.details?.titleRu)
+        assertEquals("Enriched", viewModel.uiState.value.details?.seriesStatusRu)
     }
 
     @Test
@@ -810,7 +882,7 @@ private fun playbackSavedStateHandle(): SavedStateHandle = SavedStateHandle(
     ),
 )
 
-private class PreviewThenExtrasRepository(
+private open class PreviewThenExtrasRepository(
     private val previewResult: DetailsResult,
     private val extrasResult: CompletableDeferred<DetailsResult>,
 ) : RepositoryFake() {
@@ -827,8 +899,8 @@ private class PreviewThenExtrasRepository(
 
     override suspend fun loadDetailsPreview(detailsUrl: String): DetailsResult = previewResult
 
-    override suspend fun refreshDetailsExtras(details: ReleaseDetails): DetailsResult =
-        extrasResult.await()
+    override suspend fun refreshDetailsMetadata(details: ReleaseDetails): ReleaseDetails =
+        (extrasResult.await() as DetailsResult.Success).details
 
     override suspend fun loadSeriesGuide(
         detailsUrl: String,
