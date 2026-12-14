@@ -14,6 +14,23 @@ class DetailsStageModelsTest {
     )
 
     @Test
+    fun buildStageUi_waitsForAuthBeforeOfferingSignIn() {
+        fun action(isAuthPending: Boolean) = buildDetailsStageUi(
+            labels = labels,
+            state = DetailsUiState(details = seriesDetails(), isAuthPending = isAuthPending),
+            isAuthenticated = false,
+            availableTorrentRowsCount = 0,
+            playbackRow = null,
+            activeTorrServeRowId = null,
+            isTorrServeBusy = false,
+        ).primaryAction
+
+        assertEquals(DetailsStageActionType.NONE, action(isAuthPending = true).actionType)
+        assertEquals(false, action(isAuthPending = true).enabled)
+        assertEquals(DetailsStageActionType.OPEN_AUTH, action(isAuthPending = false).actionType)
+    }
+
+    @Test
     fun buildStageUi_usesResolvedPlaybackRow_asPrimaryWatchAction() {
         val playbackRow = DetailsTorrentRowUiModel(
             rowId = "row-1",

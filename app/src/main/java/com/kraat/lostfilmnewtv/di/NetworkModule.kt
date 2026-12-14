@@ -9,6 +9,7 @@ import com.kraat.lostfilmnewtv.data.network.LostFilmLoginClient
 import com.kraat.lostfilmnewtv.data.network.OkHttpLostFilmHttpClient
 import com.kraat.lostfilmnewtv.data.network.accountOrigins
 import com.kraat.lostfilmnewtv.data.network.requireLostFilmAccountUrl
+import com.kraat.lostfilmnewtv.data.network.withDebugTiming
 import com.kraat.lostfilmnewtv.data.network.withLostFilmAccountRedirectGuard
 import dagger.Module
 import dagger.Provides
@@ -69,6 +70,7 @@ object NetworkModule {
             maxRequestsPerHost = LOSTFILM_MAX_CONCURRENT_REQUESTS
         }
         return OkHttpClient.Builder()
+            .withDebugTiming()
             .connectionSpecs(listOf(ConnectionSpec.MODERN_TLS))
             .dispatcher(dispatcher)
             .connectTimeout(CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)

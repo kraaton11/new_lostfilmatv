@@ -120,11 +120,20 @@ class LostFilmRepositoryImpl(
     override suspend fun loadDetailsPreview(detailsUrl: String): DetailsResult =
         detailsLoader.loadDetailsPreview(detailsUrl)
 
+    override suspend fun refreshStaleDetails(detailsUrl: String): ReleaseDetails? =
+        detailsLoader.refreshStaleDetails(detailsUrl)
+
     override suspend fun loadMovieDetailsPreview(detailsUrl: String): DetailsResult =
         detailsLoader.loadMovieDetailsPreview(detailsUrl)
 
-    override suspend fun refreshDetailsExtras(details: ReleaseDetails): DetailsResult =
-        detailsLoader.refreshDetailsExtras(details)
+    override suspend fun loadFeedPreview(detailsUrl: String): ReleaseDetails? =
+        detailsLoader.loadFeedPreview(detailsUrl)
+
+    override suspend fun refreshPlayback(details: ReleaseDetails): ReleaseDetails =
+        detailsLoader.refreshPlayback(details)
+
+    override suspend fun refreshDetailsMetadata(details: ReleaseDetails): ReleaseDetails =
+        detailsLoader.refreshDetailsMetadata(details)
 
     override suspend fun loadSeriesGuide(detailsUrl: String): SeriesGuideResult =
         guideLoader.loadSeriesGuide(detailsUrl, strings)

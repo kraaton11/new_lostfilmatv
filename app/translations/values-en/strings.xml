@@ -89,6 +89,7 @@
     <string name="details_sign_in_to_lostfilm">Sign in to LostFilm</string>
     <string name="details_sign_in_required">Sign in to LostFilm</string>
     <string name="details_action_watch">Watch</string>
+    <string name="details_loading_links">Loading links…</string>
     <string name="details_action_unavailable">Unavailable</string>
     <string name="details_watched_done">Watched</string>
     <string name="details_mark_watched">Mark as watched</string>
