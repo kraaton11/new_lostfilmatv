@@ -10,7 +10,7 @@
 | Android SDK | compileSdk 37, targetSdk 36, minSdk 28 |
 | Gradle | 9.3.1 (через `./gradlew`) |
 
-Проверьте обе JDK командой `./gradlew -q javaToolchains`. Если Gradle не видит JDK 21, укажите `org.gradle.java.installations.paths=/путь/к/jdk-21` в `~/.gradle/gradle.properties`. Автоматическое скачивание JDK не настроено.
+Для сборки используется JDK 17, а для тестов Robolectric — JDK 21. При отсутствии локального JDK 21 Gradle скачает его через Foojay при запуске тестов. Список обнаруженных JDK показывает `./gradlew -q javaToolchains`, а путь к локальной JDK можно указать в `~/.gradle/gradle.properties` через `org.gradle.java.installations.paths`.
 
 ## Сборка из исходников
 

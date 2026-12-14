@@ -32,7 +32,7 @@ class ReleaseApkLauncherTest {
     @Test
     fun cancellationResetsDownloadingAndRemovesPartialFile() = runBlocking {
         MockWebServer().use { server ->
-            server.enqueue(MockResponse().setResponseCode(404))
+            server.enqueue(MockResponse().setBody(checksumPaddedTo(64)))
             server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE))
             val context = RecordingContext(ApplicationProvider.getApplicationContext())
             val launcher = TestReleaseApkLauncher(context, OkHttpClient())
@@ -50,7 +50,7 @@ class ReleaseApkLauncherTest {
     @Test
     fun launch_rejectsTruncatedApkAndRemovesPartialFile() = runBlocking {
         MockWebServer().use { server ->
-            server.enqueue(MockResponse().setResponseCode(404))
+            server.enqueue(MockResponse().setBody(checksumPaddedTo(64)))
             server.enqueue(
                 MockResponse().setBody("fake-apk-payload")
                     .setHeader("Content-Length", "100")
@@ -215,18 +215,19 @@ class ReleaseApkLauncherTest {
     }
 
     @Test
-    fun launch_fails_whenHttpError() = runBlocking {
+    fun launch_rejectsMissingChecksumBeforeRequestingApk() = runBlocking {
         val server = MockWebServer()
         server.enqueue(MockResponse().setResponseCode(404))
         server.start()
         val base = ApplicationProvider.getApplicationContext<Context>()
         val context = RecordingContext(base)
-        server.enqueue(MockResponse().setResponseCode(404))
         val launcher = TestReleaseApkLauncher(context, OkHttpClient())
 
         val result = launcher.launch(server.url("/missing.apk").toString())
 
-        assertEquals(ApkLaunchResult.FAILED, result)
+        assertEquals(ApkLaunchResult.CHECKSUM_FAILED, result)
+        assertEquals(1, server.requestCount)
+        assertEquals(null, context.startedIntent)
         server.shutdown()
     }
 

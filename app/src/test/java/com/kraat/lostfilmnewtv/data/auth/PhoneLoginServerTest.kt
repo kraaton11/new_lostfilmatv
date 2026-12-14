@@ -48,6 +48,9 @@ class PhoneLoginServerTest {
                 assertTrue(policy.contains("connect-src 'self'"))
                 val html = it.body!!.string()
                 assertTrue(html.contains("Вход в LostFilm"))
+                assertTrue(html.contains("Готово! Вернитесь к телевизору."))
+                assertTrue(html.contains("Пароль передаётся на телевизор по HTTP."))
+                assertTrue(!html.contains("{{"))
                 assertTrue(!html.contains(token))
             }
 

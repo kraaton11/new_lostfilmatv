@@ -12,7 +12,6 @@ import com.kraat.lostfilmnewtv.data.parser.toEntity
 import java.io.IOException
 
 private const val TAG = "LostFilmRepository"
-private const val GENERIC_LABEL = "Вариант 1"
 
 internal class ReleaseTorrentLoader(
     private val httpClient: LostFilmHttpClient,
@@ -25,7 +24,7 @@ internal class ReleaseTorrentLoader(
         val candidate = when {
             details.playEpisodeId == null -> recoverEpisodeId(details)
             details.torrentLinks.isEmpty() -> details
-            details.torrentLinks.any { it.label == GENERIC_LABEL } -> details
+            details.torrentLinks.singleOrNull()?.let { it.label == null } == true -> details
             else -> null
         } ?: return details
 
@@ -51,7 +50,7 @@ internal class ReleaseTorrentLoader(
 
     suspend fun enrich(details: ReleaseDetails): ReleaseDetails {
         val cached = details.torrentLinks.singleOrNull()
-            ?.takeIf { it.label == GENERIC_LABEL && it.url.contains("/V/?") }
+            ?.takeIf { it.label == null && it.url.contains("/V/?") }
         val links = when {
             cached != null -> expand(cached)
             details.playEpisodeId != null -> loadRedirect(details.playEpisodeId)
@@ -62,7 +61,7 @@ internal class ReleaseTorrentLoader(
 
     private suspend fun loadRedirect(episodeId: String): List<TorrentLink> = try {
         val links = parser.parseTorrentLinks(httpClient.fetchTorrentRedirect(episodeId))
-        val generic = links.singleOrNull()?.takeIf { it.label == GENERIC_LABEL }
+        val generic = links.singleOrNull()?.takeIf { it.label == null }
         if (generic == null) links else expand(generic).ifEmpty { links }
     } catch (e: IOException) {
         Log.w(TAG, "Failed to fetch torrent redirect", e)

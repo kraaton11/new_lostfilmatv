@@ -28,6 +28,7 @@ import com.kraat.lostfilmnewtv.updates.UpdateCheckMode
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.IOException
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -367,7 +368,7 @@ class SettingsViewModel @Inject constructor(
         phoneAddressJob = viewModelScope.launch {
             val result = try {
                 val address = withContext(ioDispatcher) {
-                    withTimeoutOrNull(5 * 60 * 1000L) {
+                    withTimeoutOrNull(PHONE_ADDRESS_TIMEOUT) {
                         phoneAddressServer.receive(normalize, form) { url ->
                             withContext(Dispatchers.Main.immediate) {
                                 _uiState.update {
@@ -493,3 +494,4 @@ class SettingsViewModel @Inject constructor(
 }
 
 private const val TAG = "SettingsViewModel"
+private val PHONE_ADDRESS_TIMEOUT = 5.minutes

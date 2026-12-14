@@ -90,7 +90,7 @@ class LostFilmRepositoryDetailsTest : LostFilmRepositoryTestBase() {
         ) as DetailsResult.Success
 
         assertNotNull(result.details.torrentLinks.singleOrNull())
-        assertEquals("Вариант 1", result.details.torrentLinks.single().label)
+        assertEquals(null, result.details.torrentLinks.single().label)
         assertEquals(
             GENERIC_TORRENT_URL,
             result.details.torrentLinks.single().url,

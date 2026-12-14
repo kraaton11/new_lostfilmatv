@@ -399,4 +399,24 @@
     <string name="phone_address_sent">Адрес отправлен. Проверьте адрес и нажмите «Сохранить» на телевизоре.</string>
     <string name="phone_torr_title">Адрес TorrServe</string>
     <string name="phone_mirror_title">Адрес зеркала LostFilm</string>
+    <string name="details_torrent_option">Вариант %1$d</string>
+    <string name="phone_login_language">ru</string>
+    <string name="phone_login_title">Вход в LostFilm</string>
+    <string name="phone_login_email">E-mail</string>
+    <string name="phone_login_password">Пароль</string>
+    <string name="phone_login_captcha_alt">Captcha</string>
+    <string name="phone_login_reload">Обновить картинку</string>
+    <string name="phone_login_captcha_code">Код с картинки</string>
+    <string name="phone_login_submit">Войти</string>
+    <string name="phone_login_http_note">Пароль передаётся на телевизор по HTTP. Используйте доверенную домашнюю сеть.</string>
+    <string name="phone_login_captcha_failed">Не удалось загрузить капчу. Попробуйте ещё раз.</string>
+    <string name="phone_login_ok">Готово! Вернитесь к телевизору.</string>
+    <string name="phone_login_need_captcha">Введите код с картинки</string>
+    <string name="phone_login_wrong_captcha">Неверный код с картинки</string>
+    <string name="phone_login_invalid">Неверный e-mail или пароль</string>
+    <string name="phone_login_network">Нет связи с LostFilm. Попробуйте ещё раз.</string>
+    <string name="phone_login_too_many">Слишком много попыток. Получите новый QR на ТВ.</string>
+    <string name="phone_login_failed">Не удалось войти</string>
+    <string name="phone_login_request_failed">Ошибка сети или ссылка устарела</string>
+    <string name="phone_login_qr_required">Отсканируйте QR-код на телевизоре.</string>
 </resources>

@@ -41,7 +41,7 @@ docs/                       Дополнительная документаци�
 
 | Зависимость | Версия |
 |---|---|
-| JDK | 17 (Temurin) |
+| JDK | 17 (Temurin) для сборки, 21 для unit-тестов Robolectric |
 | Android SDK | compileSdk 37, targetSdk 36, minSdk 28 |
 | Gradle | через wrapper `./gradlew` |
 
@@ -82,9 +82,11 @@ Debug-сборка использует пакет `com.kraat.lostfilmnewtv.debu
 
 ## CI (GitHub Actions)
 
-**`pull-request-checks`** — срабатывает на push/PR в `main` и при ручном запуске (`workflow_dispatch`), устанавливает JDK 17 и запускает проверки `verify` (тесты, ktlint, detekt, lint, сборку release) и Android TV smoke-тест.
+**`pull-request-checks`** — срабатывает на push/PR в `main` и при ручном запуске (`workflow_dispatch`), устанавливает JDK 17 и 21 для `verify` (unit-тесты, Kover, ktlint, detekt, lint и сборка release). Android TV smoke-тест PR идёт на API 28, полный набор при push в `main` — на API 28, 34 и 36, а при ручном запуске — на API 34.
 
-**`release`** — запускается вручную через Run workflow, создаёт подписанный release APK и GitHub Release.
+**`release`** — запускается вручную через Run workflow, требует успешный `pull-request-checks` для того же push-коммита в `main`, затем создаёт подписанный release APK и GitHub Release.
+
+**`update-verification-metadata`** — для отправки коммита в ветку Renovate использует секрет `RENOVATE_METADATA_PUSH_TOKEN`. Укажите fine-grained PAT с доступом `Contents: Read and write` для этого репозитория. Отправка коммита запускает проверки PR.
 
 Переменные окружения для release-сборки:
 - `ANDROID_KEYSTORE_PATH` или `ANDROID_KEYSTORE_BASE64`

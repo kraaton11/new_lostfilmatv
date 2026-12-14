@@ -115,13 +115,13 @@ class LostFilmDetailsParser(private val baseUrl: () -> String) {
         val document = Jsoup.parse(html, baseUrl())
         val linksFromOptionsPage = document
             .select(".inner-box--item")
-            .mapIndexedNotNull { index, item ->
+            .mapNotNull { item ->
                 val mainLink = item.selectFirst(".inner-box--link.main a")
                 val href = mainLink
                     ?.absUrl("href")
                     .orEmpty()
                 if (href.isBlank()) {
-                    return@mapIndexedNotNull null
+                    return@mapNotNull null
                 }
 
                 TorrentLink(
@@ -129,7 +129,6 @@ class LostFilmDetailsParser(private val baseUrl: () -> String) {
                         ?.text()
                         .orEmpty()
                         .normalizeTorrentLabel(
-                            index = index,
                             fallbackText = mainLink?.text().orEmpty(),
                         ),
                     url = href,
@@ -143,16 +142,16 @@ class LostFilmDetailsParser(private val baseUrl: () -> String) {
 
         val linksFromAnchors = document
             .select("a[href*=/V/?]")
-            .mapIndexedNotNull { index, element ->
+            .mapNotNull { element ->
                 val href = element.absUrl("href").ifBlank {
                     resolveUrl(element.attr("href"), baseUrl())
                 }
                 if (href.isBlank()) {
-                    return@mapIndexedNotNull null
+                    return@mapNotNull null
                 }
 
                 TorrentLink(
-                    label = element.text().normalizeTorrentLabel(index),
+                    label = element.text().normalizeTorrentLabel(),
                     url = href,
                 )
             }
@@ -163,7 +162,7 @@ class LostFilmDetailsParser(private val baseUrl: () -> String) {
         }
 
         return parseTorrentRedirect(html)?.let { url ->
-            listOf(TorrentLink(label = "Вариант 1", url = url))
+            listOf(TorrentLink(label = null, url = url))
         }.orEmpty()
     }
 
@@ -293,14 +292,14 @@ private fun Document.playEpisodeId(): String? {
     return playEpisodeRegex.find(onClick)?.groupValues?.getOrNull(1)
 }
 
-private fun String.normalizeTorrentLabel(index: Int, fallbackText: String = ""): String {
+private fun String.normalizeTorrentLabel(fallbackText: String = ""): String? {
     val normalized = normalizeText()
     return when {
-        normalized.isBlank() -> "Вариант ${index + 1}"
-        normalized.equals("эту ссылку", ignoreCase = true) -> "Вариант ${index + 1}"
-        normalized.equals("this link", ignoreCase = true) -> "Вариант ${index + 1}"
-        normalized.equals("скачать", ignoreCase = true) -> "Вариант ${index + 1}"
-        normalized.equals("download", ignoreCase = true) -> "Вариант ${index + 1}"
+        normalized.isBlank() -> null
+        normalized.equals("эту ссылку", ignoreCase = true) -> null
+        normalized.equals("this link", ignoreCase = true) -> null
+        normalized.equals("скачать", ignoreCase = true) -> null
+        normalized.equals("download", ignoreCase = true) -> null
         normalized == "1080" -> "1080p"
         normalized == "MP4" -> fallbackText.extractQualityFromTitle() ?: "720p"
         else -> normalized

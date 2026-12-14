@@ -397,4 +397,24 @@
     <string name="phone_address_sent">Address sent. Check the address and select Save on your TV.</string>
     <string name="phone_torr_title">TorrServe address</string>
     <string name="phone_mirror_title">LostFilm mirror address</string>
+    <string name="details_torrent_option">Option %1$d</string>
+    <string name="phone_login_language">en</string>
+    <string name="phone_login_title">Sign in to LostFilm</string>
+    <string name="phone_login_email">Email</string>
+    <string name="phone_login_password">Password</string>
+    <string name="phone_login_captcha_alt">CAPTCHA</string>
+    <string name="phone_login_reload">Refresh image</string>
+    <string name="phone_login_captcha_code">Code from the image</string>
+    <string name="phone_login_submit">Sign in</string>
+    <string name="phone_login_http_note">Your password is sent to the TV over HTTP. Use a trusted home network.</string>
+    <string name="phone_login_captcha_failed">Could not load the CAPTCHA. Try again.</string>
+    <string name="phone_login_ok">Done! Return to your TV.</string>
+    <string name="phone_login_need_captcha">Enter the code from the image.</string>
+    <string name="phone_login_wrong_captcha">Incorrect code.</string>
+    <string name="phone_login_invalid">Incorrect email or password.</string>
+    <string name="phone_login_network">Could not connect to LostFilm. Try again.</string>
+    <string name="phone_login_too_many">Too many attempts. Get a new QR code on your TV.</string>
+    <string name="phone_login_failed">Could not sign in.</string>
+    <string name="phone_login_request_failed">Network error or expired link.</string>
+    <string name="phone_login_qr_required">Scan the QR code displayed on your TV.</string>
 </resources>

@@ -1,6 +1,7 @@
 package com.kraat.lostfilmnewtv.ui.details
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.data.model.ReleaseDetails
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
@@ -8,13 +9,15 @@ import com.kraat.lostfilmnewtv.data.model.ReleaseKind
 /** Текст для UI-сцены деталей: ресурс или динамическое значение. */
 sealed interface DetailsUiText {
     data class Res(@androidx.annotation.StringRes val id: Int) : DetailsUiText
+    data class TorrentOption(val number: Int) : DetailsUiText
     data class Literal(val value: String) : DetailsUiText
 }
 
 @Composable
 fun DetailsUiText.resolve(): String = when (this) {
-    is DetailsUiText.Res -> androidx.compose.ui.res.stringResource(id)
+    is DetailsUiText.Res -> stringResource(id)
     is DetailsUiText.Literal -> value
+    is DetailsUiText.TorrentOption -> stringResource(R.string.details_torrent_option, number)
 }
 
 data class DetailsStageUiModel(
@@ -197,7 +200,7 @@ fun buildDetailsStageUi(
         ) {
             torrentRows.map { row ->
                 row.toPrimaryAction(isBusy = isTorrServeBusy, isAuthenticated = true).copy(
-                    label = DetailsUiText.Literal(row.label),
+                    label = row.displayLabel(),
                     subtitle = DetailsUiText.Literal(""),
                 )
             }
@@ -254,9 +257,7 @@ private fun DetailsTorrentRowUiModel.toPrimaryAction(
     rowId = rowId,
     label = DetailsUiText.Res(R.string.details_action_watch),
     subtitle = if (isAuthenticated) {
-        DetailsUiText.Literal(
-            label,
-        )
+        displayLabel()
     } else {
         DetailsUiText.Res(R.string.details_sign_in_required)
     },
@@ -280,3 +281,6 @@ enum class DetailsStageActionType {
     OPEN_MORE_ACTIONS,
     NONE,
 }
+
+private fun DetailsTorrentRowUiModel.displayLabel(): DetailsUiText =
+    label?.let { DetailsUiText.Literal(it) } ?: DetailsUiText.TorrentOption(optionNumber)

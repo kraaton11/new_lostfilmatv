@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="ru"><head><meta charset="utf-8">
+<html lang="{{language}}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>Вход в LostFilm</title>
+<title>{{title}}</title>
 <style>
 body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0f141a;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
 form{width:min(420px,calc(100vw - 32px));display:grid;gap:12px;padding:24px;border-radius:18px;background:#141b22;box-sizing:border-box}
@@ -18,17 +18,27 @@ button[disabled]{opacity:.6}
 .note{margin:0;font-size:12px;color:#ffffffa0}
 </style></head><body>
 <form id="f" method="post" autocomplete="on">
-<h1>Вход в LostFilm</h1>
-<input type="email" name="mail" placeholder="E-mail" autocomplete="username" required>
-<input type="password" name="pass" placeholder="Пароль" autocomplete="current-password" required>
+<h1>{{title}}</h1>
+<input type="email" name="mail" placeholder="{{email}}" autocomplete="username" required>
+<input type="password" name="pass" placeholder="{{password}}" autocomplete="current-password" required>
 <div id="cb" hidden style="display:grid;gap:10px">
-<img id="ci" alt="Captcha">
-<button type="button" id="cr">Обновить картинку</button>
-<input type="text" name="captcha" placeholder="Код с картинки" autocomplete="off">
+<img id="ci" alt="{{captcha_alt}}">
+<button type="button" id="cr">{{reload}}</button>
+<input type="text" name="captcha" placeholder="{{captcha_code}}" autocomplete="off">
 </div>
-<button type="submit" id="go" disabled>Войти</button>
-<div id="st"></div>
-<p class="note">Пароль передаётся на телевизор по HTTP. Используйте доверенную домашнюю сеть.</p>
+<button type="submit" id="go" disabled>{{submit}}</button>
+<div id="st"
+  data-captcha-failed="{{captcha_failed}}"
+  data-ok="{{ok}}"
+  data-need-captcha="{{need_captcha}}"
+  data-wrong-captcha="{{wrong_captcha}}"
+  data-invalid="{{invalid}}"
+  data-network="{{network}}"
+  data-too-many="{{too_many}}"
+  data-failed="{{failed}}"
+  data-request-failed="{{request_failed}}"
+  data-qr-required="{{qr_required}}"></div>
+<p class="note">{{http_note}}</p>
 </form>
 <script>
 (function(){
@@ -55,7 +65,7 @@ post('/captcha',b)
 if(ci.src.indexOf('blob:')===0)URL.revokeObjectURL(ci.src);
 ci.src=URL.createObjectURL(blob);
 })
-.catch(function(){msg('Не удалось загрузить капчу. Попробуйте ещё раз.');});
+.catch(function(){msg(st.getAttribute('data-captcha-failed'));});
 }
 document.getElementById('cr').onclick=captcha;
 f.addEventListener('submit',function(e){
@@ -68,19 +78,19 @@ post('/login',b)
 .then(function(r){return r.json();})
 .then(function(p){
 switch(p.status){
-case 'ok':done=true;msg('Готово! Вернитесь к телевизору.',true);break;
-case 'need_captcha':captcha();msg('Введите код с картинки');break;
-case 'wrong_captcha':captcha();msg('Неверный код с картинки');break;
-case 'invalid':if(!cb.hidden)captcha();msg('Неверный e-mail или пароль');break;
-case 'network':msg('Нет связи с LostFilm. Попробуйте ещё раз.');break;
-case 'too_many':done=true;msg('Слишком много попыток. Получите новый QR на ТВ.');break;
-default:msg('Не удалось войти');}
+case 'ok':done=true;msg(st.getAttribute('data-ok'),true);break;
+case 'need_captcha':captcha();msg(st.getAttribute('data-need-captcha'));break;
+case 'wrong_captcha':captcha();msg(st.getAttribute('data-wrong-captcha'));break;
+case 'invalid':if(!cb.hidden)captcha();msg(st.getAttribute('data-invalid'));break;
+case 'network':msg(st.getAttribute('data-network'));break;
+case 'too_many':done=true;msg(st.getAttribute('data-too-many'));break;
+default:msg(st.getAttribute('data-failed'));}
 })
-.catch(function(){msg('Ошибка сети или ссылка устарела');})
+.catch(function(){msg(st.getAttribute('data-request-failed'));})
 .then(function(){go.disabled=done;});
 });
 window.addEventListener('hashchange',readQr);
 readQr();
-if(!t)msg('Отсканируйте QR-код на телевизоре.');
+if(!t)msg(st.getAttribute('data-qr-required'));
 })();
 </script></body></html>

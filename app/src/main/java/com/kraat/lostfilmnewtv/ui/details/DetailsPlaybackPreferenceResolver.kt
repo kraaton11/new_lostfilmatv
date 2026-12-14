@@ -12,7 +12,7 @@ fun resolvePreferredTorrentRow(
     val resolvedRows = rows.map { row ->
         ResolvedTorrentRow(
             row = row,
-            quality = normalizePlaybackQuality(row.label),
+            quality = row.label?.let(::normalizePlaybackQuality),
         )
     }
 

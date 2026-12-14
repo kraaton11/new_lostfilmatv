@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
 
 permissions:
+  actions: read
   contents: write
 
 env:
@@ -15,6 +16,20 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      - name: Require successful main checks for this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          result="$(gh api --method GET \
+            "repos/$GITHUB_REPOSITORY/actions/workflows/pull-request-checks.yml/runs" \
+            -f branch=main -f event=push -f head_sha="$GITHUB_SHA" -F per_page=1 \
+            --jq '.workflow_runs[0].conclusion // "missing or pending"')"
+          if [[ "$result" != success ]]; then
+            echo "::error::Main checks for $GITHUB_SHA must pass before release (current result: $result)"
+            exit 1
+          fi
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
@@ -51,9 +66,6 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;36.0.0"
 
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-
-      - name: Run unit tests and Android Lint
-        run: ./gradlew --no-parallel testDebugUnitTest lint
 
       - name: Generate version metadata
         id: version
