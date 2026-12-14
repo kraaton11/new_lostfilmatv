@@ -227,13 +227,15 @@ internal class ReleaseDetailsLoader(
                     isStale = now - reusableDetails.fetchedAt > FRESH_WINDOW_MS,
                 )
             }
+            val freshDetails = currentCachedDetails?.takeIf {
+                now - it.fetchedAt <= FRESH_WINDOW_MS
+            }
             val details = if (
-                currentCachedDetails != null &&
-                now - currentCachedDetails.fetchedAt <= FRESH_WINDOW_MS &&
-                currentCachedDetails.needsEpisodeOverviewRefresh() &&
+                freshDetails != null &&
+                freshDetails.needsEpisodeOverviewRefresh() &&
                 !hasLegacyArtwork(
-                    currentCachedDetails.posterUrl,
-                    currentCachedDetails.backdropUrl,
+                    freshDetails.posterUrl,
+                    freshDetails.backdropUrl,
                     mirror.get(),
                 )
             ) {
@@ -242,7 +244,7 @@ internal class ReleaseDetailsLoader(
                     parsed.episodeOverviewRu,
                     LOSTFILM_OVERVIEW_SOURCE,
                 )
-                currentCachedDetails.toModel().copy(
+                freshDetails.toModel().copy(
                     episodeOverviewRu = parsed.episodeOverviewRu,
                     episodeOverviewSource = LOSTFILM_OVERVIEW_SOURCE,
                     movieMetadata = parsed.movieMetadata,

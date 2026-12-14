@@ -390,23 +390,11 @@ class DetailsViewModel @Inject constructor(
                         ).withFavoritePresentation().withWatchedPresentation()
                     }
                     val refreshed = if (result.isStale) {
-                        repository.refreshStaleDetails(detailsUrl)
+                        refreshStalePreview(detailsUrl, requestToken)
                     } else {
                         null
                     }
                     if (loadRequestToken != requestToken) return@launch
-                    if (refreshed != null) {
-                        _uiState.update {
-                            it.copy(
-                                details = refreshed,
-                                isLoading = false,
-                                isPlaybackLoading = refreshed.torrentLinks.isEmpty(),
-                                showStaleBanner = false,
-                            ).withFavoritePresentation().withWatchedPresentation()
-                        }
-                    } else if (result.isStale) {
-                        _uiState.update { it.copy(isLoading = false) }
-                    }
                     val details = refreshed ?: result.details
                     refreshWatchedState(
                         requestToken = requestToken,
@@ -421,20 +409,8 @@ class DetailsViewModel @Inject constructor(
                         refreshMetadata(details, requestToken)
                         startedAt.logStage("metadata")
                     }
-                    if (
-                        (!result.isStale || refreshed != null) &&
-                        details.kind == ReleaseKind.MOVIE &&
-                        _uiState.value.details?.movieMetadata == null
-                    ) {
-                        val preview = repository.loadMovieDetailsPreview(
-                            detailsUrl,
-                        ) as? DetailsResult.Success
-                        if (loadRequestToken != requestToken) return@launch
-                        preview?.details?.movieMetadata?.let { metadata ->
-                            _uiState.update { state ->
-                                state.copy(details = state.details?.copy(movieMetadata = metadata))
-                            }
-                        }
+                    if (!result.isStale || refreshed != null) {
+                        loadMovieMetadata(details, detailsUrl, requestToken)
                     }
                 }
                 is DetailsResult.Error -> {
@@ -458,6 +434,44 @@ class DetailsViewModel @Inject constructor(
                         }
                     }
                 }
+            }
+        }
+    }
+
+    private suspend fun refreshStalePreview(
+        detailsUrl: String,
+        requestToken: Int,
+    ): ReleaseDetails? {
+        val refreshed = repository.refreshStaleDetails(detailsUrl)
+        if (loadRequestToken != requestToken) return null
+        _uiState.update { state ->
+            if (refreshed == null) {
+                state.copy(isLoading = false)
+            } else {
+                state.copy(
+                    details = refreshed,
+                    isLoading = false,
+                    isPlaybackLoading = refreshed.torrentLinks.isEmpty(),
+                    showStaleBanner = false,
+                ).withFavoritePresentation().withWatchedPresentation()
+            }
+        }
+        return refreshed
+    }
+
+    private suspend fun loadMovieMetadata(
+        details: ReleaseDetails,
+        detailsUrl: String,
+        requestToken: Int,
+    ) {
+        if (details.kind != ReleaseKind.MOVIE || _uiState.value.details?.movieMetadata != null) {
+            return
+        }
+        val preview = repository.loadMovieDetailsPreview(detailsUrl) as? DetailsResult.Success
+        if (loadRequestToken != requestToken) return
+        preview?.details?.movieMetadata?.let { metadata ->
+            _uiState.update { state ->
+                state.copy(details = state.details?.copy(movieMetadata = metadata))
             }
         }
     }
