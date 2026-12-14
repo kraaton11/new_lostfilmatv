@@ -82,12 +82,17 @@ data class ReleaseDetailsEntity(
     }
 }
 
+private val legacyTorrentLabel = Regex("Вариант [1-9][0-9]*")
+
 private fun String?.decodeTorrentLinks(): List<TorrentLink> {
     if (this.isNullOrBlank()) {
         return emptyList()
     }
     return runCatching {
-        Json.decodeFromString<List<TorrentLink>>(this)
+        Json.decodeFromString<List<TorrentLink>>(this).map { link ->
+            // Older Room rows stored the generated Russian label in the JSON.
+            if (link.label?.matches(legacyTorrentLabel) == true) link.copy(label = null) else link
+        }
     }.getOrDefault(emptyList())
 }
 

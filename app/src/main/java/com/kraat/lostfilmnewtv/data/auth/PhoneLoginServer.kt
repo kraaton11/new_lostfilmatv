@@ -105,7 +105,7 @@ class PhoneLoginServer(
                 return plain(Status.GONE, strings[R.string.phone_login_expired])
             }
             if (request.method == Method.GET && request.path == "/") {
-                val page = strings.rawText(R.raw.phone_login)
+                val page = strings.phoneLoginPage()
                 return response(Status.OK, "text/html; charset=utf-8", page).apply {
                     headers["Content-Security-Policy"] =
                         "default-src 'none'; script-src 'unsafe-inline'; " +

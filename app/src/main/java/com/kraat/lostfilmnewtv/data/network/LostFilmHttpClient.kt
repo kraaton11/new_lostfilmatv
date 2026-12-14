@@ -72,9 +72,6 @@ interface LostFilmHttpClient {
  *
  * Если [sessionStore] задан — добавляет Cookie-заголовок к каждому запросу
  * (аутентифицированный режим). Если null — работает анонимно.
- *
- * До рефакторинга были два почти идентичных класса:
- * [OkHttpLostFilmHttpClient] и [AuthenticatedLostFilmHttpClient]. Они объединены здесь.
  */
 class OkHttpLostFilmHttpClient(
     private val sessionStore: SessionStore? = null,
@@ -314,10 +311,6 @@ private fun moviesPageUrl(pageNumber: Int, sort: CatalogSort, baseUrl: String): 
         "$baseUrl/movies/?type=search&s=${sort.queryValue}&t=0&o=$offset"
     }
 }
-
-// Псевдоним для обратной совместимости мест, где явно использовался
-// AuthenticatedLostFilmHttpClient (например, в тестах).
-typealias AuthenticatedLostFilmHttpClient = OkHttpLostFilmHttpClient
 
 private val ajaxResultRegex = Regex(""""result"\s*:\s*"(on|off)"""")
 

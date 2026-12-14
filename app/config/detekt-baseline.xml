@@ -9,8 +9,6 @@
     <ID>ComplexCondition:HomeRail.kt$(!shouldRequestFocus &amp;&amp; !hasReturnFocusRequest) || targetRequester == null || targetIndex &lt; 0</ID>
     <ID>ComplexCondition:LostFilmAccountRequests.kt$url == null || !url.isHttps || url.origin() !in allowedOrigins || url.username.isNotEmpty() || url.password.isNotEmpty()</ID>
     <ID>ComplexCondition:PosterImage.kt$fillLandscapeBackground &amp;&amp; size != null &amp;&amp; size.width &gt; size.height &amp;&amp; bitmap != null</ID>
-    <ID>ComplexCondition:ReleaseDetailsLoader.kt$ReleaseDetailsLoader$currentCachedDetails != null &amp;&amp; now - currentCachedDetails.fetchedAt &lt; RETENTION_WINDOW_MS &amp;&amp; currentCachedDetails.needsEpisodeOverviewRefresh() &amp;&amp; !hasLegacyArtwork( currentCachedDetails.posterUrl, currentCachedDetails.backdropUrl, mirror.get(), )</ID>
-    <ID>ComplexCondition:ReleaseDetailsLoader.kt$ReleaseDetailsLoader$currentCachedDetails != null &amp;&amp; now - currentCachedDetails.fetchedAt &lt;= FRESH_WINDOW_MS &amp;&amp; !currentCachedDetails.needsEpisodeOverviewRefresh() &amp;&amp; !hasLegacyArtwork( currentCachedDetails.posterUrl, currentCachedDetails.backdropUrl, mirror.get(), )</ID>
     <ID>ComplexCondition:ReleaseDetailsLoader.kt$ReleaseDetailsLoader$details.kind != ReleaseKind.SERIES || ( details.posterUrl.isNotBlank() &amp;&amp; !details.episodeTitleRu.isNullOrBlank() &amp;&amp; !details.episodeOverviewRu.isNullOrBlank() )</ID>
     <ID>CyclomaticComplexMethod:AppNavGraphExtensions.kt$internal fun NavGraphBuilder.homeGraph( context: Context, navController: NavController, appGraphEntryPoint: AppGraphEntryPoint, authViewModel: AuthViewModel, isAuthenticated: Boolean, )</ID>
     <ID>CyclomaticComplexMethod:AuthViewModel.kt$AuthViewModel$fun submitCredentials(email: String, password: String, captcha: String?)</ID>
@@ -169,9 +167,6 @@
     <ID>MagicNumber:SeriesStatus.kt$SeriesStatus.Completed$5</ID>
     <ID>MagicNumber:SeriesStatus.kt$SeriesStatus.Favorites$99</ID>
     <ID>MagicNumber:SettingsBackendServices.kt$OkHttpTorrServeEndpointChecker$3</ID>
-    <ID>MagicNumber:SettingsViewModel.kt$SettingsViewModel$1000L</ID>
-    <ID>MagicNumber:SettingsViewModel.kt$SettingsViewModel$5</ID>
-    <ID>MagicNumber:SettingsViewModel.kt$SettingsViewModel$60</ID>
     <ID>MagicNumber:TorrServeTorrentDownloader.kt$TorrServeTorrentDownloader$24</ID>
     <ID>MagicNumber:WatchHistoryFilter.kt$WatchHistoryFilter.Completed$3</ID>
     <ID>MatchingDeclarationName:Color.kt$LostFilmColors</ID>

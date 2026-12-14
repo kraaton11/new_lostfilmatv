@@ -108,13 +108,7 @@ internal class ReleaseDetailsLoader(
 
         if (
             currentCachedDetails != null &&
-            now - currentCachedDetails.fetchedAt <= FRESH_WINDOW_MS &&
-            !currentCachedDetails.needsEpisodeOverviewRefresh() &&
-            !hasLegacyArtwork(
-                currentCachedDetails.posterUrl,
-                currentCachedDetails.backdropUrl,
-                mirror.get(),
-            )
+            currentCachedDetails.canReuseDetails(now, FRESH_WINDOW_MS)
         ) {
             val cachedModel = enrichWithSummaryEpisodeTitle(
                 refreshFavoriteMetadataIfNeeded(
@@ -140,29 +134,9 @@ internal class ReleaseDetailsLoader(
         } catch (exception: CancellationException) {
             throw exception
         } catch (exception: IOException) {
-            if (cachedDetails != null && now - cachedDetails.fetchedAt < RETENTION_WINDOW_MS) {
-                DetailsResult.Success(
-                    details = enrichWithSummaryEpisodeTitle(cachedDetails.toModel()),
-                    isStale = true,
-                )
-            } else {
-                DetailsResult.Error(
-                    detailsUrl = normalizedDetailsUrl,
-                    message = exception.message ?: "Unable to load details",
-                )
-            }
+            fallbackDetails(cachedDetails, now, normalizedDetailsUrl, exception)
         } catch (exception: IllegalStateException) {
-            if (cachedDetails != null && now - cachedDetails.fetchedAt < RETENTION_WINDOW_MS) {
-                DetailsResult.Success(
-                    details = enrichWithSummaryEpisodeTitle(cachedDetails.toModel()),
-                    isStale = true,
-                )
-            } else {
-                DetailsResult.Error(
-                    detailsUrl = normalizedDetailsUrl,
-                    message = exception.message ?: "Unable to load details",
-                )
-            }
+            fallbackDetails(cachedDetails, now, normalizedDetailsUrl, exception)
         }
     }
 
@@ -202,9 +176,7 @@ internal class ReleaseDetailsLoader(
                 metadata == null
 
         val reusableDetails = currentCachedDetails?.takeIf {
-            now - it.fetchedAt < RETENTION_WINDOW_MS &&
-                !it.needsEpisodeOverviewRefresh() &&
-                !hasLegacyArtwork(it.posterUrl, it.backdropUrl, mirror.get())
+            it.canReuseDetails(now, RETENTION_WINDOW_MS - 1)
         }
         if (reusableDetails != null && !needsMovieMetadata) {
             return DetailsResult.Success(
@@ -260,30 +232,29 @@ internal class ReleaseDetailsLoader(
         } catch (exception: CancellationException) {
             throw exception
         } catch (exception: IOException) {
-            if (cachedDetails != null && now - cachedDetails.fetchedAt < RETENTION_WINDOW_MS) {
-                DetailsResult.Success(
-                    details = enrichWithSummaryEpisodeTitle(cachedDetails.toModel()),
-                    isStale = true,
-                )
-            } else {
-                DetailsResult.Error(
-                    detailsUrl = normalizedDetailsUrl,
-                    message = exception.message ?: "Unable to load details",
-                )
-            }
+            fallbackDetails(cachedDetails, now, normalizedDetailsUrl, exception)
         } catch (exception: IllegalStateException) {
-            if (cachedDetails != null && now - cachedDetails.fetchedAt < RETENTION_WINDOW_MS) {
-                DetailsResult.Success(
-                    details = enrichWithSummaryEpisodeTitle(cachedDetails.toModel()),
-                    isStale = true,
-                )
-            } else {
-                DetailsResult.Error(
-                    detailsUrl = normalizedDetailsUrl,
-                    message = exception.message ?: "Unable to load details",
-                )
-            }
+            fallbackDetails(cachedDetails, now, normalizedDetailsUrl, exception)
         }
+    }
+
+    private fun ReleaseDetailsEntity.canReuseDetails(now: Long, maxAge: Long): Boolean =
+        now - fetchedAt <= maxAge &&
+            !needsEpisodeOverviewRefresh() &&
+            !hasLegacyArtwork(posterUrl, backdropUrl, mirror.get())
+
+    private suspend fun fallbackDetails(
+        cached: ReleaseDetailsEntity?,
+        now: Long,
+        url: String,
+        failure: Exception,
+    ): DetailsResult = if (cached != null && now - cached.fetchedAt < RETENTION_WINDOW_MS) {
+        DetailsResult.Success(
+            details = enrichWithSummaryEpisodeTitle(cached.toModel()),
+            isStale = true,
+        )
+    } else {
+        DetailsResult.Error(detailsUrl = url, message = failure.message ?: "Unable to load details")
     }
 
     suspend fun loadFeedPreview(detailsUrl: String): ReleaseDetails? {

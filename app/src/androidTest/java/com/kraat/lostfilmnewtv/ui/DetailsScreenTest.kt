@@ -448,7 +448,7 @@ private fun AndroidComposeTestRule<*, *>.setDetailsContent(
 
 private fun row(
     rowId: String,
-    label: String,
+    label: String?,
     url: String,
     isSupported: Boolean,
 ): DetailsTorrentRowUiModel = DetailsTorrentRowUiModel(

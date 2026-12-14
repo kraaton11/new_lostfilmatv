@@ -121,16 +121,12 @@ open class ReleaseApkLauncher @Inject constructor(
     private fun Response.writeApk(
         partial: File,
         digest: MessageDigest,
-        hasChecksum: Boolean,
         onProgress: (Int) -> Unit,
         context: kotlin.coroutines.CoroutineContext,
     ) {
         if (code != HttpURLConnection.HTTP_OK) invalidDownload("HTTP $code")
         val body = this.body ?: invalidDownload("Empty APK body")
         val contentLength = body.contentLength()
-        if (!hasChecksum && contentLength <= 0) {
-            invalidDownload("Release without a checksum must provide an APK length")
-        }
         var total = 0L
         val input = body.byteStream()
         partial.outputStream().use { output ->
@@ -164,10 +160,9 @@ open class ReleaseApkLauncher @Inject constructor(
             val context = currentCoroutineContext()
             val digest = MessageDigest.getInstance("SHA-256")
             readDownload(url) { response ->
-                response.writeApk(partial, digest, expectedHash != null, onProgress, context)
+                response.writeApk(partial, digest, onProgress, context)
             }
-            if (expectedHash != null &&
-                !digest.digest().joinToString("") { "%02x".format(it) }
+            if (!digest.digest().joinToString("") { "%02x".format(it) }
                     .equals(expectedHash, ignoreCase = true)
             ) {
                 throw InvalidChecksum()
@@ -180,25 +175,19 @@ open class ReleaseApkLauncher @Inject constructor(
         }
     }
 
-    private suspend fun downloadChecksum(apkUrl: HttpUrl): String? {
+    private suspend fun downloadChecksum(apkUrl: HttpUrl): String {
         val url = apkUrl.newBuilder()
             .setPathSegment(apkUrl.pathSegments.lastIndex, apkUrl.pathSegments.last() + ".sha256")
             .build()
         return readDownload(url) { response ->
-            // Releases published before checksum assets were introduced still have an APK length.
-            if (response.code == HttpURLConnection.HTTP_NOT_FOUND) return@readDownload null
+            if (response.code == HttpURLConnection.HTTP_NOT_FOUND) throw InvalidChecksum()
             if (response.code != HttpURLConnection.HTTP_OK) {
                 invalidDownload("Checksum HTTP ${response.code}")
             }
-            val source = response.body?.source()
-            if (source == null || source.request(MAX_CHECKSUM_BYTES + 1)) {
-                throw InvalidChecksum()
-            }
-            val hash = source.readUtf8().trim().split(Regex("\\s+"), limit = 2).first()
-            if (!hash.matches(
-                    Regex("[a-fA-F0-9]{64}"),
-                )
-            ) {
+            val hash = response.body?.source()
+                ?.takeUnless { it.request(MAX_CHECKSUM_BYTES + 1) }
+                ?.readUtf8()?.trim()?.split(Regex("\\s+"), limit = 2)?.first()
+            if (hash == null || !hash.matches(Regex("[a-fA-F0-9]{64}"))) {
                 throw InvalidChecksum()
             }
             hash

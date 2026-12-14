@@ -37,6 +37,7 @@ class DetailsTorrentModelsTest {
                 ),
                 DetailsTorrentRowUiModel(
                     rowId = "torrent-row-1",
+                    optionNumber = 2,
                     label = "720p",
                     url = "https://example.com/720",
                     isTorrServeSupported = true,

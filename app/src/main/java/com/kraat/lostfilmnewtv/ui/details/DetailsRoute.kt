@@ -81,6 +81,7 @@ fun DetailsRoute(
                 DetailsTorrentRowUiModel(
                     rowId = "$detailsUrl-$index",
                     label = link.label,
+                    optionNumber = index + 1,
                     url = link.url,
                     isTorrServeSupported = linkBuilder.supportsSource(link.url),
                 )

@@ -19,8 +19,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
@@ -32,6 +31,7 @@ jobs:
     if: >-
       github.event_name == 'workflow_dispatch' ||
       github.event.pull_request.user.login == 'renovate[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.head.ref != 'renovate/configure'
     runs-on: ubuntu-latest
 
@@ -40,6 +40,7 @@ jobs:
         with:
           ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.ref }}
           fetch-depth: 1
+          persist-credentials: false
 
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
@@ -60,7 +61,8 @@ jobs:
 
       - name: Commit and push updated hashes
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.RENOVATE_METADATA_PUSH_TOKEN }}
+          PR_BRANCH: ${{ github.event.pull_request.head.ref }}
         run: |
           if git diff --quiet -- gradle/verification-metadata.xml; then
             echo "Хеши уже актуальны, коммит не нужен."
@@ -71,7 +73,12 @@ jobs:
           git add gradle/verification-metadata.xml
           git commit -m "Обновить контрольные суммы зависимостей (verification-metadata)"
           if [ "${{ github.event_name }}" = "pull_request" ]; then
-            git push origin HEAD:${{ github.event.pull_request.head.ref }}
+            if [[ -z "$GH_TOKEN" ]]; then
+              echo "::error::Configure RENOVATE_METADATA_PUSH_TOKEN with Contents: write for this repository"
+              exit 1
+            fi
+            git -c credential.helper= -c 'credential.helper=!gh auth git-credential' \
+              push origin "HEAD:refs/heads/$PR_BRANCH"
           else
             echo "Ручной запуск: коммит создан локально, отправка не выполнена."
           fi
