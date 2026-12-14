@@ -82,7 +82,7 @@ Debug-сборка использует пакет `com.kraat.lostfilmnewtv.debu
 
 ## CI (GitHub Actions)
 
-**`pull-request-checks`** — срабатывает на push/PR в `main` и при ручном запуске (`workflow_dispatch`), устанавливает JDK 17 и 21 для `verify` (unit-тесты, Kover, ktlint, detekt, lint и сборка release). Android TV smoke-тест PR идёт на API 28, полный набор при push в `main` — на API 28, 34 и 36, а при ручном запуске — на API 34.
+**`pull-request-checks`** — срабатывает на push/PR в `main` и при ручном запуске (`workflow_dispatch`), устанавливает JDK 17 и 21 для `verify` (unit-тесты, Kover, ktlint, detekt, lint и сборка release). Android TV smoke-тест PR идёт на API 28, полный набор при push в `main` — на API 36, а при ручном запуске — на API 34.
 
 **`release`** — запускается вручную через Run workflow, требует успешный `pull-request-checks` для того же push-коммита в `main`, затем создаёт подписанный release APK и GitHub Release.
 

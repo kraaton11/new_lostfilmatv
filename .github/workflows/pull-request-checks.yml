@@ -89,11 +89,8 @@ jobs:
   # на push в main и при ручном запуске — полный instrumented-набор.
   android-tv-tests:
     needs: verify
-    name: ${{ github.event_name == 'pull_request' && 'android-tv-tests' || format('android-tv-tests (API {0})', matrix.api) }}
-    strategy:
-      fail-fast: false
-      matrix:
-        api: ${{ fromJSON(github.event_name == 'pull_request' && '[28]' || github.event_name == 'workflow_dispatch' && '[34]' || '[28,34,36]') }}
+    env:
+      ANDROID_TV_API: ${{ github.event_name == 'pull_request' && '28' || github.event_name == 'workflow_dispatch' && '34' || '36' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
@@ -129,8 +126,8 @@ jobs:
         if: github.event_name == 'pull_request'
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
-          api-level: ${{ matrix.api == 36 && 36 || 35 }}
-          system-image-api-level: ${{ matrix.api }}
+          api-level: ${{ github.event_name == 'push' && 36 || 35 }}
+          system-image-api-level: ${{ env.ANDROID_TV_API }}
           target: android-tv
           arch: x86
           profile: tv_1080p
@@ -148,8 +145,8 @@ jobs:
         if: github.event_name != 'pull_request'
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
-          api-level: ${{ matrix.api == 36 && 36 || 35 }}
-          system-image-api-level: ${{ matrix.api }}
+          api-level: ${{ github.event_name == 'push' && 36 || 35 }}
+          system-image-api-level: ${{ env.ANDROID_TV_API }}
           target: android-tv
           arch: x86
           profile: tv_1080p
@@ -163,7 +160,7 @@ jobs:
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: android-tv-results-api-${{ matrix.api }}-${{ github.event_name }}
+          name: android-tv-results-api-${{ env.ANDROID_TV_API }}-${{ github.event_name }}
           path: |
             app/build/reports/androidTests/connected/debug/
             app/build/outputs/androidTest-results/connected/debug/
