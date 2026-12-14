@@ -17,6 +17,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.kraat.lostfilmnewtv.BuildConfig
 import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.data.parser.lostFilmArtworkUrl
 import com.kraat.lostfilmnewtv.data.parser.lostFilmPortraitUrl
@@ -26,6 +27,7 @@ import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeOpenResult
 import com.kraat.lostfilmnewtv.playback.PlaybackQualityPreference
 import com.kraat.lostfilmnewtv.playback.WatchedMarkingMode
 import com.kraat.lostfilmnewtv.ui.components.LocalLostFilmBaseUrl
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -97,6 +99,25 @@ fun DetailsRoute(
     var inFlightJob by remember(detailsUrl) { mutableStateOf<Job?>(null) }
 
     LaunchedEffect(detailsUrl) { detailsViewModel.onStart() }
+    if (BuildConfig.DEBUG) {
+        val opened = remember(detailsUrl) { TimeSource.Monotonic.markNow() }
+        LaunchedEffect(detailsUrl, state.details != null) {
+            if (state.details != null) {
+                val elapsed = opened.elapsedNow().inWholeMilliseconds
+                runCatching {
+                    android.util.Log.d("DetailsTiming", "contentReady elapsedMs=$elapsed")
+                }
+            }
+        }
+        LaunchedEffect(detailsUrl, playbackRow != null) {
+            if (playbackRow != null) {
+                val elapsed = opened.elapsedNow().inWholeMilliseconds
+                runCatching {
+                    android.util.Log.d("DetailsTiming", "playbackReady elapsedMs=$elapsed")
+                }
+            }
+        }
+    }
 
     LaunchedEffect(state.favoriteContentVersion) {
         if (state.favoriteContentVersion > handledFavoriteContentVersion) {

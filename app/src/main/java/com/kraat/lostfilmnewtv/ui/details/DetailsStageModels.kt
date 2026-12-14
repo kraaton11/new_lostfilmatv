@@ -63,7 +63,7 @@ fun buildDetailsStageUi(
     val details = state.details
     val isBusy = isTorrServeBusy && activeTorrServeRowId == playbackRow?.rowId
     val primaryAction = when {
-        !isAuthenticated -> DetailsStageActionUiModel(
+        !state.isAuthPending && !isAuthenticated -> DetailsStageActionUiModel(
             actionId = "auth-primary",
             rowId = null,
             label = DetailsUiText.Res(R.string.details_sign_in_to_lostfilm),
@@ -72,7 +72,7 @@ fun buildDetailsStageUi(
             actionType = DetailsStageActionType.OPEN_AUTH,
             enabled = true,
         )
-        playbackRow != null -> playbackRow.toPrimaryAction(
+        !state.isAuthPending && playbackRow != null -> playbackRow.toPrimaryAction(
             isBusy = isBusy,
             isAuthenticated = isAuthenticated,
         )
@@ -80,7 +80,13 @@ fun buildDetailsStageUi(
             actionId = "empty-primary",
             rowId = null,
             label = DetailsUiText.Res(R.string.details_action_watch),
-            subtitle = DetailsUiText.Res(R.string.details_action_unavailable),
+            subtitle = DetailsUiText.Res(
+                when {
+                    state.isAuthPending -> R.string.details_checking_status
+                    state.isPlaybackLoading -> R.string.details_loading_links
+                    else -> R.string.details_action_unavailable
+                },
+            ),
             qualityLabel = null,
             actionType = DetailsStageActionType.NONE,
             enabled = false,

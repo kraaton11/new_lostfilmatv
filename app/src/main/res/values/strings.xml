@@ -91,6 +91,7 @@
     <string name="details_sign_in_to_lostfilm">Войти в LostFilm</string>
     <string name="details_sign_in_required">Войдите в LostFilm</string>
     <string name="details_action_watch">Смотреть</string>
+    <string name="details_loading_links">Загрузка ссылок…</string>
     <string name="details_action_unavailable">Недоступно</string>
     <string name="details_watched_done">Просмотрено</string>
     <string name="details_mark_watched">Отметить просмотренным</string>

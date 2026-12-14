@@ -66,9 +66,15 @@ interface LostFilmRepository {
 
     suspend fun loadDetailsPreview(detailsUrl: String): DetailsResult
 
+    suspend fun refreshStaleDetails(detailsUrl: String): ReleaseDetails? = null
+
     suspend fun loadMovieDetailsPreview(detailsUrl: String): DetailsResult
 
-    suspend fun refreshDetailsExtras(details: ReleaseDetails): DetailsResult
+    suspend fun loadFeedPreview(detailsUrl: String): ReleaseDetails?
+
+    suspend fun refreshPlayback(details: ReleaseDetails): ReleaseDetails
+
+    suspend fun refreshDetailsMetadata(details: ReleaseDetails): ReleaseDetails
 
     suspend fun loadSeriesGuide(detailsUrl: String): SeriesGuideResult
 

@@ -71,6 +71,36 @@ interface ReleaseDao {
     @Upsert
     suspend fun upsertDetails(details: ReleaseDetailsEntity)
 
+    // Playback and metadata finish independently. Never replace the other result
+    // or apply an old request to a newer preview of the same episode.
+    @Transaction
+    suspend fun updatePlayback(result: ReleaseDetailsEntity) {
+        val current = getReleaseDetails(result.detailsUrl) ?: return
+        if (current.fetchedAt == result.fetchedAt) {
+            upsertDetails(
+                current.copy(
+                    playEpisodeId = result.playEpisodeId,
+                    torrentLinksJson = result.torrentLinksJson ?: current.torrentLinksJson,
+                ),
+            )
+        }
+    }
+
+    @Transaction
+    suspend fun updateMetadata(result: ReleaseDetailsEntity) {
+        val current = getReleaseDetails(result.detailsUrl) ?: return
+        if (current.fetchedAt == result.fetchedAt) {
+            upsertDetails(
+                current.copy(
+                    seriesStatusRu = result.seriesStatusRu,
+                    favoriteTargetId = result.favoriteTargetId,
+                    favoriteTargetKind = result.favoriteTargetKind,
+                    isFavorite = result.isFavorite,
+                ),
+            )
+        }
+    }
+
     @Upsert
     suspend fun upsertPageMetadata(metadata: PageCacheMetadataEntity)
 

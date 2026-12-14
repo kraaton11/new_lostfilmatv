@@ -1,11 +1,14 @@
 package com.kraat.lostfilmnewtv.ui.details
 
+import android.util.Log
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.kraat.lostfilmnewtv.BuildConfig
 import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.data.auth.AuthRepositoryContract
 import com.kraat.lostfilmnewtv.data.model.FavoriteMutationResult
+import com.kraat.lostfilmnewtv.data.model.ReleaseDetails
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
 import com.kraat.lostfilmnewtv.data.repository.DetailsResult
 import com.kraat.lostfilmnewtv.data.repository.FavoritesRepository
@@ -14,6 +17,7 @@ import com.kraat.lostfilmnewtv.di.IoDispatcher
 import com.kraat.lostfilmnewtv.navigation.AppDestination
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -36,11 +40,14 @@ class DetailsViewModel @Inject constructor(
     private val clock: () -> Long,
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(DetailsUiState())
+    private val _uiState = MutableStateFlow(DetailsUiState(isAuthPending = true))
     val uiState: StateFlow<DetailsUiState> = _uiState.asStateFlow()
 
     private var started = false
+
+    @Volatile
     private var loadRequestToken = 0
+
     private var loadJob: Job? = null
     private var watchedStateJob: Job? = null
     private var watchedMutationCount = 0
@@ -84,11 +91,12 @@ class DetailsViewModel @Inject constructor(
 
     private fun onAuthenticationChanged(isAuthenticated: Boolean) {
         val authStateChanged = _uiState.value.isAuthenticated != isAuthenticated
-        if (!authStateChanged) return
+        if (!authStateChanged && !_uiState.value.isAuthPending) return
         if (!isAuthenticated) watchedStateJob?.cancel()
         _uiState.update {
             it.copy(
                 isAuthenticated = isAuthenticated,
+                isAuthPending = false,
                 isWatchedStateLoading = isAuthenticated && it.isWatchedStateLoading,
             ).withFavoritePresentation().withWatchedPresentation()
         }
@@ -100,7 +108,7 @@ class DetailsViewModel @Inject constructor(
             } == true
         val needsWatchedRefresh = isAuthenticated && _uiState.value.details?.playEpisodeId != null
 
-        if (needsFavoriteRefresh) {
+        if (needsFavoriteRefresh && !_uiState.value.isLoading) {
             loadDetails()
         } else if (needsWatchedRefresh) {
             refreshWatchedState(
@@ -355,68 +363,164 @@ class DetailsViewModel @Inject constructor(
             ).withWatchedPresentation()
         }
 
+        val startedAt = TimeSource.Monotonic.markNow()
         loadJob = viewModelScope.launch(ioDispatcher) {
-            when (val result = repository.loadDetailsPreview(detailsUrl)) {
+            if (_uiState.value.details == null) {
+                val feed = repository.loadFeedPreview(detailsUrl)
+                if (loadRequestToken != requestToken) return@launch
+                if (feed != null) {
+                    _uiState.update { it.copy(details = feed, isPlaybackLoading = true) }
+                    startedAt.logStage("feed")
+                }
+            }
+            val preview = repository.loadDetailsPreview(detailsUrl)
+            if (loadRequestToken != requestToken) return@launch
+            startedAt.logStage("preview")
+            when (val result = preview) {
                 is DetailsResult.Success -> {
-                    if (loadRequestToken != requestToken) return@launch
                     _uiState.update {
                         DetailsUiState(
                             isAuthenticated = it.isAuthenticated,
+                            isAuthPending = it.isAuthPending,
                             details = result.details,
-                            isLoading = false,
+                            isPlaybackLoading = result.details.torrentLinks.isEmpty(),
+                            isLoading = result.isStale,
                             showStaleBanner = result.isStale,
                             errorMessage = null,
                         ).withFavoritePresentation().withWatchedPresentation()
                     }
+                    val refreshed = if (result.isStale) {
+                        refreshStalePreview(detailsUrl, requestToken)
+                    } else {
+                        null
+                    }
+                    if (loadRequestToken != requestToken) return@launch
+                    val details = refreshed ?: result.details
                     refreshWatchedState(
                         requestToken = requestToken,
-                        detailsUrl = result.details.detailsUrl,
-                        playEpisodeId = result.details.playEpisodeId,
+                        detailsUrl = details.detailsUrl,
+                        playEpisodeId = details.playEpisodeId,
                     )
-                    when (val enrichedResult = repository.refreshDetailsExtras(result.details)) {
-                        is DetailsResult.Success -> {
-                            if (loadRequestToken != requestToken) return@launch
-                            _uiState.update { state ->
-                                state.copy(
-                                    details = enrichedResult.details,
-                                    showStaleBanner = enrichedResult.isStale,
-                                ).withFavoritePresentation().withWatchedPresentation()
-                            }
-                        }
-                        is DetailsResult.Error -> Unit
+                    launch {
+                        refreshPlayback(details, requestToken)
+                        startedAt.logStage("playback")
                     }
-                    if (result.details.kind == ReleaseKind.MOVIE &&
-                        _uiState.value.details?.movieMetadata == null
-                    ) {
-                        val preview = repository.loadMovieDetailsPreview(
-                            detailsUrl,
-                        ) as? DetailsResult.Success
-                        if (loadRequestToken != requestToken) return@launch
-                        preview?.details?.movieMetadata?.let { metadata ->
-                            _uiState.update { state ->
-                                state.copy(details = state.details?.copy(movieMetadata = metadata))
-                            }
-                        }
+                    launch {
+                        refreshMetadata(details, requestToken)
+                        startedAt.logStage("metadata")
+                    }
+                    if (!result.isStale || refreshed != null) {
+                        loadMovieMetadata(details, detailsUrl, requestToken)
                     }
                 }
                 is DetailsResult.Error -> {
-                    if (loadRequestToken != requestToken) return@launch
-                    _uiState.update {
-                        DetailsUiState(
-                            isAuthenticated = it.isAuthenticated,
-                            details = null,
-                            isLoading = false,
-                            showStaleBanner = false,
-                            errorMessage = result.message,
-                        ).withFavoritePresentation().withWatchedPresentation()
+                    _uiState.update { state ->
+                        if (state.details != null) {
+                            state.copy(
+                                isLoading = false,
+                                isPlaybackLoading = false,
+                                showStaleBanner = true,
+                                errorMessage = null,
+                            )
+                        } else {
+                            DetailsUiState(
+                                isAuthenticated = state.isAuthenticated,
+                                isAuthPending = state.isAuthPending,
+                                details = null,
+                                isLoading = false,
+                                showStaleBanner = false,
+                                errorMessage = result.message,
+                            ).withFavoritePresentation().withWatchedPresentation()
+                        }
                     }
                 }
             }
         }
     }
 
+    private suspend fun refreshStalePreview(
+        detailsUrl: String,
+        requestToken: Int,
+    ): ReleaseDetails? {
+        val refreshed = repository.refreshStaleDetails(detailsUrl)
+        if (loadRequestToken != requestToken) return null
+        _uiState.update { state ->
+            if (refreshed == null) {
+                state.copy(isLoading = false)
+            } else {
+                state.copy(
+                    details = refreshed,
+                    isLoading = false,
+                    isPlaybackLoading = refreshed.torrentLinks.isEmpty(),
+                    showStaleBanner = false,
+                ).withFavoritePresentation().withWatchedPresentation()
+            }
+        }
+        return refreshed
+    }
+
+    private suspend fun loadMovieMetadata(
+        details: ReleaseDetails,
+        detailsUrl: String,
+        requestToken: Int,
+    ) {
+        if (details.kind != ReleaseKind.MOVIE || _uiState.value.details?.movieMetadata != null) {
+            return
+        }
+        val preview = repository.loadMovieDetailsPreview(detailsUrl) as? DetailsResult.Success
+        if (loadRequestToken != requestToken) return
+        preview?.details?.movieMetadata?.let { metadata ->
+            _uiState.update { state ->
+                state.copy(details = state.details?.copy(movieMetadata = metadata))
+            }
+        }
+    }
+
+    private suspend fun refreshPlayback(details: ReleaseDetails, requestToken: Int) {
+        val playback = repository.refreshPlayback(details)
+        if (requestToken != loadRequestToken) return
+        _uiState.update { state ->
+            state.copy(
+                isPlaybackLoading = false,
+                details = state.details?.copy(
+                    playEpisodeId = playback.playEpisodeId,
+                    torrentLinks = playback.torrentLinks,
+                ),
+            ).withWatchedPresentation()
+        }
+        if (details.playEpisodeId == null && playback.playEpisodeId != null) {
+            refreshWatchedState(requestToken, details.detailsUrl, playback.playEpisodeId)
+        }
+    }
+
+    private suspend fun refreshMetadata(details: ReleaseDetails, requestToken: Int) {
+        val metadata = repository.refreshDetailsMetadata(details)
+        if (requestToken != loadRequestToken) return
+        _uiState.update { state ->
+            state.copy(
+                details = state.details?.copy(
+                    seriesStatusRu = metadata.seriesStatusRu,
+                    favoriteTargetId = metadata.favoriteTargetId,
+                    favoriteTargetKind = metadata.favoriteTargetKind,
+                    isFavorite = if (state.details.isFavorite == details.isFavorite) {
+                        metadata.isFavorite
+                    } else {
+                        state.details.isFavorite
+                    },
+                ),
+            ).withFavoritePresentation()
+        }
+    }
+
+    private fun kotlin.time.TimeMark.logStage(stage: String) {
+        if (BuildConfig.DEBUG) {
+            runCatching {
+                Log.d("DetailsTiming", "$stage elapsedMs=${elapsedNow().inWholeMilliseconds}")
+            }
+        }
+    }
+
     private companion object {
-        const val TAG = "DetailsViewModel"
 
         const val PENDING_PLAYBACK_DETAILS_URL_KEY = "details.pending_playback_details_url"
         const val PENDING_PLAYBACK_EPISODE_ID_KEY = "details.pending_playback_episode_id"
@@ -436,7 +540,9 @@ class DetailsViewModel @Inject constructor(
         watchedStateJob?.cancel()
         val mutationCountAtStart = watchedMutationCount
         watchedStateJob = viewModelScope.launch(ioDispatcher) {
+            val startedAt = TimeSource.Monotonic.markNow()
             val watchedState = repository.loadWatchedState(detailsUrl)
+            startedAt.logStage("watched")
             if (loadRequestToken != requestToken) return@launch
             if (watchedMutationCount != mutationCountAtStart) return@launch
             _uiState.update {

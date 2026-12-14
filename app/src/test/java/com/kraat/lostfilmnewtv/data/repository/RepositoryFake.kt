@@ -32,8 +32,11 @@ internal abstract class RepositoryFake :
     override suspend fun loadMovieDetailsPreview(detailsUrl: String): DetailsResult =
         loadDetailsPreview(detailsUrl)
 
-    override suspend fun refreshDetailsExtras(details: ReleaseDetails): DetailsResult =
-        DetailsResult.Success(details, isStale = false)
+    override suspend fun loadFeedPreview(detailsUrl: String): ReleaseDetails? = null
+
+    override suspend fun refreshPlayback(details: ReleaseDetails): ReleaseDetails = details
+
+    override suspend fun refreshDetailsMetadata(details: ReleaseDetails): ReleaseDetails = details
 
     override suspend fun loadSeriesOverview(detailsUrl: String): SeriesOverviewResult =
         error("Unexpected loadSeriesOverview call")

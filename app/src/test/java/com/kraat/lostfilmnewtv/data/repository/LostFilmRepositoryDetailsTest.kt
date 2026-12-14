@@ -29,6 +29,43 @@ private const val GENERIC_TORRENT_URL =
 class LostFilmRepositoryDetailsTest : LostFilmRepositoryTestBase() {
 
     @Test
+    fun staleDetails_refreshOnceAndReuseFreshResult() = runTest {
+        val url = "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/"
+        val html = fixture("series-details.html")
+        var requests = 0
+        val repository = createRepository(
+            pageHandler = { error("Unexpected list fetch") },
+            detailsHandler = {
+                requests++
+                html
+            },
+        )
+        val cached = LostFilmDetailsParser { BASE_URL }.parseSeries(html, url, NOW - 86_400_000)
+        releaseDao.upsertDetails(cached.toEntity())
+
+        assertEquals(NOW, repository.refreshStaleDetails(url)?.fetchedAt)
+        assertEquals(NOW, repository.refreshStaleDetails(url)?.fetchedAt)
+        assertEquals(1, requests)
+    }
+
+    @Test
+    fun staleDetails_throttlesFailedRefresh() = runTest {
+        val url = "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/"
+        var requests = 0
+        val repository = createRepository(
+            pageHandler = { error("Unexpected list fetch") },
+            detailsHandler = {
+                requests++
+                throw IOException("Offline")
+            },
+        )
+
+        assertEquals(null, repository.refreshStaleDetails(url))
+        assertEquals(null, repository.refreshStaleDetails(url))
+        assertEquals(1, requests)
+    }
+
+    @Test
     fun loadDetails_enrichesSeriesWithTorrentLinkFromRedirectPage() = runTest {
         val repository = createRepository(
             pageHandler = { fixture("new-page-1.html") },
@@ -392,7 +429,7 @@ class LostFilmRepositoryDetailsTest : LostFilmRepositoryTestBase() {
     }
 
     @Test
-    fun refreshDetailsExtras_propagatesCancellationWhileRecoveringEpisodeId() = runTest {
+    fun refreshPlayback_propagatesCancellationWhileRecoveringEpisodeId() = runTest {
         val url = "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/"
         val preview = LostFilmDetailsParser { BASE_URL }.parseSeries(
             html = fixture("series-details.html"),
@@ -414,14 +451,44 @@ class LostFilmRepositoryDetailsTest : LostFilmRepositoryTestBase() {
             isAuthenticated = true,
         )
 
-        val failure = runCatching { repository.refreshDetailsExtras(preview) }.exceptionOrNull()
+        val failure = runCatching { repository.refreshPlayback(preview) }.exceptionOrNull()
 
         assertTrue(failure is CancellationException)
         assertEquals(cancelled.message, failure?.message)
     }
 
     @Test
-    fun refreshDetailsExtras_loadsTorrentLinks() = runTest {
+    fun feedPreviewUsesLocalSummaryWithoutNetworking() = runTest {
+        seedPage(1, NOW)
+        val summary = releaseDao.getPageSummaries(1).first()
+        val repository = createRepository(pageHandler = { error("Unexpected network request") })
+        val preview = requireNotNull(repository.loadFeedPreview(summary.detailsUrl))
+        assertEquals(summary.titleRu, preview.titleRu)
+        assertEquals(summary.posterUrl, preview.posterUrl)
+        assertEquals(summary.episodeNumber, preview.episodeNumber)
+        assertTrue(preview.torrentLinks.isEmpty())
+    }
+
+    @Test
+    fun independentCacheUpdatesPreserveBothResultsAndIgnorePreviousVersion() = runTest {
+        val url = "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/"
+        seedDetails(url, NOW)
+        val initial = requireNotNull(releaseDao.getReleaseDetails(url))
+        val links = initial.copy(playEpisodeId = "42", torrentLinksJson = "[]")
+        val metadata = initial.copy(isFavorite = true, seriesStatusRu = "OK")
+        releaseDao.updatePlayback(links)
+        releaseDao.updateMetadata(metadata)
+        assertEquals("42", releaseDao.getReleaseDetails(url)?.playEpisodeId)
+        releaseDao.updatePlayback(links.copy(playEpisodeId = "43"))
+        assertEquals(true, releaseDao.getReleaseDetails(url)?.isFavorite)
+        releaseDao.updateMetadata(initial.copy(fetchedAt = NOW - 1))
+        releaseDao.updatePlayback(initial.copy(fetchedAt = NOW - 1))
+        assertEquals("43", releaseDao.getReleaseDetails(url)?.playEpisodeId)
+        assertEquals("OK", releaseDao.getReleaseDetails(url)?.seriesStatusRu)
+    }
+
+    @Test
+    fun refreshPlayback_loadsTorrentLinks() = runTest {
         val detailsUrl = "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/"
         val previewDetails = LostFilmDetailsParser { BASE_URL }.parseSeries(
             html = fixture("series-details.html"),
@@ -444,8 +511,8 @@ class LostFilmRepositoryDetailsTest : LostFilmRepositoryTestBase() {
             isAuthenticated = true,
         )
 
-        val result = repository.refreshDetailsExtras(previewDetails) as DetailsResult.Success
+        val result = repository.refreshPlayback(previewDetails)
 
-        assertEquals(listOf("SD", "1080p", "720p"), result.details.torrentLinks.map { it.label })
+        assertEquals(listOf("SD", "1080p", "720p"), result.torrentLinks.map { it.label })
     }
 }
