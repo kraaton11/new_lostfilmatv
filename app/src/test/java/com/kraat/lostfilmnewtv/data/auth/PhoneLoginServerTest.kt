@@ -90,6 +90,50 @@ class PhoneLoginServerTest {
                 assertEquals(200, it.code)
                 assertEquals("""{"status":"ok"}""", it.body!!.string())
             }
+            http.newCall(Request.Builder().url(loginUrl).post(login).build()).execute().use {
+                assertEquals(401, it.code)
+            }
+            http.newCall(Request.Builder().url(captchaUrl).post(current).build()).execute().use {
+                assertEquals(401, it.code)
+            }
+        } finally {
+            server.stop()
+        }
+    }
+
+    @Test
+    fun sessionLimitsAttemptsAndExpires() {
+        val now = java.util.concurrent.atomic.AtomicLong(0L)
+        val calls = java.util.concurrent.atomic.AtomicInteger()
+        val server = PhoneLoginServer(
+            strings = strings,
+            login = { _, _, _ ->
+                calls.incrementAndGet()
+                PasswordLoginResult.InvalidCredentials
+            },
+            captcha = { byteArrayOf() },
+            lanAddress = { "127.0.0.1" },
+            clock = now::get,
+        )
+        try {
+            val url = server.start().toHttpUrl()
+            val form = FormBody.Builder()
+                .add("t", checkNotNull(url.fragment).removePrefix("t="))
+                .add("mail", "tv@example.test")
+                .add("pass", "fixture")
+                .build()
+            val request = Request.Builder().url(
+                checkNotNull(url.resolve("/login")),
+            ).post(form).build()
+            val http = OkHttpClient()
+            repeat(15) {
+                http.newCall(request).execute().use { assertEquals(200, it.code) }
+            }
+            http.newCall(request).execute().use { assertEquals(403, it.code) }
+            assertEquals(15, calls.get())
+            now.set(PhoneLoginServer.LOGIN_TTL_MS + 1)
+            http.newCall(request).execute().use { assertEquals(410, it.code) }
+            assertEquals(15, calls.get())
         } finally {
             server.stop()
         }

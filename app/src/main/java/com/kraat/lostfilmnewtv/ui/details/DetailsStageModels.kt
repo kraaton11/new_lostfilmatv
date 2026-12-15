@@ -97,7 +97,7 @@ fun buildDetailsStageUi(
     }
     val heroMetaLine = buildHeroMetaLine(details, labels)
     val heroStatusLine = buildHeroStatusLine(details, labels)
-    val showAccountActions = isAuthenticated && details?.kind == ReleaseKind.SERIES
+    val showAccountActions = isAuthenticated
     val favoriteAction = details
         ?.takeIf {
             showAccountActions &&

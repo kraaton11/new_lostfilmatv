@@ -68,7 +68,13 @@ class LostFilmLoginClient(
             .build()
         client.newCall(request).readCancellable { response ->
             if (!response.isSuccessful) throw IOException("Captcha HTTP ${response.code}")
-            response.body?.bytes() ?: throw IOException("Empty captcha body")
+            val body = response.body ?: throw IOException("Empty captcha body")
+            if (body.contentType()?.type?.let { it != "image" } == true) {
+                throw IOException("Invalid captcha content type")
+            }
+            val bytes = body.requireBounded().bytes()
+            if (!bytes.hasCaptchaImageSignature()) throw IOException("Invalid captcha image")
+            bytes
         }
     }
 
@@ -183,3 +189,16 @@ class LostFilmLoginClient(
             "Mozilla/5.0 (Android TV; LostFilmNewTV) AppleWebKit/537.36 Chrome/132.0.0.0 Safari/537.36"
     }
 }
+
+@Suppress("MagicNumber") // Standard file signatures.
+private val captchaImageSignatures = listOf(
+    "GIF87a".encodeToByteArray(),
+    "GIF89a".encodeToByteArray(),
+    byteArrayOf(0xff.toByte(), 0xd8.toByte(), 0xff.toByte()),
+    byteArrayOf(0x89.toByte(), 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a),
+)
+
+private fun ByteArray.hasCaptchaImageSignature(): Boolean =
+    captchaImageSignatures.any { signature ->
+        size > signature.size && signature.indices.all { this[it] == signature[it] }
+    }

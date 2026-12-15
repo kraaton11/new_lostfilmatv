@@ -5,14 +5,19 @@ import com.kraat.lostfilmnewtv.data.model.CatalogSort
 import com.kraat.lostfilmnewtv.data.model.FavoriteReleasesResult
 import com.kraat.lostfilmnewtv.data.model.PageState
 import com.kraat.lostfilmnewtv.data.model.SeriesStatus
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -755,9 +760,6 @@ class HomeViewModelPagingTest {
 
     @Test
     fun paging_staleCacheWithErrorMessage_isAppliedSoUserCanRetry() = runTest(dispatcher) {
-        // Оффлайн-пагинация: fallbackPageState отдаёт stale-кэш вместе с
-        // pagingErrorMessage. Такую эмиссию пропускать нельзя — иначе пользователь
-        // не видит ошибку, а onPagingRetry выходит по null-сообщению.
         val pageTwoFlow = MutableSharedFlow<PageState>(replay = 0, extraBufferCapacity = 4)
         val firstPageItem = homeSummary("https://www.lostfilm.today/series/e1/season_1/episode_1/")
         val cachedSecondPageItem =
@@ -766,22 +768,8 @@ class HomeViewModelPagingTest {
             homeSummary("https://www.lostfilm.today/series/e3/season_1/episode_1/")
         val repository = FakeHomeLostFilmRepository(
             pageResults = mapOf(
-                1 to PageState.Content(
-                    pageNumber = 1,
-                    items = listOf(firstPageItem),
-                    hasNextPage = true,
-                    isStale = false,
-                ),
-                // Номер повтора НЕ проверяем: из-за известной проблемы
-                // «retry re-requests the wrong page» (nextPage = pageNumber + 1
-                // после неудачной страницы) он равен 3, а не 2. Здесь нужен лишь
-                // результат, чтобы повторный collect не упал в fake.
-                3 to PageState.Content(
-                    pageNumber = 3,
-                    items = listOf(firstPageItem, cachedSecondPageItem, retriedPageItem),
-                    hasNextPage = false,
-                    isStale = false,
-                ),
+                1 to PageState.Content(1, listOf(firstPageItem), true, false),
+                3 to PageState.Content(3, listOf(firstPageItem, retriedPageItem), false, false),
             ),
             observePageFlows = mapOf(2 to pageTwoFlow),
         )
@@ -796,35 +784,37 @@ class HomeViewModelPagingTest {
         viewModel.onEndReached()
         advanceUntilIdle()
 
-        pageTwoFlow.tryEmit(
-            PageState.Content(
-                pageNumber = 2,
-                items = listOf(firstPageItem, cachedSecondPageItem),
-                hasNextPage = true,
-                isStale = true,
-                pagingErrorMessage = "Unable to load page 2",
-            ),
+        val fallback = PageState.Content(
+            pageNumber = 2,
+            items = listOf(firstPageItem, cachedSecondPageItem),
+            hasNextPage = true,
+            isStale = true,
+            pagingErrorMessage = "Unable to load page 2",
         )
+        pageTwoFlow.tryEmit(fallback)
         advanceUntilIdle()
 
-        // Эмиссия применена: мягкая ошибка видна, список заменён кэшем, спиннер погашен.
         assertEquals("Unable to load page 2", viewModel.uiState.value.pagingErrorMessage)
         assertEquals(listOf(firstPageItem, cachedSecondPageItem), viewModel.uiState.value.items)
         assertFalse(viewModel.uiState.value.isPaging)
 
-        val callsBeforeRetry = repository.observePageCalls.size
-        viewModel.onPagingRetry()
+        repeat(2) { retry ->
+            viewModel.onPagingRetry()
+            advanceUntilIdle()
+            assertEquals(listOf(1) + List(retry + 2) { 2 }, repository.observePageCalls)
+            if (retry == 0) {
+                pageTwoFlow.tryEmit(fallback.copy(hasNextPage = false))
+                advanceUntilIdle()
+            }
+        }
+        val refreshedItems = listOf(firstPageItem, cachedSecondPageItem, retriedPageItem)
+        pageTwoFlow.tryEmit(PageState.Content(2, refreshedItems, true, false))
         advanceUntilIdle()
-
-        // Главная проверка: повтор действительно собрал поток заново. Если бы
-        // onPagingRetry вышел по null-сообщению, observePageCalls не вырос бы.
-        assertEquals(callsBeforeRetry + 1, repository.observePageCalls.size)
-        // Повтор дошёл до данных и снял ошибку.
-        assertEquals(
-            listOf(firstPageItem, cachedSecondPageItem, retriedPageItem),
-            viewModel.uiState.value.items,
-        )
+        assertEquals(refreshedItems, viewModel.uiState.value.items)
         assertNull(viewModel.uiState.value.pagingErrorMessage)
+        viewModel.onEndReached()
+        advanceUntilIdle()
+        assertEquals(listOf(1, 2, 2, 2, 3), repository.observePageCalls)
     }
 
     @Test
@@ -1063,4 +1053,77 @@ class HomeViewModelPagingTest {
                 channelSyncs,
             )
         }
+
+    @Test
+    fun cancelledPageCannotClearSpinnerOfReplacementPage() = runTest(dispatcher) {
+        val firstItem = homeSummary("https://www.lostfilm.today/series/alpha/season_1/episode_1/")
+        val secondItem = homeSummary("https://www.lostfilm.today/series/beta/season_1/episode_1/")
+        val oldCleanup = CompletableDeferred<Unit>()
+        val newResult = CompletableDeferred<PageState>()
+        var pageTwoStarts = 0
+        val repository = FakeHomeLostFilmRepository(
+            pageResults = mapOf(1 to PageState.Content(1, listOf(firstItem), true, false)),
+            observePageFlows = mapOf(
+                2 to flow {
+                    if (++pageTwoStarts == 1) {
+                        try {
+                            awaitCancellation()
+                        } finally {
+                            withContext(NonCancellable) { oldCleanup.await() }
+                        }
+                    }
+                    emit(newResult.await())
+                },
+            ),
+        )
+        val viewModel =
+            createHomeViewModel(repository, SavedStateHandle(), ioDispatcher = dispatcher)
+        try {
+            viewModel.onStart()
+            advanceUntilIdle()
+            viewModel.onEndReached()
+            advanceUntilIdle()
+            viewModel.onRetry()
+            advanceUntilIdle()
+            repeat(3) { viewModel.onEndReached() }
+            advanceUntilIdle()
+            assertEquals(listOf(1, 2, 1, 2), repository.observePageCalls)
+            assertTrue(viewModel.uiState.value.isPaging)
+
+            oldCleanup.complete(Unit)
+            advanceUntilIdle()
+            assertTrue(viewModel.uiState.value.isPaging)
+            newResult.complete(PageState.Content(2, listOf(firstItem, secondItem), false, false))
+            advanceUntilIdle()
+            assertFalse(viewModel.uiState.value.isPaging)
+            assertEquals(listOf(firstItem, secondItem), viewModel.uiState.value.items)
+        } finally {
+            oldCleanup.complete(Unit)
+            newResult.cancel()
+            advanceUntilIdle()
+        }
+    }
+
+    @Test
+    fun cancellingCurrentPageStopsSpinnerAndKeepsPreviousItems() = runTest(dispatcher) {
+        val item = homeSummary("https://www.lostfilm.today/series/alpha/season_1/episode_1/")
+        val request = CompletableDeferred<PageState>()
+        val repository = FakeHomeLostFilmRepository(
+            pageResults = mapOf(1 to PageState.Content(1, listOf(item), true, false)),
+            observePageFlows = mapOf(2 to flow { emit(request.await()) }),
+        )
+        val viewModel =
+            createHomeViewModel(repository, SavedStateHandle(), ioDispatcher = dispatcher)
+        viewModel.onStart()
+        advanceUntilIdle()
+        viewModel.onEndReached()
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.isPaging)
+
+        request.cancel(CancellationException("cancel current page"))
+        advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.isPaging)
+        assertEquals(listOf(item), viewModel.uiState.value.items)
+        assertNull(viewModel.uiState.value.pagingErrorMessage)
+    }
 }

@@ -22,7 +22,9 @@ class LostFilmListParser(private val baseUrl: () -> String) {
     fun parse(html: String, pageNumber: Int, fetchedAt: Long = 0L): List<ReleaseSummary> {
         val document = Jsoup.parse(html, baseUrl())
 
-        val rows = document.select(".serials-list .row")
+        val rows = document.selectFirst(".serials-list")?.let { list ->
+            list.select(".row").takeIf { it.isNotEmpty() || list.children().isEmpty() }
+        } ?: throw LostFilmMarkupException("Unrecognized release list")
         val items = rows.mapIndexedNotNull { index, row ->
             try {
                 parseRow(

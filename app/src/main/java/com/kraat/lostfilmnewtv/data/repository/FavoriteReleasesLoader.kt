@@ -66,7 +66,11 @@ internal class FavoriteReleasesLoader(
     // Watched marks cache in memory to avoid repetitive AJAX network hits
     private val watchedMarksCache = ConcurrentHashMap<String, WatchedMarksCacheEntry>()
 
-    private data class WatchedMarksCacheEntry(val watchedIds: Set<String>, val fetchedAt: Long)
+    private data class WatchedMarksCacheEntry(
+        val watchedIds: Set<String>,
+        val coveredIds: Set<String>,
+        val fetchedAt: Long,
+    )
 
     // Cache of "released today" checks to avoid repetitive detail requests on every refresh
     private val publishedTodayCache = ConcurrentHashMap<String, PublishedTodayCacheEntry>()
@@ -90,6 +94,7 @@ internal class FavoriteReleasesLoader(
 
     suspend fun fetch(
         generation: Long,
+        previouslyWatched: Set<String>,
         onPartial: suspend (items: List<ReleaseSummary>, favoriteSeriesCount: Int) -> Unit,
     ): AllFavoriteReleasesFetch? {
         val favoriteSeries = favoriteRefreshRequests.withPermit { loadSeries() }
@@ -104,7 +109,8 @@ internal class FavoriteReleasesLoader(
             favoriteSeries.map { series ->
                 async {
                     favoriteRefreshRequests.withPermit {
-                        val result = loadSeriesEpisodes(series, fetchedAt, generation)
+                        val result =
+                            loadSeriesEpisodes(series, fetchedAt, generation, previouslyWatched)
                         val confirmed = result.items.filter {
                             it.releaseDateRu.isBlank() ||
                                 parseFavoriteReleaseDate(it.releaseDateRu)?.isBefore(today) == true
@@ -128,6 +134,7 @@ internal class FavoriteReleasesLoader(
         series: FavoriteSeriesRef,
         fetchedAt: Long,
         generation: Long,
+        previouslyWatched: Set<String>,
     ): SeriesLoadResult {
         val seasonsUrl = "${series.seriesUrl.trimEnd('/')}/seasons"
         val html = try {
@@ -150,13 +157,24 @@ internal class FavoriteReleasesLoader(
 
         val serialId = seasonEpisodesParser.parseSerialId(html)
         val unchecked = parseEpisodes(emptySet())
-        val watchedIds = if (serialId != null && unchecked.isNotEmpty()) {
-            getOrFetchWatchedMarks(serialId, seasonsUrl, series.seriesUrl, generation)
+        val episodeIds = seasonEpisodesParser.parseSeasonEpisodeIdsByUrl(html)
+        val watchedIds = if (serialId != null && unchecked.isNotEmpty() && episodeIds != null) {
+            val requiredIds = unchecked.mapNotNull { item -> episodeIds[item.detailsUrl] }.toSet()
+            getOrFetchWatchedMarks(serialId, seasonsUrl, series.seriesUrl, generation, requiredIds)
         } else {
-            emptySet()
+            null
         }
-        val items = if (watchedIds.isEmpty()) unchecked else parseEpisodes(watchedIds)
-        return SeriesLoadResult(items, loaded = true)
+        val items = when {
+            watchedIds == null -> unchecked.map { item ->
+                if (item.detailsUrl in previouslyWatched) item.copy(isWatched = true) else item
+            }
+            watchedIds.isEmpty() -> unchecked
+            else -> parseEpisodes(watchedIds)
+        }
+        return SeriesLoadResult(
+            items = items,
+            loaded = episodeIds != null && (unchecked.isEmpty() || watchedIds != null),
+        )
     }
 
     private suspend fun buildFeed(
@@ -204,7 +222,7 @@ internal class FavoriteReleasesLoader(
             .sortedByDescending { (_, date) -> date ?: LocalDate.MIN }
             .mapIndexed { index, (item, _) -> item.copy(positionInPage = index) }
 
-        if (!loadedAnySeasonPage) {
+        if (!loadedAnySeasonPage && rawItems.isEmpty()) {
             return null
         }
 
@@ -220,24 +238,32 @@ internal class FavoriteReleasesLoader(
         refererUrl: String,
         seriesUrl: String,
         generation: Long,
-    ): Set<String> {
+        requiredIds: Set<String>,
+    ): Set<String>? {
         val now = clock()
         val cacheEntry = cacheMutex.withLock {
-            if (generation != currentGeneration()) return emptySet()
+            if (generation != currentGeneration()) return null
             watchedMarksCache[serialId]
         }
-        return if (cacheEntry != null && now - cacheEntry.fetchedAt < WATCHED_MARKS_TTL_MS) {
+        val cacheFresh = cacheEntry != null &&
+            now - cacheEntry.fetchedAt < WATCHED_MARKS_TTL_MS &&
+            cacheEntry.coveredIds.containsAll(requiredIds)
+        return if (cacheFresh) {
             cacheEntry.watchedIds
         } else {
-            val fetched = fetchWatchedMarks(serialId, refererUrl, seriesUrl)
+            val fetched = fetchWatchedMarks(serialId, refererUrl, seriesUrl, requiredIds)
             if (fetched != null) {
                 cacheMutex.withLock {
                     if (generation == currentGeneration()) {
-                        watchedMarksCache[serialId] = WatchedMarksCacheEntry(fetched, now)
+                        watchedMarksCache[serialId] = WatchedMarksCacheEntry(
+                            watchedIds = fetched,
+                            coveredIds = requiredIds,
+                            fetchedAt = now,
+                        )
                     }
                 }
             }
-            fetched ?: cacheEntry?.watchedIds.orEmpty()
+            fetched
         }
     }
 
@@ -245,6 +271,7 @@ internal class FavoriteReleasesLoader(
         serialId: String,
         refererUrl: String,
         seriesUrl: String,
+        requiredIds: Set<String>,
     ): Set<String>? {
         val ajaxMarks = try {
             seasonEpisodesParser.parseWatchedEpisodeIds(
@@ -256,11 +283,14 @@ internal class FavoriteReleasesLoader(
         }
         return ajaxMarks?.takeIf { it.isNotEmpty() } ?: try {
             val rootHtml = httpClient.fetchDetails(seriesUrl)
-            seasonEpisodesParser.parseWatchedEpisodeIdsFromPage(rootHtml)
+            val marks = seasonEpisodesParser.parseWatchMarksFromPage(rootHtml)
+            marks.filterValues { it }.keys.takeIf {
+                requiredIds.isNotEmpty() && marks.keys.containsAll(requiredIds)
+            }
         } catch (e: IOException) {
             Log.w(TAG, "Failed to fetch watched state from series root page", e)
             null
-        }
+        } ?: ajaxMarks
     }
 
     private fun currentFavoriteReleaseDate(): LocalDate = Instant.ofEpochMilli(clock())

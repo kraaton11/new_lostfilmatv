@@ -240,4 +240,23 @@ class LostFilmParserHardeningTest {
         assertEquals("$BASE_URL/series/Alpha", series.single().seriesUrl)
         assertEquals("/Static/Images/1/Posters/image.jpg", series.single().posterUrl)
     }
+
+    @Test
+    fun favoriteSeries_skipsMovieCardsWithoutSubscriptionControls() {
+        val html = """
+            <div class="serials-list-box">
+                <div class="serial-box"><div class="subscribe-box active"></div>
+                    <a class="body" href="/series/Alpha"><div class="title-ru">Альфа</div></a>
+                </div>
+                <div class="serial-box">
+                    <img class="avatar" src="/Static/Images/1/Posters/image.jpg">
+                    <a class="body" href="/movies/Beta"><div class="title-ru">Бета</div></a>
+                </div>
+            </div>
+        """.trimIndent()
+
+        val series = LostFilmFavoriteSeriesParser { BASE_URL }.parse(html)
+
+        assertEquals(listOf("Альфа"), series.map { it.titleRu })
+    }
 }

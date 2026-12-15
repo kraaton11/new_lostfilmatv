@@ -36,12 +36,18 @@ class LostFilmScheduleParser(private val baseUrl: () -> String) {
             .textOrEmpty()
             .ifBlank { document.selectFirst(".schedule-list-page .title-ru").textOrEmpty() }
             .ifBlank { "Расписание" }
-        val listSchedule = parseListSchedule(document.selectFirst("table.schedule-list"), title)
-        if (listSchedule != null) {
-            return listSchedule
-        }
+        val modern = document.selectFirst("table.schedule-list")
+        val listSchedule = parseListSchedule(modern, title)
+        if (listSchedule != null && listSchedule.days.isNotEmpty()) return listSchedule
 
-        return parseTableSchedule(document.select(".schedule-list-table tr"), title)
+        val legacy = document.selectFirst("table.schedule-list-table")
+        val tableSchedule = legacy?.let {
+            parseTableSchedule(it.select("tr"), title).takeIf { schedule ->
+                schedule.days.isNotEmpty() || it.select("td a, td [onclick]").isEmpty()
+            }
+        }
+        return tableSchedule ?: listSchedule?.takeIf { modern?.select("td").isNullOrEmpty() }
+            ?: throw LostFilmMarkupException("Unable to parse schedule page")
     }
 
     private fun parseTableSchedule(rows: Iterable<Element>, title: String): ScheduleMonth {

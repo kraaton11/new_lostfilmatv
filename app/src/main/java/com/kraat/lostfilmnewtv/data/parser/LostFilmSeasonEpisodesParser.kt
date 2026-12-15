@@ -7,9 +7,9 @@ import com.kraat.lostfilmnewtv.data.model.SeriesGuideEpisode
 import com.kraat.lostfilmnewtv.data.model.SeriesGuideSeason
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
 
@@ -22,9 +22,11 @@ class LostFilmSeasonEpisodesParser(private val baseUrl: () -> String) {
     fun parseSerialId(html: String): String? =
         seasonSerialIdRegex.find(html)?.groupValues?.getOrNull(1)
 
-    fun parseWatchedEpisodeIdsFromPage(html: String): Set<String> {
-        val document = Jsoup.parse(html, baseUrl())
+    fun parseWatchedEpisodeIdsFromPage(html: String): Set<String> =
+        parseWatchMarksFromPage(html).filterValues { it }.keys
 
+    internal fun parseWatchMarksFromPage(html: String): Map<String, Boolean> {
+        val document = Jsoup.parse(html, baseUrl())
         return document.select(".haveseen-btn, .isawthat-btn")
             .mapNotNull { watchedElement ->
                 val isWatched = watchedElement.hasClass("checked") ||
@@ -35,27 +37,41 @@ class LostFilmSeasonEpisodesParser(private val baseUrl: () -> String) {
 
                 watchedElement.attr("data-episode")
                     .trim()
-                    .takeIf { isWatched && it.isNotEmpty() }
+                    .takeIf { it.isNotEmpty() }
+                    ?.let { it to isWatched }
             }
-            .toSet()
+            .toMap()
     }
 
-    fun parseWatchedEpisodeIds(response: String): Set<String> = runCatching {
-        val jsonElement = Json.parseToJsonElement(response)
-        val watchedIds = when (jsonElement) {
-            is JsonArray -> jsonElement
-            else -> jsonElement.jsonObject["data"]?.jsonArray
-        }
+    internal fun parseSeasonEpisodeIdsByUrl(html: String): Map<String, String>? {
+        val tables = Jsoup.parse(html, baseUrl())
+            .select("table.movie-parts-list, table.movie-details-block")
+        if (tables.isEmpty()) return null
 
-        watchedIds
-            ?.mapNotNull { element ->
-                element.jsonPrimitive.content
-                    .trim()
-                    .takeIf { it.isNotEmpty() }
+        val rows = tables.select("tr:has(.haveseen-btn), tr:has(td.beta + td.gamma)")
+        val episodes = rows.mapNotNull { parseEpisodeRow(it, emptySet()) }
+        return episodes.mapNotNull { row -> row.episodeId?.let { row.detailsUrl to it } }
+            .toMap()
+            .takeIf { episodes.size == rows.size }
+    }
+
+    fun parseWatchedEpisodeIds(response: String): Set<String>? {
+        val watchedIds = try {
+            when (val payload = Json.parseToJsonElement(response)) {
+                is JsonArray -> payload
+                else -> payload.jsonObject["data"]?.jsonArray
             }
-            ?.toSet()
-            .orEmpty()
-    }.getOrDefault(emptySet())
+        } catch (_: IllegalArgumentException) {
+            null
+        } ?: return null
+
+        val ids = watchedIds.mapNotNull { entry ->
+            (entry as? JsonPrimitive)?.content?.trim()?.takeIf { id ->
+                id.isNotEmpty() && id.all { it in '0'..'9' }
+            }
+        }
+        return ids.toSet().takeIf { ids.size == watchedIds.size }
+    }
 
     fun parseGuide(
         html: String,

@@ -89,4 +89,13 @@ class TorrentMagnetBuilderTest {
 
     private fun bencodeBytes(value: ByteArray): String =
         "${value.size}:" + String(value, Charsets.UTF_8)
+
+    @Test
+    fun rejectsTrailingBytesAndInvalidInfo() {
+        assertNull(TorrentMagnetBuilder.buildMagnet(SampleTorrent.bytes() + byteArrayOf(0)))
+        assertNull(
+            TorrentMagnetBuilder.buildMagnet(SampleTorrent.bytes().dropLast(1).toByteArray()),
+        )
+        assertNull(TorrentMagnetBuilder.buildMagnet("d4:info1:xe".toByteArray()))
+    }
 }

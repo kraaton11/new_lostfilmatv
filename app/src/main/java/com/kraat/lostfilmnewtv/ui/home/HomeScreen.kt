@@ -86,7 +86,6 @@ fun HomeScreen(
     val filteredPagingError = activeModeData.pagingErrorMessage.takeIf {
         isFilteredNewFeed &&
             state.newFavoritesStatus == null &&
-            state.canPageNewFeed &&
             activeItems.isEmpty()
     }
     val activeModeState = if (isFilteredNewFeed && state.newFavoritesStatus != null) {

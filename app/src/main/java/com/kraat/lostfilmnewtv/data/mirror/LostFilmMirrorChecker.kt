@@ -35,4 +35,4 @@ class LostFilmMirrorChecker @Inject constructor(okHttpClient: OkHttpClient) {
 }
 
 internal fun isLostFilmReleasePage(html: String): Boolean =
-    Jsoup.parse(html).selectFirst(".serials-list .row") != null
+    Jsoup.parse(html).selectFirst(".serials-list") != null

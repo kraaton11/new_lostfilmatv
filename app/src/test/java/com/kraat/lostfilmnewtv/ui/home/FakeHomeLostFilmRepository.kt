@@ -11,10 +11,12 @@ import com.kraat.lostfilmnewtv.data.model.SeriesStatus
 import com.kraat.lostfilmnewtv.data.model.WatchHistoryEntry
 import com.kraat.lostfilmnewtv.data.model.WatchHistoryFilter
 import com.kraat.lostfilmnewtv.data.repository.DetailsResult
+import com.kraat.lostfilmnewtv.data.repository.EpisodeWatchedChange
 import com.kraat.lostfilmnewtv.data.repository.RepositoryFake
 import com.kraat.lostfilmnewtv.data.repository.ScheduleResult
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.flow.flow
 
@@ -65,6 +67,10 @@ internal class FakeHomeLostFilmRepository(
         scheduleRequests += favoritesOnly
         return ScheduleResult.Error("not needed")
     }
+
+    val watchedChanges = MutableSharedFlow<EpisodeWatchedChange>(replay = 1)
+
+    override fun observeEpisodeWatchedChanges(): Flow<EpisodeWatchedChange> = watchedChanges
 
     val pageRequests = mutableListOf<Int>()
     val movieRequests = mutableListOf<Int>()

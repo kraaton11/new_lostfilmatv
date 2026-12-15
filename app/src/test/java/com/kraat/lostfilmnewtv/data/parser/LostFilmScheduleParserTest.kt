@@ -11,6 +11,14 @@ class LostFilmScheduleParserTest {
     private val parser = LostFilmScheduleParser { BASE_URL }
 
     @Test
+    fun malformedModernRowsFallBackToLegacySchedule() {
+        val legacy = fixture("schedule.html")
+        val modern = """<table class="schedule-list"><tr><td>Unknown row</td></tr></table>"""
+        val mixed = legacy.replace("</body>", "$modern</body>")
+        assertEquals(parser.parse(legacy), parser.parse(mixed))
+    }
+
+    @Test
     fun parse_readsDaysAndItemsFromScheduleTable() {
         val schedule = parser.parse(fixture("schedule.html"))
 
@@ -79,5 +87,16 @@ class LostFilmScheduleParserTest {
         val nextItem = schedule.days[1].items.single()
         assertEquals("Бухта вдов", nextItem.title)
         assertEquals("через 3 дня", nextItem.relativeDateLabel)
+    }
+
+    @Test
+    fun unknownMarkupIsRejectedButEmptyScheduleTableIsValid() {
+        assertEquals(
+            emptyList<Any>(),
+            parser.parse("""<table class="schedule-list"></table>""").days,
+        )
+        org.junit.Assert.assertThrows(LostFilmMarkupException::class.java) {
+            parser.parse("<main>Вход</main>")
+        }
     }
 }

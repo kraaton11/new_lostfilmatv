@@ -17,6 +17,7 @@ import com.kraat.lostfilmnewtv.data.network.SERIES_CATALOG_PAGE_SIZE
 import com.kraat.lostfilmnewtv.data.parser.LostFilmListParser
 import com.kraat.lostfilmnewtv.data.parser.LostFilmSeasonEpisodesParser
 import com.kraat.lostfilmnewtv.data.parser.LostFilmSeriesCatalogParser
+import com.kraat.lostfilmnewtv.data.parser.ReleaseWatchMarker
 import com.kraat.lostfilmnewtv.data.parser.hasLegacyArtwork
 import com.kraat.lostfilmnewtv.data.parser.toSummaryEntities
 import com.kraat.lostfilmnewtv.data.parser.toSummaryModels
@@ -232,19 +233,28 @@ internal class ReleaseFeedLoader(
                 fetchedAt = fetchedAt,
             )
         }
-        val itemsToPersist = mergeWatchedState(
-            pageNumber = pageNumber,
-            html = html,
-            parsedItems = parsedItems,
-            hasAuthenticatedSession = hasAuthenticatedSession,
-        )
+        val markers = if (hasAuthenticatedSession) {
+            listParser.parseWatchMarkers(
+                html,
+            )
+        } else {
+            emptyList()
+        }
+        val watchedStateByUrl = fetchWatchedStateByUrl(pageNumber, markers)
+        val itemsToPersist = mergeWatchedState(pageNumber, parsedItems, watchedStateByUrl)
+        val watchedStateComplete = markers.all { it.detailsUrl in watchedStateByUrl }
         val pageHasNext = hasNextPage(html, pageNumber, parsedItems.isNotEmpty())
         releaseDao.replacePage(
             pageNumber = pageNumber,
             summaries = itemsToPersist.toSummaryEntities(),
             metadata = PageCacheMetadataEntity(
                 pageNumber = pageNumber,
-                fetchedAt = fetchedAt,
+                fetchedAt = if (watchedStateComplete) {
+                    fetchedAt
+                } else {
+                    fetchedAt -
+                        NEW_RELEASES_ROOM_FRESH_MS
+                },
                 itemCount = parsedItems.size,
                 hasNextPage = pageHasNext,
             ),
@@ -261,7 +271,7 @@ internal class ReleaseFeedLoader(
             return PageState.Content(
                 pageNumber = pageNumber,
                 items = cachedItems,
-                hasNextPage = cachedMetadata.itemCount > 0,
+                hasNextPage = cachedMetadata.hasNextPage,
                 isStale = now - cachedMetadata.fetchedAt >= NEW_RELEASES_ROOM_FRESH_MS,
                 pagingErrorMessage = if (pageNumber > 1) {
                     exception.message ?: "Unable to load page $pageNumber"
@@ -292,18 +302,9 @@ internal class ReleaseFeedLoader(
 
     private suspend fun mergeWatchedState(
         pageNumber: Int,
-        html: String,
-        parsedItems: List<com.kraat.lostfilmnewtv.data.model.ReleaseSummary>,
-        hasAuthenticatedSession: Boolean,
-    ): List<com.kraat.lostfilmnewtv.data.model.ReleaseSummary> {
-        val watchedStateByUrl = if (hasAuthenticatedSession) {
-            fetchWatchedStateByUrl(
-                pageNumber = pageNumber,
-                html = html,
-            )
-        } else {
-            emptyMap()
-        }
+        parsedItems: List<ReleaseSummary>,
+        watchedStateByUrl: Map<String, Boolean>,
+    ): List<ReleaseSummary> {
         val itemsWithRemoteState = parsedItems.map { item ->
             watchedStateByUrl[item.detailsUrl]
                 ?.let { isWatched -> item.copy(isWatched = isWatched) }
@@ -319,9 +320,8 @@ internal class ReleaseFeedLoader(
 
     private suspend fun fetchWatchedStateByUrl(
         pageNumber: Int,
-        html: String,
+        watchMarkers: List<ReleaseWatchMarker>,
     ): Map<String, Boolean> {
-        val watchMarkers = listParser.parseWatchMarkers(html)
         if (watchMarkers.isEmpty()) {
             return emptyMap()
         }
