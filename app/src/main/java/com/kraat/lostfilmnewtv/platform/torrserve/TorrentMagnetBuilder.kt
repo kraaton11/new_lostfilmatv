@@ -67,7 +67,7 @@ object TorrentMagnetBuilder {
         val end = readDictEntries(torrentBytes, 0, 0) { key, span ->
             if (!entries.containsKey(key)) entries[key] = span
         } ?: return null
-        return if (end > 0) entries else null
+        return if (end == torrentBytes.size) entries else null
     }
 
     private fun readDictEntries(

@@ -31,8 +31,8 @@ class TorrServeActionHandler(
         // SiLO выдаёт видеопоток напрямую, без Android-клиента TorrServe.
         val baseUrl = siloServerBaseUrl().trim()
         val serverAvailable = baseUrl.isNotBlank() && siloServerClient?.isAvailable(baseUrl) == true
-        if (serverAvailable && openViaSiloServer(context, builtUrl, title, poster, baseUrl)) {
-            return TorrServeOpenResult.Success
+        if (serverAvailable) {
+            openViaSiloServer(context, builtUrl, title, poster, baseUrl)?.let { return it }
         }
 
         val clients = resolveClients()
@@ -63,7 +63,7 @@ class TorrServeActionHandler(
         title: String,
         poster: String,
         siloBaseUrl: String,
-    ): Boolean {
+    ): TorrServeOpenResult? {
         val taggedTitle = if (title.isNotBlank()) "[LF] $title" else ""
         val magnet = try {
             withContext(ioDispatcher) {
@@ -81,7 +81,7 @@ class TorrServeActionHandler(
         } catch (error: RuntimeException) {
             Log.w(TAG, "Could not build magnet for SiLO server", error)
             null
-        } ?: return false
+        } ?: return null
 
         val streamUrl = try {
             withContext(ioDispatcher) {
@@ -98,8 +98,14 @@ class TorrServeActionHandler(
         }
 
         // Сервер уже добавил торрент. Готовый поток открывает видеоплеер.
-        return withContext(mainDispatcher) {
-            streamUrl != null && launcher.launchVideo(context, streamUrl, taggedTitle)
+        return streamUrl?.let { url ->
+            withContext(mainDispatcher) {
+                if (launcher.launchVideo(context, url, taggedTitle)) {
+                    TorrServeOpenResult.Success
+                } else {
+                    TorrServeOpenResult.LaunchError
+                }
+            }
         }
     }
 

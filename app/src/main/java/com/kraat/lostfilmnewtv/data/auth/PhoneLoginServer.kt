@@ -31,6 +31,7 @@ class PhoneLoginServer(
     private val captcha: suspend () -> ByteArray,
     private val ttlMillis: Long = LOGIN_TTL_MS,
     private val lanAddress: () -> String? = ::findLanIpv4,
+    private val clock: () -> Long = System::currentTimeMillis,
 ) {
     private var server: Server? = null
 
@@ -49,7 +50,7 @@ class PhoneLoginServer(
         stop()
         val ip = lanAddress() ?: throw IOException("No LAN address")
         token = newLanSessionToken()
-        expiresAt = System.currentTimeMillis() + ttlMillis
+        expiresAt = clock() + ttlMillis
         attempts.set(0)
 
         var lastError: IOException? = null
@@ -94,6 +95,8 @@ class PhoneLoginServer(
 
     private inner class Server(ip: String, port: Int) : LanHttpServer(ip, port) {
         private val requestMutex = Mutex()
+
+        @Volatile
         private var authenticated = false
 
         fun close() {
@@ -101,7 +104,7 @@ class PhoneLoginServer(
         }
 
         override suspend fun serve(request: Request): Response {
-            if (System.currentTimeMillis() > expiresAt) {
+            if (clock() > expiresAt) {
                 return plain(Status.GONE, strings[R.string.phone_login_expired])
             }
             if (request.method == Method.GET && request.path == "/") {
@@ -116,7 +119,7 @@ class PhoneLoginServer(
             if (request.method != Method.POST) return plain(Status.NOT_FOUND, "Not found")
             if (request.hasQuery) return plain(Status.UNAUTHORIZED, "Unauthorized")
             val params = request.readForm() ?: return plain(Status.BAD_REQUEST, "Bad request")
-            if (!tokenMatches(params["t"]?.singleOrNull().orEmpty())) {
+            if (authenticated || !tokenMatches(params["t"]?.singleOrNull().orEmpty())) {
                 return plain(Status.UNAUTHORIZED, "Unauthorized")
             }
 
@@ -128,7 +131,10 @@ class PhoneLoginServer(
         }
 
         private suspend fun serveCaptcha(): Response = try {
-            val bytes = requestMutex.withLock { captcha() }
+            val bytes = requestMutex.withLock {
+                if (authenticated) return plain(Status.UNAUTHORIZED, "Unauthorized")
+                captcha()
+            }
             val mime = when {
                 bytes.isPng() -> "image/png"
                 bytes.isGif() -> "image/gif"
@@ -151,12 +157,9 @@ class PhoneLoginServer(
 
             val result = try {
                 requestMutex.withLock {
-                    if (authenticated) {
-                        PasswordLoginResult.Authenticated
-                    } else {
-                        login(mail, pass, captchaText).also {
-                            authenticated = it == PasswordLoginResult.Authenticated
-                        }
+                    if (authenticated) return plain(Status.UNAUTHORIZED, "Unauthorized")
+                    login(mail, pass, captchaText).also {
+                        authenticated = it == PasswordLoginResult.Authenticated
                     }
                 }
             } catch (error: kotlinx.coroutines.CancellationException) {

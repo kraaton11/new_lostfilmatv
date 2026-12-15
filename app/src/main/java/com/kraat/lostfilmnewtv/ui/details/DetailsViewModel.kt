@@ -103,8 +103,7 @@ class DetailsViewModel @Inject constructor(
 
         val needsFavoriteRefresh = isAuthenticated &&
             _uiState.value.details?.let { details ->
-                details.kind == ReleaseKind.SERIES &&
-                    (details.favoriteTargetId == null || details.isFavorite == null)
+                details.favoriteTargetId == null || details.isFavorite == null
             } == true
         val needsWatchedRefresh = isAuthenticated && _uiState.value.details?.playEpisodeId != null
 

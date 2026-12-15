@@ -88,7 +88,7 @@ class OkHttpLostFilmHttpClient(
     private fun accountOrigins(): Set<String> = accountOrigins(mirror)
 
     override suspend fun fetchNewPage(pageNumber: Int): String = withContext(Dispatchers.IO) {
-        executeLostFilm(expectReleasePage = pageNumber <= 1) { baseUrl ->
+        executeLostFilm(expectReleasePage = true) { baseUrl ->
             if (pageNumber <= 1) "$baseUrl/new/" else "$baseUrl/new/page_$pageNumber"
         }
     }

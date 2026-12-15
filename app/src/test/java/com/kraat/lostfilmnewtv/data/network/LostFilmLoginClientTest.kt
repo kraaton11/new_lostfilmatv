@@ -15,7 +15,15 @@ class LostFilmLoginClientTest {
         MockWebServer().use { server ->
             server.enqueue(MockResponse().addHeader("Set-Cookie", "challenge=abc; Path=/"))
             server.enqueue(MockResponse().setBody("""{"result":"ok","need_captcha":true}"""))
-            server.enqueue(MockResponse().setBody("captcha"))
+            val gif = java.util.Base64.getDecoder().decode(
+                "R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7",
+            )
+            server.enqueue(
+                MockResponse().setHeader(
+                    "Content-Type",
+                    "image/gif",
+                ).setBody(okio.Buffer().write(gif)),
+            )
             server.enqueue(
                 MockResponse().setBody("""{"result":"ok","success":true}""")
                     .addHeader("Set-Cookie", "lf_session=session-token; Path=/"),
@@ -27,7 +35,7 @@ class LostFilmLoginClientTest {
                 LostFilmLoginClient.LoginResult.NeedCaptcha,
                 client.login("tv@example.test", "p&ss", null),
             )
-            assertArrayEquals("captcha".toByteArray(), client.fetchCaptcha())
+            assertArrayEquals(gif, client.fetchCaptcha())
             val result = client.login(
                 "tv@example.test",
                 "p&ss",
@@ -77,5 +85,27 @@ class LostFilmLoginClientTest {
 
             assertEquals("session-token", result.session.cookies.single().value)
         }
+    }
+
+    @Test
+    fun captchaRejectsOversizedEmptyAndNonImageResponses() = runTest {
+        MockWebServer().use { server ->
+            val client = LostFilmLoginClient(OkHttpClient()) { server.url("/").toString() }
+            val bodies = listOf("x".repeat(RESPONSE_LIMIT.toInt() + 1), "", "<form>login</form>")
+            for (body in bodies) {
+                server.enqueue(MockResponse().setHeader("Content-Type", "image/gif").setBody(body))
+                val result = runCatching { client.fetchCaptcha() }
+                assertTrue(result.exceptionOrNull() is java.io.IOException)
+            }
+        }
+    }
+
+    @Test
+    fun captchaReportsTransportFailure() = runTest {
+        val client = LostFilmLoginClient(
+            OkHttpClient.Builder().addInterceptor { throw java.io.IOException("offline") }.build(),
+        )
+        val result = runCatching { client.fetchCaptcha() }
+        assertEquals("offline", result.exceptionOrNull()?.message)
     }
 }

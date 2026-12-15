@@ -337,6 +337,39 @@ class DetailsStageModelsTest {
     }
 
     @Test
+    fun buildStageUi_offersFavoriteAndWatchedActionsForAuthenticatedMovie() {
+        val ui = buildDetailsStageUi(
+            labels = labels,
+            state = DetailsUiState(
+                details = movieDetails().copy(
+                    favoriteTargetId = 915,
+                    isFavorite = false,
+                    playEpisodeId = "915000000",
+                ),
+                isWatched = false,
+                isFavoriteActionEnabled = true,
+                isWatchedActionEnabled = true,
+            ),
+            isAuthenticated = true,
+            availableTorrentRowsCount = 0,
+            playbackRow = null,
+            activeTorrServeRowId = null,
+            isTorrServeBusy = false,
+            torrServeMessageText = null,
+        )
+
+        val accountActions = setOf(
+            DetailsStageActionType.TOGGLE_FAVORITE,
+            DetailsStageActionType.TOGGLE_WATCHED,
+        )
+        assertEquals(
+            accountActions,
+            ui.secondaryActions.filter { it.enabled }.map { it.actionType }
+                .filter { it in accountActions }.toSet(),
+        )
+    }
+
+    @Test
     fun buildStageUi_handlesTorrServeFallback() {
         val ui = buildDetailsStageUi(
             labels = labels,

@@ -4,7 +4,7 @@ import android.text.TextUtils
 import com.kraat.lostfilmnewtv.AppStrings
 import com.kraat.lostfilmnewtv.R
 
-private val placeholder = Regex("""\{\{([a-z_]+)}}""")
+private val placeholder = Regex("""\{\{([a-z_]+)\}\}""")
 private val phoneLoginStrings = mapOf(
     "language" to R.string.phone_login_language,
     "title" to R.string.phone_login_title,

@@ -1,6 +1,7 @@
 package com.kraat.lostfilmnewtv.ui.home
 
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewModelScope
 import com.kraat.lostfilmnewtv.data.model.CatalogSort
 import com.kraat.lostfilmnewtv.data.model.FavoriteReleasesResult
 import com.kraat.lostfilmnewtv.data.model.PageState
@@ -8,6 +9,7 @@ import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
 import com.kraat.lostfilmnewtv.data.model.SeriesStatus
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -392,4 +394,33 @@ class HomeViewModelLifecycleTest {
             assertEquals(2, repository.favoriteReleaseCalls)
             assertEquals(listOf(addedAllNewItem), viewModel.uiState.value.favoriteItems)
         }
+
+    @Test
+    fun repeatedStartsKeepOneWatchSubscriptionUntilViewModelScopeEnds() = runTest(dispatcher) {
+        val item = homeSummary("https://www.lostfilm.today/series/alpha/season_1/episode_1/")
+        val repository = FakeHomeLostFilmRepository(
+            pageResults = mapOf(1 to PageState.Content(1, listOf(item), false, false)),
+        )
+        val viewModel =
+            createHomeViewModel(repository, SavedStateHandle(), ioDispatcher = dispatcher)
+        viewModel.onStart()
+        advanceUntilIdle()
+        repository.watchedChanges.emit(
+            com.kraat.lostfilmnewtv.data.repository.EpisodeWatchedChange(
+                item.detailsUrl,
+                isWatched = true,
+            ),
+        )
+        advanceUntilIdle()
+        assertEquals(true, viewModel.uiState.value.items.single().isWatched)
+
+        viewModel.onItemWatchedStateChanged(item.detailsUrl, isWatched = false)
+        repeat(3) { viewModel.onStart() }
+        advanceUntilIdle()
+        assertEquals(false, viewModel.uiState.value.items.single().isWatched)
+        assertEquals(1, repository.watchedChanges.subscriptionCount.value)
+        viewModel.viewModelScope.cancel()
+        advanceUntilIdle()
+        assertEquals(0, repository.watchedChanges.subscriptionCount.value)
+    }
 }

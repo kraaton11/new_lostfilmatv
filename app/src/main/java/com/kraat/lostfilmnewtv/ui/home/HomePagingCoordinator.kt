@@ -69,8 +69,7 @@ internal class HomePagingCoordinator(
             HomeFeedMode.AllNew -> {
                 if (md.pagingErrorMessage == null ||
                     md.isPaging ||
-                    state.isInitialLoading ||
-                    !md.hasNextPage
+                    state.isInitialLoading
                 ) {
                     return
                 }
@@ -104,6 +103,7 @@ internal class HomePagingCoordinator(
         val md = state.modeData(mode)
         when (mode) {
             HomeFeedMode.AllNew -> {
+                if (md.pagingErrorMessage != null) return
                 if (state.isInitialLoading ||
                     md.isPaging ||
                     !state.canPageNewFeed ||

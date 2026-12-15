@@ -827,7 +827,7 @@ class LostFilmRepositoryFavoritesFeedTest : LostFilmRepositoryTestBase() {
                         val index = slug.removePrefix("series").toInt()
                         favoriteSeriesSeasonsPageHtml(
                             seriesSlug = slug,
-                            serialId = "serialId$index",
+                            serialId = (1001 + index).toString(),
                             episodes = listOf(
                                 SeasonEpisodeRow(
                                     seasonNumber = 1,
@@ -836,7 +836,7 @@ class LostFilmRepositoryFavoritesFeedTest : LostFilmRepositoryTestBase() {
                                     releaseDateRu = startDate.plusDays(
                                         index.toLong(),
                                     ).format(dateFormatter),
-                                    episodeId = "series${index}001",
+                                    episodeId = "${1001 + index}001001",
                                 ),
                             ),
                         )
@@ -964,7 +964,7 @@ class LostFilmRepositoryFavoritesFeedTest : LostFilmRepositoryTestBase() {
 
         createRepository(
             pageHandler = { error("Unexpected list fetch") },
-            accountPageHandler = { "<html></html>" },
+            accountPageHandler = { """<div class="serials-list-box"></div>""" },
             isAuthenticated = true,
         )
         val refreshed = favoritesRepository.observeFavoriteReleases().last()
@@ -1033,7 +1033,7 @@ class LostFilmRepositoryFavoritesFeedTest : LostFilmRepositoryTestBase() {
         )
         createRepository(
             pageHandler = { error("Unexpected page request") },
-            accountPageHandler = { "<html></html>" },
+            accountPageHandler = { """<div class="serials-list-box"></div>""" },
             isAuthenticated = true,
             cachePreferences = preferences,
         )
@@ -1092,7 +1092,7 @@ class LostFilmRepositoryFavoritesFeedTest : LostFilmRepositoryTestBase() {
     fun switchingSessions_doesNotServeFreshFavoritesFromPreviousAccount() = runTest {
         createRepository(
             pageHandler = { fixture("new-page-1.html") },
-            accountPageHandler = { "<html></html>" },
+            accountPageHandler = { """<div class="serials-list-box"></div>""" },
             isAuthenticated = true,
         )
         releaseDao.replaceFavoriteReleasesCache(
@@ -1142,7 +1142,7 @@ class LostFilmRepositoryFavoritesFeedTest : LostFilmRepositoryTestBase() {
         )
         createRepository(
             pageHandler = { error("Unexpected list fetch") },
-            accountPageHandler = { "<html></html>" },
+            accountPageHandler = { """<div class="serials-list-box"></div>""" },
             isAuthenticated = true,
         )
 
@@ -1433,5 +1433,118 @@ class LostFilmRepositoryFavoritesFeedTest : LostFilmRepositoryTestBase() {
             NOW - 15 * 60 * 1000L,
             releaseDao.getFavoriteReleaseCacheMetadata()?.fetchedAt,
         )
+    }
+
+    @Test
+    fun invalidFavoriteSnapshotsKeepRoomCacheUntilValidEmptySnapshot() = runTest {
+        val item = FavoriteReleaseCacheEntity(
+            detailsUrl = "https://www.lostfilm.today/series/alpha/season_1/episode_2/",
+            kind = ReleaseKind.SERIES.name,
+            titleRu = "Alpha",
+            episodeTitleRu = null,
+            seasonNumber = 1,
+            episodeNumber = 2,
+            releaseDateRu = "14.03.2026",
+            posterUrl = "https://image.tmdb.org/t/p/w500/legacy.jpg",
+            positionInList = 0,
+            fetchedAt = NOW,
+            isWatched = true,
+        )
+        val metadata =
+            FavoriteReleaseCacheMetadataEntity(
+                fetchedAt = NOW,
+                favoriteSeriesCount = 1,
+                itemCount = 1,
+            )
+        releaseDao.replaceFavoriteReleasesCache(listOf(item), metadata)
+        var html: String? = null
+        createRepository(
+            pageHandler = { error("Unexpected list fetch") },
+            accountPageHandler = { html ?: throw IOException("offline") },
+            isAuthenticated = true,
+        )
+        val invalidPages = listOf(
+            null,
+            "<main>Unknown</main>",
+            "<form>Вход</form>",
+            """
+                <div class="serials-list-box">
+                    <div class="serial-box">
+                        <a class="body" href="/series/alpha"><span class="title-ru">Alpha</span></a>
+                        <div class="subscribe-box active"></div>
+                    </div>
+                    <div class="serial-box"><div class="subscribe-box active"></div></div>
+                </div>
+            """.trimIndent(),
+        )
+        for (invalid in invalidPages) {
+            html = invalid
+            val result = favoritesRepository.observeFavoriteReleases().last()
+            assertTrue(result is FavoriteReleasesResult.Unavailable)
+            assertEquals(listOf(item), releaseDao.getFavoriteReleasesCache())
+            assertEquals(metadata, releaseDao.getFavoriteReleaseCacheMetadata())
+        }
+        html = """<div class="serials-list-box"></div>"""
+        val result = favoritesRepository.observeFavoriteReleases().last()
+        val empty = result as FavoriteReleasesResult.Success
+        assertEquals(emptyList<Any>(), empty.items)
+        assertEquals(emptyList<FavoriteReleaseCacheEntity>(), releaseDao.getFavoriteReleasesCache())
+    }
+
+    @Test
+    fun failedWatchedSourcesRetainRoomMarkAndSuccessfulRetryClearsIt() = runTest {
+        var marks = """["1001001001"]"""
+        var offline = false
+        createRepository(
+            pageHandler = { error("Unexpected list fetch") },
+            accountPageHandler = {
+                """
+                    <div class="serials-list-box"><div class="serial-box">
+                        <div class="subscribe-box active"></div>
+                        <a class="body" href="/series/alpha"><div class="title-ru">Alpha</div></a>
+                    </div></div>
+                """.trimIndent()
+            },
+            detailsHandler = { url ->
+                if (url.endsWith("/seasons")) {
+                    favoriteSeriesSeasonsPageHtml(
+                        seriesSlug = "alpha",
+                        serialId = "1001",
+                        episodes = listOf(
+                            SeasonEpisodeRow(1, 1, "Pilot", "15.02.2026", "1001001001"),
+                        ),
+                    )
+                } else {
+                    "<form>Вход</form>"
+                }
+            },
+            watchedEpisodeMarksHandler = {
+                if (offline) throw IOException("offline")
+                marks
+            },
+            isAuthenticated = true,
+        )
+
+        assertTrue(
+            favoritesRepository.observeFavoriteReleases().last() is FavoriteReleasesResult.Success,
+        )
+        assertTrue(releaseDao.getFavoriteReleasesCache().single().isWatched)
+        advanceClockBy(31 * 60 * 1000L)
+        marks = "{"
+        assertTrue(
+            favoritesRepository.observeFavoriteReleases().last() is FavoriteReleasesResult.Partial,
+        )
+        assertTrue(releaseDao.getFavoriteReleasesCache().single().isWatched)
+        offline = true
+        assertTrue(
+            favoritesRepository.observeFavoriteReleases().last() is FavoriteReleasesResult.Partial,
+        )
+        assertTrue(releaseDao.getFavoriteReleasesCache().single().isWatched)
+        offline = false
+        marks = "[]"
+        assertTrue(
+            favoritesRepository.observeFavoriteReleases().last() is FavoriteReleasesResult.Success,
+        )
+        assertFalse(releaseDao.getFavoriteReleasesCache().single().isWatched)
     }
 }

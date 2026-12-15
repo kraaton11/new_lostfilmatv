@@ -3,8 +3,10 @@ package com.kraat.lostfilmnewtv.ui.home
 import com.kraat.lostfilmnewtv.data.model.PageState
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.update
@@ -25,9 +27,36 @@ internal class HomeFeedLoader(
     private val onFreshAllNewContent: () -> Unit,
     private val continueFilteredFeed: (Int) -> Unit,
 ) {
+    private val requestLock = Any()
     private var loadJob: Job? = null
+    private var pagingPage: Int? = null
+    private var requestGeneration = 0L
 
-    internal fun isActive(): Boolean = loadJob?.isActive == true
+    private fun startRequest(
+        page: Int? = null,
+        transform: (HomeUiState) -> HomeUiState,
+        collect: suspend CoroutineScope.(Long) -> Unit,
+    ) {
+        val job = synchronized(requestLock) {
+            if (page != null && page == pagingPage && uiState.value.isPaging) return
+            val generation = ++requestGeneration
+            loadJob?.cancel()
+            pagingPage = page
+            uiState.update(transform)
+            scope.launch(ioDispatcher, start = CoroutineStart.LAZY) {
+                collect(generation)
+            }.also { loadJob = it }
+        }
+        job.start()
+    }
+
+    private fun updateCurrentRequest(generation: Long, transform: (HomeUiState) -> HomeUiState) {
+        synchronized(requestLock) {
+            if (generation == requestGeneration) uiState.update(transform)
+        }
+    }
+
+    internal fun isActive(): Boolean = synchronized(requestLock) { loadJob?.isActive == true }
 
     internal fun loadPage(pageNumber: Int, isPagingRequest: Boolean) {
         if (pageNumber == 1 && !isPagingRequest) {
@@ -38,8 +67,7 @@ internal class HomeFeedLoader(
     }
 
     internal fun observeAllNewPage() {
-        loadJob?.cancel()
-        uiState.update { state ->
+        startRequest(transform = { state ->
             state.copy(
                 isInitialLoading = true,
                 fullScreenErrorMessage = null,
@@ -50,8 +78,7 @@ internal class HomeFeedLoader(
                     contentState = HomeModeContentState.Loading,
                 )
             }
-        }
-        loadJob = scope.launch(ioDispatcher) {
+        }) { generation ->
             var hadCacheEmission = false
             var sawFreshContent = false
             repository.observePage(1)
@@ -74,7 +101,7 @@ internal class HomeFeedLoader(
                     when (result) {
                         is PageState.Content -> {
                             val isStale = result.isStale
-                            uiState.update { state ->
+                            updateCurrentRequest(generation) { state ->
                                 state.copy(
                                     isInitialLoading = false,
                                     fullScreenErrorMessage = null,
@@ -108,7 +135,7 @@ internal class HomeFeedLoader(
                         }
                         is PageState.Error -> {
                             if (hadCacheEmission) {
-                                uiState.update { state ->
+                                updateCurrentRequest(generation) { state ->
                                     state.copy(
                                         isInitialLoading = false,
                                     ).updateMode(HomeFeedMode.AllNew) { md ->
@@ -119,7 +146,7 @@ internal class HomeFeedLoader(
                                     }.let(resolveSelection)
                                 }
                             } else {
-                                uiState.update { state ->
+                                updateCurrentRequest(generation) { state ->
                                     state.copy(
                                         isInitialLoading = false,
                                         fullScreenErrorMessage = result.message,
@@ -137,6 +164,7 @@ internal class HomeFeedLoader(
                         }
                     }
                 }
+            ensureActive()
             continueFilteredFeed(0)
         }
     }
@@ -146,8 +174,7 @@ internal class HomeFeedLoader(
         val initialState = uiState.value
         val startingFilter = initialState.newReleaseFilter
         val startingVisibleCount = initialState.visibleNewItems.size
-        loadJob?.cancel()
-        uiState.update { state ->
+        startRequest(page = pageNumber.takeIf { isPagingRequest }, transform = { state ->
             state.copy(
                 isInitialLoading = !isPagingRequest,
                 fullScreenErrorMessage = if (isPagingRequest) {
@@ -166,8 +193,7 @@ internal class HomeFeedLoader(
                     },
                 )
             }
-        }
-        loadJob = scope.launch(ioDispatcher) {
+        }) { generation ->
             var appliedEmission = false
             try {
                 repository.observePage(pageNumber).collect { result ->
@@ -180,7 +206,7 @@ internal class HomeFeedLoader(
                             if (result.isStale && result.pagingErrorMessage == null) return@collect
                             appliedEmission = true
                             val updatedItems = result.items
-                            uiState.update { state ->
+                            updateCurrentRequest(generation) { state ->
                                 state.copy(
                                     isInitialLoading = false,
                                     fullScreenErrorMessage = null,
@@ -189,7 +215,11 @@ internal class HomeFeedLoader(
                                         items = updatedItems,
                                         isPaging = false,
                                         pagingErrorMessage = result.pagingErrorMessage,
-                                        nextPage = result.pageNumber + 1,
+                                        nextPage = if (result.pagingErrorMessage == null) {
+                                            result.pageNumber + 1
+                                        } else {
+                                            pageNumber
+                                        },
                                         hasNextPage = result.hasNextPage,
                                         contentState = HomeModeContentState.Content(updatedItems),
                                     )
@@ -201,7 +231,19 @@ internal class HomeFeedLoader(
                         }
                         is PageState.Error -> {
                             appliedEmission = true
-                            uiState.update { state ->
+                            updateCurrentRequest(generation) { state ->
+                                if (isPagingRequest &&
+                                    state.modeData(HomeFeedMode.AllNew).items.isNotEmpty()
+                                ) {
+                                    return@updateCurrentRequest state.updateMode(
+                                        HomeFeedMode.AllNew,
+                                    ) { md ->
+                                        md.copy(
+                                            isPaging = false,
+                                            pagingErrorMessage = result.message,
+                                        )
+                                    }
+                                }
                                 state.copy(
                                     isInitialLoading = false,
                                     fullScreenErrorMessage = result.message,
@@ -216,6 +258,7 @@ internal class HomeFeedLoader(
                         }
                     }
                 }
+                ensureActive()
                 if (appliedEmission) {
                     val visibleCount = if (uiState.value.newReleaseFilter ==
                         startingFilter
@@ -233,7 +276,7 @@ internal class HomeFeedLoader(
                 // LostFilmRepositoryImpl так не заканчивает, но полагаться на это
                 // нельзя.
                 if (!appliedEmission) {
-                    uiState.update { state ->
+                    updateCurrentRequest(generation) { state ->
                         state.updateMode(HomeFeedMode.AllNew) { md -> md.copy(isPaging = false) }
                     }
                 }

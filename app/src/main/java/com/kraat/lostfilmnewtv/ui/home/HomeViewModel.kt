@@ -275,9 +275,12 @@ class HomeViewModel @Inject constructor(
         loadNewFavorites = { interactionCoordinator.loadNewFavorites() },
     )
 
+    private var watchedChangesJob: Job? = null
+
     fun onStart() {
         lifecycleCoordinator.onStart(initialSelectedMode)
-        viewModelScope.launch {
+        if (watchedChangesJob != null) return
+        watchedChangesJob = viewModelScope.launch {
             repository.observeEpisodeWatchedChanges().collect { change ->
                 onItemWatchedStateChanged(change.detailsUrl, change.isWatched)
             }

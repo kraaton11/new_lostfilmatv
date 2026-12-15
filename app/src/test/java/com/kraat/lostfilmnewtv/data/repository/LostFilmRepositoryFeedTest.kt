@@ -206,15 +206,23 @@ class LostFilmRepositoryFeedTest : LostFilmRepositoryTestBase() {
                 itemCount = 1,
             ),
         )
+        var response = "{"
         val repository = createRepository(
             pageHandler = { fixture("new-page-1.html") },
-            watchedEpisodeMarksHandler = { "[]" },
+            watchedEpisodeMarksHandler = { response },
             isAuthenticated = true,
         )
 
         val result = repository.loadPage(1) as PageState.Content
 
-        assertFalse(result.items.first { it.detailsUrl == watchedDetailsUrl }.isWatched)
+        assertTrue(result.items.first { it.detailsUrl == watchedDetailsUrl }.isWatched)
+        assertTrue(releaseDao.getSummary(watchedDetailsUrl)?.isWatched == true)
+        response = "<form>Вход</form>"
+        repository.loadPage(1)
+        assertTrue(releaseDao.getSummary(watchedDetailsUrl)?.isWatched == true)
+        response = "[]"
+        val retried = repository.loadPage(1) as PageState.Content
+        assertFalse(retried.items.first { it.detailsUrl == watchedDetailsUrl }.isWatched)
         assertFalse(releaseDao.getSummary(watchedDetailsUrl)?.isWatched == true)
     }
 
@@ -290,5 +298,55 @@ class LostFilmRepositoryFeedTest : LostFilmRepositoryTestBase() {
         assertEquals(2, contents.size)
         assertTrue(contents.all { it.isStale })
         assertEquals(cachedAt, releaseDao.getPageMetadata(1)?.fetchedAt)
+    }
+
+    @Test
+    fun failedPageUsesCachedPaginationMetadata() = runTest {
+        seedPage(pageNumber = 2, fetchedAt = NOW - 30 * 60 * 1000L)
+        val repository = createRepository(pageHandler = { throw IOException("offline") })
+
+        for (hasNext in listOf(false, true)) {
+            val metadata = requireNotNull(releaseDao.getPageMetadata(2))
+            releaseDao.upsertPageMetadata(metadata.copy(hasNextPage = hasNext))
+            val fallback = repository.loadPage(2) as PageState.Content
+            assertEquals(2, fallback.pageNumber)
+            assertEquals(hasNext, fallback.hasNextPage)
+            assertEquals("offline", fallback.pagingErrorMessage)
+        }
+    }
+
+    @Test
+    fun unexpectedHtmlDoesNotReplaceCachedPage() = runTest {
+        val cachedAt = NOW - 30 * 60 * 1000L
+        seedPage(pageNumber = 2, fetchedAt = cachedAt)
+        val cached = releaseDao.getPageSummaries(2)
+        for (html in listOf("<h1>Ошибка</h1>", "<form>Вход</form>", "<main>Unknown</main>")) {
+            val repository = createRepository(pageHandler = { html })
+            val fallback = repository.loadPage(2) as PageState.Content
+            assertEquals(cached.map { it.detailsUrl }, fallback.items.map { it.detailsUrl })
+            assertEquals(cached, releaseDao.getPageSummaries(2))
+            assertEquals(cachedAt, releaseDao.getPageMetadata(2)?.fetchedAt)
+        }
+    }
+
+    @Test
+    fun validEmptyPageReplacesCacheAndKeepsTerminalMetadataOnFallback() = runTest {
+        seedPage(pageNumber = 2, fetchedAt = NOW - 30 * 60 * 1000L)
+        var offline = false
+        val repository = createRepository(
+            pageHandler = {
+                if (offline) throw IOException("offline")
+                """<div class="serials-list"></div>"""
+            },
+        )
+        val empty = repository.loadPage(2) as PageState.Content
+        assertEquals(emptyList<Any>(), empty.items)
+        assertFalse(empty.hasNextPage)
+        assertEquals(0, releaseDao.getPageMetadata(2)?.itemCount)
+        offline = true
+        val fallback = repository.loadPage(2) as PageState.Content
+        assertEquals(2, fallback.pageNumber)
+        assertFalse(fallback.hasNextPage)
+        assertEquals("offline", fallback.pagingErrorMessage)
     }
 }

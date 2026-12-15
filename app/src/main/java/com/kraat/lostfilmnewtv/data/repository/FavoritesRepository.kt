@@ -178,7 +178,11 @@ class FavoritesRepositoryImpl(
                 val partialFetch = AtomicReference<AllFavoriteReleasesFetch?>(null)
                 val fetched = withContext(Dispatchers.IO) {
                     withTimeoutOrNull(refreshTimeoutMillis) {
-                        loader.fetch(generation) { items, total ->
+                        val previouslyWatched = releaseDao.getFavoriteReleasesCache()
+                            .filter { it.isWatched }
+                            .map { it.detailsUrl }
+                            .toSet()
+                        loader.fetch(generation, previouslyWatched) { items, total ->
                             partialFetch.set(AllFavoriteReleasesFetch(items, total))
                             favoriteReleasesCacheMutex.withLock {
                                 if (generation == sessionGeneration) {
