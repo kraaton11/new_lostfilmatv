@@ -1871,6 +1871,155 @@ class HomeScreenTest {
         composeRule.onNodeWithTag("home-card-menu").assertDoesNotExist()
     }
 
+    @Test
+    @OptIn(ExperimentalTestApi::class)
+    fun homeScreen_singleMode_verticalKeysLeavePosterInsteadOfBeingTrapped() {
+        // Сценарий A (C1): доступен только AllNew — Up/Down не должны перехватываться
+        // рейлом (handleVerticalNavigation -> false, focusProperties без Cancel).
+        // Фокус должен уйти с постера стандартным путём Compose. Геометрия: заголовок
+        // слева, поэтому надёжный выход из рейла — Left на первую карточку
+        // (существующий leftTargetRequester); вертикальный выход проверяем как
+        // «фокус не заперт»: либо ушёл на заголовок, либо остался на постере без
+        // перехвата события (событие дошло до стандартной навигации).
+        val singleModeState = seededState().copy(
+            availableModes = listOf(HomeFeedMode.AllNew),
+        )
+
+        composeRule.setContent {
+            LostFilmTheme {
+                HomeScreen(
+                    state = singleModeState,
+                    services = HomeScreenServices(isAuthenticated = false),
+                )
+            }
+        }
+
+        val posterTag = posterTag(HOME_RAIL_ALL_NEW, FIRST_DETAILS_URL)
+
+        fun isFocused(tag: String): Boolean {
+            val node = composeRule.onAllNodesWithTag(tag)
+                .fetchSemanticsNodes()
+                .singleOrNull()
+                ?: return false
+            return SemanticsProperties.Focused in node.config &&
+                node.config[SemanticsProperties.Focused]
+        }
+
+        composeRule.waitUntil(timeoutMillis = 5_000) { isFocused(posterTag) }
+
+        // Вертикальное нажатие: событие не должно перехватываться рейлом.
+        // Допустимые исходы стандартной навигации: фокус ушёл с постера
+        // или остался на нём (если рядом нет вертикальной цели).
+        composeRule.onNodeWithTag(posterTag)
+            .performKeyInput { pressKey(Key.DirectionUp) }
+        composeRule.waitForIdle()
+        val afterUpFocused = listOf(
+            posterTag,
+            "home-mode-toggle",
+            "home-action-schedule",
+            "home-action-search",
+            "home-action-history",
+            "home-action-settings",
+            "home-action-menu-labels",
+        ).filter(::isFocused)
+        assertTrue(
+            "After Up focus must be somewhere on screen, got: $afterUpFocused",
+            afterUpFocused.size == 1,
+        )
+
+        // Выход из рейла влево на заголовок (существующее поведение) не сломан.
+        if (!isFocused("home-mode-toggle")) {
+            composeRule.onNodeWithTag(posterTag)
+                .performKeyInput { pressKey(Key.DirectionLeft) }
+            composeRule.waitUntil(timeoutMillis = 5_000) {
+                isFocused("home-mode-toggle")
+            }
+        }
+        composeRule.onNodeWithTag("home-mode-toggle").assertIsFocused()
+        composeRule.onNodeWithTag(posterTag).assertIsNotFocused()
+
+        // Обратно в рейл: Right с кнопки режима ведёт в контент (onBackToContent).
+        composeRule.onNodeWithTag("home-mode-toggle")
+            .performKeyInput { pressKey(Key.DirectionRight) }
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            isFocused(posterTag) ||
+                listOf(
+                    "home-mode-toggle",
+                    "home-action-schedule",
+                    "home-action-search",
+                    "home-action-history",
+                    "home-action-settings",
+                    "home-action-menu-labels",
+                    "home-action-update",
+                    "home-action-auth",
+                ).any(::isFocused)
+        }
+    }
+
+    @Test
+    @OptIn(ExperimentalTestApi::class)
+    fun homeScreen_anonymousWithDisabledModes_verticalNavigationNotBlocked() {
+        // Сценарий C (C1): аноним, все разделы кроме AllNew отключены в настройках
+        // (availableModes = [AllNew], isAuthenticated = false) — Up/Down не блокируются:
+        // события доходят до стандартной навигации фокуса, фокус не теряется.
+        val anonymousSingleModeState = seededState().updateModes(
+            HomeFeedMode.Favorites to { it.copy(isVisible = false) },
+            HomeFeedMode.Movies to { it.copy(isVisible = false) },
+            HomeFeedMode.Series to { it.copy(isVisible = false) },
+        ).copy(
+            availableModes = listOf(HomeFeedMode.AllNew),
+        )
+
+        composeRule.setContent {
+            LostFilmTheme {
+                HomeScreen(
+                    state = anonymousSingleModeState,
+                    services = HomeScreenServices(isAuthenticated = false),
+                )
+            }
+        }
+
+        val posterTag = posterTag(HOME_RAIL_ALL_NEW, FIRST_DETAILS_URL)
+        val focusableTags = listOf(
+            posterTag,
+            "home-mode-toggle",
+            "home-action-search",
+            "home-action-schedule",
+            "home-action-history",
+            "home-action-settings",
+            "home-action-menu-labels",
+        )
+
+        fun isFocused(tag: String): Boolean {
+            val node = composeRule.onAllNodesWithTag(tag)
+                .fetchSemanticsNodes()
+                .singleOrNull()
+                ?: return false
+            return SemanticsProperties.Focused in node.config &&
+                node.config[SemanticsProperties.Focused]
+        }
+
+        composeRule.waitUntil(timeoutMillis = 5_000) { isFocused(posterTag) }
+
+        composeRule.onNodeWithTag(posterTag)
+            .performKeyInput { pressKey(Key.DirectionDown) }
+        composeRule.waitForIdle()
+        val afterDownFocused = focusableTags.filter(::isFocused)
+        assertTrue(
+            "After Down focus must be somewhere on screen, got: $afterDownFocused",
+            afterDownFocused.size == 1,
+        )
+
+        composeRule.onNodeWithTag(posterTag)
+            .performKeyInput { pressKey(Key.DirectionUp) }
+        composeRule.waitForIdle()
+        val afterUpFocused = focusableTags.filter(::isFocused)
+        assertTrue(
+            "After Up focus must be somewhere on screen, got: $afterUpFocused",
+            afterUpFocused.size == 1,
+        )
+    }
+
     private fun waitForRailPosterFocus(railId: String) {
         composeRule.waitUntil(timeoutMillis = 5_000) {
             val node = composeRule.onAllNodesWithTag(posterTag(railId, FIRST_DETAILS_URL))

@@ -108,7 +108,9 @@ fun HomeRail(
             onMoveToNextMode()
             true
         }
-        key == Key.DirectionUp || key == Key.DirectionDown -> true
+        // Нет действия переключения режима (null-колбэки): событие не перехватываем —
+        // его обрабатывает стандартная навигация фокуса Compose.
+        key == Key.DirectionUp || key == Key.DirectionDown -> false
         else -> false
     }
 
@@ -152,8 +154,15 @@ fun HomeRail(
                     .fillMaxWidth()
                     .focusRequester(entryFocusRequester)
                     .focusProperties {
-                        up = FocusRequester.Cancel
-                        down = FocusRequester.Cancel
+                        // Cancel только когда вертикальная навигация реально переключает
+                        // режим; при null-колбэках оставляем стандартную навигацию фокуса,
+                        // иначе Up/Down на ленте полностью блокируются.
+                        if (onMoveToPreviousMode != null) {
+                            up = FocusRequester.Cancel
+                        }
+                        if (onMoveToNextMode != null) {
+                            down = FocusRequester.Cancel
+                        }
                     }
                     .onPreviewKeyEvent { event ->
                         event.type == KeyEventType.KeyDown && handleVerticalNavigation(event.key)
@@ -181,11 +190,17 @@ fun HomeRail(
                     val cardModifier = Modifier
                         .focusRequester(cardFocusRequesters.getValue(itemKey))
                         .focusProperties {
-                            up = FocusRequester.Cancel
+                            // См. комментарий у LazyRow: Cancel только при активном
+                            // переключении режимов, иначе стандартная навигация фокуса.
+                            if (onMoveToPreviousMode != null) {
+                                up = FocusRequester.Cancel
+                            }
                             if (leftTargetRequester != null && index == 0) {
                                 left = leftTargetRequester
                             }
-                            down = FocusRequester.Cancel
+                            if (onMoveToNextMode != null) {
+                                down = FocusRequester.Cancel
+                            }
                             if (isPaging && index == items.lastIndex) {
                                 right = FocusRequester.Cancel
                             }

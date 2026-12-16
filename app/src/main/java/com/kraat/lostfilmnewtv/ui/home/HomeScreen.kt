@@ -514,8 +514,19 @@ fun HomeScreen(
                         isHomeMenuFocused = false
                     }
                 },
-                onMoveToPreviousMode = { switchModeFromRail(offset = -1) },
-                onMoveToNextMode = { switchModeFromRail(offset = 1) },
+                // При одном доступном режиме вертикальная навигация не должна
+                // перехватываться рейлом: null-колбэки оставляют Up/Down стандартной
+                // системе фокуса Compose (иначе фокус «запирается» на карточке).
+                onMoveToPreviousMode = if (modeSwitchOrder.size >= 2) {
+                    { switchModeFromRail(offset = -1) }
+                } else {
+                    null
+                },
+                onMoveToNextMode = if (modeSwitchOrder.size >= 2) {
+                    { switchModeFromRail(offset = 1) }
+                } else {
+                    null
+                },
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()

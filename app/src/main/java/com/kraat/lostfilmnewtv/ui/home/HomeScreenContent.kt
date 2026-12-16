@@ -26,6 +26,9 @@ import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
 import com.kraat.lostfilmnewtv.data.model.SeriesStatus
 import com.kraat.lostfilmnewtv.ui.theme.HomeTextSecondary
 
+// Nullable-колбэки режимов: null = переключение невозможно (один доступный режим),
+// рейл не перехватывает Up/Down — их обрабатывает стандартная навигация фокуса Compose.
+@Suppress("CyclomaticComplexMethod")
 @Composable
 internal fun RowScope.HomeContentColumn(
     state: HomeUiState,
@@ -65,8 +68,10 @@ internal fun RowScope.HomeContentColumn(
     onItemFocused: (String) -> Unit,
     onItemLongClick: (ReleaseSummary) -> Unit,
     onRailFocusChanged: (Boolean) -> Unit,
-    onMoveToPreviousMode: () -> Unit,
-    onMoveToNextMode: () -> Unit,
+    // Nullable: null = переключение режима невозможно (доступен один режим),
+    // рейл не перехватывает Up/Down — их обрабатывает стандартная навигация фокуса.
+    onMoveToPreviousMode: (() -> Unit)?,
+    onMoveToNextMode: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     Column(
