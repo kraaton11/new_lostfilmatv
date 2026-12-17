@@ -2,7 +2,9 @@ package com.kraat.lostfilmnewtv.ui.home
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -317,6 +319,59 @@ class HomeScreenTest {
 
         composeRule.waitUntil(timeoutMillis = 5_000) { openedUrl == FIRST_DETAILS_URL }
         assertEquals(FIRST_DETAILS_URL, openedUrl)
+    }
+
+    @Test
+    @OptIn(ExperimentalTestApi::class)
+    fun homeHeader_doesNotRequestInitialFocus() {
+        // C2 (детерминированный): HomeHeader не должен запрашивать фокус при
+        // первом Composition. На дефектном коде LaunchedEffect(Unit) в HomeHeader
+        // вызывал initialFocusRequester.requestFocus() после первого кадра и фокусировал
+        // home-mode-toggle; на исправленном коде эффекта нет.
+        composeRule.mainClock.autoAdvance = false
+
+        val modeRequesters = HomeFeedMode.entries.associateWith { FocusRequester() }
+
+        composeRule.setContent {
+            LostFilmTheme {
+                HomeHeader(
+                    selectedMode = HomeFeedMode.AllNew,
+                    availableModes = HomeFeedMode.entries,
+                    isAuthenticated = true,
+                    onModeActivated = {},
+                    onHeaderInteraction = {},
+                    onBackToContent = { false },
+                    onSearchClick = {},
+                    onScheduleClick = {},
+                    onHistoryClick = {},
+                    onSettingsClick = {},
+                    onUpdateClick = {},
+                    selectedNavItem = NavItem.HOME,
+                    onNavItemSelected = {},
+                    updateVersionText = null,
+                    isUpdateDownloading = false,
+                    updateDownloadProgress = null,
+                    modeFocusRequesters = modeRequesters,
+                    searchFocusRequester = remember { FocusRequester() },
+                    scheduleFocusRequester = remember { FocusRequester() },
+                    historyFocusRequester = remember { FocusRequester() },
+                    updateFocusRequester = remember { FocusRequester() },
+                    settingsFocusRequester = remember { FocusRequester() },
+                    menuLabelsFocusRequester = remember { FocusRequester() },
+                    downTarget = null,
+                    showLabels = true,
+                    menuLabelsEnabled = true,
+                    onHomeMenuLabelsVisibilitySelected = {},
+                    isVisualFocusEnabled = true,
+                )
+            }
+        }
+
+        // Продвигаем ровно один кадр, чтобы LaunchedEffect(Unit) сработал.
+        composeRule.mainClock.advanceTimeByFrame()
+
+        // На дефектном коде home-mode-toggle будет сфокусирован — тест упадёт.
+        composeRule.onNodeWithTag("home-mode-toggle").assertIsNotFocused()
     }
 
     @Test
