@@ -18,5 +18,6 @@ fun ScheduleRoute(onOpenItem: (ScheduleItem) -> Unit) {
         onRetry = viewModel::onRetry,
         onModeSelected = viewModel::onModeSelected,
         onOpenItem = onOpenItem,
+        loadPreview = viewModel::loadPreview,
     )
 }

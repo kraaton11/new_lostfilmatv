@@ -37,7 +37,7 @@
     <ID>CyclomaticComplexMethod:PosterImage.kt$@Composable fun PosterImage( model: Any?, contentDescription: String?, modifier: Modifier = Modifier, contentScale: ContentScale = ContentScale.Crop, alpha: Float = 1f, fillLandscapeBackground: Boolean = true, )</ID>
     <ID>CyclomaticComplexMethod:ReleaseDetailsLoader.kt$ReleaseDetailsLoader$private suspend fun loadDetailsPreview( detailsUrl: String, includeMovieMetadata: Boolean, ): DetailsResult</ID>
     <ID>CyclomaticComplexMethod:ReleaseDetailsLoader.kt$ReleaseDetailsLoader$suspend fun loadDetails(detailsUrl: String): DetailsResult</ID>
-    <ID>CyclomaticComplexMethod:ScheduleScreen.kt$@Composable fun ScheduleScreen( state: ScheduleUiState, onRetry: () -&gt; Unit, onOpenItem: (ScheduleItem) -&gt; Unit, onModeSelected: (Boolean) -&gt; Unit = {}, )</ID>
+    <ID>CyclomaticComplexMethod:ScheduleScreen.kt$@Composable fun ScheduleScreen( state: ScheduleUiState, onRetry: () -&gt; Unit, onOpenItem: (ScheduleItem) -&gt; Unit, onModeSelected: (Boolean) -&gt; Unit = {}, loadPreview: suspend (ScheduleItem) -&gt; SchedulePreview? = { null }, )</ID>
     <ID>CyclomaticComplexMethod:SearchScreen.kt$@Composable fun SearchScreen( state: SearchUiState, onQueryChanged: (String) -&gt; Unit, onSearchTriggered: () -&gt; Unit, onRetry: () -&gt; Unit, onOpenItem: (LostFilmSearchItem) -&gt; Unit, )</ID>
     <ID>CyclomaticComplexMethod:SeriesGuideScreen.kt$@Composable private fun EpisodeRow( episode: SeriesGuideEpisode, isSelected: Boolean, focusRequester: FocusRequester?, prevEpisodeUrl: String?, nextEpisodeUrl: String?, focusRequesterForUrl: (String) -&gt; FocusRequester?, onClick: () -&gt; Unit, )</ID>
     <ID>CyclomaticComplexMethod:SettingsFocusTarget.kt$fun SettingsFocusTarget.toTag(): String</ID>

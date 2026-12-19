@@ -29,7 +29,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -96,6 +98,7 @@ fun ScheduleScreen(
     onRetry: () -> Unit,
     onOpenItem: (ScheduleItem) -> Unit,
     onModeSelected: (Boolean) -> Unit = {},
+    loadPreview: suspend (ScheduleItem) -> SchedulePreview? = { null },
 ) {
     val firstItemRequester = remember { FocusRequester() }
     val retryRequester = remember { FocusRequester() }
@@ -282,7 +285,12 @@ fun ScheduleScreen(
                                 )
                             }
                         }
-                        ScheduleReleasePreview(selection, Modifier.weight(0.42f))
+                        key(selection.item.targetUrl) {
+                            val preview by produceState<SchedulePreview?>(null) {
+                                value = loadPreview(selection.item)
+                            }
+                            ScheduleReleasePreview(selection, preview, Modifier.weight(0.42f))
+                        }
                     }
                 }
             }
@@ -562,48 +570,90 @@ private fun ScheduleItemRow(
 }
 
 @Composable
-private fun ScheduleReleasePreview(selection: ScheduleSelection, modifier: Modifier = Modifier) {
+private fun ScheduleReleasePreview(
+    selection: ScheduleSelection,
+    preview: SchedulePreview?,
+    modifier: Modifier = Modifier,
+) {
     val item = selection.item
-    val releaseDate =
-        item.releaseDateLabel?.takeIf { it.isNotBlank() }
-            ?: selection.date.format(fullDateFormatter)
-    val episodeLabel = item.episodeLabel?.takeIf { it.isNotBlank() }?.replace('х', '×')
-    val episodeTitle = item.episodeTitle?.takeIf { it.isNotBlank() && it != item.title }
-    val episode = listOfNotNull(episodeLabel, episodeTitle).joinToString(" · ")
-
+    val date = item.releaseDateLabel?.takeIf { it.isNotBlank() }
+        ?: selection.date.format(fullDateFormatter)
+    val artwork = preview?.artwork?.takeIf { it.isNotBlank() }
     Column(
-        modifier = modifier
-            .background(DetailsSurfaceReadable, SchedulePreviewShape)
-            .border(1.dp, HomePanelBorder, SchedulePreviewShape)
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = modifier.fillMaxHeight()
+            .clip(SchedulePreviewShape)
+            .background(DetailsSurfaceReadable)
+            .border(1.dp, HomePanelBorder, SchedulePreviewShape),
     ) {
-        ScheduleItemImage(
-            item = item,
-            modifier = Modifier.width(
-                SchedulePreviewArtworkSize,
-            ).height(SchedulePreviewArtworkSize),
-        )
-        Text(
-            text = item.title,
-            color = TextPrimary,
-            fontSize = 25.sp,
-            lineHeight = 30.sp,
-            fontWeight = FontWeight.SemiBold,
-        )
-        if (episode.isNotEmpty()) {
-            Text(episode, color = DetailsTextSecondary, fontSize = 17.sp)
+        Box(Modifier.fillMaxWidth().weight(1f)) {
+            if (artwork != null) {
+                ScheduleItemImage(item.copy(posterUrl = artwork), Modifier.fillMaxSize())
+            }
+            Box(
+                Modifier.fillMaxSize().background(
+                    Brush.verticalGradient(
+                        0.45f to DetailsSurfaceReadable.copy(alpha = 0f),
+                        1f to DetailsSurfaceReadable,
+                    ),
+                ),
+            )
         }
-        Text(
-            releaseDate,
-            color = DetailsAccentGold,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.SemiBold,
-        )
-        item.relativeDateLabel?.takeIf { it.isNotBlank() }?.let {
-            Text(it, color = DetailsTextSecondary, fontSize = 14.sp)
+        Column(
+            modifier = Modifier.padding(start = 18.dp, end = 18.dp, bottom = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            PreviewLine(item.title, 23, TextPrimary, FontWeight.Bold)
+            PreviewLine(preview?.originalTitle?.takeUnless { it == item.title })
+            PreviewLine(preview?.facts, 14, TextPrimary, FontWeight.Medium)
+            PreviewLine(preview?.genres)
+            Box(
+                Modifier.padding(vertical = 4.dp).fillMaxWidth().height(1.dp)
+                    .background(HomePanelBorder),
+            )
+            PreviewLine(
+                item.episodeLabel?.replace('х', '×'),
+                17,
+                DetailsAccentGold,
+                FontWeight.Bold,
+            )
+            PreviewLine(item.episodeTitle?.takeUnless { it == item.title }, 16, TextPrimary)
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                PreviewLine(date, 14, TextPrimary)
+                item.relativeDateLabel?.takeIf { it.isNotBlank() }?.let {
+                    Box(
+                        Modifier
+                            .background(DetailsAccentGold.copy(alpha = 0.13f), LostFilmShapes.Small)
+                            .padding(horizontal = 9.dp, vertical = 4.dp),
+                    ) {
+                        PreviewLine(it, 13, DetailsAccentGold, FontWeight.SemiBold)
+                    }
+                }
+            }
         }
     }
+}
+
+@Composable
+private fun PreviewLine(
+    value: String?,
+    size: Int = 14,
+    color: androidx.compose.ui.graphics.Color = DetailsTextSecondary,
+    weight: FontWeight = FontWeight.Normal,
+) {
+    if (value.isNullOrBlank()) return
+    Text(
+        text = value,
+        color = color,
+        fontSize = size.sp,
+        lineHeight = (size + 3).sp,
+        fontWeight = weight,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
 }
 
 @Composable
