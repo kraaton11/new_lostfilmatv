@@ -60,7 +60,10 @@
     <string name="action_get_new_code">Получить новый код</string>
     <string name="action_back">Назад</string>
     <string name="auth_phone_title">Вход с телефона</string>
-    <string name="auth_phone_instructions">Только для доверенной сети. Логин и пароль передаются на ТВ по HTTP без шифрования.\n1. Подключите телефон к той же Wi-Fi сети, что и ТВ\n2. Отсканируйте QR и войдите в LostFilm\n3. Вернитесь к ТВ, экран обновится сам</string>
+    <string name="auth_phone_network">Подключите телефон к той же сети Wi-Fi, что и телевизор.</string>
+    <string name="auth_phone_scan">Наведите камеру на QR-код и войдите в аккаунт LostFilm.</string>
+    <string name="auth_phone_waiting">Ожидаем подключения телефона</string>
+    <string name="auth_phone_instructions">Используйте доверенную сеть. Логин и пароль передаются на ТВ по HTTP без шифрования.</string>
     <string name="auth_link_valid_10_minutes">Ссылка действует 10 минут</string>
     <string name="auth_refresh_qr">Обновить QR-код</string>
     <string name="action_cancel">Отмена</string>
@@ -69,7 +72,6 @@
     <string name="auth_captcha_label">Код с картинки</string>
     <string name="auth_refresh_captcha">Обновить картинку</string>
     <string name="auth_signing_in">Входим...</string>
-    <string name="auth_by_phone_wifi">Войти с телефона (по Wi-Fi)</string>
     <string name="details_history_title">История</string>
     <string name="search_query_label">Запрос</string>
     <string name="search_query_hint">Например: Ted или Путь дракона</string>

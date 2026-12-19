@@ -2,10 +2,12 @@ package com.kraat.lostfilmnewtv.ui
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
 import com.kraat.lostfilmnewtv.data.auth.AuthRepositoryContract
 import com.kraat.lostfilmnewtv.data.model.AuthState
 import com.kraat.lostfilmnewtv.ui.auth.AuthScreen
@@ -26,9 +28,10 @@ class AuthScreenTest {
     fun startSignIn_showsLocalQrCode() {
         setAuthContent(theme = AppTheme.PORCELAIN)
 
-        composeRule.onNodeWithText("Войти с телефона (по Wi-Fi)").performClick()
-
-        composeRule.onNodeWithContentDescription("QR code for phone login").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("QR code for phone login")
+            .assertIsDisplayed()
+            .assertWidthIsAtLeast(320.dp)
+        composeRule.onNodeWithText("Ожидаем подключения телефона").assertIsDisplayed()
         composeRule.onNodeWithText("по HTTP без шифрования", substring = true).assertIsDisplayed()
         composeRule.onNodeWithText("Ссылка действует 10 минут").assertIsDisplayed()
         composeRule.onNodeWithText("Отмена").assertIsDisplayed()
@@ -36,23 +39,23 @@ class AuthScreenTest {
 
     @Test
     fun autoStartWithoutLan_offersRetry() {
-        setAuthContent(theme = AppTheme.BLUE, hasLan = false, autoStart = true)
+        setAuthContent(theme = AppTheme.BLUE, hasLan = false)
 
         composeRule.onNodeWithText("Получить новый код").assertIsDisplayed()
         composeRule.onNodeWithText("Назад").assertIsDisplayed()
+        composeRule.onNodeWithText("Ввести логин и пароль на ТВ").performClick()
+        composeRule.onNodeWithText("Пароль").assertIsDisplayed()
     }
 
     private fun setAuthContent(
         theme: AppTheme,
         hasLan: Boolean = true,
-        autoStart: Boolean = false,
     ) {
         val viewModel = AuthViewModel(FakeAuthRepository(hasLan), Dispatchers.Main.immediate)
         composeRule.setContent {
             LostFilmTheme(theme) {
                 AuthScreen(
                     viewModel = viewModel,
-                    autoStart = autoStart,
                     onAuthComplete = {},
                     onNavigateBack = {},
                 )

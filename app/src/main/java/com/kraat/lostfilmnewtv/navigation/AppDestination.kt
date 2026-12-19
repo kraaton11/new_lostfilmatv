@@ -54,13 +54,7 @@ sealed interface AppDestination {
     }
 
     data object Auth : AppDestination {
-        const val AUTO_START_ARG: String = "autoStart"
-        private const val BASE_ROUTE: String = "auth"
-
-        override val route: String = "$BASE_ROUTE?$AUTO_START_ARG={$AUTO_START_ARG}"
-
-        fun createRoute(autoStart: Boolean = false): String =
-            "$BASE_ROUTE?$AUTO_START_ARG=$autoStart"
+        override val route: String = "auth"
     }
 
     data object Settings : AppDestination {

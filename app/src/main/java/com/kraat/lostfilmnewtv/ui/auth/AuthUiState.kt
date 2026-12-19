@@ -12,6 +12,10 @@ sealed interface AuthUiState {
     ) : AuthUiState
     data class WaitingForPhoneLan(val url: String) : AuthUiState
     data object Authenticated : AuthUiState
-    data class Expired(@StringRes val messageRes: Int) : AuthUiState
-    data class RecoverableError(@StringRes val messageRes: Int) : AuthUiState
+    sealed interface LoginError : AuthUiState {
+        @get:StringRes val messageRes: Int
+    }
+
+    data class Expired(@StringRes override val messageRes: Int) : LoginError
+    data class RecoverableError(@StringRes override val messageRes: Int) : LoginError
 }
