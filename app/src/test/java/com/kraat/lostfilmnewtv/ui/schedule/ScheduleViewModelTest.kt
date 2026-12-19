@@ -7,10 +7,12 @@ import com.kraat.lostfilmnewtv.data.model.ReleaseKind
 import com.kraat.lostfilmnewtv.data.model.ScheduleDay
 import com.kraat.lostfilmnewtv.data.model.ScheduleItem
 import com.kraat.lostfilmnewtv.data.model.ScheduleMonth
+import com.kraat.lostfilmnewtv.data.model.SeriesOverview
 import com.kraat.lostfilmnewtv.data.repository.DetailsResult
 import com.kraat.lostfilmnewtv.data.repository.RepositoryFake
 import com.kraat.lostfilmnewtv.data.repository.ScheduleResult
 import com.kraat.lostfilmnewtv.data.repository.SeriesGuideResult
+import com.kraat.lostfilmnewtv.data.repository.SeriesOverviewResult
 import com.kraat.lostfilmnewtv.playback.PlaybackPreferencesStore
 import java.time.LocalDate
 import kotlinx.coroutines.CompletableDeferred
@@ -34,6 +36,39 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35], qualifiers = "ru")
 class ScheduleViewModelTest {
     private val dispatcher = StandardTestDispatcher()
+
+    @Test
+    fun previewOmitsMissingRating() {
+        val overview = SeriesOverview("/series/Test/", "Тест", imdbRating = "0")
+        assertEquals("", overview.toSchedulePreview().facts)
+    }
+
+    @Test
+    fun previewReusesSeriesMetadataAcrossEpisodes() = runTest(dispatcher) {
+        var calls = 0
+        val repository = object : FakeScheduleRepository({ error("Unexpected schedule") }) {
+            override suspend fun loadSeriesOverview(detailsUrl: String): SeriesOverviewResult {
+                calls++
+                return SeriesOverviewResult.Success(
+                    SeriesOverview(
+                        seriesUrl = "/series/Test/",
+                        titleRu = "Тест",
+                        premiereDateRu = "26 июля 2019",
+                        channelCountryRu = "Канал (США)",
+                        imdbRating = "8.6",
+                        genresRu = "Драма",
+                    ),
+                )
+            }
+        }
+        val model = ScheduleViewModel(repository, createStore(), dispatcher)
+        val first = ScheduleItem("Тест", "1х01", "/series/Test/season_1/episode_1/", ReleaseKind.SERIES)
+        val preview = model.loadPreview(first)
+        assertEquals("IMDb 8.6  •  2019  •  США", preview?.facts)
+        assertEquals("Драма", preview?.genres)
+        assertEquals(preview, model.loadPreview(first.copy(targetUrl = "/series/Test/season_2/episode_1/")))
+        assertEquals(1, calls)
+    }
 
     @Test
     fun onStart_loadsSchedule_success() = runTest(dispatcher) {
@@ -224,7 +259,7 @@ class ScheduleViewModelTest {
     )
 }
 
-private class FakeScheduleRepository(private val handler: suspend (Boolean) -> ScheduleResult) :
+private open class FakeScheduleRepository(private val handler: suspend (Boolean) -> ScheduleResult) :
     RepositoryFake() {
     val requests = mutableListOf<Boolean>()
 

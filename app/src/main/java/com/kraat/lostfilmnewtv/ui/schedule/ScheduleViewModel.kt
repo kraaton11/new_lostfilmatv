@@ -1,9 +1,14 @@
 package com.kraat.lostfilmnewtv.ui.schedule
 
+import android.util.LruCache
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.kraat.lostfilmnewtv.data.model.ReleaseKind
+import com.kraat.lostfilmnewtv.data.model.ScheduleItem
+import com.kraat.lostfilmnewtv.data.repository.DetailsResult
 import com.kraat.lostfilmnewtv.data.repository.LostFilmRepository
 import com.kraat.lostfilmnewtv.data.repository.ScheduleResult
+import com.kraat.lostfilmnewtv.data.repository.SeriesOverviewResult
 import com.kraat.lostfilmnewtv.di.IoDispatcher
 import com.kraat.lostfilmnewtv.playback.PlaybackPreferencesStore
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -11,12 +16,14 @@ import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @HiltViewModel
 class ScheduleViewModel @Inject constructor(
@@ -34,6 +41,25 @@ class ScheduleViewModel @Inject constructor(
 
     private var started = false
     private var loadJob: Job? = null
+
+    private val previews = LruCache<String, SchedulePreview>(40)
+
+    suspend fun loadPreview(item: ScheduleItem): SchedulePreview? {
+        val url = item.targetUrl
+        val key = url.substringBefore("/season_")
+        previews.get(key)?.let { return it }
+        delay(120)
+        val preview = withContext(ioDispatcher) {
+            if (item.kind == ReleaseKind.MOVIE) {
+                val result = repository.loadMovieDetailsPreview(url)
+                (result as? DetailsResult.Success)?.details?.toSchedulePreview()
+            } else {
+                val result = repository.loadSeriesOverview(url)
+                (result as? SeriesOverviewResult.Success)?.overview?.toSchedulePreview()
+            }
+        }
+        return preview?.also { previews.put(key, it) }
+    }
 
     fun onStart() {
         if (started) return
