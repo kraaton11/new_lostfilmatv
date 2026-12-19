@@ -12,10 +12,26 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+internal class SettingsControllerHost(
+    val scope: CoroutineScope,
+    val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    val uiState: MutableStateFlow<SettingsUiState>,
+    val persistWrite: (
+        key: Any,
+        write: suspend () -> Result<Unit>,
+        apply: () -> Unit,
+        revert: () -> Unit,
+        afterWrite: suspend () -> Unit,
+    ) -> Unit,
+    val checkTorrServeClient: () -> Unit,
+    val syncHomeChannelAfterMirrorChange: () -> Unit,
+)
 
 /**
  * Настройки TorrServe и адрес зеркала LostFilm. Вынесено из SettingsViewModel:
@@ -28,28 +44,25 @@ internal class TorrServeAndMirrorSettingsController(
     private val torrServeEndpointChecker: TorrServeEndpointChecker,
     private val lostFilmMirrorChecker: LostFilmMirrorChecker,
     private val lostFilmMirror: LostFilmBaseUrl,
-    private val scope: CoroutineScope,
-    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
-    private val uiState: MutableStateFlow<SettingsUiState>,
-    private val persistWrite: (
-        write: suspend () -> Result<Unit>,
-        apply: () -> Unit,
-        revert: () -> Unit,
-        afterWrite: suspend () -> Unit,
-    ) -> Unit,
-    private val checkTorrServeClient: () -> Unit,
-    private val syncHomeChannelAfterMirrorChange: () -> Unit,
+    private val host: SettingsControllerHost,
 ) {
+    private val uiState = host.uiState
+    private val scope = host.scope
+    private val ioDispatcher = host.ioDispatcher
     private var torrServeCheckJob: Job? = null
     private var lostFilmCheckJob: Job? = null
+    private val torrServeSettingsKey = Any()
+    private val automaticMirrorKey = Any()
+    private val lostFilmHostKey = Any()
 
     private fun persist(
+        key: Any,
         write: suspend () -> Result<Unit>,
         apply: () -> Unit,
         revert: () -> Unit = {},
         afterWrite: suspend () -> Unit = {},
     ) {
-        persistWrite(write, apply, revert, afterWrite)
+        host.persistWrite(key, write, apply, revert, afterWrite)
     }
 
     internal fun onTorrServeBaseUrlChanged(value: String) = editTorrServe {
@@ -68,7 +81,6 @@ internal class TorrServeAndMirrorSettingsController(
 
     private fun editTorrServe(transform: (SettingsUiState) -> SettingsUiState) {
         torrServeCheckJob?.cancel()
-        torrServeEditJob?.cancel()
         // Изменение драфта применяем синхронно: иначе быстрые правки терялись бы
         // при отмене предыдущей корутины пересчёта hasUnsavedTorrServeChanges.
         uiState.update {
@@ -78,11 +90,17 @@ internal class TorrServeAndMirrorSettingsController(
                 isTorrServeConnected = false,
             )
         }
+        refreshTorrServeChanges()
+    }
+
+    private fun refreshTorrServeChanges() {
+        torrServeEditJob?.cancel()
         torrServeEditJob = scope.launch(ioDispatcher) {
             val savedAddress = preferencesStore.readTorrServeBaseUrl()
             val savedLogin = preferencesStore.readTorrServeLogin()
             val savedPassword = preferencesStore.readTorrServePassword()
             uiState.update {
+                ensureActive()
                 val equivalentAddress = it.torrServeBaseUrl == savedAddress ||
                     normalizeTorrServeBaseUrl(it.torrServeBaseUrl)?.let { normalized ->
                         normalized == normalizeTorrServeBaseUrl(savedAddress)
@@ -105,30 +123,51 @@ internal class TorrServeAndMirrorSettingsController(
             }
             return
         }
-        scope.launch(ioDispatcher) {
-            val saved = preferencesStore.writeTorrServeBaseUrl(
-                normalized,
-                settings.torrServeLogin,
-                settings.torrServePassword,
-            )
-            if (!saved) {
-                uiState.update {
-                    it.copy(torrServeStatusText = strings[R.string.torr_save_failed])
+        persist(
+            key = torrServeSettingsKey,
+            write = {
+                val saved = preferencesStore.writeTorrServeBaseUrl(
+                    normalized,
+                    settings.torrServeLogin,
+                    settings.torrServePassword,
+                )
+                if (saved) {
+                    Result.success(Unit)
+                } else {
+                    Result.failure(IllegalStateException("TorrServe"))
                 }
-                return@launch
-            }
-            uiState.update { it.copy(settingsSaveErrorText = null) }
-            editTorrServe { it.copy(torrServeBaseUrl = normalized) }
-            onCheckTorrServeClick()
-        }
+            },
+            apply = {},
+            revert = {
+                uiState.update { it.copy(torrServeStatusText = strings[R.string.torr_save_failed]) }
+            },
+            afterWrite = {
+                if (sameTorrServeDraft(settings)) {
+                    editTorrServe { it.copy(torrServeBaseUrl = normalized) }
+                    onCheckTorrServeClick()
+                } else {
+                    refreshTorrServeChanges()
+                }
+            },
+        )
+    }
+
+    private fun sameTorrServeDraft(before: SettingsUiState): Boolean {
+        val current = uiState.value
+        return current.torrServeBaseUrl == before.torrServeBaseUrl &&
+            current.torrServeLogin == before.torrServeLogin &&
+            current.torrServePassword == before.torrServePassword
     }
 
     internal fun onResetTorrServeBaseUrlClick() {
+        val settings = uiState.value
         persist(
-            { preferencesStore.resetTorrServeBaseUrl() },
-            {
-                checkTorrServeClient()
-                scope.launch(ioDispatcher) {
+            key = torrServeSettingsKey,
+            write = { preferencesStore.resetTorrServeBaseUrl() },
+            apply = {},
+            afterWrite = {
+                host.checkTorrServeClient()
+                if (sameTorrServeDraft(settings)) {
                     val restored = preferencesStore.readTorrServeBaseUrl()
                     editTorrServe {
                         it.copy(
@@ -137,6 +176,8 @@ internal class TorrServeAndMirrorSettingsController(
                             torrServePassword = "",
                         )
                     }
+                } else {
+                    refreshTorrServeChanges()
                 }
             },
         )
@@ -161,14 +202,16 @@ internal class TorrServeAndMirrorSettingsController(
     internal fun onToggleLostFilmAutomaticMirror() {
         val enabled = !uiState.value.isLostFilmAutomaticMirror
         persist(
+            automaticMirrorKey,
             { preferencesStore.writeLostFilmAutomaticMirror(enabled) },
             {
                 lostFilmMirror.setAutomatic(enabled)
                 uiState.update { it.copy(isLostFilmAutomaticMirror = enabled) }
             },
             {
-                lostFilmMirror.setAutomatic(!enabled)
-                uiState.update { it.copy(isLostFilmAutomaticMirror = !enabled) }
+                val stored = preferencesStore.readLostFilmAutomaticMirror()
+                lostFilmMirror.setAutomatic(stored)
+                uiState.update { it.copy(isLostFilmAutomaticMirror = stored) }
             },
         )
     }
@@ -206,54 +249,53 @@ internal class TorrServeAndMirrorSettingsController(
             }
             return
         }
-        lostFilmCheckJob?.cancel()
-        persist(
-            { preferencesStore.writeLostFilmBaseUrl(normalized) },
-            {
-                val previousBaseUrl = lostFilmMirror.get()
-                lostFilmMirror.set(normalized)
-                if (lostFilmMirror.get() != previousBaseUrl &&
-                    uiState.value.channelMode != AndroidTvChannelMode.DISABLED
-                ) {
-                    scope.launch(ioDispatcher) { syncHomeChannelAfterMirrorChange() }
-                }
-                uiState.update {
-                    it.copy(
-                        lostFilmHost = normalized,
-                        appliedLostFilmHost = normalized,
-                        isCheckingLostFilmHost = false,
-                        lostFilmHostStatusText = strings[R.string.settings_mirror_saved],
-                    )
-                }
-            },
-        )
+        persistMirror(R.string.settings_mirror_saved) {
+            preferencesStore.writeLostFilmBaseUrl(normalized)
+        }
     }
 
     internal fun onResetLostFilmHostClick() {
+        persistMirror(R.string.settings_mirror_reset_done) {
+            preferencesStore.resetLostFilmBaseUrl()
+        }
+    }
+
+    private fun persistMirror(message: Int, write: suspend () -> Result<Unit>) {
         lostFilmCheckJob?.cancel()
+        val draft = uiState.value.lostFilmHost
         persist(
-            { preferencesStore.resetLostFilmBaseUrl() },
-            {
-                scope.launch(ioDispatcher) {
-                    val restored = preferencesStore.readLostFilmBaseUrl()
-                    val previousBaseUrl = lostFilmMirror.get()
-                    lostFilmMirror.set(restored)
-                    if (lostFilmMirror.get() != previousBaseUrl &&
-                        uiState.value.channelMode != AndroidTvChannelMode.DISABLED
-                    ) {
-                        syncHomeChannelAfterMirrorChange()
-                    }
-                    uiState.update {
-                        it.copy(
-                            lostFilmHost = restored,
-                            appliedLostFilmHost = restored,
-                            isCheckingLostFilmHost = false,
-                            lostFilmHostStatusText = strings[R.string.settings_mirror_reset_done],
-                        )
-                    }
+            key = lostFilmHostKey,
+            write = write,
+            apply = {
+                uiState.update {
+                    it.copy(isCheckingLostFilmHost = false, lostFilmHostStatusText = null)
                 }
             },
+            revert = { applyStoredMirror(draft, null) },
+            afterWrite = { applyStoredMirror(draft, message) },
         )
+    }
+
+    private fun applyStoredMirror(draft: String, message: Int?) {
+        val stored = preferencesStore.readLostFilmBaseUrl()
+        val previous = lostFilmMirror.get()
+        lostFilmMirror.set(stored)
+        if (lostFilmMirror.get() != previous &&
+            uiState.value.channelMode != AndroidTvChannelMode.DISABLED
+        ) {
+            host.syncHomeChannelAfterMirrorChange()
+        }
+        uiState.update {
+            if (message != null && it.lostFilmHost == draft) {
+                it.copy(
+                    lostFilmHost = stored,
+                    appliedLostFilmHost = stored,
+                    lostFilmHostStatusText = strings[message],
+                )
+            } else {
+                it.copy(appliedLostFilmHost = stored)
+            }
+        }
     }
 
     internal fun onCheckTorrServeClick() {

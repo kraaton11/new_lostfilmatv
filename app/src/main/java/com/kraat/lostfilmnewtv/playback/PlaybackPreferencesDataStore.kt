@@ -74,25 +74,27 @@ internal class PlaybackPreferencesDataStore(private val store: DataStore<Prefere
         // на диск всё равно подтверждаем ниже; при неудаче откатываем снимок.
         snapshot.value = updated
         var lastFailure: IOException? = null
-        for (attempt in 0 until MAX_UPDATE_ATTEMPTS) {
-            try {
-                store.updateData { updated }
-                return@withLock Result.success(Unit)
-            } catch (failure: CancellationException) {
-                snapshot.value = previous
-                throw failure
-            } catch (failure: IOException) {
-                lastFailure = failure
-                if (attempt < MAX_UPDATE_ATTEMPTS - 1) {
-                    Log.w(
-                        TAG,
-                        "Could not persist settings. " +
-                            "Retrying attempt ${attempt + 2}/$MAX_UPDATE_ATTEMPTS.",
-                        failure,
-                    )
-                    delay(RETRY_DELAYS_MS[attempt])
+        try {
+            for (attempt in 0 until MAX_UPDATE_ATTEMPTS) {
+                try {
+                    store.updateData { updated }
+                    return@withLock Result.success(Unit)
+                } catch (failure: IOException) {
+                    lastFailure = failure
+                    if (attempt < MAX_UPDATE_ATTEMPTS - 1) {
+                        Log.w(
+                            TAG,
+                            "Could not persist settings. " +
+                                "Retrying attempt ${attempt + 2}/$MAX_UPDATE_ATTEMPTS.",
+                            failure,
+                        )
+                        delay(RETRY_DELAYS_MS[attempt])
+                    }
                 }
             }
+        } catch (failure: CancellationException) {
+            snapshot.value = previous
+            throw failure
         }
         snapshot.value = previous
         Log.e(

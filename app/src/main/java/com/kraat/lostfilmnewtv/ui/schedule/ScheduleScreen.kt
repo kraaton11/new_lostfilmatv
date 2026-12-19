@@ -88,7 +88,20 @@ private val SchedulePreviewArtworkSize = 104.dp
 private val ScheduleColumnSpacing = 22.dp
 private val SchedulePreviewShape = LostFilmShapes.Large
 
-private data class ScheduleSelection(val item: ScheduleItem, val date: LocalDate)
+private data class ScheduleSelectionKey(val date: LocalDate, val targetUrl: String, val index: Int)
+
+private data class ScheduleSelection(
+    val item: ScheduleItem,
+    val date: LocalDate,
+    val key: ScheduleSelectionKey,
+)
+
+private enum class ScheduleFocusRequest {
+    Startup,
+    ModeSwitch,
+    Retry,
+    None,
+}
 
 @Composable
 fun ScheduleScreen(
@@ -106,18 +119,44 @@ fun ScheduleScreen(
     val allModeRequester = if (state.favoritesOnly) alternateModeRequester else modeRequester
     val favoritesModeRequester = if (state.favoritesOnly) modeRequester else alternateModeRequester
 
+    var focusRequest by remember { mutableStateOf(ScheduleFocusRequest.Startup) }
+
     fun selectMode(favoritesOnly: Boolean) {
         if (favoritesOnly == state.favoritesOnly) return
+        focusRequest = ScheduleFocusRequest.ModeSwitch
         onModeSelected(favoritesOnly)
     }
 
-    LaunchedEffect(state.schedule, state.errorMessage, state.isLoading) {
-        val target = when {
-            hasScheduleItems -> firstItemRequester
-            state.errorMessage != null -> retryRequester
-            else -> modeRequester
+    LaunchedEffect(
+        focusRequest,
+        state.favoritesOnly,
+        hasScheduleItems,
+        state.errorMessage,
+        state.isLoading,
+    ) {
+        if (focusRequest == ScheduleFocusRequest.None) return@LaunchedEffect
+        val target = when (focusRequest) {
+            ScheduleFocusRequest.ModeSwitch -> modeRequester
+            ScheduleFocusRequest.Startup,
+            ScheduleFocusRequest.Retry,
+            -> when {
+                hasScheduleItems -> firstItemRequester
+                state.errorMessage != null -> retryRequester
+                else -> modeRequester
+            }
+            ScheduleFocusRequest.None -> return@LaunchedEffect
         }
-        requestFocusWhenReady(target)
+        if (!requestFocusWhenReady(target)) return@LaunchedEffect
+        val requestCompleted = when (focusRequest) {
+            ScheduleFocusRequest.ModeSwitch -> true
+            ScheduleFocusRequest.Startup,
+            ScheduleFocusRequest.Retry,
+            -> hasScheduleItems || state.errorMessage != null || !state.isLoading
+            ScheduleFocusRequest.None -> false
+        }
+        if (requestCompleted) {
+            focusRequest = ScheduleFocusRequest.None
+        }
     }
 
     Box(
@@ -187,7 +226,10 @@ fun ScheduleScreen(
                             style = LostFilmTypography.StateMessage,
                         )
                         Button(
-                            onClick = onRetry,
+                            onClick = {
+                                focusRequest = ScheduleFocusRequest.Retry
+                                onRetry()
+                            },
                             modifier = Modifier
                                 .focusRequester(retryRequester)
                                 .testTag("schedule-retry"),
@@ -225,11 +267,6 @@ fun ScheduleScreen(
                             ?: days.indexOfFirst { it.items.isNotEmpty() }
                     val listState =
                         rememberLazyListState(initialFirstVisibleItemIndex = initialDayIndex)
-                    LaunchedEffect(days, initialDayIndex) {
-                        if (days.isNotEmpty()) {
-                            listState.scrollToItem(initialDayIndex)
-                        }
-                    }
                     if (state.isLoading) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -248,8 +285,33 @@ fun ScheduleScreen(
                         }
                     }
                     val initialDay = days[initialDayIndex]
-                    var selection by remember(days) {
-                        mutableStateOf(ScheduleSelection(initialDay.items.first(), initialDay.date))
+                    val initialKey = ScheduleSelectionKey(
+                        date = initialDay.date,
+                        targetUrl = initialDay.items.first().targetUrl,
+                        index = 0,
+                    )
+                    var selectedItemKey by remember { mutableStateOf(initialKey) }
+                    val selection = remember(days, selectedItemKey) {
+                        days.asSequence()
+                            .flatMap { day ->
+                                day.items.asSequence().mapIndexed { index, item ->
+                                    ScheduleSelection(
+                                        item = item,
+                                        date = day.date,
+                                        key = ScheduleSelectionKey(
+                                            date = day.date,
+                                            targetUrl = item.targetUrl,
+                                            index = index,
+                                        ),
+                                    )
+                                }
+                            }
+                            .firstOrNull { it.key == selectedItemKey }
+                            ?: ScheduleSelection(
+                                item = initialDay.items.first(),
+                                date = initialDay.date,
+                                key = initialKey,
+                            )
                     }
                     Row(
                         modifier = Modifier.fillMaxWidth().weight(1f),
@@ -274,9 +336,8 @@ fun ScheduleScreen(
                                     } else {
                                         null
                                     },
-                                    onItemFocused = { item ->
-                                        selection =
-                                            ScheduleSelection(item, day.date)
+                                    onItemFocused = { key ->
+                                        selectedItemKey = key
                                     },
                                     onOpenItem = onOpenItem,
                                 )
@@ -397,7 +458,7 @@ private fun ScheduleDaySection(
     day: ScheduleDay,
     todayDate: LocalDate,
     firstItemRequester: FocusRequester?,
-    onItemFocused: (ScheduleItem) -> Unit,
+    onItemFocused: (ScheduleSelectionKey) -> Unit,
     onOpenItem: (ScheduleItem) -> Unit,
 ) {
     val groupDate = day.date.format(fullDateFormatter)
@@ -430,7 +491,9 @@ private fun ScheduleDaySection(
                     item = item,
                     groupDate = groupDate,
                     onClick = { onOpenItem(item) },
-                    onFocused = { onItemFocused(item) },
+                    onFocused = {
+                        onItemFocused(ScheduleSelectionKey(day.date, item.targetUrl, index))
+                    },
                     modifier = if (index == 0 && firstItemRequester != null) {
                         Modifier.focusRequester(firstItemRequester)
                     } else {

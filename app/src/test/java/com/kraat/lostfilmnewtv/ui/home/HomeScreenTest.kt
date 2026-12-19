@@ -1,11 +1,15 @@
 package com.kraat.lostfilmnewtv.ui.home
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -46,6 +50,26 @@ import org.robolectric.annotation.Config
 class HomeScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
+
+    @Test
+    fun touchMode_backFromPosterFocusesMenu() {
+        val touch = object : InputModeManager {
+            override val inputMode = InputMode.Touch
+            override fun requestInputMode(inputMode: InputMode) = false
+        }
+        composeRule.setContent {
+            CompositionLocalProvider(LocalInputModeManager provides touch) {
+                LostFilmTheme {
+                    HomeScreen(state = seededState())
+                }
+            }
+        }
+
+        composeRule.onNodeWithTag(posterTag(FIRST_DETAILS_URL))
+            .assertIsFocused()
+            .performKeyInput { pressKey(Key.Back) }
+        composeRule.onNodeWithTag("home-mode-toggle").assertIsFocused()
+    }
 
     @Test
     fun homeScreen_rendersUtilityActionsInTopHeader_withoutDetachedBottomFooter() {

@@ -13,7 +13,10 @@ import com.kraat.lostfilmnewtv.data.repository.ScheduleResult
 import com.kraat.lostfilmnewtv.data.repository.SeriesGuideResult
 import com.kraat.lostfilmnewtv.playback.PlaybackPreferencesStore
 import java.time.LocalDate
+import java.util.Collections
+import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -26,6 +29,9 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.Mockito
+import org.mockito.Mockito.mock
+import org.mockito.Mockito.`when`
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
@@ -168,6 +174,28 @@ class ScheduleViewModelTest {
     }
 
     @Test
+    fun rapidModeChanges_writeLatestSelectionLast() = runTest {
+        val store = mock(PlaybackPreferencesStore::class.java)
+        `when`(store.readScheduleFavoritesOnly()).thenReturn(false)
+        val writes = Collections.synchronizedList(mutableListOf<Boolean>())
+        val recordWrite = Mockito.doAnswer { invocation ->
+            writes += invocation.getArgument<Boolean>(0)
+            Result.success(Unit)
+        }
+        recordWrite.`when`(store).writeScheduleFavoritesOnly(true)
+        recordWrite.`when`(store).writeScheduleFavoritesOnly(false)
+        val writeDispatcher = OrderedQueueDispatcher()
+        val repository = FakeScheduleRepository { ScheduleResult.Success(schedule("Декабрь")) }
+        val viewModel = ScheduleViewModel(repository, store, writeDispatcher)
+
+        viewModel.onModeSelected(true)
+        viewModel.onModeSelected(false)
+        writeDispatcher.runInReverseOrder()
+
+        assertEquals(listOf(false), writes)
+    }
+
+    @Test
     fun onStart_calledTwice_loadsOnlyOnce() = runTest(dispatcher) {
         val repository = FakeScheduleRepository {
             ScheduleResult.Success(schedule("Декабрь 2026"))
@@ -261,4 +289,16 @@ private class FakeScheduleRepository(private val handler: suspend (Boolean) -> S
         error("Unexpected setFavorite call")
 
     override suspend fun invalidateCache() = Unit
+}
+
+private class OrderedQueueDispatcher : CoroutineDispatcher() {
+    private val queue = ArrayDeque<Runnable>()
+
+    override fun dispatch(context: CoroutineContext, block: Runnable) {
+        queue.addLast(block)
+    }
+
+    fun runInReverseOrder() {
+        while (queue.isNotEmpty()) queue.removeLast().run()
+    }
 }

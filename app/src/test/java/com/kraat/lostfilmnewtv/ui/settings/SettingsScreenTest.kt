@@ -1,10 +1,14 @@
 package com.kraat.lostfilmnewtv.ui.settings
 
 import androidx.activity.ComponentDialog
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
@@ -40,6 +44,36 @@ import org.robolectric.shadows.ShadowDialog
 class SettingsScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
+
+    @Test
+    fun touchMode_startsOnPlaybackSection() {
+        val touch = object : InputModeManager {
+            override val inputMode = InputMode.Touch
+            override fun requestInputMode(inputMode: InputMode) = false
+        }
+        composeRule.setContent {
+            CompositionLocalProvider(LocalInputModeManager provides touch) {
+                LostFilmTheme {
+                    SettingsScreen(
+                        state = SettingsUiState(),
+                        actions = SettingsActions(
+                            onQualitySelected = {},
+                            onUpdateModeSelected = {},
+                            onChannelModeSelected = {},
+                            onCheckForUpdatesClick = {},
+                            onInstallUpdateClick = {},
+                        ),
+                    )
+                }
+            }
+        }
+
+        composeRule.onNodeWithTag("settings-section-playback").assertIsFocused()
+            .performKeyInput { pressKey(Key.DirectionRight) }
+        composeRule.onNodeWithTag("settings-quality-1080").assertIsFocused()
+            .performKeyInput { pressKey(Key.DirectionLeft) }
+        composeRule.onNodeWithTag("settings-section-playback").assertIsFocused()
+    }
 
     @Test
     fun settingsScreen_defaultsToPlaybackSection_showsRailSummaries_andSwitchesVisiblePanel() {

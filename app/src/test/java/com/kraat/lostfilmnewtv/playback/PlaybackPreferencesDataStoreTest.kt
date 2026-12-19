@@ -6,8 +6,11 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -79,6 +82,24 @@ class PlaybackPreferencesDataStoreTest {
 
         assertTrue(recovered.isSuccess)
         assertEquals("recovered", prefs[key])
+    }
+
+    @Test
+    fun update_cancelledDuringRetryDelay_restoresPreviousSnapshot() = runTest {
+        val store = FakePreferencesDataStore(failuresBeforeSuccess = 1)
+        val prefs = PlaybackPreferencesDataStore(store)
+        prefs.awaitInitialRead()
+
+        val write = launch {
+            prefs.update { this[key] = "updated" }
+        }
+        runCurrent()
+        assertEquals("updated", prefs.peekSnapshot()?.get(key))
+
+        write.cancelAndJoin()
+
+        assertEquals(null, prefs[key])
+        assertEquals(null, prefs.peekSnapshot()?.get(key))
     }
 
     @Test

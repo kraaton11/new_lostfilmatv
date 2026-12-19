@@ -32,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -137,6 +138,7 @@ fun SettingsTvButton(
                 isFocused = it.isFocused
                 if (it.isFocused) onFocused?.invoke()
             }
+            .focusProperties { canFocus = enabled }
             .semantics { selected = isSelected }
             .then(if (tag != null) Modifier.testTag(tag) else Modifier),
     ) {
@@ -301,6 +303,7 @@ fun SettingsRowButton(
                 isFocused = it.isFocused
                 if (it.isFocused) onFocused?.invoke()
             }
+            .focusProperties { canFocus = enabled }
             .semantics { selected = isSelected }
             .then(if (tag != null) Modifier.testTag(tag) else Modifier),
     ) {

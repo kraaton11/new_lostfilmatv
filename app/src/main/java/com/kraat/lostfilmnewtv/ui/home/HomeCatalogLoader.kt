@@ -32,6 +32,7 @@ internal class HomeCatalogLoader(
     internal enum class FeedLoad { Movies, Series, Favorites }
 
     private val feedLoads = mutableMapOf<FeedLoad, Job>()
+    private val catalogSelectionWriteJobs = mutableMapOf<HomeFeedMode, Job>()
 
     internal fun cancel(mode: HomeFeedMode) {
         val feed = when (mode) {
@@ -61,7 +62,8 @@ internal class HomeCatalogLoader(
             HomeFeedMode.Series -> feedLoads[FeedLoad.Series]?.cancel()
             else -> return
         }
-        scope.launch(ioDispatcher) {
+        catalogSelectionWriteJobs.remove(mode)?.cancel()
+        catalogSelectionWriteJobs[mode] = scope.launch(ioDispatcher) {
             preferencesStore.writeCatalogSelection(mode, sort, status)
         }
         uiState.update {

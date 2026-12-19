@@ -44,6 +44,7 @@ internal class HomeInteractionCoordinator(
     private val onEndReached: () -> Unit,
 ) {
     private var newFavoritesJob: Job? = null
+    private val releaseFilterWriteJobs = mutableMapOf<HomeFeedMode, Job>()
 
     internal fun onItemFocused(itemKey: String) {
         val state = uiState.value
@@ -95,9 +96,7 @@ internal class HomeInteractionCoordinator(
             }
             HomeFeedMode.AllNew -> {
                 if (state.newReleaseFilter == filter) return
-                scope.launch(ioDispatcher) {
-                    preferencesStore.writeReleaseFilter(HomeFeedMode.AllNew, filter)
-                }
+                persistReleaseFilter(HomeFeedMode.AllNew, filter)
                 focusTracker.update {
                     it.copy(
                         rememberedItemKeyByMode = it.rememberedItemKeyByMode - HomeFeedMode.AllNew,
@@ -196,9 +195,7 @@ internal class HomeInteractionCoordinator(
         ) {
             return
         }
-        scope.launch(ioDispatcher) {
-            preferencesStore.writeReleaseFilter(HomeFeedMode.Favorites, filter)
-        }
+        persistReleaseFilter(HomeFeedMode.Favorites, filter)
         restartFavorites { it.copy(favoriteReleaseFilter = filter) }
     }
 
@@ -217,5 +214,12 @@ internal class HomeInteractionCoordinator(
 
     internal fun cancelNewFavorites() {
         newFavoritesJob?.cancel()
+    }
+
+    private fun persistReleaseFilter(mode: HomeFeedMode, filter: ReleaseWatchFilter) {
+        releaseFilterWriteJobs.remove(mode)?.cancel()
+        releaseFilterWriteJobs[mode] = scope.launch(ioDispatcher) {
+            preferencesStore.writeReleaseFilter(mode, filter)
+        }
     }
 }

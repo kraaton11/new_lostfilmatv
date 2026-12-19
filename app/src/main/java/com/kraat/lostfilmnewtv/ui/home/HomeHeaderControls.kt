@@ -206,6 +206,8 @@ internal fun HomeModeSegmentButton(
             .testTag(if (selected) "home-mode-toggle" else "home-mode-${mode.storageValue}")
             .focusRequester(focusRequester)
             .focusProperties {
+                // Возврат в меню по Back работает и после ввода мышью.
+                canFocus = true
                 left = leftRequester ?: FocusRequester.Cancel
                 rightRequester?.let { right = it }
                 upTarget?.let { up = it }

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -54,8 +55,7 @@ internal fun RowScope.HomeContentColumn(
     focusedItemKey: String?,
     cardFocusRequesters: MutableMap<String, FocusRequester>,
     contentEntryRequester: FocusRequester,
-    shouldFocusContent: Boolean,
-    contentReturnFocusRequestVersion: Int,
+    listState: LazyListState,
     isFilterFocusPending: Boolean,
     headerPrimaryRequester: FocusRequester,
     filterFocusRequester: FocusRequester,
@@ -220,8 +220,7 @@ internal fun RowScope.HomeContentColumn(
                                 focusedItemKey = focusedItemKey,
                                 entryFocusRequester = contentEntryRequester,
                                 cardFocusRequesters = cardFocusRequesters,
-                                shouldRequestFocus = shouldFocusContent,
-                                returnFocusRequestVersion = contentReturnFocusRequestVersion,
+                                listState = listState,
                                 leftTargetRequester = headerPrimaryRequester,
                                 isPaging = activeModeData.isPaging,
                                 onItemFocused = onItemFocused,

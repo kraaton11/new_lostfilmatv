@@ -19,6 +19,8 @@ import com.kraat.lostfilmnewtv.ui.theme.AppTheme
 import com.kraat.lostfilmnewtv.updates.UpdateCheckMode
 import java.security.GeneralSecurityException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 internal const val DEFAULT_TORRSERVE_BASE_URL = "http://127.0.0.1:8090"
@@ -36,6 +38,14 @@ class PlaybackPreferencesStore internal constructor(
         this(context, prefsName, KeystoreCipher(TORRSERVE_KEY_ALIAS))
 
     private val prefs = PlaybackPreferencesDataStore.get(context, prefsName, cipher)
+
+    // Общая очередь для старого и нового экранов настроек при пересоздании.
+    private val settingsMutex = Mutex()
+
+    internal val hasPendingSettingsWrite: Boolean get() = settingsMutex.isLocked
+
+    internal suspend fun <T> withSettingsLock(block: suspend () -> T): T =
+        settingsMutex.withLock { block() }
 
     internal suspend fun awaitInitialRead() {
         prefs.awaitInitialRead()

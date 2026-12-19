@@ -9,6 +9,7 @@ import com.kraat.lostfilmnewtv.di.IoDispatcher
 import com.kraat.lostfilmnewtv.playback.PlaybackPreferencesStore
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.IOException
+import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -32,20 +33,29 @@ internal class HistoryViewModel @Inject constructor(
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
     private val state = MutableStateFlow<HistoryState>(HistoryState.Loading)
+    private val authLock = Any()
+    private var isAuthenticated: Boolean? = null
+    private val stateGeneration = AtomicLong(0)
     val uiState = state.asStateFlow()
     private val filter = MutableStateFlow(preferencesStore.readHistoryFilter())
     val selectedFilter = filter.asStateFlow()
     private var loadJob: Job? = null
 
     private var watchedChangesJob: Job? = null
+    private var filterWriteJob: Job? = null
 
     fun setAuthenticated(authenticated: Boolean) {
         if (!authenticated) {
-            loadJob?.cancel()
-            watchedChangesJob?.cancel()
-            watchedChangesJob = null
-            state.value = HistoryState.SignIn
+            synchronized(authLock) {
+                isAuthenticated = false
+                stateGeneration.incrementAndGet()
+                loadJob?.cancel()
+                watchedChangesJob?.cancel()
+                watchedChangesJob = null
+                state.value = HistoryState.SignIn
+            }
         } else {
+            synchronized(authLock) { isAuthenticated = true }
             fetch(showLoading = state.value !is HistoryState.Loaded)
             if (watchedChangesJob?.isActive != true) {
                 watchedChangesJob = viewModelScope.launch(ioDispatcher) {
@@ -61,7 +71,8 @@ internal class HistoryViewModel @Inject constructor(
     fun selectFilter(selected: WatchHistoryFilter) {
         if (selected == filter.value) return
         filter.value = selected
-        viewModelScope.launch(ioDispatcher) {
+        filterWriteJob?.cancel()
+        filterWriteJob = viewModelScope.launch(ioDispatcher) {
             preferencesStore.writeHistoryFilter(selected)
         }
         load()
@@ -69,18 +80,30 @@ internal class HistoryViewModel @Inject constructor(
 
     fun load() = fetch(showLoading = true)
 
-    private fun fetch(showLoading: Boolean) {
+    private fun fetch(showLoading: Boolean) = synchronized(authLock) {
+        if (isAuthenticated == false) return@synchronized
+        val requestedGeneration = stateGeneration.incrementAndGet()
         loadJob?.cancel()
         if (showLoading) state.value = HistoryState.Loading
         val requestedFilter = filter.value
-        loadJob = viewModelScope.launch {
+        loadJob = viewModelScope.launch(ioDispatcher) {
             val result = try {
                 HistoryState.Loaded(repository.loadWatchHistory(requestedFilter))
             } catch (_: IOException) {
+                if (!showLoading && state.value is HistoryState.Loaded) return@launch
                 HistoryState.Error
             }
             ensureActive()
-            state.value = result
+            publishStateIfCurrent(requestedGeneration, result)
+        }
+    }
+
+    private fun publishStateIfCurrent(generation: Long, newState: HistoryState) {
+        while (true) {
+            val current = state.value
+            // Выход до проверки меняет поколение, после проверки — ожидаемое состояние CAS.
+            if (stateGeneration.get() != generation) return
+            if (current == newState || state.compareAndSet(current, newState)) return
         }
     }
 }

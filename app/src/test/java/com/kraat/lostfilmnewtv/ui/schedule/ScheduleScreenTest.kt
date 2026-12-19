@@ -1,0 +1,380 @@
+package com.kraat.lostfilmnewtv.ui.schedule
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
+import com.kraat.lostfilmnewtv.data.model.ReleaseKind
+import com.kraat.lostfilmnewtv.data.model.ScheduleDay
+import com.kraat.lostfilmnewtv.data.model.ScheduleItem
+import com.kraat.lostfilmnewtv.data.model.ScheduleMonth
+import com.kraat.lostfilmnewtv.ui.theme.LostFilmTheme
+import java.time.LocalDate
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "ru")
+class ScheduleScreenTest {
+
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    @Test
+    fun scheduleScreen_initialLoadFocusesFirstItem() {
+        var state by mutableStateOf(ScheduleUiState(isLoading = true))
+
+        composeRule.setContent {
+            LostFilmTheme {
+                ScheduleScreen(
+                    state = state,
+                    onRetry = {},
+                    onOpenItem = {},
+                    onModeSelected = {},
+                )
+            }
+        }
+
+        composeRule.waitForIdle()
+        composeRule.runOnIdle {
+            state = ScheduleUiState(isLoading = false, schedule = testSchedule())
+        }
+
+        composeRule.waitUntil(timeoutMillis = 5_000) { isFocused("Серия 1") }
+        item("Серия 1").assertIsFocused()
+    }
+
+    @Test
+    fun scheduleScreen_reloadDoesNotStealFocusFromFocusedItem() {
+        var state by mutableStateOf(
+            ScheduleUiState(
+                isLoading = false,
+                schedule = testSchedule(),
+                errorMessage = null,
+                favoritesOnly = false,
+            ),
+        )
+
+        composeRule.setContent {
+            LostFilmTheme {
+                ScheduleScreen(
+                    state = state,
+                    onRetry = {},
+                    onOpenItem = {},
+                    onModeSelected = {},
+                )
+            }
+        }
+
+        composeRule.waitUntil(timeoutMillis = 5_000) { isFocused("Серия 1") }
+        item("Серия 1").assertIsFocused()
+
+        item("Серия 2").performSemanticsAction(SemanticsActions.RequestFocus)
+        composeRule.waitUntil(timeoutMillis = 5_000) { isFocused("Серия 2") }
+        item("Серия 2").assertIsFocused()
+
+        composeRule.runOnIdle { state = state.copy(isLoading = true) }
+        composeRule.runOnIdle {
+            state = state.copy(isLoading = false, schedule = testSchedule())
+        }
+        composeRule.waitForIdle()
+
+        item("Серия 2").assertIsFocused()
+        item("Серия 1").assertIsNotFocused()
+    }
+
+    @Test
+    fun scheduleScreen_filterSwitchKeepsFocusOnSelectedFilter() {
+        var state by mutableStateOf(
+            ScheduleUiState(
+                isLoading = false,
+                schedule = testSchedule(),
+                errorMessage = null,
+                favoritesOnly = false,
+            ),
+        )
+
+        composeRule.setContent {
+            LostFilmTheme {
+                ScheduleScreen(
+                    state = state,
+                    onRetry = {},
+                    onOpenItem = {},
+                    onModeSelected = { favoritesOnly ->
+                        state = state.copy(
+                            favoritesOnly = favoritesOnly,
+                            isLoading = true,
+                            schedule = null,
+                            errorMessage = null,
+                        )
+                    },
+                )
+            }
+        }
+
+        composeRule.waitUntil(timeoutMillis = 5_000) { isFocused("Серия 1") }
+
+        control("Избранные сериалы", suffix = "").performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) { isFocused("Избранные сериалы") }
+        control("Избранные сериалы").assertIsFocused()
+
+        composeRule.runOnIdle {
+            state = state.copy(
+                isLoading = false,
+                schedule = testSchedule(prefix = "Избранная серия"),
+            )
+        }
+        composeRule.waitForIdle()
+
+        control("Избранные сериалы").assertIsFocused()
+        item("Избранная серия 1").assertIsNotFocused()
+    }
+
+    @Test
+    fun scheduleScreen_retryFocusesFirstItemAfterRecovery() {
+        var state by mutableStateOf(
+            ScheduleUiState(
+                isLoading = false,
+                schedule = null,
+                errorMessage = "Ошибка загрузки",
+                favoritesOnly = false,
+            ),
+        )
+
+        composeRule.setContent {
+            LostFilmTheme {
+                ScheduleScreen(
+                    state = state,
+                    onRetry = {
+                        state = state.copy(isLoading = true, errorMessage = null)
+                    },
+                    onOpenItem = {},
+                    onModeSelected = {},
+                )
+            }
+        }
+
+        composeRule.waitUntil(timeoutMillis = 5_000) { isFocused("Повторить") }
+        composeRule.onNodeWithTag("schedule-retry").performClick()
+        composeRule.runOnIdle {
+            state = state.copy(isLoading = false, schedule = testSchedule())
+        }
+
+        composeRule.waitUntil(timeoutMillis = 5_000) { isFocused("Серия 1") }
+        item("Серия 1").assertIsFocused()
+    }
+
+    @Test
+    fun scheduleScreen_initialLoadingFocusesSelectedFilter() {
+        composeRule.setContent {
+            LostFilmTheme {
+                ScheduleScreen(
+                    state = ScheduleUiState(isLoading = true),
+                    onRetry = {},
+                    onOpenItem = {},
+                    onModeSelected = {},
+                )
+            }
+        }
+
+        composeRule.waitUntil(timeoutMillis = 5_000) { isFocused("Все ✓") }
+        control("Все").assertIsFocused()
+    }
+
+    @Test
+    fun scheduleScreen_emptyStateKeepsFocusOnSelectedFilter() {
+        var state by mutableStateOf(ScheduleUiState(isLoading = true))
+
+        composeRule.setContent {
+            LostFilmTheme {
+                ScheduleScreen(
+                    state = state,
+                    onRetry = {},
+                    onOpenItem = {},
+                    onModeSelected = {},
+                )
+            }
+        }
+
+        composeRule.waitUntil(timeoutMillis = 5_000) { isFocused("Все ✓") }
+        composeRule.runOnIdle {
+            state = ScheduleUiState(
+                isLoading = false,
+                schedule = ScheduleMonth(title = "Тест", days = emptyList()),
+            )
+        }
+        composeRule.waitForIdle()
+
+        control("Все").assertIsFocused()
+    }
+
+    @Test
+    fun scheduleScreen_reloadPreservesScrollPosition() {
+        val days = (1..20).map { index ->
+            ScheduleDay(
+                date = LocalDate.now().plusDays(index.toLong() - 1),
+                label = "День $index",
+                isToday = index == 1,
+                items = listOf(
+                    ScheduleItem(
+                        title = "Серия $index",
+                        episodeLabel = null,
+                        targetUrl = "/series/$index",
+                        kind = ReleaseKind.SERIES,
+                    ),
+                ),
+            )
+        }
+        val initialSchedule = ScheduleMonth(title = "Тест", days = days)
+        val refreshedSchedule = initialSchedule.copy(
+            days = days.mapIndexed { index, day ->
+                if (index == 0) {
+                    day.copy(
+                        items = day.items.map { it.copy(episodeTitle = "Обновлено") },
+                    )
+                } else {
+                    day
+                }
+            },
+        )
+        var state by mutableStateOf(
+            ScheduleUiState(isLoading = false, schedule = initialSchedule),
+        )
+
+        composeRule.setContent {
+            LostFilmTheme {
+                ScheduleScreen(
+                    state = state,
+                    onRetry = {},
+                    onOpenItem = {},
+                    onModeSelected = {},
+                )
+            }
+        }
+
+        composeRule.waitUntil(timeoutMillis = 5_000) { isFocused("Серия 1") }
+        composeRule.onNode(hasScrollAction())
+            .performScrollToNode(hasText("Серия 15") and hasClickAction())
+        composeRule.waitForIdle()
+        val scrolledTop = item("Серия 15").assertIsDisplayed()
+            .fetchSemanticsNode().boundsInRoot.top
+
+        composeRule.runOnIdle {
+            state = state.copy(schedule = refreshedSchedule)
+        }
+        composeRule.waitForIdle()
+
+        val refreshedTop = item("Серия 15").assertIsDisplayed()
+            .fetchSemanticsNode().boundsInRoot.top
+        org.junit.Assert.assertEquals(scrolledTop, refreshedTop, 0.5f)
+    }
+
+    @Test
+    fun scheduleScreen_duplicateTargetUrlShowsFocusedItemInPreview() {
+        val schedule = ScheduleMonth(
+            title = "Тест",
+            days = listOf(
+                ScheduleDay(
+                    date = LocalDate.now(),
+                    label = "Сегодня",
+                    isToday = true,
+                    items = listOf(
+                        ScheduleItem(
+                            title = "Первый",
+                            episodeLabel = "1х01",
+                            targetUrl = "/series/1",
+                            kind = ReleaseKind.SERIES,
+                        ),
+                    ),
+                ),
+                ScheduleDay(
+                    date = LocalDate.now().plusDays(1),
+                    label = "Завтра",
+                    isToday = false,
+                    items = listOf(
+                        ScheduleItem(
+                            title = "Второй",
+                            episodeLabel = "1х02",
+                            targetUrl = "/series/1",
+                            kind = ReleaseKind.SERIES,
+                        ),
+                    ),
+                ),
+            ),
+        )
+
+        composeRule.setContent {
+            LostFilmTheme {
+                ScheduleScreen(
+                    state = ScheduleUiState(isLoading = false, schedule = schedule),
+                    onRetry = {},
+                    onOpenItem = {},
+                    onModeSelected = {},
+                )
+            }
+        }
+
+        composeRule.waitUntil(timeoutMillis = 5_000) { isFocused("Первый") }
+        item("Второй").performSemanticsAction(SemanticsActions.RequestFocus)
+        composeRule.waitUntil(timeoutMillis = 5_000) { isFocused("Второй") }
+        composeRule.waitForIdle()
+
+        val focusedEpisodeNodes = composeRule.onAllNodes(hasText("1×02"))
+            .fetchSemanticsNodes().size
+        org.junit.Assert.assertEquals(2, focusedEpisodeNodes)
+    }
+
+    private fun item(title: String) = composeRule.onNode(hasText(title) and hasClickAction())
+
+    private fun control(title: String, suffix: String = " ✓") =
+        composeRule.onNode(hasText("$title$suffix") and hasClickAction())
+
+    private fun isFocused(text: String): Boolean {
+        val nodes = composeRule.onAllNodes(hasText(text, substring = true) and hasClickAction())
+            .fetchSemanticsNodes()
+        return nodes.any { node ->
+            SemanticsProperties.Focused in node.config &&
+                node.config[SemanticsProperties.Focused]
+        }
+    }
+
+    private fun testSchedule(prefix: String = "Серия") = ScheduleMonth(
+        title = "Тест",
+        days = listOf(
+            ScheduleDay(
+                date = LocalDate.now(),
+                label = "Сегодня",
+                isToday = true,
+                items = listOf(
+                    ScheduleItem(
+                        title = "$prefix 1",
+                        episodeLabel = null,
+                        targetUrl = "/series/1",
+                        kind = ReleaseKind.SERIES,
+                    ),
+                    ScheduleItem(
+                        title = "$prefix 2",
+                        episodeLabel = null,
+                        targetUrl = "/series/2",
+                        kind = ReleaseKind.SERIES,
+                    ),
+                ),
+            ),
+        ),
+    )
+}

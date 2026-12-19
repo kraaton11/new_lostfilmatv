@@ -34,6 +34,7 @@ class ScheduleViewModel @Inject constructor(
 
     private var started = false
     private var loadJob: Job? = null
+    private var modeWriteJob: Job? = null
 
     fun onStart() {
         if (started) return
@@ -47,7 +48,8 @@ class ScheduleViewModel @Inject constructor(
 
     fun onModeSelected(favoritesOnly: Boolean) {
         if (_uiState.value.favoritesOnly == favoritesOnly) return
-        viewModelScope.launch(ioDispatcher) {
+        modeWriteJob?.cancel()
+        modeWriteJob = viewModelScope.launch(ioDispatcher) {
             preferencesStore.writeScheduleFavoritesOnly(favoritesOnly)
         }
         load(favoritesOnly)
