@@ -5,8 +5,8 @@
     Единственное HTTP-исключение — локальный адрес TorrServe по умолчанию
     (127.0.0.1). Произвольные LAN-адреса TorrServe манифестом не перечислить,
     поэтому для них действует программная LAN-политика в
-    OkHttpTorrServeEndpointChecker (только loopback/site-local/link-local
-    и ULA IPv6, без прокси). Входящий LanHttpServer (PhoneLoginServer /
+    LanHttpClient. Для внешних HTTP-адресов разрешён только GET /echo
+    без авторизации, прокси и переходов по перенаправлениям. Входящий LanHttpServer (PhoneLoginServer /
     PhoneAddressServer) — это сервер на самом ТВ, а не исходящий клиентский
     трафик, и этой конфигурацией не затрагивается.
 -->

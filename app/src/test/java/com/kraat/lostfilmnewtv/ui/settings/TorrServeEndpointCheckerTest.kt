@@ -1,5 +1,6 @@
 package com.kraat.lostfilmnewtv.ui.settings
 
+import com.kraat.lostfilmnewtv.data.network.LanAddressPolicy
 import com.kraat.lostfilmnewtv.di.NetworkModule
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeAvailabilityChecker
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeClient
@@ -64,7 +65,19 @@ class TorrServeEndpointCheckerTest {
     }
 
     @Test
-    fun check_rejectsPublicCleartextDestinationBeforeSendingRequest() = runTest {
+    fun onlyAnonymousEchoCanSelectPublicAddress() {
+        val publicIp = InetAddress.getByName("203.0.113.10")
+        val localIp = InetAddress.getByName("192.168.1.10")
+        val remote = listOf(publicIp)
+        assertEquals(publicIp, LanAddressPolicy.selectServer(remote, "/echo", null, null))
+        assertEquals(null, LanAddressPolicy.selectServer(remote, "/echo", "Basic abc", null))
+        assertEquals(null, LanAddressPolicy.selectServer(remote, "/echo", null, "payload"))
+        assertEquals(null, LanAddressPolicy.selectServer(remote, "/api/system/ping", null, null))
+        assertEquals(localIp, LanAddressPolicy.selectServer(remote + localIp, "/echo", null, null))
+    }
+
+    @Test
+    fun check_rejectsPublicCleartextCredentialsBeforeSendingRequest() = runTest {
         MockWebServer().use { server ->
             server.enqueue(MockResponse().setBody("unexpected public response"))
             val client = OkHttpClient.Builder()
@@ -77,9 +90,9 @@ class TorrServeEndpointCheckerTest {
                 })
                 .dns { listOf(InetAddress.getByAddress(byteArrayOf(8, 8, 8, 8))) }
                 .build()
-            val checker = OkHttpTorrServeEndpointChecker(client, { false })
+            val checker = OkHttpTorrServeEndpointChecker(client, Clients(TorrServeClient.MATRIX))
 
-            val result = checker.check("http://remote.example")
+            val result = checker.check("http://remote.example", "viewer", "test-password")
 
             assertFalse(result.isEndpointReachable)
             assertEquals(0, server.requestCount)
