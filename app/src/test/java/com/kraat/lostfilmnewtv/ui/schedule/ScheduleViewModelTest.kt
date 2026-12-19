@@ -62,11 +62,13 @@ class ScheduleViewModelTest {
             }
         }
         val model = ScheduleViewModel(repository, createStore(), dispatcher)
-        val first = ScheduleItem("Тест", "1х01", "/series/Test/season_1/episode_1/", ReleaseKind.SERIES)
+        val url = "/series/Test/season_1/episode_1/"
+        val first = ScheduleItem("Тест", "1х01", url, ReleaseKind.SERIES)
         val preview = model.loadPreview(first)
         assertEquals("IMDb 8.6  •  2019  •  США", preview?.facts)
         assertEquals("Драма", preview?.genres)
-        assertEquals(preview, model.loadPreview(first.copy(targetUrl = "/series/Test/season_2/episode_1/")))
+        val next = first.copy(targetUrl = url.replace("season_1", "season_2"))
+        assertEquals(preview, model.loadPreview(next))
         assertEquals(1, calls)
     }
 
@@ -259,8 +261,9 @@ class ScheduleViewModelTest {
     )
 }
 
-private open class FakeScheduleRepository(private val handler: suspend (Boolean) -> ScheduleResult) :
-    RepositoryFake() {
+private open class FakeScheduleRepository(
+    private val handler: suspend (Boolean) -> ScheduleResult,
+) : RepositoryFake() {
     val requests = mutableListOf<Boolean>()
 
     override suspend fun loadSchedule(favoritesOnly: Boolean): ScheduleResult {

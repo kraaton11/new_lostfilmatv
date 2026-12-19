@@ -25,6 +25,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+private const val PREVIEW_DELAY_MS = 120L
+
 @HiltViewModel
 class ScheduleViewModel @Inject constructor(
     private val repository: LostFilmRepository,
@@ -48,7 +50,7 @@ class ScheduleViewModel @Inject constructor(
         val url = item.targetUrl
         val key = url.substringBefore("/season_")
         previews.get(key)?.let { return it }
-        delay(120)
+        delay(PREVIEW_DELAY_MS)
         val preview = withContext(ioDispatcher) {
             if (item.kind == ReleaseKind.MOVIE) {
                 val result = repository.loadMovieDetailsPreview(url)

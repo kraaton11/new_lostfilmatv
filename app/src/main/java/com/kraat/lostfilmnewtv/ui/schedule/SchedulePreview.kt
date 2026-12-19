@@ -28,11 +28,10 @@ internal fun ReleaseDetails.toSchedulePreview() = SchedulePreview(
     genres = movieMetadata?.genres?.joinToString(),
 )
 
-private fun previewFacts(rating: String?, year: String?, country: String? = null) =
-    listOfNotNull(
-        rating?.takeIf { (it.replace(',', '.').toDoubleOrNull() ?: 0.0) > 0.0 }?.let { "IMDb $it" },
-        year,
-        country,
-    )
-        .filter { it.isNotBlank() }
-        .joinToString("  •  ")
+private fun previewFacts(rating: String?, year: String?, country: String? = null) = listOfNotNull(
+    rating?.takeIf { (it.replace(',', '.').toDoubleOrNull() ?: 0.0) > 0.0 }?.let { "IMDb $it" },
+    year,
+    country,
+)
+    .filter { it.isNotBlank() }
+    .joinToString("  •  ")
