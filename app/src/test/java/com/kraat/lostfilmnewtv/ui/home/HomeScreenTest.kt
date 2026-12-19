@@ -1869,12 +1869,19 @@ class HomeScreenTest {
 
     @Test
     fun homeScreen_longCenterKeyPressOpensCardMenu_andReleaseKeepsItOpen() {
+        var generation by mutableStateOf(0)
         composeRule.setContent {
             LostFilmTheme {
-                HomeScreen(state = seededState())
+                androidx.compose.runtime.key(generation) { HomeScreen(state = seededState()) }
             }
         }
         waitForPosterFocus()
+        val hint = composeRule.onNodeWithText(
+            "Подсказка · Чтобы открыть фильтры, нажмите и удерживайте кнопку OK на пульте",
+        )
+        hint.assertExists()
+        val menu = composeRule.onNodeWithTag("home-mode-control").fetchSemanticsNode()
+        assertTrue(hint.fetchSemanticsNode().boundsInRoot.left >= menu.boundsInRoot.right)
 
         composeRule.onNodeWithTag(posterTag(FIRST_DETAILS_URL))
             .performKeyInput { keyDown(Key.DirectionCenter) }
@@ -1883,6 +1890,9 @@ class HomeScreenTest {
             .performKeyInput { keyUp(Key.DirectionCenter) }
 
         composeRule.onNodeWithTag("home-card-menu").assertExists()
+        composeRule.runOnIdle { generation++ }
+        waitForPosterFocus()
+        hint.assertExists()
     }
 
     @Test

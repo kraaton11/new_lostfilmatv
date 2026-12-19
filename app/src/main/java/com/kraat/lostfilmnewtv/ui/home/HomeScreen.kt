@@ -22,6 +22,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Brush
@@ -134,10 +135,15 @@ fun HomeScreen(
     var initialMenuFocusIgnored by remember { mutableStateOf(false) }
     var isContentRailFocused by remember(activeRailId) { mutableStateOf(false) }
     var showSeriesStatuses by remember(activeRailId) { mutableStateOf(false) }
+    val hints = rememberHomeHints()
     var cardMenuTarget by remember { mutableStateOf<ReleaseSummary?>(null) }
     var statusReturnRequester by remember(activeRailId) { mutableStateOf<FocusRequester?>(null) }
     var isHomeMenuFocused by rememberSaveable { mutableStateOf(true) }
     val shouldShowHomeMenuLabels = state.isHomeMenuLabelsEnabled || isHomeMenuFocused
+    val menuWidth = if (shouldShowHomeMenuLabels) ExpandedMenuWidth else CollapsedMenuWidth
+    val menuGap = 26.dp
+    val startInset = 22.dp
+    val endInset = 10.dp
 
     LaunchedEffect(
         resolvedExternalSelectedItemKey,
@@ -397,8 +403,8 @@ fun HomeScreen(
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(start = 22.dp, top = 22.dp, end = 10.dp, bottom = 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(26.dp),
+                .padding(start = startInset, top = 22.dp, end = endInset, bottom = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(menuGap),
         ) {
             BackHandler(
                 enabled = (isContentRailFocused || reload != null) &&
@@ -462,7 +468,7 @@ fun HomeScreen(
                 onHomeMenuLabelsVisibilitySelected = actions.onHomeMenuLabelsVisibilitySelected,
                 isVisualFocusEnabled = !isSwitchingModeFromRail && !isContentRailFocused,
                 modifier = Modifier
-                    .width(if (shouldShowHomeMenuLabels) ExpandedMenuWidth else CollapsedMenuWidth)
+                    .width(menuWidth)
                     .fillMaxHeight(),
             )
 
@@ -529,6 +535,23 @@ fun HomeScreen(
                     .weight(1f)
                     .fillMaxHeight()
                     .padding(top = 8.dp),
+            )
+        }
+        if ((isContentRailFocused || isHomeMenuFocused) && canReturnToMenu) {
+            HomeHintLine(
+                hints = hints,
+                mode = state.selectedMode,
+                seriesView = isFavoriteSeries,
+                canSwitch = modeSwitchOrder.size > 1,
+                inMenu = !isContentRailFocused,
+                hasCards = activeModeState is HomeModeContentState.Content,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(
+                        start = startInset + menuWidth + menuGap,
+                        end = endInset,
+                        bottom = 9.dp,
+                    ),
             )
         }
         if (showSeriesStatuses) {

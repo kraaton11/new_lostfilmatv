@@ -47,10 +47,7 @@ class AuthScreenTest {
         composeRule.onNodeWithText("Пароль").assertIsDisplayed()
     }
 
-    private fun setAuthContent(
-        theme: AppTheme,
-        hasLan: Boolean = true,
-    ) {
+    private fun setAuthContent(theme: AppTheme, hasLan: Boolean = true) {
         val viewModel = AuthViewModel(FakeAuthRepository(hasLan), Dispatchers.Main.immediate)
         composeRule.setContent {
             LostFilmTheme(theme) {

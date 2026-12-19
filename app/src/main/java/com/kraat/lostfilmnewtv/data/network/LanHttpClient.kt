@@ -25,7 +25,8 @@ internal object LanAddressPolicy {
         body: String?,
     ): InetAddress? {
         val local = addresses.firstOrNull(::acceptsServer)
-        if (local != null || path != "/echo" || authorization != null || body != null) return local
+        val anonymousEcho = path == "/echo" && authorization == null && body == null
+        if (local != null || !anonymousEcho) return local
         return addresses.firstOrNull { !it.isAnyLocalAddress && !it.isMulticastAddress }
     }
 
@@ -52,8 +53,12 @@ internal class LanHttpClient(
     ): T {
         require(!url.isHttps)
         // Only the anonymous MatriX probe may leave the LAN. Never forward credentials or payloads.
-        val address = LanAddressPolicy.selectServer(dns.lookup(url.host), url.encodedPath, authorization, body)
-            ?: throw UnknownHostException("HTTP requires a local address")
+        val address = LanAddressPolicy.selectServer(
+            dns.lookup(url.host),
+            url.encodedPath,
+            authorization,
+            body,
+        ) ?: throw UnknownHostException("HTTP requires a local address")
         return Socket(Proxy.NO_PROXY).useCancellable { socket ->
             socket.connect(InetSocketAddress(address, url.port), connectMs)
             socket.soTimeout = readMs

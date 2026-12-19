@@ -42,6 +42,8 @@ import com.kraat.lostfilmnewtv.navigation.AppLaunchTarget
 import com.kraat.lostfilmnewtv.navigation.AppNavGraph
 import com.kraat.lostfilmnewtv.tvchannel.HomeChannelBackgroundScheduler
 import com.kraat.lostfilmnewtv.ui.components.LocalLostFilmBaseUrl
+import com.kraat.lostfilmnewtv.ui.home.HomeHints
+import com.kraat.lostfilmnewtv.ui.home.LocalHomeHints
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmTheme
 import com.kraat.lostfilmnewtv.ui.theme.ThemeController
 import com.kraat.lostfilmnewtv.updates.AppUpdateBackgroundScheduler
@@ -58,6 +60,8 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var homeChannelBackgroundScheduler: HomeChannelBackgroundScheduler
 
     @Inject lateinit var appUpdateBackgroundScheduler: AppUpdateBackgroundScheduler
+
+    @Inject internal lateinit var homeHints: HomeHints
 
     @Inject lateinit var themeController: Lazy<ThemeController>
 
@@ -104,7 +108,10 @@ class MainActivity : ComponentActivity() {
                 is StartupState.Ready -> {
                     val theme by state.controller.theme.collectAsStateWithLifecycle()
                     val baseUrl by lostFilmMirror.url.collectAsStateWithLifecycle()
-                    CompositionLocalProvider(LocalLostFilmBaseUrl provides baseUrl) {
+                    CompositionLocalProvider(
+                        LocalLostFilmBaseUrl provides baseUrl,
+                        LocalHomeHints provides homeHints,
+                    ) {
                         LostFilmTheme(theme) {
                             LostFilmApp(pendingDetailsUrl) { pendingDetailsUrl = null }
                         }

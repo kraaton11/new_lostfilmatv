@@ -51,11 +51,7 @@ import com.kraat.lostfilmnewtv.ui.theme.LocalLostFilmColors
 import com.kraat.lostfilmnewtv.ui.theme.ScreenPadding
 
 @Composable
-fun AuthScreen(
-    viewModel: AuthViewModel,
-    onAuthComplete: () -> Unit,
-    onNavigateBack: () -> Unit,
-) {
+fun AuthScreen(viewModel: AuthViewModel, onAuthComplete: () -> Unit, onNavigateBack: () -> Unit) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     DisposableEffect(viewModel) {
         onDispose { viewModel.leaveAuthScreen() }

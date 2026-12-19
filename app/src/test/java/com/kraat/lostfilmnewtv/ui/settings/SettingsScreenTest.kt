@@ -576,6 +576,13 @@ class SettingsScreenTest {
         autoCollapse.assertIsNotSelected()
         autoCollapse.performSemanticsAction(SemanticsActions.OnClick)
         autoCollapse.assertIsSelected()
+        val hints = composeRule.onNodeWithTag("settings-hints-toggle")
+        hints.assertIsSelected()
+        hints.performSemanticsAction(SemanticsActions.OnClick)
+        hints.assertIsNotSelected()
+        composeRule.onNodeWithTag("settings-hints-reset").assertDoesNotExist()
+        hints.performSemanticsAction(SemanticsActions.OnClick)
+        hints.assertIsSelected()
         composeRule.runOnIdle { assertEquals(false, keepMenuExpanded.value) }
     }
 
@@ -611,6 +618,13 @@ class SettingsScreenTest {
             .performSemanticsAction(SemanticsActions.OnClick)
 
         composeRule.onNodeWithText("Неофициальный клиент LostFilm для Android TV.").assertExists()
+        composeRule.onNodeWithTag("settings-remote-help")
+            .performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.onNodeWithText("Удерживать OK").assertExists()
+        composeRule.onNodeWithText("Цветные кнопки").assertExists()
+        composeRule.onNodeWithTag("remote-help-close")
+            .performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.onNodeWithTag("remote-help-close").assertDoesNotExist()
         composeRule.onNodeWithText(
             "Версия: ${com.kraat.lostfilmnewtv.BuildConfig.VERSION_NAME} " +
                 "(сборка ${com.kraat.lostfilmnewtv.BuildConfig.VERSION_CODE})",

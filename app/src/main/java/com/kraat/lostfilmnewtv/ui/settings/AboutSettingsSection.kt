@@ -6,6 +6,10 @@ import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
@@ -27,6 +31,10 @@ internal fun AboutSettingsSection(
     contentRequesters: Map<String, FocusRequester>,
     onActionFocused: (SettingsFocusTarget) -> Unit,
 ) {
+    var showHelp by rememberSaveable { mutableStateOf(false) }
+    if (showHelp) {
+        RemoteHelpDialog(onClose = { showHelp = false })
+    }
     SettingsOptionsSection {
         val context = LocalContext.current
         SettingsOverviewCard(
@@ -42,10 +50,26 @@ internal fun AboutSettingsSection(
             )
         }
         Column(modifier = Modifier.focusGroup(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            val helpTag = SettingsFocusTarget.RemoteHelp.toTag()
             val clearCacheTag = SettingsFocusTarget.ClearCache.toTag()
             val diagnosticsTag = SettingsFocusTarget.Diagnostics.toTag()
             val gitHubTag = SettingsFocusTarget.AboutGitHubLink.toTag()
             val telegramTag = SettingsFocusTarget.AboutTelegramLink.toTag()
+            SettingsRowButton(
+                title = stringResource(R.string.remote_help_title),
+                description = stringResource(R.string.remote_help_description),
+                value = stringResource(R.string.action_open),
+                onClick = { showHelp = true },
+                tag = helpTag,
+                onFocused = { onActionFocused(SettingsFocusTarget.RemoteHelp) },
+                modifier = Modifier
+                    .focusRequester(contentRequesters.getValue(helpTag))
+                    .focusProperties {
+                        left = railRequester
+                        up = railRequester
+                        down = contentRequesters.getValue(clearCacheTag)
+                    },
+            )
             SettingsRowButton(
                 title = stringResource(R.string.settings_clear_cache_title),
                 description = when (cacheClearState) {
@@ -64,7 +88,7 @@ internal fun AboutSettingsSection(
                     .focusRequester(contentRequesters.getValue(clearCacheTag))
                     .focusProperties {
                         left = railRequester
-                        up = railRequester
+                        up = contentRequesters.getValue(helpTag)
                         down = contentRequesters.getValue(diagnosticsTag)
                     },
             )

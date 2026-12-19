@@ -379,6 +379,11 @@ class SettingsScreenFocusTest {
 
         composeRule.onNodeWithTag("settings-section-about")
             .performKeyInput { pressKey(Key.DirectionRight) }
+        val help = composeRule.onNodeWithTag("settings-remote-help")
+        help.assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
+        composeRule.onNodeWithTag("remote-help-close").assertIsFocused()
+            .performKeyInput { pressKey(Key.Back) }
+        help.assertIsFocused().performKeyInput { pressKey(Key.DirectionDown) }
         val clear = composeRule.onNodeWithTag("settings-clear-cache")
         clear.assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
         composeRule.onNodeWithText("Кеш очищен.").assertIsDisplayed()

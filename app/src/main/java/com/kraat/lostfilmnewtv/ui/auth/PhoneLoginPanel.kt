@@ -61,7 +61,12 @@ internal fun PhoneLoginPanel(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Image(painterResource(R.drawable.ic_lf_logo), null, Modifier.size(56.dp))
-                Text("LostFilm.TV", color = colors.accent, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    "LostFilm.TV",
+                    color = colors.accent,
+                    fontSize = 23.sp,
+                    fontWeight = FontWeight.Bold,
+                )
             }
             Text(stringResource(R.string.auth_phone_title), style = LostFilmTypography.ScreenTitle)
             LoginStep("1", stringResource(R.string.auth_phone_network))
@@ -71,7 +76,11 @@ internal fun PhoneLoginPanel(
                 color = colors.textSecondary,
                 style = LostFilmTypography.RemoteLabel,
             )
-            LoginAction(stringResource(R.string.auth_refresh_qr), onRefresh, Modifier.focusRequester(refreshFocus))
+            LoginAction(
+                stringResource(R.string.auth_refresh_qr),
+                onRefresh,
+                Modifier.focusRequester(refreshFocus),
+            )
             LoginAction(stringResource(R.string.auth_enter_credentials_on_tv), onCredentials)
             LoginAction(stringResource(R.string.action_cancel), onCancel)
         }
@@ -84,7 +93,10 @@ internal fun PhoneLoginPanel(
                 bitmap = remember(url) { QrCodeGenerator.generateImageBitmap(url, 360) },
                 contentDescription = "QR code for phone login",
                 filterQuality = FilterQuality.None,
-                modifier = Modifier.weight(1f, fill = false).aspectRatio(1f).clip(RoundedCornerShape(22.dp)),
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .aspectRatio(1f)
+                    .clip(RoundedCornerShape(22.dp)),
             )
             Row(
                 verticalAlignment = Alignment.CenterVertically,
