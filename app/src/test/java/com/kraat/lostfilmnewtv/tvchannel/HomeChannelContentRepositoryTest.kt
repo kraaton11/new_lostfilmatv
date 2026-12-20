@@ -7,6 +7,7 @@ import com.kraat.lostfilmnewtv.data.model.MovieMetadata
 import com.kraat.lostfilmnewtv.data.model.ReleaseDetails
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
 import com.kraat.lostfilmnewtv.data.model.ReleaseSummary
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -14,6 +15,31 @@ import org.junit.Test
 
 class HomeChannelContentRepositoryTest {
     private val mirror = LostFilmBaseUrl()
+
+    @Test
+    fun slowMovieLookupUsesOneBudgetAndKeepsTheWholeRow() = runTest {
+        val calls = mutableListOf<String>()
+        val repository = HomeChannelContentRepository(
+            reader = FakeSummaryReader(
+                allRows = listOf(
+                    movie("slow", "First").copy(originalReleaseYear = 1995),
+                    movie("next", "Second"),
+                    summary("series"),
+                ),
+            ),
+            loadMovieDetails = { url ->
+                calls += url
+                awaitCancellation()
+            },
+        )
+
+        val programs = repository.loadPrograms(AndroidTvChannelMode.ALL_NEW, limit = 30)
+
+        assertEquals(listOf("slow"), calls)
+        assertEquals(listOf("slow", "next", "series"), programs.map { it.detailsUrl })
+        assertEquals("Фильм • 1995", programs.first().description)
+        assertEquals("Фильм", programs[1].description)
+    }
 
     @Test
     fun loadPrograms_allNew_usesOrderedCachedRows() = runTest {

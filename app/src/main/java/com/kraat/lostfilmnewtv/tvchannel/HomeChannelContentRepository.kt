@@ -9,6 +9,10 @@ import com.kraat.lostfilmnewtv.data.model.ReleaseKind
 import com.kraat.lostfilmnewtv.data.model.ReleaseSummary
 import com.kraat.lostfilmnewtv.data.parser.lostFilmArtworkUrl
 import com.kraat.lostfilmnewtv.data.parser.lostFilmPortraitUrl
+import kotlinx.coroutines.withTimeoutOrNull
+
+private const val MINUTES_PER_HOUR = 60
+private const val MOVIE_DETAILS_BUDGET_MS = 4_000L
 
 class HomeChannelContentRepository(
     private val reader: HomeChannelSummaryReader,
@@ -57,6 +61,15 @@ class HomeChannelContentRepository(
 
     private suspend fun mapPrograms(items: List<ReleaseSummary>): List<HomeChannelProgram> {
         val baseUrl = mirror.get()
+        // Keep completed lookups if a slow mirror exhausts the budget for the entire row.
+        val details = mutableMapOf<String, ReleaseDetails?>()
+        withTimeoutOrNull(MOVIE_DETAILS_BUDGET_MS) {
+            for (item in items) {
+                if (item.kind == ReleaseKind.MOVIE && item.detailsUrl !in details) {
+                    details[item.detailsUrl] = loadMovieDetails(item.detailsUrl)
+                }
+            }
+        }
         return buildList {
             for (item in items) {
                 add(
@@ -65,7 +78,9 @@ class HomeChannelContentRepository(
                         title = if (item.isWatched) "${item.titleRu} ✓" else item.titleRu,
                         description = when (item.kind) {
                             ReleaseKind.SERIES -> item.episodeDescription()
-                            ReleaseKind.MOVIE -> item.movieDescription(loadMovieDetails(item.detailsUrl))
+                            ReleaseKind.MOVIE -> item.movieDescription(
+                                details[item.detailsUrl],
+                            )
                         },
                         posterUrl = (
                             lostFilmPortraitUrl(
@@ -108,7 +123,8 @@ private fun ReleaseSummary.episodeDescription(): String = listOfNotNull(
     seasonNumber?.let { "$it сезон" },
     episodeNumber?.let { "$it серия" },
     episodeTitleRu?.trim()?.takeUnless {
-        it.isBlank() || it.equals(titleRu, ignoreCase = true) ||
+        it.isBlank() ||
+            it.equals(titleRu, ignoreCase = true) ||
             it.equals("$episodeNumber серия", ignoreCase = true) ||
             it.equals("Серия $episodeNumber", ignoreCase = true) ||
             it.equals("Эпизод $episodeNumber", ignoreCase = true)
@@ -121,8 +137,8 @@ private fun ReleaseSummary.movieDescription(details: ReleaseDetails?): String {
     val genre = metadata?.genres?.firstOrNull { it.isNotBlank() }?.trim()
     val duration = metadata?.durationMinutes?.takeIf { it > 0 }?.let { minutes ->
         listOfNotNull(
-            (minutes / 60).takeIf { it > 0 }?.let { "$it ч" },
-            (minutes % 60).takeIf { it > 0 }?.let { "$it мин" },
+            (minutes / MINUTES_PER_HOUR).takeIf { it > 0 }?.let { "$it ч" },
+            (minutes % MINUTES_PER_HOUR).takeIf { it > 0 }?.let { "$it мин" },
         ).joinToString(" ")
     }
     return listOfNotNull(

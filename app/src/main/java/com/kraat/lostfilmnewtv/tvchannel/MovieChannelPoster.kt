@@ -17,6 +17,9 @@ import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+private const val JPEG_QUALITY = 92
+private const val BLUR_WIDTH = 12
+private const val BACKGROUND_SCRIM = 0x73000000
 private const val WIDTH = 360
 private const val HEIGHT = 540
 private const val CACHE_AGE_MS = 7L * 24 * 60 * 60 * 1000
@@ -42,13 +45,21 @@ internal suspend fun movieChannelPoster(context: Context, url: String): String =
                 if (source.width <= source.height) return@withContext url
                 val poster = renderMoviePoster(source)
                 val temp = directory.resolve("${file.name}.tmp")
-                val saved = temp.outputStream().use { poster.compress(Bitmap.CompressFormat.JPEG, 92, it) }
+                val saved = temp.outputStream().use {
+                    poster.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it)
+                }
                 if (!saved || !temp.renameTo(file)) return@withContext url
                 val cutoff = System.currentTimeMillis() - CACHE_AGE_MS
-                directory.listFiles()?.filter { it.lastModified() < cutoff }?.forEach { it.delete() }
+                directory.listFiles()
+                    ?.filter { it.lastModified() < cutoff }
+                    ?.forEach { it.delete() }
             }
             file.setLastModified(System.currentTimeMillis())
-            val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+            val uri = FileProvider.getUriForFile(
+                context,
+                "${context.packageName}.fileprovider",
+                file,
+            )
             context.grantUriPermission(launcher, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
             uri.toString()
         } catch (_: IOException) {
@@ -63,10 +74,15 @@ internal fun renderMoviePoster(source: Bitmap): Bitmap {
     val canvas = Canvas(output)
     val paint = Paint(Paint.FILTER_BITMAP_FLAG)
     val ratio = source.width.toFloat() / source.height
-    val background = Bitmap.createScaledBitmap(source, 12, (12 / ratio).toInt().coerceAtLeast(1), true)
+    val background = Bitmap.createScaledBitmap(
+        source,
+        BLUR_WIDTH,
+        (BLUR_WIDTH / ratio).toInt().coerceAtLeast(1),
+        true,
+    )
     val left = (WIDTH - HEIGHT * ratio) / 2
     canvas.drawBitmap(background, null, RectF(left, 0f, WIDTH - left, HEIGHT.toFloat()), paint)
-    canvas.drawColor(0x73000000)
+    canvas.drawColor(BACKGROUND_SCRIM)
     val top = (HEIGHT - WIDTH / ratio) / 2
     canvas.drawBitmap(source, null, RectF(0f, top, WIDTH.toFloat(), HEIGHT - top), paint)
     return output
