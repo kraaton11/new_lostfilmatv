@@ -63,7 +63,7 @@ class PreviewProgramRecordSerializationTest {
             )?.toInt(),
         )
         assertEquals(
-            TvContractCompat.PreviewProgramColumns.ASPECT_RATIO_16_9,
+            TvContractCompat.PreviewProgramColumns.ASPECT_RATIO_2_3,
             values.getAsInteger(
                 TvContractCompat.PreviewProgramColumns.COLUMN_THUMBNAIL_ASPECT_RATIO,
             )?.toInt(),
