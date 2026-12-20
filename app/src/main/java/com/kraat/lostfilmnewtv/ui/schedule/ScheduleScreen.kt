@@ -688,7 +688,8 @@ private fun ScheduleReleasePreview(
                 PreviewLine(date, 14, TextPrimary)
                 item.relativeDateLabel?.takeIf { it.isNotBlank() }?.let {
                     Box(
-                        Modifier.background(DetailsAccentGold.copy(alpha = 0.13f), LostFilmShapes.Small)
+                        Modifier
+                            .background(DetailsAccentGold.copy(alpha = 0.13f), LostFilmShapes.Small)
                             .padding(horizontal = 9.dp, vertical = 4.dp),
                     ) {
                         PreviewLine(it, 13, DetailsAccentGold, FontWeight.SemiBold)
