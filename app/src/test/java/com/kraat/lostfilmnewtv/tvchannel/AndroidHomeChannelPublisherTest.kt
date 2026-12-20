@@ -182,54 +182,10 @@ class AndroidHomeChannelPublisherTest {
             existingChannelId = 42L,
             programs = listOf(
                 program("https://example.com/1", posterUrl = ""),
-                program(
-                    "https://example.com/2",
-                    posterUrl = "",
-                    backdropUrl = "https://example.com/backdrop.jpg",
-                ),
             ),
         )
 
-        assertEquals(
-            listOf("https://example.com/2"),
-            facade.upsertedPrograms.map {
-                it.internalProviderId
-            },
-        )
-        assertEquals(
-            listOf("https://example.com/backdrop.jpg"),
-            facade.upsertedPrograms.map {
-                it.thumbnailUrl
-            },
-        )
-        assertTrue(facade.upsertedPrograms.single().posterUrl.isBlank())
-    }
-
-    @Test
-    fun reconcile_usesBackdropAsThumbnail_whenAvailable() = runTestPublisher {
-        val facade = RecordingPreviewFacade()
-        val publisher = AndroidHomeChannelPublisher(
-            appContext = context,
-            helperFacade = facade,
-            channelLogoProvider = { testLogo },
-        )
-
-        publisher.reconcile(
-            mode = AndroidTvChannelMode.ALL_NEW,
-            existingChannelId = 42L,
-            programs = listOf(
-                program(
-                    "https://example.com/1",
-                    backdropUrl = "https://example.com/backdrop.jpg",
-                ),
-            ),
-        )
-
-        assertEquals("https://example.com/poster.jpg", facade.upsertedPrograms.single().posterUrl)
-        assertEquals(
-            "https://example.com/backdrop.jpg",
-            facade.upsertedPrograms.single().thumbnailUrl,
-        )
+        assertTrue(facade.upsertedPrograms.isEmpty())
     }
 
     @Test
@@ -329,12 +285,10 @@ private class RecordingPreviewFacade(
 private fun program(
     detailsUrl: String,
     posterUrl: String = "https://example.com/poster.jpg",
-    backdropUrl: String = "",
 ): HomeChannelProgram = HomeChannelProgram(
     detailsUrl = detailsUrl,
     title = "Title $detailsUrl",
     description = "Description $detailsUrl",
     posterUrl = posterUrl,
-    backdropUrl = backdropUrl,
     internalProviderId = detailsUrl,
 )

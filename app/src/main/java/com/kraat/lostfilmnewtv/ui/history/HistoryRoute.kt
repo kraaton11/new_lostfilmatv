@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -96,15 +97,17 @@ private val HistoryFilterOptions = listOf(
     ),
 )
 
+@Suppress("CyclomaticComplexMethod")
 @Composable
 internal fun HistoryRoute(
     isAuthenticated: Boolean,
     onSignIn: () -> Unit,
     onOpenSeries: (String) -> Unit,
+    viewModel: HistoryViewModel? = null,
 ) {
-    val viewModel: HistoryViewModel = hiltViewModel()
-    val loadedState by viewModel.uiState.collectAsStateWithLifecycle()
-    val selectedFilter by viewModel.selectedFilter.collectAsStateWithLifecycle()
+    val routeViewModel: HistoryViewModel = viewModel ?: hiltViewModel()
+    val loadedState by routeViewModel.uiState.collectAsStateWithLifecycle()
+    val selectedFilter by routeViewModel.selectedFilter.collectAsStateWithLifecycle()
     val state = if (isAuthenticated) loadedState else HistoryState.SignIn
     val focusRequester = remember { FocusRequester() }
     val filtersRequester = remember { FocusRequester() }
@@ -113,17 +116,20 @@ internal fun HistoryRoute(
         state == HistoryState.Loading || state is HistoryState.Loaded && state.entries.isEmpty()
     val listState = rememberLazyListState()
     var lastOpenedSeries by rememberSaveable { mutableStateOf<String?>(null) }
+    var focusedSeriesUrl by remember { mutableStateOf<String?>(null) }
 
     fun selectFilter(filter: WatchHistoryFilter) {
         if (filter == selectedFilter) return
         lastOpenedSeries = null
-        viewModel.selectFilter(filter)
+        focusedSeriesUrl = null
+        routeViewModel.selectFilter(filter)
     }
 
-    LaunchedEffect(isAuthenticated) { viewModel.setAuthenticated(isAuthenticated) }
+    LaunchedEffect(isAuthenticated) { routeViewModel.setAuthenticated(isAuthenticated) }
 
     LaunchedEffect(state) {
         if (state == HistoryState.SignIn || state == HistoryState.Error) {
+            focusedSeriesUrl = null
             requestFocusWhenReady(focusRequester)
         } else if (focusFilters) {
             requestFocusWhenReady(filtersRequester)
@@ -176,6 +182,15 @@ internal fun HistoryRoute(
                             },
                         ),
                         isFocusable = true,
+                        onFocusChanged = { focused ->
+                            if (focused) {
+                                val loadedEntries = (state as? HistoryState.Loaded)?.entries
+                                focusedSeriesUrl = focusedSeriesUrl?.takeIf { url ->
+                                    loadedEntries != null &&
+                                        loadedEntries.none { it.seriesUrl == url }
+                                }
+                            }
+                        },
                     ) {
                         selectFilter(option.filter)
                     }
@@ -201,7 +216,7 @@ internal fun HistoryRoute(
             HistoryState.Error -> HistoryStatePanel(stringResource(R.string.history_load_failed)) {
                 HistoryAction(
                     stringResource(R.string.action_retry),
-                    viewModel::load,
+                    routeViewModel::load,
                     Modifier.focusRequester(focusRequester),
                 )
             }
@@ -210,7 +225,7 @@ internal fun HistoryRoute(
                 if (entries.isEmpty()) {
                     HistoryStatePanel(stringResource(R.string.history_empty))
                 } else {
-                    LaunchedEffect(entries) {
+                    LaunchedEffect(selectedFilter) {
                         val index = entries.indexOfFirst {
                             it.seriesUrl == lastOpenedSeries
                         }.coerceAtLeast(0)
@@ -219,8 +234,16 @@ internal fun HistoryRoute(
                         }
                         requestFocusWhenReady(focusRequester)
                     }
+                    LaunchedEffect(entries) {
+                        if (focusedSeriesUrl != null &&
+                            entries.none { it.seriesUrl == focusedSeriesUrl }
+                        ) {
+                            requestFocusWhenReady(focusRequester)
+                        }
+                    }
                     val focusUrl = lastOpenedSeries
                         ?.takeIf { url -> entries.any { it.seriesUrl == url } }
+                        ?: focusedSeriesUrl?.takeIf { url -> entries.any { it.seriesUrl == url } }
                         ?: entries.first().seriesUrl
                     LazyColumn(
                         state = listState,
@@ -234,6 +257,7 @@ internal fun HistoryRoute(
                                 } else {
                                     Modifier
                                 },
+                                onFocused = { focusedSeriesUrl = entry.seriesUrl },
                                 onClick = {
                                     lastOpenedSeries = entry.seriesUrl
                                     onOpenSeries(entry.seriesUrl)
@@ -250,12 +274,16 @@ internal fun HistoryRoute(
 @Composable
 private fun HistoryRow(
     entry: WatchHistoryEntry,
+    onFocused: () -> Unit,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Button(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth().height(74.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .height(74.dp)
+            .onFocusChanged { if (it.isFocused) onFocused() },
         shape = ButtonDefaults.shape(shape = HistoryRowShape),
         colors = ButtonDefaults.colors(
             containerColor = DetailsSurfaceReadable,

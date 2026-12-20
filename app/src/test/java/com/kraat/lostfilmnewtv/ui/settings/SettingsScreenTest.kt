@@ -1,10 +1,14 @@
 package com.kraat.lostfilmnewtv.ui.settings
 
 import androidx.activity.ComponentDialog
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
@@ -40,6 +44,36 @@ import org.robolectric.shadows.ShadowDialog
 class SettingsScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
+
+    @Test
+    fun touchMode_startsOnPlaybackSection() {
+        val touch = object : InputModeManager {
+            override val inputMode = InputMode.Touch
+            override fun requestInputMode(inputMode: InputMode) = false
+        }
+        composeRule.setContent {
+            CompositionLocalProvider(LocalInputModeManager provides touch) {
+                LostFilmTheme {
+                    SettingsScreen(
+                        state = SettingsUiState(),
+                        actions = SettingsActions(
+                            onQualitySelected = {},
+                            onUpdateModeSelected = {},
+                            onChannelModeSelected = {},
+                            onCheckForUpdatesClick = {},
+                            onInstallUpdateClick = {},
+                        ),
+                    )
+                }
+            }
+        }
+
+        composeRule.onNodeWithTag("settings-section-playback").assertIsFocused()
+            .performKeyInput { pressKey(Key.DirectionRight) }
+        composeRule.onNodeWithTag("settings-quality-1080").assertIsFocused()
+            .performKeyInput { pressKey(Key.DirectionLeft) }
+        composeRule.onNodeWithTag("settings-section-playback").assertIsFocused()
+    }
 
     @Test
     fun settingsScreen_defaultsToPlaybackSection_showsRailSummaries_andSwitchesVisiblePanel() {
@@ -542,6 +576,13 @@ class SettingsScreenTest {
         autoCollapse.assertIsNotSelected()
         autoCollapse.performSemanticsAction(SemanticsActions.OnClick)
         autoCollapse.assertIsSelected()
+        val hints = composeRule.onNodeWithTag("settings-hints-toggle")
+        hints.assertIsSelected()
+        hints.performSemanticsAction(SemanticsActions.OnClick)
+        hints.assertIsNotSelected()
+        composeRule.onNodeWithTag("settings-hints-reset").assertDoesNotExist()
+        hints.performSemanticsAction(SemanticsActions.OnClick)
+        hints.assertIsSelected()
         composeRule.runOnIdle { assertEquals(false, keepMenuExpanded.value) }
     }
 
@@ -577,6 +618,13 @@ class SettingsScreenTest {
             .performSemanticsAction(SemanticsActions.OnClick)
 
         composeRule.onNodeWithText("Неофициальный клиент LostFilm для Android TV.").assertExists()
+        composeRule.onNodeWithTag("settings-remote-help")
+            .performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.onNodeWithText("Удерживать OK").assertExists()
+        composeRule.onNodeWithText("Цветные кнопки").assertExists()
+        composeRule.onNodeWithTag("remote-help-close")
+            .performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.onNodeWithTag("remote-help-close").assertDoesNotExist()
         composeRule.onNodeWithText(
             "Версия: ${com.kraat.lostfilmnewtv.BuildConfig.VERSION_NAME} " +
                 "(сборка ${com.kraat.lostfilmnewtv.BuildConfig.VERSION_CODE})",

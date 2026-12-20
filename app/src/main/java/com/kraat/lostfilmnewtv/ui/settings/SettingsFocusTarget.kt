@@ -27,6 +27,7 @@ sealed class SettingsFocusTarget {
     data object HomeFavoritesView : SettingsFocusTarget()
     data object HomeMoviesToggle : SettingsFocusTarget()
     data object HomeSeriesToggle : SettingsFocusTarget()
+    data object HintsToggle : SettingsFocusTarget()
     data object HomeMenuLabelsToggle : SettingsFocusTarget()
     data class UpdateChannel(val mode: UpdateCheckMode) : SettingsFocusTarget()
     data object CheckForUpdates : SettingsFocusTarget()
@@ -35,6 +36,7 @@ sealed class SettingsFocusTarget {
     data class ChannelMode(val mode: AndroidTvChannelMode) : SettingsFocusTarget()
     data class WatchedMarking(val mode: WatchedMarkingMode) : SettingsFocusTarget()
     data object AccountAuth : SettingsFocusTarget()
+    data object RemoteHelp : SettingsFocusTarget()
     data object ClearCache : SettingsFocusTarget()
     data object Diagnostics : SettingsFocusTarget()
     data object AboutGitHubLink : SettingsFocusTarget()
@@ -63,6 +65,7 @@ fun SettingsFocusTarget.toTag(): String = when (this) {
     SettingsFocusTarget.HomeFavoritesView -> "settings-home-favorites-view"
     SettingsFocusTarget.HomeMoviesToggle -> "settings-home-movies-toggle"
     SettingsFocusTarget.HomeSeriesToggle -> "settings-home-series-toggle"
+    SettingsFocusTarget.HintsToggle -> "settings-hints-toggle"
     SettingsFocusTarget.HomeMenuLabelsToggle -> "settings-home-menu-labels-toggle"
     is SettingsFocusTarget.UpdateChannel -> when (mode) {
         UpdateCheckMode.MANUAL -> "settings-update-mode-manual"
@@ -81,6 +84,7 @@ fun SettingsFocusTarget.toTag(): String = when (this) {
         '-',
     )}"
     SettingsFocusTarget.AccountAuth -> "settings-account-auth-action"
+    SettingsFocusTarget.RemoteHelp -> "settings-remote-help"
     SettingsFocusTarget.ClearCache -> "settings-clear-cache"
     SettingsFocusTarget.Diagnostics -> "settings-diagnostics"
     SettingsFocusTarget.AboutGitHubLink -> "settings-about-github-link"

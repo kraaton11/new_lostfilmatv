@@ -38,6 +38,7 @@ internal fun TvColorKeyLabel(
     selected: Boolean,
     modifier: Modifier = Modifier,
     isFocusable: Boolean = false,
+    onFocusChanged: (Boolean) -> Unit = {},
     onClick: () -> Unit,
 ) {
     val color = key.color
@@ -48,7 +49,10 @@ internal fun TvColorKeyLabel(
             .then(
                 if (isFocusable) {
                     Modifier
-                        .onFocusChanged { isFocused = it.isFocused }
+                        .onFocusChanged {
+                            isFocused = it.isFocused
+                            onFocusChanged(it.isFocused)
+                        }
                         .onPreviewKeyEvent { event ->
                             if (!event.key.isTvActivationKey()) return@onPreviewKeyEvent false
                             if (event.type == KeyEventType.KeyUp) onClick()

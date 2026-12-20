@@ -8,6 +8,7 @@ import com.kraat.lostfilmnewtv.data.auth.EncryptedSessionStore
 import com.kraat.lostfilmnewtv.data.db.ReleaseDao
 import com.kraat.lostfilmnewtv.data.mirror.LostFilmBaseUrl
 import com.kraat.lostfilmnewtv.data.parser.hasLegacyArtwork
+import com.kraat.lostfilmnewtv.data.repository.DetailsResult
 import com.kraat.lostfilmnewtv.data.repository.FavoritesRepository
 import com.kraat.lostfilmnewtv.data.repository.LostFilmRepository
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeActionHandler
@@ -147,12 +148,16 @@ object AppModule {
     @Provides
     @Singleton
     fun provideHomeChannelContentRepository(
+        repository: LostFilmRepository,
         releaseDao: ReleaseDao,
         favoritesRepository: FavoritesRepository,
         mirror: LostFilmBaseUrl,
     ): HomeChannelContentRepository = HomeChannelContentRepository(
         releaseDao = releaseDao,
         mirror = mirror,
+        loadMovieDetails = { url ->
+            (repository.loadMovieDetailsPreview(url) as? DetailsResult.Success)?.details
+        },
         loadFavoriteReleases = { favoritesRepository.observeFavoriteReleases().last() },
     )
 

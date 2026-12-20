@@ -111,6 +111,7 @@ fun SettingsScreen(
             put(SettingsFocusTarget.HomeFavoritesView.toTag(), FocusRequester())
             put(SettingsFocusTarget.HomeMoviesToggle.toTag(), FocusRequester())
             put(SettingsFocusTarget.HomeSeriesToggle.toTag(), FocusRequester())
+            put(SettingsFocusTarget.HintsToggle.toTag(), FocusRequester())
             put(SettingsFocusTarget.HomeMenuLabelsToggle.toTag(), FocusRequester())
             put(SettingsFocusTarget.TorrServePhoneAddress.toTag(), FocusRequester())
             put(SettingsFocusTarget.TorrServeConfigure.toTag(), FocusRequester())
@@ -135,6 +136,7 @@ fun SettingsScreen(
             put(SettingsFocusTarget.CheckForUpdates.toTag(), FocusRequester())
             put(SettingsFocusTarget.InstallUpdate.toTag(), FocusRequester())
             put(SettingsFocusTarget.AccountAuth.toTag(), FocusRequester())
+            put(SettingsFocusTarget.RemoteHelp.toTag(), FocusRequester())
             put(SettingsFocusTarget.ClearCache.toTag(), FocusRequester())
             put(SettingsFocusTarget.Diagnostics.toTag(), FocusRequester())
             put(SettingsFocusTarget.AboutGitHubLink.toTag(), FocusRequester())
@@ -741,7 +743,7 @@ private fun targetContentTag(
         SettingsSection.SOURCE -> SettingsFocusTarget.LostFilmMirror(
             activeLostFilmHost.ifBlank { LostFilmBaseUrl.DEFAULT },
         )
-        SettingsSection.ABOUT -> SettingsFocusTarget.ClearCache
+        SettingsSection.ABOUT -> SettingsFocusTarget.RemoteHelp
     }
 }
 

@@ -14,6 +14,7 @@ import com.kraat.lostfilmnewtv.data.repository.DetailsResult
 import com.kraat.lostfilmnewtv.data.repository.RepositoryFake
 import com.kraat.lostfilmnewtv.navigation.AppDestination
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,15 +22,26 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Before
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DetailsViewModelTest {
     private val dispatcher = StandardTestDispatcher()
+
+    @Before
+    fun setUp() = Dispatchers.setMain(dispatcher)
+
+    @After
+    fun tearDown() = Dispatchers.resetMain()
 
     @Test
     fun seriesDetails_showSeasonEpisodeAndRuDateBeforeAuthStateArrives() = runTest(dispatcher) {
@@ -818,6 +830,83 @@ class DetailsViewModelTest {
         }
 
     @Test
+    fun restoredPendingPlaybackReturn_lessThanMin_doesNotMarkWatched() = runTest(dispatcher) {
+        val repository = FakeDetailsRepository(detailsResult = seriesDetailsResult())
+        val handle = playbackSavedStateHandle()
+        var nowMs = 1_000L
+        val clock: () -> Long = { nowMs }
+
+        val first = playbackViewModel(repository, dispatcher, handle, clock)
+        first.onStart()
+        advanceUntilIdle()
+        first.onPlaybackLaunched(
+            "https://www.lostfilm.today/series/example",
+            "362009013",
+        )
+
+        val restored = playbackViewModel(repository, dispatcher, handle, clock)
+        restored.onStart()
+        advanceUntilIdle()
+        nowMs += 5_000L
+        restored.onReturnedFromPlayback()
+        advanceUntilIdle()
+
+        assertEquals(emptyList<Pair<String, String>>(), repository.markedEpisodes)
+        assertEquals(false, restored.uiState.value.isWatched)
+        assertEquals(1, restored.uiState.value.watchedFocusRequestVersion)
+    }
+
+    @Test
+    fun staleAutomaticMarkFailure_doesNotOverwriteNewerSuccessfulMark() = runTest(dispatcher) {
+        val firstMark = CompletableDeferred<Boolean?>()
+        val repository = FakeDetailsRepository(
+            detailsResult = seriesDetailsResult(),
+            markedResults = mutableListOf(true),
+            markedGates = mutableListOf(firstMark),
+        )
+        var nowMs = 1_000L
+        val viewModel = playbackViewModel(
+            repository = repository,
+            dispatcher = dispatcher,
+            savedStateHandle = playbackSavedStateHandle(),
+            clock = { nowMs },
+        )
+        viewModel.onStart()
+        advanceUntilIdle()
+
+        viewModel.onPlaybackLaunched(
+            "https://www.lostfilm.today/series/example",
+            "362009013",
+        )
+        nowMs += MIN_PLAYBACK_SESSION_MS
+        viewModel.onReturnedFromPlayback()
+        runCurrent()
+
+        viewModel.onPlaybackLaunched(
+            "https://www.lostfilm.today/series/example",
+            "362009013",
+        )
+        nowMs += MIN_PLAYBACK_SESSION_MS
+        viewModel.onReturnedFromPlayback()
+        advanceUntilIdle()
+        assertEquals(true, viewModel.uiState.value.isWatched)
+        assertEquals(
+            com.kraat.lostfilmnewtv.R.string.details_marked_watched,
+            viewModel.uiState.value.watchedStatusMessageRes,
+        )
+
+        firstMark.complete(null)
+        advanceUntilIdle()
+
+        assertEquals(true, viewModel.uiState.value.isWatched)
+        assertEquals(
+            com.kraat.lostfilmnewtv.R.string.details_marked_watched,
+            viewModel.uiState.value.watchedStatusMessageRes,
+        )
+        assertFalse(viewModel.uiState.value.hasFailedWatchedMark)
+    }
+
+    @Test
     fun markEpisodeWatched_failure_showsFailedMessageAndKeepsUnwatched() = runTest(dispatcher) {
         val repository = FakeDetailsRepository(
             detailsResult = seriesDetailsResult(),
@@ -927,6 +1016,7 @@ private class FakeDetailsRepository(
     private val markedResults: MutableList<Boolean?> = mutableListOf(),
     private val favoriteResult: CompletableDeferred<FavoriteMutationResult> =
         CompletableDeferred(FavoriteMutationResult.RequiresLogin),
+    private val markedGates: MutableList<CompletableDeferred<Boolean?>> = mutableListOf(),
 ) : RepositoryFake() {
     val markedEpisodes = mutableListOf<Pair<String, String>>()
     override fun observeFavoriteReleases(
@@ -953,6 +1043,8 @@ private class FakeDetailsRepository(
         targetWatched: Boolean,
     ): Boolean? {
         markedEpisodes += detailsUrl to playEpisodeId
+        val gate = markedGates.removeFirstOrNull()
+        if (gate != null) return gate.await()
         return if (markedResults.isEmpty()) targetWatched else markedResults.removeAt(0)
     }
 

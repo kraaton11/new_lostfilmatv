@@ -149,7 +149,7 @@ internal fun PreviewProgramRecord.toContentValues(): ContentValues = ContentValu
     )
     put(
         TvContractCompat.PreviewProgramColumns.COLUMN_THUMBNAIL_ASPECT_RATIO,
-        TvContractCompat.PreviewProgramColumns.ASPECT_RATIO_16_9,
+        TvContractCompat.PreviewProgramColumns.ASPECT_RATIO_2_3,
     )
     put(
         TvContractCompat.PreviewProgramColumns.COLUMN_INTENT_URI,

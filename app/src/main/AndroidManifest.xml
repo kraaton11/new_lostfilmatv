@@ -3,6 +3,10 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.HOME" />
+        </intent>
         <package android:name="ru.yourok.torrserve" />
         <!-- SiLO — отдельное приложение с другим applicationId; без этого объявления
              PackageManager не видит его (package visibility, Android 11+). -->

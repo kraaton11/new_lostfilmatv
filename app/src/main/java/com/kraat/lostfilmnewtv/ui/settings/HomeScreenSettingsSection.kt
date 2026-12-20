@@ -11,6 +11,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.kraat.lostfilmnewtv.R
+import com.kraat.lostfilmnewtv.ui.home.rememberHomeHints
 
 @Composable
 internal fun HomeScreenSettingsSection(
@@ -168,6 +169,27 @@ internal fun HomeScreenSettingsSection(
                         left = railRequester
                         up =
                             contentRequesters.getValue(SettingsFocusTarget.HomeSeriesToggle.toTag())
+                        down = contentRequesters.getValue(SettingsFocusTarget.HintsToggle.toTag())
+                    },
+            )
+            val hints = rememberHomeHints()
+            val toggle = SettingsFocusTarget.HintsToggle
+            SettingsRowButton(
+                title = stringResource(R.string.settings_hints_toggle),
+                description = stringResource(R.string.settings_hints_desc),
+                value = "",
+                toggle = true,
+                onClick = hints::toggle,
+                isSelected = hints.enabled,
+                tag = toggle.toTag(),
+                onFocused = { onActionFocused(toggle) },
+                modifier = Modifier
+                    .focusRequester(contentRequesters.getValue(toggle.toTag()))
+                    .focusProperties {
+                        left = railRequester
+                        up = contentRequesters.getValue(
+                            SettingsFocusTarget.HomeMenuLabelsToggle.toTag(),
+                        )
                         down = FocusRequester.Default
                     },
             )

@@ -1,6 +1,10 @@
 package com.kraat.lostfilmnewtv.ui.settings
 
 import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.emptyPreferences
+import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.Operation
 import androidx.work.WorkManager
@@ -9,6 +13,7 @@ import com.kraat.lostfilmnewtv.data.mirror.LostFilmMirrorChecker
 import com.kraat.lostfilmnewtv.data.repository.AppCacheCleaner
 import com.kraat.lostfilmnewtv.data.security.testKeystoreCipher
 import com.kraat.lostfilmnewtv.data.settings.PhoneAddressServer
+import com.kraat.lostfilmnewtv.playback.PlaybackPreferencesDataStore
 import com.kraat.lostfilmnewtv.playback.PlaybackPreferencesStore
 import com.kraat.lostfilmnewtv.playback.PlaybackQualityPreference
 import com.kraat.lostfilmnewtv.tvchannel.AndroidTvChannelMode
@@ -30,12 +35,17 @@ import com.kraat.lostfilmnewtv.updates.AppUpdateRefreshResult
 import com.kraat.lostfilmnewtv.updates.ReleaseApkLauncher
 import com.kraat.lostfilmnewtv.updates.SavedAppUpdate
 import com.kraat.lostfilmnewtv.updates.UpdateCheckMode
+import java.io.IOException
 import java.time.Duration
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -866,6 +876,279 @@ class SettingsViewModelTest {
         assertEquals(false, viewModel.uiState.value.isCheckingTorrServe)
     }
 
+    @Test
+    fun recreatedSettings_showsPendingWriteOnceItCompletes() = runTest(dispatcher) {
+        val reorderingDispatcher = ReorderingDispatcher(dispatcher)
+        val backing = ControlledPreferencesDataStore()
+        controlledDataStore = backing
+        val viewModel = createViewModel(
+            installedVersion = "1.0.0",
+            initialPlaybackQuality = PlaybackQualityPreference.Q1080,
+            initialUpdateMode = UpdateCheckMode.MANUAL,
+            refreshSavedUpdateState = FakeUpdateRefresher()::invoke,
+            ioDispatcher = reorderingDispatcher,
+        )
+        runCurrent()
+        reorderingDispatcher.deferNextDispatch = true
+        viewModel.onPlaybackQualitySelected(PlaybackQualityPreference.Q720)
+        viewModel.viewModelScope.cancel()
+        sharedStore = checkNotNull(lastSettingsPreferencesStore)
+        controlledDataStore = null
+        val recreated = createViewModel(
+            installedVersion = "1.0.0",
+            initialPlaybackQuality = PlaybackQualityPreference.Q1080,
+            initialUpdateMode = UpdateCheckMode.MANUAL,
+            refreshSavedUpdateState = FakeUpdateRefresher()::invoke,
+            ioDispatcher = dispatcher,
+        )
+        runCurrent()
+        reorderingDispatcher.releaseDeferred()
+        advanceUntilIdle()
+
+        assertEquals(PlaybackQualityPreference.Q720, recreated.uiState.value.playbackQuality)
+    }
+
+    @Test
+    fun recreatedSettings_olderPendingWriteCannotOverwriteNewSelection() = runTest(dispatcher) {
+        val reorderingDispatcher = ReorderingDispatcher(dispatcher)
+        val backing = ControlledPreferencesDataStore()
+        controlledDataStore = backing
+        val viewModel = createViewModel(
+            installedVersion = "1.0.0",
+            initialPlaybackQuality = PlaybackQualityPreference.Q1080,
+            initialUpdateMode = UpdateCheckMode.MANUAL,
+            refreshSavedUpdateState = FakeUpdateRefresher()::invoke,
+            ioDispatcher = reorderingDispatcher,
+        )
+        runCurrent()
+        reorderingDispatcher.deferNextDispatch = true
+        viewModel.onPlaybackQualitySelected(PlaybackQualityPreference.Q720)
+        viewModel.viewModelScope.cancel()
+        sharedStore = checkNotNull(lastSettingsPreferencesStore)
+        controlledDataStore = null
+        val recreated = createViewModel(
+            installedVersion = "1.0.0",
+            initialPlaybackQuality = PlaybackQualityPreference.Q1080,
+            initialUpdateMode = UpdateCheckMode.MANUAL,
+            refreshSavedUpdateState = FakeUpdateRefresher()::invoke,
+            ioDispatcher = dispatcher,
+        )
+        recreated.onPlaybackQualitySelected(PlaybackQualityPreference.Q480)
+        runCurrent()
+        reorderingDispatcher.releaseDeferred()
+        advanceUntilIdle()
+
+        assertEquals(
+            PlaybackQualityPreference.Q480,
+            lastSettingsPreferencesStore?.readDefaultQuality(),
+        )
+    }
+
+    @Test
+    fun auditEditDuringSave() = runTest(dispatcher) {
+        val reorderingDispatcher = ReorderingDispatcher(dispatcher)
+        val backing = ControlledPreferencesDataStore()
+        controlledDataStore = backing
+        val viewModel = createViewModel(
+            installedVersion = "1.0.0",
+            initialPlaybackQuality = PlaybackQualityPreference.Q1080,
+            initialUpdateMode = UpdateCheckMode.MANUAL,
+            refreshSavedUpdateState = FakeUpdateRefresher()::invoke,
+            ioDispatcher = reorderingDispatcher,
+        )
+        val original = viewModel.uiState.value.torrServeBaseUrl
+        viewModel.onTorrServeBaseUrlChanged("nas.local:8090")
+        runCurrent()
+        reorderingDispatcher.deferNextDispatch = true
+        viewModel.onSaveTorrServeBaseUrlClick()
+        viewModel.onTorrServeBaseUrlChanged(original)
+        runCurrent()
+        reorderingDispatcher.releaseDeferred()
+        advanceUntilIdle()
+        assertEquals(original, viewModel.uiState.value.torrServeBaseUrl)
+        val saved = checkNotNull(lastSettingsPreferencesStore).readTorrServeBaseUrl()
+        assertEquals(true, saved.contains("nas.local"))
+        assertEquals(true, viewModel.uiState.value.hasUnsavedTorrServeChanges)
+    }
+
+    @Test
+    fun torrServeResetAfterSave_winsEvenWhenSaveIsDelayed() = runTest(dispatcher) {
+        val reorderingDispatcher = ReorderingDispatcher(dispatcher)
+        val backing = ControlledPreferencesDataStore()
+        controlledDataStore = backing
+        val viewModel = createViewModel(
+            installedVersion = "1.0.0",
+            initialPlaybackQuality = PlaybackQualityPreference.Q1080,
+            initialUpdateMode = UpdateCheckMode.MANUAL,
+            refreshSavedUpdateState = FakeUpdateRefresher()::invoke,
+            ioDispatcher = reorderingDispatcher,
+        )
+        val original = viewModel.uiState.value.torrServeBaseUrl
+        viewModel.onTorrServeBaseUrlChanged("nas.local:8090")
+        runCurrent()
+        reorderingDispatcher.deferNextDispatch = true
+        viewModel.onSaveTorrServeBaseUrlClick()
+        viewModel.onResetTorrServeBaseUrlClick()
+        runCurrent()
+        reorderingDispatcher.releaseDeferred()
+        advanceUntilIdle()
+
+        assertEquals(original, lastSettingsPreferencesStore?.readTorrServeBaseUrl())
+        assertEquals(original, viewModel.uiState.value.torrServeBaseUrl)
+    }
+
+    @Test
+    fun rapidQualityChanges_doNotPersistOlderValueAfterNewerValue() = runTest(dispatcher) {
+        val reorderingDispatcher = ReorderingDispatcher(dispatcher)
+        val backing = ControlledPreferencesDataStore()
+        controlledDataStore = backing
+        val viewModel = createViewModel(
+            installedVersion = "1.0.0",
+            initialPlaybackQuality = PlaybackQualityPreference.Q1080,
+            initialUpdateMode = UpdateCheckMode.MANUAL,
+            refreshSavedUpdateState = FakeUpdateRefresher()::invoke,
+            ioDispatcher = reorderingDispatcher,
+        )
+        runCurrent()
+
+        reorderingDispatcher.deferNextDispatch = true
+        viewModel.onPlaybackQualitySelected(PlaybackQualityPreference.Q720)
+        viewModel.onPlaybackQualitySelected(PlaybackQualityPreference.Q480)
+        runCurrent()
+
+        reorderingDispatcher.releaseDeferred()
+        runCurrent()
+
+        assertEquals(PlaybackQualityPreference.Q480, viewModel.uiState.value.playbackQuality)
+        assertEquals(
+            PlaybackQualityPreference.Q480,
+            lastSettingsPreferencesStore?.readDefaultQuality(),
+        )
+        assertEquals(null, viewModel.uiState.value.settingsSaveErrorText)
+    }
+
+    @Test
+    fun failedOlderQualityWrite_doesNotRevertNewerSuccessfulValue() = runTest(dispatcher) {
+        val backing = ControlledPreferencesDataStore()
+        controlledDataStore = backing
+        val viewModel = createViewModel(
+            installedVersion = "1.0.0",
+            initialPlaybackQuality = PlaybackQualityPreference.Q1080,
+            initialUpdateMode = UpdateCheckMode.MANUAL,
+            refreshSavedUpdateState = FakeUpdateRefresher()::invoke,
+            ioDispatcher = dispatcher,
+        )
+        backing.failuresBeforeSuccess = 3
+
+        viewModel.onPlaybackQualitySelected(PlaybackQualityPreference.Q720)
+        viewModel.onPlaybackQualitySelected(PlaybackQualityPreference.Q480)
+        advanceUntilIdle()
+
+        assertEquals(PlaybackQualityPreference.Q480, viewModel.uiState.value.playbackQuality)
+        assertEquals(
+            PlaybackQualityPreference.Q480,
+            lastSettingsPreferencesStore?.readDefaultQuality(),
+        )
+        assertEquals(null, viewModel.uiState.value.settingsSaveErrorText)
+    }
+
+    @Test
+    fun failedRapidQualityWrites_restoreDurableValue() = runTest(dispatcher) {
+        val backing = ControlledPreferencesDataStore()
+        controlledDataStore = backing
+        val viewModel = createViewModel(
+            installedVersion = "1.0.0",
+            initialPlaybackQuality = PlaybackQualityPreference.Q1080,
+            initialUpdateMode = UpdateCheckMode.MANUAL,
+            refreshSavedUpdateState = FakeUpdateRefresher()::invoke,
+            ioDispatcher = dispatcher,
+        )
+        backing.failuresBeforeSuccess = 6
+        val expectedError = AppStrings(ApplicationProvider.getApplicationContext())[
+            com.kraat.lostfilmnewtv.R.string.settings_save_failed,
+        ]
+
+        viewModel.onPlaybackQualitySelected(PlaybackQualityPreference.Q720)
+        viewModel.onPlaybackQualitySelected(PlaybackQualityPreference.Q480)
+        advanceUntilIdle()
+
+        assertEquals(PlaybackQualityPreference.Q1080, viewModel.uiState.value.playbackQuality)
+        assertEquals(
+            PlaybackQualityPreference.Q1080,
+            lastSettingsPreferencesStore?.readDefaultQuality(),
+        )
+        assertEquals(expectedError, viewModel.uiState.value.settingsSaveErrorText)
+    }
+
+    @Test
+    fun failedMirrorSave_keepsAppliedHostAndEditableDraft() = runTest(dispatcher) {
+        val backing = ControlledPreferencesDataStore()
+        controlledDataStore = backing
+        val viewModel = createViewModel(
+            installedVersion = "1.0.0",
+            initialPlaybackQuality = PlaybackQualityPreference.Q1080,
+            initialUpdateMode = UpdateCheckMode.MANUAL,
+            refreshSavedUpdateState = FakeUpdateRefresher()::invoke,
+            ioDispatcher = dispatcher,
+        )
+        val original = viewModel.uiState.value.appliedLostFilmHost
+        backing.failuresBeforeSuccess = 3
+        viewModel.onLostFilmHostChanged("mirror.example.com")
+        viewModel.onSaveLostFilmHostClick()
+        advanceUntilIdle()
+
+        assertEquals(original, viewModel.uiState.value.appliedLostFilmHost)
+        assertEquals("mirror.example.com", viewModel.uiState.value.lostFilmHost)
+        assertEquals(original, lastSettingsPreferencesStore?.readLostFilmBaseUrl())
+    }
+
+    @Test
+    fun independentSettings_keepBothChangesWhenSavedTogether() = runTest(dispatcher) {
+        val backing = ControlledPreferencesDataStore()
+        controlledDataStore = backing
+        val viewModel = createViewModel(
+            installedVersion = "1.0.0",
+            initialPlaybackQuality = PlaybackQualityPreference.Q1080,
+            initialUpdateMode = UpdateCheckMode.MANUAL,
+            refreshSavedUpdateState = FakeUpdateRefresher()::invoke,
+            ioDispatcher = dispatcher,
+        )
+        viewModel.onPlaybackQualitySelected(PlaybackQualityPreference.Q720)
+        viewModel.onFavoriteSeriesSelected(true)
+        advanceUntilIdle()
+
+        assertEquals(
+            PlaybackQualityPreference.Q720,
+            lastSettingsPreferencesStore?.readDefaultQuality(),
+        )
+        assertEquals(true, lastSettingsPreferencesStore?.readHomeFavoriteSeriesEnabled())
+    }
+
+    @Test
+    fun pendingSettingsWrite_completesWhenViewModelScopeIsCancelled() = runTest(dispatcher) {
+        val backing = ControlledPreferencesDataStore()
+        controlledDataStore = backing
+        val viewModel = createViewModel(
+            installedVersion = "1.0.0",
+            initialPlaybackQuality = PlaybackQualityPreference.Q1080,
+            initialUpdateMode = UpdateCheckMode.MANUAL,
+            refreshSavedUpdateState = FakeUpdateRefresher()::invoke,
+            ioDispatcher = dispatcher,
+        )
+        runCurrent()
+
+        viewModel.onPlaybackQualitySelected(PlaybackQualityPreference.Q720)
+        val job = checkNotNull(viewModel.viewModelScope.coroutineContext[kotlinx.coroutines.Job])
+        viewModel.viewModelScope.cancel()
+        advanceUntilIdle()
+        assertEquals(true, job.isCompleted)
+
+        assertEquals(
+            PlaybackQualityPreference.Q720,
+            lastSettingsPreferencesStore?.readDefaultQuality(),
+        )
+    }
+
     @Suppress("UNUSED_PARAMETER")
     private fun TestScope.awaitStoreCondition(timeoutMs: Long = 5_000, read: () -> Boolean) {
         // Записи persist идут через реальный IO DataStore: advanceUntilIdle не ждёт
@@ -892,6 +1175,9 @@ class SettingsViewModelTest {
         assertEquals(PhoneAddressInput.Received, viewModel.uiState.value.phoneAddressInput)
     }
 
+    private var controlledDataStore: ControlledPreferencesDataStore? = null
+    private var sharedStore: PlaybackPreferencesStore? = null
+
     private suspend fun createViewModel(
         installedVersion: String,
         initialPlaybackQuality: PlaybackQualityPreference,
@@ -914,7 +1200,7 @@ class SettingsViewModelTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val prefsName = "settings-view-model-test-${settingsPrefsCounter++}"
         context.deleteSharedPreferences(prefsName)
-        val preferencesStore = PlaybackPreferencesStore(
+        val preferencesStore = sharedStore ?: PlaybackPreferencesStore(
             context,
             prefsName,
             testKeystoreCipher(),
@@ -926,6 +1212,14 @@ class SettingsViewModelTest {
             store.writeHomeFavoritesRailEnabled(initialHomeFavoritesRailEnabled)
         }
         lastSettingsPreferencesStore = preferencesStore
+        controlledDataStore?.let { backing ->
+            backing.seed(preferencesStore.snapshot())
+            val replacement = PlaybackPreferencesDataStore(backing)
+            replacement.awaitInitialRead()
+            val prefsField = PlaybackPreferencesStore::class.java.getDeclaredField("prefs")
+            prefsField.isAccessible = true
+            prefsField.set(preferencesStore, replacement)
+        }
 
         val savedUpdatePrefsName = "settings-view-model-updates-${settingsUpdatePrefsCounter++}"
         context.deleteSharedPreferences(savedUpdatePrefsName)
@@ -1113,3 +1407,47 @@ private fun recordingWorkManager(onInvocation: () -> Unit): WorkManager {
 
 private fun phoneServer(address: () -> String?) =
     PhoneAddressServer(AppStrings(ApplicationProvider.getApplicationContext()), address)
+
+private class ControlledPreferencesDataStore : DataStore<Preferences> {
+    @Volatile
+    var failuresBeforeSuccess: Int = 0
+    val updateDataCalls = AtomicInteger(0)
+    private val state = MutableStateFlow<Preferences>(emptyPreferences())
+
+    override val data: Flow<Preferences> = state
+
+    fun seed(preferences: Preferences) {
+        state.value = preferences
+    }
+
+    override suspend fun updateData(
+        transform: suspend (t: Preferences) -> Preferences,
+    ): Preferences {
+        val attempt = updateDataCalls.incrementAndGet()
+        if (attempt <= failuresBeforeSuccess) {
+            throw IOException("simulated write failure #$attempt")
+        }
+        return transform(state.value).also { state.value = it }
+    }
+}
+
+private class ReorderingDispatcher(private val delegate: CoroutineDispatcher) :
+    CoroutineDispatcher() {
+    var deferNextDispatch: Boolean = false
+    private var deferred: Runnable? = null
+
+    override fun dispatch(context: CoroutineContext, block: Runnable) {
+        if (deferNextDispatch) {
+            deferNextDispatch = false
+            deferred = block
+            return
+        }
+        delegate.dispatch(context, block)
+    }
+
+    fun releaseDeferred() {
+        val block = deferred ?: return
+        deferred = null
+        delegate.dispatch(kotlin.coroutines.EmptyCoroutineContext, block)
+    }
+}

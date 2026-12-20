@@ -40,6 +40,7 @@ class HomeViewModelRecreationTest {
         val restarted = HistoryViewModel(repository, PlaybackPreferencesStore(context, prefsName))
         restarted.setAuthenticated(true)
         shadowOf(Looper.getMainLooper()).idle()
+        awaitRealStoreValue { repository.historyRequests.size >= 2 }
 
         assertEquals(WatchHistoryFilter.Ongoing, restarted.selectedFilter.value)
         assertEquals(

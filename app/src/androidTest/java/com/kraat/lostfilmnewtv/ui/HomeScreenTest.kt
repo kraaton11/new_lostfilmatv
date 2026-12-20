@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
@@ -70,6 +71,85 @@ class HomeScreenTest {
 
         composeRule.onNodeWithText("Непросмотренные").performMouseInput { click() }
         composeRule.runOnIdle { assertEquals(ReleaseWatchFilter.Unwatched, selectedFilter) }
+    }
+
+    private fun pressRemoteKey(keyCode: Int) {
+        composeRule.runOnIdle {
+            composeRule.activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
+            composeRule.activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, keyCode))
+        }
+    }
+
+    @Test
+    fun backAfterReleaseFilterChange_expandsCollapsedMenuOnFirstPress() {
+        val initial = seededState()
+        val items = listOf(initial.items.first(), initial.items.last().copy(isWatched = true))
+        var state by mutableStateOf(
+            initial.copy(
+                newReleaseFilter = ReleaseWatchFilter.Unwatched,
+                isHomeMenuLabelsEnabled = false,
+            ).updateMode(HomeFeedMode.AllNew) {
+                it.copy(items = items, contentState = HomeModeContentState.Content(items))
+            },
+        )
+        composeRule.setContent {
+            LostFilmTheme {
+                HomeScreen(
+                    state = state,
+                    actions = HomeActions(
+                        onReleaseFilterSelected = { state = state.copy(newReleaseFilter = it) },
+                    ),
+                )
+            }
+        }
+
+        val first = composeRule.onNodeWithTag(posterTag(FIRST_DETAILS_URL))
+        val second = composeRule.onNodeWithTag(posterTag(SECOND_DETAILS_URL))
+        val label = composeRule.onNodeWithText("Расписание")
+        first.assertIsFocused()
+        second.assertDoesNotExist()
+        label.assertDoesNotExist()
+
+        pressRemoteKey(KeyEvent.KEYCODE_PROG_RED)
+        composeRule.runOnIdle { assertEquals(ReleaseWatchFilter.All, state.newReleaseFilter) }
+        second.assertExists()
+        first.assertIsFocused()
+        label.assertDoesNotExist()
+
+        first.performKeyInput {
+            keyDown(Key.Back)
+            keyUp(Key.Back)
+        }
+        composeRule.onNodeWithTag("home-mode-toggle").assertIsFocused()
+        label.assertIsDisplayed()
+        composeRule.onNodeWithText("Новые").assertIsDisplayed()
+    }
+
+    @Test
+    fun emptyFilter_leftExpandsMenuOnFirstPress() {
+        var state by mutableStateOf(
+            seededState().copy(isHomeMenuLabelsEnabled = false).updateMode(HomeFeedMode.AllNew) {
+                it.copy(hasNextPage = false)
+            },
+        )
+        composeRule.setContent {
+            LostFilmTheme {
+                HomeScreen(
+                    state = state,
+                    actions = HomeActions(
+                        onReleaseFilterSelected = { state = state.copy(newReleaseFilter = it) },
+                    ),
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag(posterTag(FIRST_DETAILS_URL)).assertIsFocused()
+        pressRemoteKey(KeyEvent.KEYCODE_PROG_YELLOW)
+        composeRule.onNodeWithText("Нет просмотренных релизов").assertIsDisplayed()
+        composeRule.onNodeWithText("Расписание").assertDoesNotExist()
+        pressRemoteKey(KeyEvent.KEYCODE_DPAD_LEFT)
+        composeRule.onNodeWithTag("home-mode-toggle").assertIsFocused()
+        composeRule.onNodeWithText("Расписание").assertIsDisplayed()
     }
 
     @Test
@@ -177,10 +257,8 @@ class HomeScreenTest {
                     state = state,
                     actions = HomeActions(
                         onFavoriteSeriesSelected = { showSeries ->
-                            state =
-                                state.copy(
-                                    showFavoriteSeries = showSeries,
-                                ).updateMode(HomeFeedMode.Favorites) {
+                            state = state.copy(showFavoriteSeries = showSeries)
+                                .updateMode(HomeFeedMode.Favorites) {
                                     it.copy(
                                         items = emptyList(),
                                         contentState = HomeModeContentState.Loading,
@@ -198,13 +276,15 @@ class HomeScreenTest {
         val menuCollapsed: () -> Boolean = {
             composeRule.onAllNodesWithText("Развернуть").fetchSemanticsNodes().isEmpty()
         }
-        for ((showSeries, items) in listOf(true to series, false to episodes)) {
-            composeRule.runOnIdle {
-                val key =
-                    if (showSeries) KeyEvent.KEYCODE_CHANNEL_UP else KeyEvent.KEYCODE_PAGE_DOWN
-                composeRule.activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, key))
-                composeRule.activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, key))
-            }
+        val switches = listOf(
+            KeyEvent.KEYCODE_CHANNEL_UP to series,
+            KeyEvent.KEYCODE_CHANNEL_DOWN to episodes,
+            KeyEvent.KEYCODE_PAGE_UP to series,
+            KeyEvent.KEYCODE_PAGE_DOWN to episodes,
+        )
+        for ((key, items) in switches) {
+            val showSeries = items == series
+            pressRemoteKey(key)
             composeRule.waitUntil(timeoutMillis = 5_000) {
                 state.showFavoriteSeries == showSeries && menuCollapsed()
             }
@@ -219,6 +299,7 @@ class HomeScreenTest {
                 posterTag(HOME_RAIL_FAVORITES, items.first().detailsUrl),
             ).assertIsFocused()
             composeRule.waitUntil(timeoutMillis = 5_000) { menuCollapsed() }
+            composeRule.onNodeWithText("Расписание").assertDoesNotExist()
         }
     }
 

@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.net.Uri
 import androidx.core.content.ContextCompat
 import com.kraat.lostfilmnewtv.MainActivity
 import com.kraat.lostfilmnewtv.R
@@ -47,7 +46,14 @@ class AndroidHomeChannelPublisher(
     ): HomeChannelPublisherResult {
         val channelId = resolveChannelId(existingChannelId, channel)
         helperFacade.requestChannelBrowsable(channelId)
-        val eligiblePrograms = programs.filter(::isChannelEligible)
+        val eligiblePrograms = programs.filter { isUsableChannelImage(it.posterUrl) }
+            .map { program ->
+                if (program.isMovie) {
+                    program.copy(posterUrl = movieChannelPoster(appContext, program.posterUrl))
+                } else {
+                    program
+                }
+            }
         val existingProgramIds = helperFacade.getPrograms(channelId)
             .mapNotNull { it.programId }
 
@@ -58,16 +64,14 @@ class AndroidHomeChannelPublisher(
         }
 
         eligiblePrograms.forEachIndexed { index, program ->
-            val posterImage = channelPosterImageFor(program)
-            val thumbnailImage = channelThumbnailImageFor(program, posterImage)
             helperFacade.upsertProgram(
                 PreviewProgramRecord(
                     internalProviderId = program.internalProviderId,
                     channelId = channelId,
                     title = program.title,
                     description = program.description,
-                    posterUrl = posterImage.asUriOrNull()?.toString().orEmpty(),
-                    thumbnailUrl = thumbnailImage.asUriOrNull()?.toString().orEmpty(),
+                    posterUrl = program.posterUrl,
+                    thumbnailUrl = program.posterUrl,
                     launchIntent = AppLaunchTarget.createDetailsIntent(
                         appContext,
                         program.detailsUrl,
@@ -126,19 +130,6 @@ class AndroidHomeChannelPublisher(
         logoBitmap = channelLogoProvider?.invoke() ?: loadChannelLogoBitmap(),
     )
 
-    private fun channelPosterImageFor(program: HomeChannelProgram): String =
-        program.posterUrl.takeIf(::isUsableChannelImage).orEmpty()
-
-    private fun channelThumbnailImageFor(program: HomeChannelProgram, posterImage: String): String =
-        program.backdropUrl
-            .takeIf(::isUsableChannelImage)
-            .orEmpty()
-            .ifBlank { posterImage }
-
-    private fun isChannelEligible(program: HomeChannelProgram): Boolean =
-        channelPosterImageFor(program).isNotBlank() ||
-            channelThumbnailImageFor(program, "").isNotBlank()
-
     private fun loadChannelLogoBitmap(): Bitmap {
         val drawable = checkNotNull(ContextCompat.getDrawable(appContext, R.drawable.ic_lf_logo)) {
             "Channel logo drawable is missing"
@@ -151,8 +142,6 @@ class AndroidHomeChannelPublisher(
         drawable.draw(canvas)
         return bitmap
     }
-
-    private fun String.asUriOrNull(): Uri? = takeIf { it.isNotBlank() }?.let(Uri::parse)
 
     private fun AndroidTvChannelMode.channelDisplayName(): String = when (this) {
         AndroidTvChannelMode.ALL_NEW -> appContext.getString(R.string.channel_new)

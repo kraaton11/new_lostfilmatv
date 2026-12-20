@@ -149,7 +149,7 @@ internal fun NavGraphBuilder.homeGraph(
                     if (isAuthenticated) {
                         authViewModel.logout()
                     } else {
-                        navController.navigate(AppDestination.Auth.createRoute())
+                        navController.navigate(AppDestination.Auth.route)
                     }
                 },
                 onSearchClick = { navController.navigate(AppDestination.Search.route) },
@@ -267,7 +267,7 @@ internal fun NavGraphBuilder.detailsGraph(
                 navController.navigate(AppDestination.SeriesGuide.createRoute(url))
             },
             onAuthClick = {
-                navController.navigate(AppDestination.Auth.createRoute(autoStart = true))
+                navController.navigate(AppDestination.Auth.route)
             },
             onChannelContentChanged = appGraphEntryPoint.homeChannelSyncManager()::syncNow,
         )
@@ -347,7 +347,7 @@ internal fun NavGraphBuilder.historyGraph(isAuthenticated: Boolean, navControlle
         HistoryRoute(
             isAuthenticated = isAuthenticated,
             onSignIn = {
-                navController.navigate(AppDestination.Auth.createRoute(autoStart = true))
+                navController.navigate(AppDestination.Auth.route)
             },
             onOpenSeries = { url ->
                 navController.navigate(AppDestination.SeriesGuide.createRoute(url))
@@ -431,7 +431,7 @@ internal fun NavGraphBuilder.settingsGraph(
                 if (isAuthenticated) {
                     authViewModel.logout()
                 } else {
-                    navController.navigate(AppDestination.Auth.createRoute())
+                    navController.navigate(AppDestination.Auth.route)
                 }
             },
         )
@@ -443,20 +443,9 @@ internal fun NavGraphBuilder.authGraph(
     authViewModel: AuthViewModel,
 ) {
     // ── Auth ──────────────────────────────────────────────────────────────
-    composable(
-        route = AppDestination.Auth.route,
-        arguments = listOf(
-            navArgument(AppDestination.Auth.AUTO_START_ARG) {
-                type = NavType.BoolType
-                defaultValue = false
-            },
-        ),
-    ) { backStackEntry ->
-        val autoStart =
-            backStackEntry.arguments?.getBoolean(AppDestination.Auth.AUTO_START_ARG) ?: false
+    composable(AppDestination.Auth.route) {
         AuthScreen(
             viewModel = authViewModel,
-            autoStart = autoStart,
             onAuthComplete = { navController.popBackStack() },
             onNavigateBack = { navController.popBackStack() },
         )

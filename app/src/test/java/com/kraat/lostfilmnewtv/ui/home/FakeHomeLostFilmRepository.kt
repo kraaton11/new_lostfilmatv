@@ -14,6 +14,7 @@ import com.kraat.lostfilmnewtv.data.repository.DetailsResult
 import com.kraat.lostfilmnewtv.data.repository.EpisodeWatchedChange
 import com.kraat.lostfilmnewtv.data.repository.RepositoryFake
 import com.kraat.lostfilmnewtv.data.repository.ScheduleResult
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -55,7 +56,7 @@ internal class FakeHomeLostFilmRepository(
         return favoriteSeriesPaths
     }
 
-    val historyRequests = mutableListOf<WatchHistoryFilter>()
+    val historyRequests = CopyOnWriteArrayList<WatchHistoryFilter>()
     val scheduleRequests = mutableListOf<Boolean>()
 
     override suspend fun loadWatchHistory(filter: WatchHistoryFilter): List<WatchHistoryEntry> {

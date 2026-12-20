@@ -4,10 +4,15 @@ import com.kraat.lostfilmnewtv.data.db.ReleaseDao
 import com.kraat.lostfilmnewtv.data.db.ReleaseSummaryEntity
 import com.kraat.lostfilmnewtv.data.mirror.LostFilmBaseUrl
 import com.kraat.lostfilmnewtv.data.model.FavoriteReleasesResult
+import com.kraat.lostfilmnewtv.data.model.ReleaseDetails
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
 import com.kraat.lostfilmnewtv.data.model.ReleaseSummary
 import com.kraat.lostfilmnewtv.data.parser.lostFilmArtworkUrl
 import com.kraat.lostfilmnewtv.data.parser.lostFilmPortraitUrl
+import kotlinx.coroutines.withTimeoutOrNull
+
+private const val MINUTES_PER_HOUR = 60
+private const val MOVIE_DETAILS_BUDGET_MS = 4_000L
 
 class HomeChannelContentRepository(
     private val reader: HomeChannelSummaryReader,
@@ -15,6 +20,7 @@ class HomeChannelContentRepository(
         FavoriteReleasesResult.Unavailable()
     },
     private val mirror: LostFilmBaseUrl = LostFilmBaseUrl(),
+    private val loadMovieDetails: suspend (String) -> ReleaseDetails? = { null },
 ) : HomeChannelProgramSource {
     constructor(
         releaseDao: ReleaseDao,
@@ -22,10 +28,12 @@ class HomeChannelContentRepository(
             FavoriteReleasesResult.Unavailable()
         },
         mirror: LostFilmBaseUrl = LostFilmBaseUrl(),
+        loadMovieDetails: suspend (String) -> ReleaseDetails? = { null },
     ) : this(
         reader = DaoHomeChannelSummaryReader(releaseDao),
         loadFavoriteReleases = loadFavoriteReleases,
         mirror = mirror,
+        loadMovieDetails = loadMovieDetails,
     )
 
     override suspend fun loadPrograms(
@@ -53,21 +61,37 @@ class HomeChannelContentRepository(
 
     private suspend fun mapPrograms(items: List<ReleaseSummary>): List<HomeChannelProgram> {
         val baseUrl = mirror.get()
+        // Keep completed lookups if a slow mirror exhausts the budget for the entire row.
+        val details = mutableMapOf<String, ReleaseDetails?>()
+        withTimeoutOrNull(MOVIE_DETAILS_BUDGET_MS) {
+            for (item in items) {
+                if (item.kind == ReleaseKind.MOVIE && item.detailsUrl !in details) {
+                    details[item.detailsUrl] = loadMovieDetails(item.detailsUrl)
+                }
+            }
+        }
         return buildList {
             for (item in items) {
-                val backdropUrl = item.backdropUrl?.takeIf { it.isNotBlank() }
-                    ?: reader.cachedBackdrop(item.detailsUrl)
                 add(
                     HomeChannelProgram(
                         detailsUrl = item.detailsUrl,
-                        title = item.titleRu,
-                        description = item.channelDescription(),
+                        title = if (item.isWatched) "${item.titleRu} ✓" else item.titleRu,
+                        description = when (item.kind) {
+                            ReleaseKind.SERIES -> item.episodeDescription()
+                            ReleaseKind.MOVIE -> item.movieDescription(
+                                details[item.detailsUrl],
+                            )
+                        },
                         posterUrl = (
-                            lostFilmPortraitUrl(item.posterUrl, baseUrl)
+                            lostFilmPortraitUrl(
+                                item.posterUrl,
+                                baseUrl,
+                                episodeSeason = item.seasonNumber,
+                            )
                                 ?: lostFilmArtworkUrl(item.posterUrl, baseUrl)
                             ).orEmpty(),
-                        backdropUrl = lostFilmArtworkUrl(backdropUrl, baseUrl).orEmpty(),
                         internalProviderId = item.detailsUrl,
+                        isMovie = item.kind == ReleaseKind.MOVIE,
                     ),
                 )
             }
@@ -85,8 +109,6 @@ interface HomeChannelSummaryReader {
     suspend fun latest(limit: Int): List<ReleaseSummaryEntity>
 
     suspend fun latestUnwatched(limit: Int): List<ReleaseSummaryEntity>
-
-    suspend fun cachedBackdrop(detailsUrl: String): String? = null
 }
 
 class DaoHomeChannelSummaryReader(private val releaseDao: ReleaseDao) : HomeChannelSummaryReader {
@@ -95,20 +117,34 @@ class DaoHomeChannelSummaryReader(private val releaseDao: ReleaseDao) : HomeChan
 
     override suspend fun latestUnwatched(limit: Int): List<ReleaseSummaryEntity> =
         releaseDao.getLatestUnwatchedSummariesForChannel(limit)
-
-    override suspend fun cachedBackdrop(detailsUrl: String): String? =
-        releaseDao.getReleaseDetails(detailsUrl)?.backdropUrl
 }
 
-private fun ReleaseSummary.channelDescription(): String = when (kind) {
-    ReleaseKind.MOVIE -> releaseDateRu
-    ReleaseKind.SERIES ->
-        episodeTitleRu
-            ?.takeIf { it.isNotBlank() }
-            ?: buildString {
-                append("S")
-                append(seasonNumber ?: "?")
-                append("E")
-                append(episodeNumber ?: "?")
-            }
+private fun ReleaseSummary.episodeDescription(): String = listOfNotNull(
+    seasonNumber?.let { "$it сезон" },
+    episodeNumber?.let { "$it серия" },
+    episodeTitleRu?.trim()?.takeUnless {
+        it.isBlank() ||
+            it.equals(titleRu, ignoreCase = true) ||
+            it.equals("$episodeNumber серия", ignoreCase = true) ||
+            it.equals("Серия $episodeNumber", ignoreCase = true) ||
+            it.equals("Эпизод $episodeNumber", ignoreCase = true)
+    },
+).joinToString(" • ").ifEmpty { "Сериал" }
+
+private fun ReleaseSummary.movieDescription(details: ReleaseDetails?): String {
+    val year = originalReleaseYear ?: details?.originalReleaseYear
+    val metadata = details?.movieMetadata
+    val genre = metadata?.genres?.firstOrNull { it.isNotBlank() }?.trim()
+    val duration = metadata?.durationMinutes?.takeIf { it > 0 }?.let { minutes ->
+        listOfNotNull(
+            (minutes / MINUTES_PER_HOUR).takeIf { it > 0 }?.let { "$it ч" },
+            (minutes % MINUTES_PER_HOUR).takeIf { it > 0 }?.let { "$it мин" },
+        ).joinToString(" ")
+    }
+    return listOfNotNull(
+        "Фильм".takeIf { genre == null && duration == null },
+        year?.toString(),
+        genre,
+        duration,
+    ).joinToString(" • ")
 }

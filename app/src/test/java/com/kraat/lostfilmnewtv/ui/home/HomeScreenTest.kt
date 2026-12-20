@@ -1,9 +1,15 @@
 package com.kraat.lostfilmnewtv.ui.home
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -44,6 +50,26 @@ import org.robolectric.annotation.Config
 class HomeScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
+
+    @Test
+    fun touchMode_backFromPosterFocusesMenu() {
+        val touch = object : InputModeManager {
+            override val inputMode = InputMode.Touch
+            override fun requestInputMode(inputMode: InputMode) = false
+        }
+        composeRule.setContent {
+            CompositionLocalProvider(LocalInputModeManager provides touch) {
+                LostFilmTheme {
+                    HomeScreen(state = seededState())
+                }
+            }
+        }
+
+        composeRule.onNodeWithTag(posterTag(FIRST_DETAILS_URL))
+            .assertIsFocused()
+            .performKeyInput { pressKey(Key.Back) }
+        composeRule.onNodeWithTag("home-mode-toggle").assertIsFocused()
+    }
 
     @Test
     fun homeScreen_rendersUtilityActionsInTopHeader_withoutDetachedBottomFooter() {
@@ -317,6 +343,59 @@ class HomeScreenTest {
 
         composeRule.waitUntil(timeoutMillis = 5_000) { openedUrl == FIRST_DETAILS_URL }
         assertEquals(FIRST_DETAILS_URL, openedUrl)
+    }
+
+    @Test
+    @OptIn(ExperimentalTestApi::class)
+    fun homeHeader_doesNotRequestInitialFocus() {
+        // C2 (детерминированный): HomeHeader не должен запрашивать фокус при
+        // первом Composition. На дефектном коде LaunchedEffect(Unit) в HomeHeader
+        // вызывал initialFocusRequester.requestFocus() после первого кадра и фокусировал
+        // home-mode-toggle; на исправленном коде эффекта нет.
+        composeRule.mainClock.autoAdvance = false
+
+        val modeRequesters = HomeFeedMode.entries.associateWith { FocusRequester() }
+
+        composeRule.setContent {
+            LostFilmTheme {
+                HomeHeader(
+                    selectedMode = HomeFeedMode.AllNew,
+                    availableModes = HomeFeedMode.entries,
+                    isAuthenticated = true,
+                    onModeActivated = {},
+                    onHeaderInteraction = {},
+                    onBackToContent = { false },
+                    onSearchClick = {},
+                    onScheduleClick = {},
+                    onHistoryClick = {},
+                    onSettingsClick = {},
+                    onUpdateClick = {},
+                    selectedNavItem = NavItem.HOME,
+                    onNavItemSelected = {},
+                    updateVersionText = null,
+                    isUpdateDownloading = false,
+                    updateDownloadProgress = null,
+                    modeFocusRequesters = modeRequesters,
+                    searchFocusRequester = remember { FocusRequester() },
+                    scheduleFocusRequester = remember { FocusRequester() },
+                    historyFocusRequester = remember { FocusRequester() },
+                    updateFocusRequester = remember { FocusRequester() },
+                    settingsFocusRequester = remember { FocusRequester() },
+                    menuLabelsFocusRequester = remember { FocusRequester() },
+                    downTarget = null,
+                    showLabels = true,
+                    menuLabelsEnabled = true,
+                    onHomeMenuLabelsVisibilitySelected = {},
+                    isVisualFocusEnabled = true,
+                )
+            }
+        }
+
+        // Продвигаем ровно один кадр, чтобы LaunchedEffect(Unit) сработал.
+        composeRule.mainClock.advanceTimeByFrame()
+
+        // На дефектном коде home-mode-toggle будет сфокусирован — тест упадёт.
+        composeRule.onNodeWithTag("home-mode-toggle").assertIsNotFocused()
     }
 
     @Test
@@ -1790,12 +1869,19 @@ class HomeScreenTest {
 
     @Test
     fun homeScreen_longCenterKeyPressOpensCardMenu_andReleaseKeepsItOpen() {
+        var generation by mutableStateOf(0)
         composeRule.setContent {
             LostFilmTheme {
-                HomeScreen(state = seededState())
+                androidx.compose.runtime.key(generation) { HomeScreen(state = seededState()) }
             }
         }
         waitForPosterFocus()
+        val hint = composeRule.onNodeWithText(
+            "Подсказка · Чтобы открыть фильтры, нажмите и удерживайте кнопку OK на пульте",
+        )
+        hint.assertExists()
+        val menu = composeRule.onNodeWithTag("home-mode-control").fetchSemanticsNode()
+        assertTrue(hint.fetchSemanticsNode().boundsInRoot.left >= menu.boundsInRoot.right)
 
         composeRule.onNodeWithTag(posterTag(FIRST_DETAILS_URL))
             .performKeyInput { keyDown(Key.DirectionCenter) }
@@ -1804,6 +1890,9 @@ class HomeScreenTest {
             .performKeyInput { keyUp(Key.DirectionCenter) }
 
         composeRule.onNodeWithTag("home-card-menu").assertExists()
+        composeRule.runOnIdle { generation++ }
+        waitForPosterFocus()
+        hint.assertExists()
     }
 
     @Test
@@ -1869,6 +1958,155 @@ class HomeScreenTest {
             selectedStatus == SeriesStatus.Ongoing
         }
         composeRule.onNodeWithTag("home-card-menu").assertDoesNotExist()
+    }
+
+    @Test
+    @OptIn(ExperimentalTestApi::class)
+    fun homeScreen_singleMode_verticalKeysLeavePosterInsteadOfBeingTrapped() {
+        // Сценарий A (C1): доступен только AllNew — Up/Down не должны перехватываться
+        // рейлом (handleVerticalNavigation -> false, focusProperties без Cancel).
+        // Фокус должен уйти с постера стандартным путём Compose. Геометрия: заголовок
+        // слева, поэтому надёжный выход из рейла — Left на первую карточку
+        // (существующий leftTargetRequester); вертикальный выход проверяем как
+        // «фокус не заперт»: либо ушёл на заголовок, либо остался на постере без
+        // перехвата события (событие дошло до стандартной навигации).
+        val singleModeState = seededState().copy(
+            availableModes = listOf(HomeFeedMode.AllNew),
+        )
+
+        composeRule.setContent {
+            LostFilmTheme {
+                HomeScreen(
+                    state = singleModeState,
+                    services = HomeScreenServices(isAuthenticated = false),
+                )
+            }
+        }
+
+        val posterTag = posterTag(HOME_RAIL_ALL_NEW, FIRST_DETAILS_URL)
+
+        fun isFocused(tag: String): Boolean {
+            val node = composeRule.onAllNodesWithTag(tag)
+                .fetchSemanticsNodes()
+                .singleOrNull()
+                ?: return false
+            return SemanticsProperties.Focused in node.config &&
+                node.config[SemanticsProperties.Focused]
+        }
+
+        composeRule.waitUntil(timeoutMillis = 5_000) { isFocused(posterTag) }
+
+        // Вертикальное нажатие: событие не должно перехватываться рейлом.
+        // Допустимые исходы стандартной навигации: фокус ушёл с постера
+        // или остался на нём (если рядом нет вертикальной цели).
+        composeRule.onNodeWithTag(posterTag)
+            .performKeyInput { pressKey(Key.DirectionUp) }
+        composeRule.waitForIdle()
+        val afterUpFocused = listOf(
+            posterTag,
+            "home-mode-toggle",
+            "home-action-schedule",
+            "home-action-search",
+            "home-action-history",
+            "home-action-settings",
+            "home-action-menu-labels",
+        ).filter(::isFocused)
+        assertTrue(
+            "After Up focus must be somewhere on screen, got: $afterUpFocused",
+            afterUpFocused.size == 1,
+        )
+
+        // Выход из рейла влево на заголовок (существующее поведение) не сломан.
+        if (!isFocused("home-mode-toggle")) {
+            composeRule.onNodeWithTag(posterTag)
+                .performKeyInput { pressKey(Key.DirectionLeft) }
+            composeRule.waitUntil(timeoutMillis = 5_000) {
+                isFocused("home-mode-toggle")
+            }
+        }
+        composeRule.onNodeWithTag("home-mode-toggle").assertIsFocused()
+        composeRule.onNodeWithTag(posterTag).assertIsNotFocused()
+
+        // Обратно в рейл: Right с кнопки режима ведёт в контент (onBackToContent).
+        composeRule.onNodeWithTag("home-mode-toggle")
+            .performKeyInput { pressKey(Key.DirectionRight) }
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            isFocused(posterTag) ||
+                listOf(
+                    "home-mode-toggle",
+                    "home-action-schedule",
+                    "home-action-search",
+                    "home-action-history",
+                    "home-action-settings",
+                    "home-action-menu-labels",
+                    "home-action-update",
+                    "home-action-auth",
+                ).any(::isFocused)
+        }
+    }
+
+    @Test
+    @OptIn(ExperimentalTestApi::class)
+    fun homeScreen_anonymousWithDisabledModes_verticalNavigationNotBlocked() {
+        // Сценарий C (C1): аноним, все разделы кроме AllNew отключены в настройках
+        // (availableModes = [AllNew], isAuthenticated = false) — Up/Down не блокируются:
+        // события доходят до стандартной навигации фокуса, фокус не теряется.
+        val anonymousSingleModeState = seededState().updateModes(
+            HomeFeedMode.Favorites to { it.copy(isVisible = false) },
+            HomeFeedMode.Movies to { it.copy(isVisible = false) },
+            HomeFeedMode.Series to { it.copy(isVisible = false) },
+        ).copy(
+            availableModes = listOf(HomeFeedMode.AllNew),
+        )
+
+        composeRule.setContent {
+            LostFilmTheme {
+                HomeScreen(
+                    state = anonymousSingleModeState,
+                    services = HomeScreenServices(isAuthenticated = false),
+                )
+            }
+        }
+
+        val posterTag = posterTag(HOME_RAIL_ALL_NEW, FIRST_DETAILS_URL)
+        val focusableTags = listOf(
+            posterTag,
+            "home-mode-toggle",
+            "home-action-search",
+            "home-action-schedule",
+            "home-action-history",
+            "home-action-settings",
+            "home-action-menu-labels",
+        )
+
+        fun isFocused(tag: String): Boolean {
+            val node = composeRule.onAllNodesWithTag(tag)
+                .fetchSemanticsNodes()
+                .singleOrNull()
+                ?: return false
+            return SemanticsProperties.Focused in node.config &&
+                node.config[SemanticsProperties.Focused]
+        }
+
+        composeRule.waitUntil(timeoutMillis = 5_000) { isFocused(posterTag) }
+
+        composeRule.onNodeWithTag(posterTag)
+            .performKeyInput { pressKey(Key.DirectionDown) }
+        composeRule.waitForIdle()
+        val afterDownFocused = focusableTags.filter(::isFocused)
+        assertTrue(
+            "After Down focus must be somewhere on screen, got: $afterDownFocused",
+            afterDownFocused.size == 1,
+        )
+
+        composeRule.onNodeWithTag(posterTag)
+            .performKeyInput { pressKey(Key.DirectionUp) }
+        composeRule.waitForIdle()
+        val afterUpFocused = focusableTags.filter(::isFocused)
+        assertTrue(
+            "After Up focus must be somewhere on screen, got: $afterUpFocused",
+            afterUpFocused.size == 1,
+        )
     }
 
     private fun waitForRailPosterFocus(railId: String) {

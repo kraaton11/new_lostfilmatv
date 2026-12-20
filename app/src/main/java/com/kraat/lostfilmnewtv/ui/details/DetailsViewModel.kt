@@ -21,11 +21,14 @@ import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Минимальное время в плеере, после которого серию считаем просмотренной. */
 const val MIN_PLAYBACK_SESSION_MS = 60_000L
@@ -50,13 +53,13 @@ class DetailsViewModel @Inject constructor(
 
     private var loadJob: Job? = null
     private var watchedStateJob: Job? = null
+    private var automaticMarkJob: Job? = null
     private var watchedMutationCount = 0
 
     /**
      * Запуск внешнего плеера, ожидающий возврата. Хранится в [savedStateHandle], а не в
      * Compose-состоянии: переживает пересоздание ViewModel и смерть процесса.
-     * [launchedAtMs] — метка запуска (null после восстановления процесса, где время
-     * жизни сессии неизвестно; тогда длительность не проверяется).
+     * [launchedAtMs] — метка запуска (null для старых сохранённых состояний).
      */
     private data class PendingPlaybackReturn(
         val detailsUrl: String,
@@ -157,7 +160,8 @@ class DetailsViewModel @Inject constructor(
             )
             return
         }
-        viewModelScope.launch(ioDispatcher) {
+        automaticMarkJob?.cancel()
+        automaticMarkJob = viewModelScope.launch {
             markEpisodeWatched(pending.detailsUrl, pending.playEpisodeId)
         }
     }
@@ -178,7 +182,11 @@ class DetailsViewModel @Inject constructor(
      * вместо молчаливого «успеха»: пользователь видит, что отметка не применилась.
      */
     suspend fun markEpisodeWatched(detailsUrl: String, playEpisodeId: String): Boolean {
-        if (repository.setEpisodeWatched(detailsUrl, playEpisodeId, targetWatched = true) != true) {
+        val marked = withContext(ioDispatcher) {
+            repository.setEpisodeWatched(detailsUrl, playEpisodeId, targetWatched = true)
+        }
+        currentCoroutineContext().ensureActive()
+        if (marked != true) {
             val details = _uiState.value.details
             if (details?.detailsUrl == detailsUrl && details.playEpisodeId == playEpisodeId) {
                 _uiState.update {
@@ -213,17 +221,16 @@ class DetailsViewModel @Inject constructor(
         val detailsUrl = savedStateHandle.get<String>(PENDING_PLAYBACK_DETAILS_URL_KEY)
         val playEpisodeId = savedStateHandle.get<String>(PENDING_PLAYBACK_EPISODE_ID_KEY)
         if (detailsUrl.isNullOrBlank() || playEpisodeId.isNullOrBlank()) return null
-        // Время запуска не переживает смерть процесса: при восстановлении длительность
-        // сессии неизвестна, проверяем только факт запуска плеера.
         return PendingPlaybackReturn(
             detailsUrl = detailsUrl,
             playEpisodeId = playEpisodeId,
-            launchedAtMs = null,
+            launchedAtMs = savedStateHandle[PENDING_PLAYBACK_TIME_KEY],
         )
     }
 
     private fun persistPendingPlaybackReturn() {
         val pending = pendingPlaybackReturn
+        savedStateHandle[PENDING_PLAYBACK_TIME_KEY] = pending?.launchedAtMs
         savedStateHandle[PENDING_PLAYBACK_DETAILS_URL_KEY] = pending?.detailsUrl
         savedStateHandle[PENDING_PLAYBACK_EPISODE_ID_KEY] = pending?.playEpisodeId
     }
@@ -521,6 +528,7 @@ class DetailsViewModel @Inject constructor(
 
     private companion object {
 
+        const val PENDING_PLAYBACK_TIME_KEY = "details.pending_playback_time_ms"
         const val PENDING_PLAYBACK_DETAILS_URL_KEY = "details.pending_playback_details_url"
         const val PENDING_PLAYBACK_EPISODE_ID_KEY = "details.pending_playback_episode_id"
     }

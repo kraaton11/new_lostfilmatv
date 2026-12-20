@@ -6,4 +6,5 @@
     <cache-path
         name="torrents"
         path="torrents/" />
+    <cache-path name="channel_posters" path="channel_posters/" />
 </paths>
