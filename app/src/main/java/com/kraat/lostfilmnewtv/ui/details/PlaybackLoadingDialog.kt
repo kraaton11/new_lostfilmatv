@@ -156,7 +156,7 @@ private fun LoadingStage(stats: StreamProgress.Stats?, percent: Int?, waitingFor
             )
         } else {
             LinearProgressIndicator(
-                progress = { percent / 100f },
+                progress = { (percent?.toFloat() ?: 0f) / 100f },
                 modifier = Modifier.fillMaxWidth(),
                 color = colors.accent,
                 trackColor = track,
