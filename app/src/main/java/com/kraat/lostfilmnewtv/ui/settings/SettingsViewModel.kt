@@ -180,6 +180,9 @@ class SettingsViewModel @Inject constructor(
             ) {
                 preferencesStore.readHomeMenuLabelsEnabled()
             },
+            autoNext = stored(SettingsPersistKey.AUTO_NEXT, autoNext) {
+                preferencesStore.readAutoNext()
+            },
             saveTorrents = stored(SettingsPersistKey.SAVE_TORRENTS, saveTorrents) {
                 preferencesStore.readSaveTorrents()
             },
@@ -434,6 +437,18 @@ class SettingsViewModel @Inject constructor(
         )
     }
 
+    fun onToggleAutoNext() {
+        val enabled = !_uiState.value.autoNext
+        persist(
+            key = SettingsPersistKey.AUTO_NEXT,
+            write = { preferencesStore.writeAutoNext(enabled) },
+            apply = { _uiState.update { it.copy(autoNext = enabled) } },
+            revert = {
+                _uiState.update { it.copy(autoNext = preferencesStore.readAutoNext()) }
+            },
+        )
+    }
+
     fun onToggleSaveTorrents() {
         val enabled = !_uiState.value.saveTorrents
         persist(
@@ -621,6 +636,7 @@ private enum class SettingsPersistKey {
     HOME_MOVIES,
     HOME_SERIES,
     HOME_MENU_LABELS,
+    AUTO_NEXT,
     SAVE_TORRENTS,
     WATCHED_MARKING_MODE,
 }

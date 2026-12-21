@@ -257,6 +257,7 @@ internal fun NavGraphBuilder.detailsGraph(
             }
         }
         DetailsRoute(
+            autoNext = appGraphEntryPoint.playbackPreferencesStore().readAutoNext(),
             viewModel = viewModel,
             detailsUrl = detailsUrl,
             preferredPlaybackQuality =

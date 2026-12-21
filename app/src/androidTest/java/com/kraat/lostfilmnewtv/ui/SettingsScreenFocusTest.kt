@@ -157,6 +157,9 @@ class SettingsScreenFocusTest {
         val history = composeRule.onNodeWithTag("settings-save-torrents")
         history.performSemanticsAction(SemanticsActions.RequestFocus)
         history.performKeyInput { pressKey(Key.DirectionUp) }
+        val next = composeRule.onNodeWithTag("settings-auto-next")
+        next.assertIsFocused().assertIsNotSelected().performKeyInput { pressKey(Key.DirectionCenter) }
+        next.assertIsFocused().assertIsSelected().performKeyInput { pressKey(Key.DirectionUp) }
         val marking = composeRule.onNodeWithTag("settings-watched-marking")
         marking.assertIsFocused().assertIsNotSelected()
             .performKeyInput { pressKey(Key.DirectionCenter) }
@@ -164,6 +167,7 @@ class SettingsScreenFocusTest {
             .performKeyInput { pressKey(Key.DirectionCenter) }
         marking.assertIsFocused().assertIsNotSelected()
             .performKeyInput { pressKey(Key.DirectionDown) }
+        next.assertIsFocused().performKeyInput { pressKey(Key.DirectionDown) }
         history.assertIsFocused().assertIsSelected()
     }
 
@@ -227,6 +231,7 @@ class SettingsScreenFocusTest {
             .performKeyInput { pressKey(Key.DirectionDown) }
         listOf(
             "settings-watched-marking",
+            "settings-auto-next",
             "settings-save-torrents",
         ).forEach { tag ->
             composeRule.onNodeWithTag(tag).assertIsFocused()
@@ -440,6 +445,7 @@ class SettingsScreenFocusTest {
         cacheState: MutableState<CacheClearState> = mutableStateOf(CacheClearState.IDLE),
     ) {
         val marking = mutableStateOf(initialState.watchedMarkingMode)
+        val autoNext = mutableStateOf(initialState.autoNext)
         composeRule.setContent {
             // Exercise app focus without letting the device keyboard take the window.
             InterceptPlatformTextInput(interceptor = { _, _ -> awaitCancellation() }) {
@@ -447,6 +453,7 @@ class SettingsScreenFocusTest {
                     SettingsScreen(
                         state = initialState.copy(
                             watchedMarkingMode = marking.value,
+                            autoNext = autoNext.value,
                             phoneAddressSection = initialState.currentSection,
                             phoneAddressInput = phoneInput(),
                             cacheClearState = cacheState.value,
@@ -462,6 +469,7 @@ class SettingsScreenFocusTest {
                         actions = SettingsActions(
                             onWatchedMarkingModeSelected = { marking.value = it },
                             onToggleSaveTorrents = onToggleSaveTorrents,
+                            onToggleAutoNext = { autoNext.value = !autoNext.value },
                             onClearCache = { cacheState.value = CacheClearState.CLEARED },
                             onStartPhoneAddressInput = onPhoneStart,
                             onStartPhoneMirrorAddressInput = onPhoneStart,

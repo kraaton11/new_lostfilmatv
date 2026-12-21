@@ -44,31 +44,62 @@ internal fun PlaybackLoadingDialog(
     waitingForTail: Boolean,
     onCancel: () -> Unit,
 ) {
-    val colors = LocalLostFilmColors.current
     Dialog(
         onDismissRequest = onCancel,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        Surface(
-            modifier = Modifier.widthIn(max = 568.dp).fillMaxWidth(0.92f),
-            shape = RoundedCornerShape(22.dp),
-            color = colors.backgroundSurface,
-            border = BorderStroke(1.dp, colors.panelBorder),
+        PlaybackLoadingPanel(
+            PlaybackHeading(
+                details?.titleRu.orEmpty(),
+                details?.seasonNumber,
+                details?.episodeNumber,
+                details?.episodeTitleRu,
+                quality,
+            ),
+            stats,
+            percent,
+            waitingForTail,
+        )
+    }
+}
+
+internal data class PlaybackHeading(
+    val title: String,
+    val season: Int?,
+    val episode: Int?,
+    val subtitle: String?,
+    val quality: String?,
+)
+
+@Composable
+internal fun PlaybackLoadingPanel(
+    heading: PlaybackHeading,
+    stats: StreamProgress.Stats?,
+    percent: Int?,
+    waitingForTail: Boolean,
+    stage: Int = loadingStage(stats, percent, waitingForTail),
+) {
+    val colors = LocalLostFilmColors.current
+    Surface(
+        modifier = Modifier.widthIn(max = 568.dp).fillMaxWidth(0.92f),
+        shape = RoundedCornerShape(22.dp),
+        color = colors.backgroundSurface,
+        border = BorderStroke(1.dp, colors.panelBorder),
+    ) {
+        Column(
+            Modifier.padding(horizontal = 26.dp, vertical = 22.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
-            Column(
-                Modifier.padding(horizontal = 26.dp, vertical = 22.dp),
-                verticalArrangement = Arrangement.spacedBy(18.dp),
-            ) {
-                VideoHeading(details, quality, stats?.fileBytes)
-                LoadingStage(stats, percent, waitingForTail)
-                TransferStats(stats)
-            }
+            VideoHeading(heading, stats?.fileBytes)
+            LoadingStage(stage, percent, waitingForTail)
+            TransferStats(stats)
         }
     }
 }
 
 @Composable
-private fun VideoHeading(details: ReleaseDetails?, quality: String?, fileBytes: Long?) {
+private fun VideoHeading(heading: PlaybackHeading, fileBytes: Long?) {
+    val quality = heading.quality
     val colors = LocalLostFilmColors.current
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(
@@ -76,7 +107,7 @@ private fun VideoHeading(details: ReleaseDetails?, quality: String?, fileBytes: 
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                details?.titleRu.orEmpty(),
+                heading.title,
                 Modifier.weight(1f),
                 color = colors.textPrimary,
                 fontSize = 24.sp,
@@ -98,14 +129,14 @@ private fun VideoHeading(details: ReleaseDetails?, quality: String?, fileBytes: 
                 )
             }
         }
-        val season = details?.seasonNumber
-        val episode = details?.episodeNumber
+        val season = heading.season
+        val episode = heading.episode
         val number = if (season != null && episode != null) {
             stringResource(R.string.poster_season_episode, season, episode)
         } else {
             null
         }
-        val subtitle = listOfNotNull(number, details?.episodeTitleRu?.takeIf { it.isNotBlank() })
+        val subtitle = listOfNotNull(number, heading.subtitle?.takeIf { it.isNotBlank() })
             .joinToString("  ·  ")
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(
@@ -124,9 +155,8 @@ private fun VideoHeading(details: ReleaseDetails?, quality: String?, fileBytes: 
 }
 
 @Composable
-private fun LoadingStage(stats: StreamProgress.Stats?, percent: Int?, waitingForTail: Boolean) {
+private fun LoadingStage(stage: Int, percent: Int?, waitingForTail: Boolean) {
     val colors = LocalLostFilmColors.current
-    val stage = loadingStage(stats, percent, waitingForTail)
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -164,7 +194,7 @@ private fun LoadingStage(stats: StreamProgress.Stats?, percent: Int?, waitingFor
     }
 }
 
-private fun loadingStage(
+internal fun loadingStage(
     stats: StreamProgress.Stats?,
     percent: Int?,
     waitingForTail: Boolean,

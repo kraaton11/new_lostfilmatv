@@ -119,6 +119,13 @@
     <string name="settings_quality_balanced">Balanced</string>
     <string name="settings_quality_economy">Economy</string>
     <string name="settings_marking_auto">Automatically mark as watched</string>
+    <string name="settings_auto_next">Automatically play the next episode</string>
+    <string name="settings_auto_next_desc">ViMu and MatriX only. To see loading progress, allow LostFilm to display over other apps. For automatic watched marks, grant LostFilm notification access in Android settings.</string>
+    <string name="vimu_no_access">Automatic watched marks are unavailable. Grant LostFilm notification access in Android settings.</string>
+    <string name="vimu_playlist">ViMu playlist</string>
+    <string name="playlist_torrent">Fetching torrent</string>
+    <string name="playlist_connecting">Connecting to TorrServe</string>
+    <string name="vimu_error">Could not play the episode in ViMu</string>
     <string name="settings_marking_auto_desc">LostFilm will mark the episode as watched when you return from the player</string>
     <string name="settings_marking_disabled_desc">Mark watched manually from the details screen</string>
     <string name="settings_torrserve_title">TorrServe</string>

@@ -22,6 +22,8 @@ import com.kraat.lostfilmnewtv.ui.theme.HomeAccentGold
 
 @Composable
 internal fun PlaybackSettingsSection(
+    autoNext: Boolean,
+    onToggleAutoNext: () -> Unit,
     selectedQuality: PlaybackQualityPreference,
     onQualitySelected: (PlaybackQualityPreference) -> Unit,
     selectedWatchedMarkingMode: WatchedMarkingMode,
@@ -32,6 +34,8 @@ internal fun PlaybackSettingsSection(
     onActionFocused: (SettingsFocusTarget) -> Unit,
 ) {
     var lastFocusedQuality by remember { mutableStateOf<PlaybackQualityPreference?>(null) }
+    val next = SettingsFocusTarget.AutoNext
+    val nextRequester = contentRequesters.getValue(next.toTag())
     val watched = SettingsFocusTarget.WatchedMarking
     val watchedRequester = contentRequesters.getValue(watched.toTag())
 
@@ -98,6 +102,21 @@ internal fun PlaybackSettingsSection(
                     up = contentRequesters.getValue(
                         (lastFocusedQuality ?: selectedQuality).buttonTag(),
                     )
+                    down = nextRequester
+                },
+            )
+            SettingsRowButton(
+                title = stringResource(R.string.settings_auto_next),
+                description = stringResource(R.string.settings_auto_next_desc),
+                value = "",
+                toggle = true,
+                isSelected = autoNext,
+                onClick = onToggleAutoNext,
+                tag = next.toTag(),
+                onFocused = { onActionFocused(next) },
+                modifier = Modifier.focusRequester(nextRequester).focusProperties {
+                    left = railRequester
+                    up = watchedRequester
                     down = contentRequesters.getValue(SettingsFocusTarget.SaveTorrents.toTag())
                 },
             )

@@ -118,6 +118,7 @@ fun SettingsScreen(
             put(SettingsFocusTarget.TorrServePasswordVisibility.toTag(), FocusRequester())
             put(SettingsFocusTarget.TorrServeBaseUrl.toTag(), FocusRequester())
             put(SettingsFocusTarget.TorrServeSave.toTag(), FocusRequester())
+            put(SettingsFocusTarget.AutoNext.toTag(), FocusRequester())
             put(SettingsFocusTarget.SaveTorrents.toTag(), FocusRequester())
             put(SettingsFocusTarget.TorrServeCheck.toTag(), FocusRequester())
             put(SettingsFocusTarget.TorrServeReset.toTag(), FocusRequester())
@@ -308,6 +309,8 @@ fun SettingsScreen(
                     when (selectedSection) {
                         SettingsSection.PLAYBACK -> {
                             PlaybackSettingsSection(
+                                autoNext = state.autoNext,
+                                onToggleAutoNext = actions.onToggleAutoNext,
                                 selectedQuality = state.playbackQuality,
                                 onQualitySelected = actions.onQualitySelected,
                                 selectedWatchedMarkingMode = state.watchedMarkingMode,

@@ -154,6 +154,13 @@
     <string name="settings_quality_balanced">Баланс</string>
     <string name="settings_quality_economy">Экономия</string>
     <string name="settings_marking_auto">Автоматически отмечать как просмотренное</string>
+    <string name="settings_auto_next">Автопереход на следующую серию</string>
+    <string name="settings_auto_next_desc">Только ViMu и MatriX. Для показа загрузки разрешите LostFilm отображение поверх других приложений. Для автоматических отметок разрешите LostFilm доступ к уведомлениям в настройках Android.</string>
+    <string name="vimu_no_access">Автоотметки недоступны. Разрешите LostFilm доступ к уведомлениям в настройках Android.</string>
+    <string name="vimu_playlist">Плейлист ViMu</string>
+    <string name="playlist_torrent">Получаем торрент</string>
+    <string name="playlist_connecting">Подключаемся к TorrServe</string>
+    <string name="vimu_error">Не удалось воспроизвести серию в ViMu</string>
     <string name="settings_marking_auto_desc">После возврата из плеера на LostFilm появится отметка о просмотре</string>
     <string name="settings_marking_disabled_desc">Отмечать вручную в карточке</string>
     <string name="settings_torrserve_title">TorrServe</string>

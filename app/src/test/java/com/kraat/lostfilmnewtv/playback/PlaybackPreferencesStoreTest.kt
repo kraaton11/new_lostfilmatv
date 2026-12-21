@@ -25,6 +25,19 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class PlaybackPreferencesStoreTest {
     @Test
+    fun autoNextIsOptInAndPersists() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val name = "auto_next_${System.nanoTime()}"
+        val store = PlaybackPreferencesStore(context, name)
+        store.awaitInitialRead()
+        assertEquals(false, store.readAutoNext())
+        store.writeAutoNext(true).getOrThrow()
+        assertEquals(true, PlaybackPreferencesStore(context, name).readAutoNext())
+        store.writeAutoNext(false).getOrThrow()
+        assertEquals(false, store.readAutoNext())
+    }
+
+    @Test
     fun saveTorrentsDefaultsToTrueAndPersistsChanges() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val name = "save_torrents_${System.nanoTime()}"

@@ -1,6 +1,8 @@
 package com.kraat.lostfilmnewtv.ui.details
 
 import android.content.Context
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -21,6 +23,7 @@ import com.kraat.lostfilmnewtv.BuildConfig
 import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.data.parser.lostFilmArtworkUrl
 import com.kraat.lostfilmnewtv.data.parser.lostFilmPortraitUrl
+import com.kraat.lostfilmnewtv.platform.torrserve.StreamBufferException
 import com.kraat.lostfilmnewtv.platform.torrserve.StreamProgress
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeActionHandler
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeLinkBuilder
@@ -36,6 +39,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun DetailsRoute(
     detailsUrl: String,
+    autoNext: Boolean = false,
     preferredPlaybackQuality: PlaybackQualityPreference = PlaybackQualityPreference.Q1080,
     watchedMarkingMode: WatchedMarkingMode = WatchedMarkingMode.AUTO,
     actionHandler: TorrServeActionHandler,
@@ -57,6 +61,10 @@ fun DetailsRoute(
     ) -> TorrServeOpenResult = actionHandler::open,
 ) {
     val detailsViewModel: DetailsViewModel = viewModel ?: hiltViewModel()
+    val playlist = if (autoNext) hiltViewModel<PlaylistViewModel>() else null
+    val player = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        playlist?.returned(it)
+    }
     val state by detailsViewModel.uiState.collectAsStateWithLifecycle()
     val isAuthenticated = state.isAuthenticated
     val context = LocalContext.current
@@ -170,8 +178,35 @@ fun DetailsRoute(
         waitingForTail = false
         isTorrServeBusy = true
         inFlightJob?.cancel()
+        val onProgress: (StreamProgress) -> Unit = { progress ->
+            if (requestToken == token) {
+                when (progress) {
+                    is StreamProgress.Stats -> stats = progress
+                    StreamProgress.WaitingForTail -> waitingForTail = true
+                    is StreamProgress.Buffer -> percent = progress.percent
+                }
+            }
+        }
         inFlightJob = scope.launch(start = CoroutineStart.UNDISPATCHED) {
             try {
+                if (playlist != null && currentDetails != null) {
+                    val launched = playlist.open(
+                        currentDetails,
+                        url,
+                        preferredPlaybackQuality,
+                        onProgress = onProgress,
+                        mark = { episodeUrl, id ->
+                            if (detailsViewModel.markEpisodeWatched(episodeUrl, id) &&
+                                episodeUrl != currentDetails.detailsUrl
+                            ) {
+                                onMarkedWatched(episodeUrl)
+                                onChannelContentChanged()
+                            }
+                        },
+                        launch = { player.launch(it) },
+                    )
+                    if (launched) return@launch
+                }
                 val message = when (
                     openTorrServe(
                         context,
@@ -181,15 +216,7 @@ fun DetailsRoute(
                             lostFilmPortraitUrl(it, baseUrl)
                                 ?: lostFilmArtworkUrl(it, baseUrl)
                         }.orEmpty(),
-                        { progress ->
-                            if (requestToken == token) {
-                                when (progress) {
-                                    is StreamProgress.Stats -> stats = progress
-                                    StreamProgress.WaitingForTail -> waitingForTail = true
-                                    is StreamProgress.Buffer -> percent = progress.percent
-                                }
-                            }
-                        },
+                        onProgress,
                     )
                 ) {
                     TorrServeOpenResult.Success -> {
@@ -219,6 +246,8 @@ fun DetailsRoute(
                     )
                 }
                 if (requestToken == token) torrServeMessage = message
+            } catch (_: StreamBufferException) {
+                if (requestToken == token) torrServeMessage = TorrServeMessage(rowId, bufferFailedText)
             } finally {
                 if (requestToken == token) {
                     isTorrServeBusy = false

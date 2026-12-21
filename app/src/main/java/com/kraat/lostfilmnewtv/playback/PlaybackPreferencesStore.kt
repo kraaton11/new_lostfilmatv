@@ -123,6 +123,11 @@ class PlaybackPreferencesStore internal constructor(
     suspend fun writeHomeMenuLabelsEnabled(value: Boolean): Result<Unit> =
         prefs.update { this[KEY_HOME_MENU_LABELS_ENABLED] = value }
 
+    fun readAutoNext(): Boolean = prefs.peekSnapshot()?.get(KEY_AUTO_NEXT) ?: false
+
+    suspend fun writeAutoNext(value: Boolean): Result<Unit> =
+        prefs.update { this[KEY_AUTO_NEXT] = value }
+
     fun readSaveTorrents(): Boolean = prefs.peekSnapshot()?.get(KEY_SAVE_TORRENTS) ?: true
 
     internal suspend fun awaitSaveTorrents(): Boolean =
@@ -312,6 +317,7 @@ class PlaybackPreferencesStore internal constructor(
         val KEY_HOME_SERIES_ENABLED = booleanPreferencesKey("home_series_enabled")
         val KEY_HOME_MENU_LABELS_ENABLED = booleanPreferencesKey("home_menu_labels_enabled")
         val KEY_HOME_SELECTED_FEED_MODE = stringPreferencesKey("home_selected_feed_mode")
+        val KEY_AUTO_NEXT = booleanPreferencesKey("vimu_auto_next")
         val KEY_SAVE_TORRENTS = booleanPreferencesKey("save_torrents")
         val KEY_WATCHED_MARKING_MODE = stringPreferencesKey("watched_marking_mode")
         val KEY_TORRSERVE_LOGIN = stringPreferencesKey("torrserve_login")
