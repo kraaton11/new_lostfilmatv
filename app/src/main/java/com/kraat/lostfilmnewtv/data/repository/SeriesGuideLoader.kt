@@ -51,25 +51,7 @@ internal class SeriesGuideLoader(
                     html to seasonEpisodesParser.parseWatchedEpisodeIdsFromPage(html)
                 }
                 val seasonsHtml = httpClient.fetchDetails(seasonsUrl)
-                val watchedEpisodeIdsFromMarks = if (hasAuthenticatedSession()) {
-                    seasonEpisodesParser.parseSerialId(seasonsHtml)
-                        ?.let { serialId ->
-                            try {
-                                seasonEpisodesParser.parseWatchedEpisodeIds(
-                                    httpClient.fetchSeasonWatchedEpisodeMarks(
-                                        refererUrl = seasonsUrl,
-                                        serialId = serialId,
-                                    ),
-                                )
-                            } catch (e: IOException) {
-                                Log.w(TAG, "Failed to fetch watched marks for series guide", e)
-                                emptySet()
-                            }
-                        }
-                        .orEmpty()
-                } else {
-                    emptySet()
-                }
+                val watchedEpisodeIdsFromMarks = loadWatchedMarks(seasonsUrl, seasonsHtml)
                 val guideDocument = Jsoup.parse(seasonsHtml, mirror.get())
                 val (seriesRootHtml, rootWatchedIds) = root.await()
                 val seriesTitleRu = guideDocument
@@ -101,6 +83,25 @@ internal class SeriesGuideLoader(
             SeriesGuideResult.Error(exception.message ?: strings[R.string.guide_failed])
         } catch (exception: IllegalStateException) {
             SeriesGuideResult.Error(exception.message ?: strings[R.string.guide_failed])
+        }
+    }
+
+    private suspend fun loadWatchedMarks(seasonsUrl: String, seasonsHtml: String): Set<String> {
+        val serialId = if (hasAuthenticatedSession()) {
+            seasonEpisodesParser.parseSerialId(seasonsHtml)
+        } else {
+            null
+        }
+        if (serialId == null) return emptySet()
+        return try {
+            val marks = httpClient.fetchSeasonWatchedEpisodeMarks(
+                refererUrl = seasonsUrl,
+                serialId = serialId,
+            )
+            seasonEpisodesParser.parseWatchedEpisodeIds(marks).orEmpty()
+        } catch (e: IOException) {
+            Log.w(TAG, "Failed to fetch watched marks for series guide", e)
+            emptySet()
         }
     }
 

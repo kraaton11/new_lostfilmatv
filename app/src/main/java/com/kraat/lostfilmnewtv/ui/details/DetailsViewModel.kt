@@ -379,7 +379,10 @@ class DetailsViewModel @Inject constructor(
         val restored = withContext(Dispatchers.Main.immediate) {
             savedStateHandle.get<String>("resolvedEpisodeUrl")
         }
-        if (restored != null) return restored
+        return restored ?: resolveSeriesEpisode()
+    }
+
+    private suspend fun resolveSeriesEpisode(): String? {
         val episode = runCatching { repository.resolveSeriesEntryUrl(initialUrl) }.getOrNull()
         currentCoroutineContext().ensureActive()
         if (episode == null) {
@@ -390,6 +393,11 @@ class DetailsViewModel @Inject constructor(
             }
         }
         return episode
+    }
+
+    private fun needsFeedPreview(): Boolean {
+        val details = _uiState.value.details
+        return details == null || details === seriesPreview
     }
 
     private fun loadDetails() {
@@ -410,7 +418,7 @@ class DetailsViewModel @Inject constructor(
         val startedAt = TimeSource.Monotonic.markNow()
         loadJob = viewModelScope.launch(ioDispatcher) {
             val detailsUrl = resolveDetailsUrl() ?: return@launch
-            if (_uiState.value.details == null || _uiState.value.details === seriesPreview) {
+            if (needsFeedPreview()) {
                 val feed = repository.loadFeedPreview(detailsUrl)
                 if (loadRequestToken != requestToken) return@launch
                 if (feed != null) {

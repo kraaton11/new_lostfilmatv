@@ -221,6 +221,18 @@ internal fun NavGraphBuilder.homeGraph(
     }
 }
 
+private val detailsArguments = listOf(
+    navArgument(AppDestination.Details.DETAILS_URL_ARG) { type = NavType.StringType },
+    navArgument(AppDestination.Details.SERIES_TITLE) {
+        type = NavType.StringType
+        nullable = true
+    },
+    navArgument(AppDestination.Details.SERIES_POSTER) {
+        type = NavType.StringType
+        nullable = true
+    },
+)
+
 internal fun NavGraphBuilder.detailsGraph(
     navController: NavController,
     appGraphEntryPoint: AppGraphEntryPoint,
@@ -228,17 +240,7 @@ internal fun NavGraphBuilder.detailsGraph(
     // ── Details ───────────────────────────────────────────────────────────
     composable(
         route = AppDestination.Details.route,
-        arguments = listOf(
-            navArgument(AppDestination.Details.DETAILS_URL_ARG) { type = NavType.StringType },
-            navArgument(AppDestination.Details.SERIES_TITLE) {
-                type = NavType.StringType
-                nullable = true
-            },
-            navArgument(AppDestination.Details.SERIES_POSTER) {
-                type = NavType.StringType
-                nullable = true
-            },
-        ),
+        arguments = detailsArguments,
     ) { backStackEntry ->
         val detailsUrl = Uri.decode(
             backStackEntry.arguments?.getString(

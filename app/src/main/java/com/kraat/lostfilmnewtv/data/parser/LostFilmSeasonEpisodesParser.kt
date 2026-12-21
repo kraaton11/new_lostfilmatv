@@ -81,12 +81,10 @@ class LostFilmSeasonEpisodesParser(private val baseUrl: () -> String) {
     internal fun parseGuide(
         document: Element,
         watchedEpisodeIds: Set<String>,
-    ): List<SeriesGuideSeason> {
-        return document.select(".serie-block table.movie-parts-list tr")
-            .mapNotNull { row -> parseGuideEpisodeRow(row, watchedEpisodeIds) }
-            .groupBy { it.seasonNumber }
-            .map { (seasonNumber, episodes) -> SeriesGuideSeason(seasonNumber, episodes) }
-    }
+    ): List<SeriesGuideSeason> = document.select(".serie-block table.movie-parts-list tr")
+        .mapNotNull { row -> parseEpisodeRow(row, watchedEpisodeIds)?.toGuideEpisode() }
+        .groupBy { it.seasonNumber }
+        .map { (seasonNumber, episodes) -> SeriesGuideSeason(seasonNumber, episodes) }
 
     fun parse(
         html: String,
@@ -164,23 +162,6 @@ class LostFilmSeasonEpisodesParser(private val baseUrl: () -> String) {
         )
     }
 
-    private fun parseGuideEpisodeRow(
-        row: Element,
-        watchedEpisodeIds: Set<String>,
-    ): SeriesGuideEpisode? {
-        val parsed = parseEpisodeRow(row, watchedEpisodeIds) ?: return null
-
-        return SeriesGuideEpisode(
-            detailsUrl = parsed.detailsUrl,
-            episodeId = parsed.episodeId,
-            seasonNumber = parsed.seasonNumber ?: SPECIAL_EPISODES_SEASON_NUMBER,
-            episodeNumber = parsed.episodeNumber,
-            episodeTitleRu = parsed.episodeTitleRu,
-            releaseDateRu = parsed.releaseDateRu.orEmpty(),
-            isWatched = parsed.isWatched,
-        )
-    }
-
     /** Общий разбор строки таблицы серий: гид по сезонам и избранное читают одну и ту же вёрстку. */
     private fun parseEpisodeRow(row: Element, watchedEpisodeIds: Set<String>): ParsedEpisodeRow? {
         val betaCell = row.selectFirst("td.beta")
@@ -229,6 +210,16 @@ private data class ParsedEpisodeRow(
     val releaseDateRu: String?,
     val episodeId: String?,
     val isWatched: Boolean,
+)
+
+private fun ParsedEpisodeRow.toGuideEpisode() = SeriesGuideEpisode(
+    detailsUrl = detailsUrl,
+    episodeId = episodeId,
+    seasonNumber = seasonNumber ?: SPECIAL_EPISODES_SEASON_NUMBER,
+    episodeNumber = episodeNumber,
+    episodeTitleRu = episodeTitleRu,
+    releaseDateRu = releaseDateRu.orEmpty(),
+    isWatched = isWatched,
 )
 
 private fun Element?.extractEpisodeTitle(): String? = this

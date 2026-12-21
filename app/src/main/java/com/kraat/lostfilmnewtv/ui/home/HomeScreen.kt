@@ -387,8 +387,10 @@ fun HomeScreen(
         HomeSelectionBackdrop(
             selection = selection,
             actions = actions,
-            prefetchSeries = (isSeriesCatalog || isFavoriteSeries) && isContentRailFocused &&
-                !showSeriesStatuses && cardMenuTarget == null,
+            prefetchSeries = (isSeriesCatalog || isFavoriteSeries) &&
+                isContentRailFocused &&
+                !showSeriesStatuses &&
+                cardMenuTarget == null,
             isAuthenticated = services.isAuthenticated,
         )
 
