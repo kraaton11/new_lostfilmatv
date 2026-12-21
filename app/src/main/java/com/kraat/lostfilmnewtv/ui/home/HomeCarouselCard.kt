@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -48,8 +49,7 @@ internal fun HomeCarouselCard(
 ) {
     val emphasis by animateFloatAsState(if (selected) 1f else 0f, label = "Carousel card focus")
     val poster = resolveArtworkForDisplay(item.posterUrl)
-    val backdrop = resolveArtworkForDisplay(item.backdropUrl)
-    val artwork = if (isSeries) poster else backdrop ?: poster
+    val artwork = if (isSeries) poster else resolveArtworkForDisplay(item.backdropUrl) ?: poster
     val shape = LostFilmShapes.Large
 
     Card(
@@ -109,16 +109,12 @@ internal fun HomeCarouselCard(
                     }
                 }
             }
-            if (emphasis < 1f) {
-                Box(
-                    Modifier.fillMaxSize().background(
-                        Color.Black.copy(
-                            alpha =
-                            (1f - emphasis) * 0.22f,
-                        ),
-                    ),
-                )
-            }
+            Box(
+                Modifier.matchParentSize().drawBehind {
+                    val dim = (1f - emphasis).coerceIn(0f, 1f)
+                    if (dim > 0f) drawRect(Color.Black, alpha = dim * 0.22f)
+                },
+            )
         }
     }
 }

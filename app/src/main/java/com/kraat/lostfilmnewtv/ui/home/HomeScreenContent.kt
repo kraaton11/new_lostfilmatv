@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -48,11 +49,9 @@ internal fun RowScope.HomeContentColumn(
     seriesStatus: SeriesStatus,
     isEmptyRail: Boolean,
     filteredPagingError: String?,
-    heroItem: ReleaseSummary?,
-    focusedItem: ReleaseSummary?,
-    releasePreview: HomeReleasePreview,
+    selection: HomeSelection,
     activeRailId: String,
-    focusedItemKey: String?,
+    focusedItemKey: State<String?>,
     cardFocusRequesters: MutableMap<String, FocusRequester>,
     contentEntryRequester: FocusRequester,
     listState: LazyListState,
@@ -183,23 +182,14 @@ internal fun RowScope.HomeContentColumn(
                     }
                     when (activeModeState) {
                         is HomeModeContentState.Content -> {
-                            when {
-                                isCatalog || isFavoriteSeries -> {
-                                    CatalogInfoPanel(
-                                        item = focusedItem,
-                                        preview = releasePreview,
-                                        isSeries = isSeriesCatalog || isFavoriteSeries,
-                                    )
-                                    Spacer(Modifier.weight(1f))
-                                }
-                                else -> HomeHeroStage(
-                                    item = heroItem,
-                                    compactMovieMetadata =
-                                    state.selectedMode == HomeFeedMode.AllNew,
-                                    modifier = Modifier.fillMaxWidth(),
-                                    releasePreview = releasePreview,
-                                )
-                            }
+                            val showCatalogInfo = isCatalog || isFavoriteSeries
+                            SelectionHeader(
+                                selection = selection,
+                                showCatalogInfo = showCatalogInfo,
+                                isSeries = isSeriesCatalog || isFavoriteSeries,
+                                compactMovieMetadata = isAllNewMode,
+                            )
+                            if (showCatalogInfo) Spacer(Modifier.weight(1f))
                             HomeRailSectionHeader(
                                 selectedMode = state.selectedMode,
                                 favoriteSeriesCount = state.favoriteSeriesCount,
@@ -345,5 +335,26 @@ internal fun RowScope.HomeContentColumn(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun SelectionHeader(
+    selection: HomeSelection,
+    showCatalogInfo: Boolean,
+    isSeries: Boolean,
+    compactMovieMetadata: Boolean,
+) {
+    val item = selection.item
+    val preview = selection.preview
+    if (showCatalogInfo) {
+        CatalogInfoPanel(item = item, preview = preview, isSeries = isSeries)
+    } else {
+        HomeHeroStage(
+            item = preview.description?.let { item?.copy(episodeOverviewRu = it) } ?: item,
+            compactMovieMetadata = compactMovieMetadata,
+            modifier = Modifier.fillMaxWidth(),
+            releasePreview = preview,
+        )
     }
 }

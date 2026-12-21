@@ -132,6 +132,7 @@ internal suspend fun createHomeViewModel(
         preferencesStore = preferencesStore,
         homeChannelSyncManager = homeChannelSyncManager,
         appUpdateCoordinator = appUpdateCoordinator,
+        mainDispatcher = ioDispatcher,
         ioDispatcher = ioDispatcher,
     ).apply {
         this.clock = clock

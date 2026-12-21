@@ -266,12 +266,55 @@ class DetailsViewModelTest {
         assertEquals(false, viewModel.uiState.value.isPlaybackLoading)
     }
 
-    private fun createProgressiveViewModel(repository: RepositoryFake) = DetailsViewModel(
+    @Test
+    fun seriesCardShowsImmediatelyThenLoadsResolvedEpisode() = runTest(dispatcher) {
+        val target = CompletableDeferred<String>()
+        val item = details(ReleaseKind.SERIES, "Episode", 2, 3, "today")
+        val repository = object : PreviewThenExtrasRepository(
+            DetailsResult.Success(item, false),
+            CompletableDeferred(DetailsResult.Success(item, false)),
+        ) {
+            override suspend fun resolveSeriesEntryUrl(seriesUrl: String) = target.await()
+            override suspend fun loadDetailsPreview(detailsUrl: String): DetailsResult {
+                assertEquals(item.detailsUrl, detailsUrl)
+                return super.loadDetailsPreview(detailsUrl)
+            }
+        }
+        val viewModel = createProgressiveViewModel(repository, "Series")
+        assertEquals("Series", viewModel.uiState.value.details?.titleRu)
+        viewModel.onStart()
+        runCurrent()
+        assertNull(viewModel.uiState.value.details?.episodeNumber)
+        target.complete(item.detailsUrl)
+        advanceUntilIdle()
+        assertEquals(3, viewModel.uiState.value.details?.episodeNumber)
+        assertNull(viewModel.guideFallback.value)
+    }
+
+    @Test
+    fun unresolvedSeriesOpensGuide() = runTest(dispatcher) {
+        val repository = PreviewThenExtrasRepository(
+            DetailsResult.Error("unused", "unexpected"),
+            CompletableDeferred(),
+        )
+        val viewModel = createProgressiveViewModel(repository, "Series")
+        viewModel.onStart()
+        advanceUntilIdle()
+        assertEquals("https://www.lostfilm.today/example", viewModel.guideFallback.value)
+    }
+
+    private fun createProgressiveViewModel(
+        repository: RepositoryFake,
+        seriesTitle: String? = null,
+    ) = DetailsViewModel(
         repository = repository,
         favoritesRepository = repository,
         authRepository = DetailsTestAuthRepository(),
         savedStateHandle = SavedStateHandle(
-            mapOf(AppDestination.Details.DETAILS_URL_ARG to "https://www.lostfilm.today/example"),
+            mapOf(
+                AppDestination.Details.DETAILS_URL_ARG to "https://www.lostfilm.today/example",
+                AppDestination.Details.SERIES_TITLE to seriesTitle,
+            ),
         ),
         ioDispatcher = dispatcher,
         clock = { 0L },

@@ -52,6 +52,21 @@ class HomeScreenTest {
     val composeRule = createComposeRule()
 
     @Test
+    fun selectionNeverShowsAnotherCardsPreviewAfterFocusMoves() {
+        val key = mutableStateOf<String?>("first")
+        val items = listOf(homeSummary("first"), homeSummary("second"))
+        val selection = HomeSelection(items, key, fallback = null)
+        selection.update("first", HomeReleasePreview(description = "First"))
+        assertEquals("First", selection.preview.description)
+
+        key.value = "second"
+        assertEquals("second", selection.item?.detailsUrl)
+        assertEquals(null, selection.preview.description)
+        selection.update("second", HomeReleasePreview(description = "Second"))
+        assertEquals("Second", selection.preview.description)
+    }
+
+    @Test
     fun touchMode_backFromPosterFocusesMenu() {
         val touch = object : InputModeManager {
             override val inputMode = InputMode.Touch

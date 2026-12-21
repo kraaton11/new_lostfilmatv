@@ -24,9 +24,17 @@ sealed interface AppDestination {
     data object Details : AppDestination {
         const val DETAILS_URL_ARG: String = "detailsUrl"
 
-        override val route: String = "details/{$DETAILS_URL_ARG}"
+        const val SERIES_TITLE = "seriesTitle"
+        const val SERIES_POSTER = "seriesPoster"
+
+        override val route = "details/{$DETAILS_URL_ARG}?" +
+            "$SERIES_TITLE={$SERIES_TITLE}&$SERIES_POSTER={$SERIES_POSTER}"
 
         fun createRoute(detailsUrl: String): String = "details/${Uri.encode(detailsUrl)}"
+
+        fun createSeriesRoute(url: String, title: String, poster: String): String =
+            "${createRoute(url)}?$SERIES_TITLE=${Uri.encode(title)}&" +
+                "$SERIES_POSTER=${Uri.encode(poster)}"
     }
 
     data object SeriesGuide : AppDestination {

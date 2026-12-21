@@ -76,9 +76,12 @@ class LostFilmSeasonEpisodesParser(private val baseUrl: () -> String) {
     fun parseGuide(
         html: String,
         watchedEpisodeIds: Set<String> = emptySet(),
-    ): List<SeriesGuideSeason> {
-        val document = Jsoup.parse(html, baseUrl())
+    ): List<SeriesGuideSeason> = parseGuide(Jsoup.parse(html, baseUrl()), watchedEpisodeIds)
 
+    internal fun parseGuide(
+        document: Element,
+        watchedEpisodeIds: Set<String>,
+    ): List<SeriesGuideSeason> {
         return document.select(".serie-block table.movie-parts-list tr")
             .mapNotNull { row -> parseGuideEpisodeRow(row, watchedEpisodeIds) }
             .groupBy { it.seasonNumber }

@@ -20,7 +20,7 @@ class LostFilmRepositoryGuideSearchTest : LostFilmRepositoryTestBase() {
     @Test
     fun loadSeriesGuide_normalizesEpisodeUrl_fetchesSeriesRootAndSeasons_andMergesWatchedIds() =
         runTest {
-            val detailsRequests = mutableListOf<String>()
+            val detailsRequests = java.util.Collections.synchronizedList(mutableListOf<String>())
             val repository = createRepository(
                 pageHandler = { fixture("new-page-1.html") },
                 detailsHandler = { requestedUrl ->
@@ -54,7 +54,7 @@ class LostFilmRepositoryGuideSearchTest : LostFilmRepositoryTestBase() {
                     "https://www.lostfilm.today/series/Ted/",
                     "https://www.lostfilm.today/series/Ted/seasons",
                 ),
-                detailsRequests,
+                detailsRequests.sorted(),
             )
             assertEquals(expectedTedGuide(), result.guide)
         }
@@ -151,6 +151,42 @@ class LostFilmRepositoryGuideSearchTest : LostFilmRepositoryTestBase() {
         )
 
         assertNull(entryUrl)
+    }
+
+    @Test
+    fun markingEpisodeWatchedInvalidatesPrefetchedEpisode() = runTest {
+        val root = "https://www.lostfilm.today/series/Ted/"
+        val episode = "${root}season_2/episode_7/"
+        var watched = false
+        var marksRequests = 0
+        val repository = createRepository(
+            pageHandler = { fixture("new-page-1.html") },
+            detailsHandler = { url ->
+                if (url == episode) {
+                    fixture("series-details.html").replace(
+                        "let UserData = {};",
+                        "let UserData = {}; UserData.id = 42; UserData.session = 'test-token';",
+                    )
+                } else {
+                    tedDetailsHandler()(url)
+                }
+            },
+            watchedEpisodeMarksHandler = {
+                marksRequests++
+                if (watched) """["810001001","810002007"]""" else """["810001001"]"""
+            },
+            markEpisodeHandler = { _, _, _, target ->
+                watched = target
+                true
+            },
+            isAuthenticated = true,
+        )
+        assertEquals(episode, repository.resolveSeriesEntryUrl(root))
+        assertEquals(episode, repository.resolveSeriesEntryUrl(root))
+        assertEquals(1, marksRequests)
+        assertEquals(true, repository.setEpisodeWatched(episode, "810002007", true))
+        assertEquals("${root}season_2/episode_8/", repository.resolveSeriesEntryUrl(root))
+        assertEquals(2, marksRequests)
     }
 
     private fun tedDetailsHandler(): suspend (String) -> String = { requestedUrl ->

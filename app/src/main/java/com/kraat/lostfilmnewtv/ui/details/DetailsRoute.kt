@@ -242,8 +242,8 @@ fun DetailsRoute(
         onWatchedClick = detailsViewModel::onWatchedClick,
         onFavoriteClick = detailsViewModel::onFavoriteClick,
         onMovieOverviewClick = { onOpenMovieOverview(detailsUrl) },
-        onSeriesOverviewClick = { onOpenSeriesOverview(detailsUrl) },
-        onSeriesGuideClick = { onOpenSeriesGuide(detailsUrl) },
+        onSeriesOverviewClick = { onOpenSeriesOverview(state.details?.detailsUrl ?: detailsUrl) },
+        onSeriesGuideClick = { onOpenSeriesGuide(state.details?.detailsUrl ?: detailsUrl) },
         onAuthClick = onAuthClick,
         onOpenTorrServe = handleOpenTorrServe,
     )

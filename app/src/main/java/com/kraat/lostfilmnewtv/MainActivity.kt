@@ -8,12 +8,13 @@ import android.view.KeyEvent
 import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,6 +30,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
@@ -79,6 +83,7 @@ class MainActivity : ComponentActivity() {
 
     @Suppress("TooGenericExceptionCaught") // Report initialization failures at the UI boundary.
     override fun onCreate(savedInstanceState: Bundle?) {
+        setTheme(R.style.Theme_LostFilmNewTv)
         super.onCreate(savedInstanceState)
         window.interceptKeyEvents(::handleBackHold)
         hideLauncherBars()
@@ -129,29 +134,35 @@ class MainActivity : ComponentActivity() {
 
     @Composable
     private fun startupScreen(onRetry: (() -> Unit)? = null) {
+        if (onRetry == null) {
+            Image(
+                painter = painterResource(R.drawable.launch_wordmark),
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize()
+                    .background(colorResource(R.color.launch_background)),
+                contentScale = ContentScale.None,
+            )
+            return
+        }
         LostFilmTheme {
             Surface(Modifier.fillMaxSize()) {
                 Box(Modifier.padding(32.dp), contentAlignment = Alignment.Center) {
-                    if (onRetry != null) {
-                        val retryFocus = remember { FocusRequester() }
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(16.dp),
+                    val retryFocus = remember { FocusRequester() }
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        Text(stringResource(R.string.startup_settings_error))
+                        Button(
+                            onClick = onRetry,
+                            modifier = Modifier.focusRequester(retryFocus),
                         ) {
-                            Text(stringResource(R.string.startup_settings_error))
-                            Button(
-                                onClick = onRetry,
-                                modifier = Modifier.focusRequester(retryFocus),
-                            ) {
-                                androidx.tv.material3.Text(
-                                    stringResource(R.string.startup_settings_retry),
-                                )
-                            }
+                            androidx.tv.material3.Text(
+                                stringResource(R.string.startup_settings_retry),
+                            )
                         }
-                        LaunchedEffect(retryFocus) { retryFocus.requestFocus() }
-                    } else {
-                        CircularProgressIndicator()
                     }
+                    LaunchedEffect(retryFocus) { retryFocus.requestFocus() }
                 }
             }
         }

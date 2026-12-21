@@ -48,6 +48,9 @@ class LostFilmRepositoryImpl(
     private val hasAuthenticatedSession: suspend () -> Boolean,
     private val clock: () -> Long = { System.currentTimeMillis() },
 ) : LostFilmRepository {
+    @Volatile
+    private var seriesEntries = SeriesEntryCache(clock)
+
     private val cleanupMutex = Mutex()
     private var lastCleanupAt = 0L
     private val episodeWatchStore = EpisodeWatchStore(
@@ -92,6 +95,7 @@ class LostFilmRepositoryImpl(
         )
 
     override suspend fun clearCache() {
+        seriesEntries = SeriesEntryCache(clock)
         anonymousHttpClient.clearCache()
         cleanupMutex.withLock {
             releaseDao.clearReleaseCache()
@@ -138,8 +142,15 @@ class LostFilmRepositoryImpl(
     override suspend fun loadSeriesGuide(detailsUrl: String): SeriesGuideResult =
         guideLoader.loadSeriesGuide(detailsUrl, strings)
 
-    override suspend fun resolveSeriesEntryUrl(seriesUrl: String): String? =
-        guideLoader.resolveEntryEpisodeUrl(seriesUrl, strings)
+    override suspend fun resolveSeriesEntryUrl(seriesUrl: String): String? {
+        val root = seriesRootUrl(seriesUrl, mirror) ?: return null
+        val key = SeriesEntryCache.Key(
+            root,
+            favoritesRepository.get().sessionRevision,
+            hasAuthenticatedSession(),
+        )
+        return seriesEntries.resolve(key) { guideLoader.resolveEntryEpisodeUrl(root, strings) }
+    }
 
     override suspend fun loadSeriesOverview(detailsUrl: String): SeriesOverviewResult =
         guideLoader.loadSeriesOverview(detailsUrl, strings)
@@ -179,7 +190,11 @@ class LostFilmRepositoryImpl(
         detailsUrl: String,
         playEpisodeId: String,
         targetWatched: Boolean,
-    ): Boolean? = episodeWatchStore.setEpisodeWatched(detailsUrl, playEpisodeId, targetWatched)
+    ): Boolean? {
+        val result = episodeWatchStore.setEpisodeWatched(detailsUrl, playEpisodeId, targetWatched)
+        if (result != null) seriesEntries = SeriesEntryCache(clock)
+        return result
+    }
 
     private suspend fun cleanupExpiredDataIfNeeded() {
         val now = clock()
