@@ -35,6 +35,7 @@ import com.kraat.lostfilmnewtv.data.repository.FavoritesRepository
 import com.kraat.lostfilmnewtv.data.repository.LostFilmRepository
 import com.kraat.lostfilmnewtv.data.repository.RepositoryFake
 import com.kraat.lostfilmnewtv.navigation.AppDestination
+import com.kraat.lostfilmnewtv.platform.torrserve.StreamProgress
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeActionHandler
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeAvailabilityChecker
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeLinkBuilder
@@ -206,7 +207,7 @@ class DetailsRouteTest {
                 viewModel = viewModel,
                 actionHandler = succeedingActionHandler(),
                 linkBuilder = TorrServeLinkBuilder(),
-                openTorrServe = { _, _, _, poster ->
+                openTorrServe = { _, _, _, poster, _ ->
                     posters += poster
                     TorrServeOpenResult.Unavailable
                 },
@@ -240,7 +241,9 @@ class DetailsRouteTest {
                 ),
                 actionHandler = succeedingActionHandler(),
                 linkBuilder = TorrServeLinkBuilder(),
-                openTorrServe = { _, _, _, _ ->
+                openTorrServe = { _, _, _, _, report ->
+                    report?.invoke(StreamProgress.Peers(7))
+                    report?.invoke(StreamProgress.Buffer(37))
                     launchCount.incrementAndGet()
                     activeLaunches.incrementAndGet()
                     try {
@@ -260,6 +263,7 @@ class DetailsRouteTest {
         composeRule.waitUntil(timeoutMillis = 5_000) { launchCount.get() == 1 }
         composeRule.waitUntil(timeoutMillis = 5_000) { activeLaunches.get() == 1 }
         composeRule.waitForIdle()
+        composeRule.onNodeWithText("Буфер заполнен на 37%").assertExists()
         composeRule.onNodeWithTag(
             torrServeButtonTag(routeRowId(detailsUrl, 0)),
         ).performSemanticsAction(SemanticsActions.OnClick)
@@ -288,7 +292,7 @@ class DetailsRouteTest {
                 actionHandler = succeedingActionHandler(),
                 linkBuilder = TorrServeLinkBuilder(),
                 onAuthClick = { authClicks.incrementAndGet() },
-                openTorrServe = { _, _, _, _ ->
+                openTorrServe = { _, _, _, _, _ ->
                     launchCount.incrementAndGet()
                     TorrServeOpenResult.Success
                 },
@@ -360,7 +364,7 @@ class DetailsRouteTest {
                     ),
                     actionHandler = succeedingActionHandler(),
                     linkBuilder = TorrServeLinkBuilder(),
-                    openTorrServe = { _, _, _, _ ->
+                    openTorrServe = { _, _, _, _, _ ->
                         val next = responses.removeAt(0)
                         next.await()
                     },
@@ -400,7 +404,7 @@ class DetailsRouteTest {
                 ),
                 actionHandler = succeedingActionHandler(),
                 linkBuilder = TorrServeLinkBuilder(),
-                openTorrServe = { _, _, _, _ -> TorrServeOpenResult.Unavailable },
+                openTorrServe = { _, _, _, _, _ -> TorrServeOpenResult.Unavailable },
             )
         }
 
@@ -502,7 +506,7 @@ class DetailsRouteTest {
                     linkBuilder = TorrServeLinkBuilder(),
                     onMarkedWatched = { watchedDetailsUrls += it },
                     onChannelContentChanged = { channelSyncCalls.incrementAndGet() },
-                    openTorrServe = { _, _, _, _ -> TorrServeOpenResult.Success },
+                    openTorrServe = { _, _, _, _, _ -> TorrServeOpenResult.Success },
                 )
             }
         }
@@ -555,7 +559,7 @@ class DetailsRouteTest {
                     viewModel = routeViewModel(detailsUrl, repository, clock = { nowMs }),
                     actionHandler = succeedingActionHandler(),
                     linkBuilder = TorrServeLinkBuilder(),
-                    openTorrServe = { _, _, _, _ -> TorrServeOpenResult.Success },
+                    openTorrServe = { _, _, _, _, _ -> TorrServeOpenResult.Success },
                 )
             }
         }
@@ -610,7 +614,7 @@ class DetailsRouteTest {
                     viewModel = routeViewModel(detailsUrl, repository),
                     actionHandler = succeedingActionHandler(),
                     linkBuilder = TorrServeLinkBuilder(),
-                    openTorrServe = { _, _, _, _ -> TorrServeOpenResult.Success },
+                    openTorrServe = { _, _, _, _, _ -> TorrServeOpenResult.Success },
                 )
             }
         }
@@ -646,7 +650,7 @@ class DetailsRouteTest {
                     viewModel = routeViewModel(detailsUrl, repository, clock = { nowMs }),
                     actionHandler = succeedingActionHandler(),
                     linkBuilder = TorrServeLinkBuilder(),
-                    openTorrServe = { _, _, _, _ -> TorrServeOpenResult.Success },
+                    openTorrServe = { _, _, _, _, _ -> TorrServeOpenResult.Success },
                 )
             }
         }

@@ -27,7 +27,7 @@ internal object LanAddressPolicy {
         val local = addresses.firstOrNull(::acceptsServer)
         val publicMatrixRequest = authorization == null &&
             when (path) {
-                "/echo" -> body == null
+                "/echo", "/stream" -> body == null
                 "/torrents" -> body != null
                 else -> false
             }
@@ -48,6 +48,7 @@ internal class LanHttpClient(
     private val connectMs: Int,
     private val readMs: Int,
     private val dns: Dns = Dns.SYSTEM,
+    private val rangeBytes: Long? = null,
 ) {
     // Pin the checked address and bypass proxies. Never follow a redirect carrying credentials.
     suspend fun <T> request(
@@ -84,7 +85,9 @@ internal class LanHttpClient(
     private fun requestHeader(url: HttpUrl, body: String?, authorization: String?) = buildString {
         val method = if (body == null) "GET" else "POST"
         val host = if (':' in url.host) "[${url.host}]" else url.host
-        append("$method ${url.encodedPath} HTTP/1.0\r\n")
+        val query = url.encodedQuery?.let { "?$it" }.orEmpty()
+        append("$method ${url.encodedPath}$query HTTP/1.0\r\n")
+        if (rangeBytes != null) append("Range: bytes=0-${rangeBytes - 1}\r\n")
         append("Host: $host:${url.port}\r\nConnection: close\r\n")
         if (authorization != null) {
             require('\r' !in authorization && '\n' !in authorization)

@@ -8,6 +8,7 @@ import java.io.IOException
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -24,6 +25,7 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 
 private val REDIRECT_CODES = setOf(301, 302, 307, 308)
+private const val PEER_REFRESH_MS = 500L
 private const val ECHO_BYTES = 64L
 private const val MAX_HEADER_BYTES = 8192L
 private const val MAX_HEADERS = 64
@@ -55,7 +57,7 @@ class TorrentServerClient(
     suspend fun isSiloAvailable(baseUrl: String): Boolean = withContext(ioDispatcher) {
         val base = normalizeServerBaseUrl(baseUrl) ?: return@withContext false
         try {
-            request("$base/api/system/ping", "status") == "ok"
+            requestJson("$base/api/system/ping", null, null)?.field("status") == "ok"
         } catch (_: IOException) {
             false
         }
@@ -124,6 +126,7 @@ class TorrentServerClient(
         magnet: String,
         title: String,
         poster: String,
+        onProgress: ((StreamProgress) -> Unit)? = null,
     ): String? = withContext(ioDispatcher) {
         val base = endpoint.baseUrl
         val matrix = endpoint.client == TorrServeClient.MATRIX
@@ -137,40 +140,66 @@ class TorrentServerClient(
         }
         val path = if (matrix) "torrents" else "api/torrents"
         val auth = if (matrix) endpoint.authorization else null
-        val hash = request("$base/$path", "hash", payload.toString(), auth)
+        val hash = requestJson("$base/$path", payload.toString(), auth)?.field("hash")
+        if (hash.isNullOrBlank() || (matrix && !hash.matches(Regex("[0-9a-fA-F]{40}")))) {
+            return@withContext null
+        }
+        val stream = base.toHttpUrl().newBuilder()
         if (matrix) {
-            return@withContext hash?.takeIf { it.matches(Regex("[0-9a-fA-F]{40}")) }?.let {
-                base.toHttpUrl().newBuilder().addPathSegment("stream")
-                    .addQueryParameter("link", it)
-                    .addQueryParameter("index", "1")
-                    .addQueryParameter("play", null)
-                    .build().toString()
+            stream.addPathSegment("stream")
+                .addQueryParameter("link", hash)
+                .addQueryParameter("index", "1")
+                .addQueryParameter("play", null)
+        } else {
+            stream.addPathSegments("api/stream").addPathSegment(hash).addPathSegment("0")
+        }
+        val url = stream.build()
+        if (onProgress != null) {
+            StreamBuffer(https, onProgress).prepare(url, auth) {
+                observePeers(endpoint, hash) { onProgress(StreamProgress.Peers(it)) }
             }
         }
-        hash?.takeIf { it.isNotBlank() }?.let {
-            base.toHttpUrl().newBuilder().addPathSegments("api/stream")
-                .addPathSegment(it).addPathSegment("0").build().toString()
+        url.toString()
+    }
+
+    private suspend fun observePeers(
+        endpoint: ServerEndpoint,
+        hash: String,
+        onProgress: (Int) -> Unit,
+    ) {
+        val matrix = endpoint.client == TorrServeClient.MATRIX
+        val url = if (matrix) {
+            "${endpoint.baseUrl}/torrents"
+        } else {
+            endpoint.baseUrl.toHttpUrl().newBuilder()
+                .addPathSegments("api/torrents").addPathSegment(hash).build().toString()
+        }
+        val body = if (matrix) """{"action":"get","hash":"$hash"}""" else null
+        // Статистика необязательна. Поток уже можно передать плееру.
+        val auth = if (matrix) endpoint.authorization else null
+        while (true) {
+            val peers = try {
+                requestJson(url, body, auth)?.activePeers(matrix)
+            } catch (_: IOException) {
+                null
+            }
+            if (peers != null) onProgress(peers)
+            delay(PEER_REFRESH_MS)
         }
     }
 
-    private suspend fun request(
-        url: String,
-        field: String,
-        body: String? = null,
-        auth: String? = null,
-    ): String? {
+    private suspend fun requestJson(url: String, body: String?, auth: String?): JsonObject? {
         val target = url.toHttpUrl()
         val text = if (target.isHttps) {
             secureRequest(target, body, auth)
         } else {
             cleartextRequest(target, body, auth)
         }
-        val json = try {
+        return try {
             Json.parseToJsonElement(text) as? JsonObject
         } catch (error: IllegalArgumentException) {
             throw IOException("Invalid torrent server response", error)
         }
-        return (json?.get(field) as? JsonPrimitive)?.contentOrNull
     }
 
     private suspend fun secureRequest(url: HttpUrl, body: String?, auth: String?): String {
@@ -192,6 +221,15 @@ class TorrentServerClient(
             }
             readBody(input)
         }
+}
+
+private fun JsonObject.field(name: String): String? = (this[name] as? JsonPrimitive)?.contentOrNull
+
+private fun JsonObject.activePeers(matrix: Boolean): Int? {
+    // MatriX опускает нулевые поля (omitempty).
+    if (matrix && "active_peers" !in this && this["hash"] != null) return 0
+    val count = field("active_peers")?.toIntOrNull()
+    return count?.takeIf { it >= 0 }
 }
 
 private inline fun checkEcho(status: Int, body: () -> String): Int? {

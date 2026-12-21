@@ -1,13 +1,17 @@
 package com.kraat.lostfilmnewtv.platform.torrserve
 
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
+import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.RecordedRequest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -29,6 +33,53 @@ class TorrentServerClientTest {
     @After
     fun tearDown() {
         server.shutdown()
+    }
+
+    @Test
+    fun buffersActualStreamWhilePollingPeers() = runBlocking {
+        val hash = "a".repeat(40)
+        for (type in TorrServeClient.entries) {
+            val endpoint = ServerEndpoint(server.url("/").toString().trimEnd('/'), type)
+            val events = CopyOnWriteArrayList<StreamProgress>()
+            val requests = CopyOnWriteArrayList<RecordedRequest>()
+            server.dispatcher = object : Dispatcher() {
+                override fun dispatch(request: RecordedRequest): MockResponse {
+                    requests.add(request)
+                    return when {
+                        requests.size == 1 -> MockResponse().setBody("""{"hash":"$hash"}""")
+                        request.path!!.contains("/stream") -> MockResponse()
+                            .setResponseCode(206).setBody("video")
+                            .setBodyDelay(1200, TimeUnit.MILLISECONDS)
+                        else -> MockResponse().setBody("""{"active_peers":7,"total_peers":23}""")
+                    }
+                }
+            }
+            val stream = client.addMagnetAndGetStreamUrl(endpoint, "magnet:test", "", "") {
+                events.add(it)
+            }
+            val range = requests.single { it.getHeader("Range") != null }
+            assertEquals("bytes=0-4194303", range.getHeader("Range"))
+            assertEquals(stream, range.requestUrl.toString())
+            assertTrue(events.count { it == StreamProgress.Peers(7) } >= 2)
+            val buffer = events.filterIsInstance<StreamProgress.Buffer>()
+            assertEquals(StreamProgress.Buffer(100), buffer.last())
+        }
+    }
+
+    @Test
+    fun failedStreamDoesNotLaunchPlayerDespiteActivePeers() = runBlocking {
+        val endpoint = ServerEndpoint(server.url("/").toString().trimEnd('/'), TorrServeClient.SILO)
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse = when {
+                request.path == "/api/torrents" -> MockResponse().setBody("""{"hash":"abc"}""")
+                request.path!!.contains("/stream") -> MockResponse().setResponseCode(503)
+                else -> MockResponse().setBody("""{"active_peers":7}""")
+            }
+        }
+        val result = runCatching {
+            client.addMagnetAndGetStreamUrl(endpoint, "magnet:test", "", "") {}
+        }
+        assertTrue(result.exceptionOrNull() is StreamBufferException)
     }
 
     @Test
@@ -66,6 +117,11 @@ class TorrentServerClientTest {
                     assertEquals(auth, request.header("Authorization"))
                     """{"hash":"$hash"}"""
                 }
+                "/stream" -> {
+                    assertEquals(auth, request.header("Authorization"))
+                    assertEquals("bytes=0-4194303", request.header("Range"))
+                    "video"
+                }
                 else -> error("Unexpected request")
             }
             Response.Builder().request(request).protocol(Protocol.HTTP_1_1)
@@ -74,7 +130,11 @@ class TorrentServerClientTest {
         val api = TorrentServerClient(transport, Dispatchers.Unconfined)
         val base = "https://matrix.example"
         val endpoint = requireNotNull(api.detect(base) { auth })
-        val stream = api.addMagnetAndGetStreamUrl(endpoint, "magnet:test", "", "")
+        val events = CopyOnWriteArrayList<StreamProgress>()
+        val stream = api.addMagnetAndGetStreamUrl(endpoint, "magnet:test", "", "") {
+            events.add(it)
+        }
+        assertTrue(events.contains(StreamProgress.Buffer(100)))
         assertEquals("$base/stream?link=$hash&index=1&play", stream)
     }
 

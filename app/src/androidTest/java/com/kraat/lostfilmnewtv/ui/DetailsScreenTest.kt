@@ -38,6 +38,7 @@ import com.kraat.lostfilmnewtv.data.model.TorrentLink
 import com.kraat.lostfilmnewtv.ui.details.DetailsScreen
 import com.kraat.lostfilmnewtv.ui.details.DetailsTorrentRowUiModel
 import com.kraat.lostfilmnewtv.ui.details.DetailsUiState
+import com.kraat.lostfilmnewtv.ui.details.PlaybackLoadingDialog
 import com.kraat.lostfilmnewtv.ui.details.TorrServeMessage
 import com.kraat.lostfilmnewtv.ui.home.HomeActions
 import com.kraat.lostfilmnewtv.ui.home.HomeModeContentState
@@ -54,6 +55,30 @@ import org.junit.Test
 class DetailsScreenTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
+
+    @Test
+    fun loadingDialogShowsActivePeers() {
+        val peers = mutableStateOf<Int?>(null)
+        composeRule.setContent {
+            LostFilmTheme {
+                PlaybackLoadingDialog(
+                    peers = peers.value,
+                    title = "Медленные лошади",
+                    quality = "1080p",
+                    percent = peers.value?.let { if (it > 0) 42 else 0 },
+                ) {}
+            }
+        }
+        composeRule.onNodeWithText("Подготовка видео").assertIsDisplayed()
+        composeRule.onNodeWithText("1080p").assertIsDisplayed()
+        composeRule.runOnIdle { peers.value = 0 }
+        composeRule.onNodeWithText("Поиск пиров").assertIsDisplayed()
+        composeRule.onNodeWithText("0").assertIsDisplayed()
+        composeRule.runOnIdle { peers.value = 7 }
+        composeRule.onNodeWithText("Загрузка видео").assertIsDisplayed()
+        composeRule.onNodeWithText("Буфер заполнен на 42%").assertIsDisplayed()
+        composeRule.onNodeWithText("7").assertIsDisplayed()
+    }
 
     @Test
     fun seriesDetails_showsEpisodeMetadataAndPlaybackQuality() {
