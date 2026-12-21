@@ -204,6 +204,8 @@
     <string name="settings_home_favorites_tab_desc">Показывает отдельную вкладку с сохраненными релизами.</string>
     <string name="settings_torrserve_enter_address">Укажите адрес TorrServe</string>
     <string name="settings_torrserve_checking">Проверяем подключение…</string>
+    <string name="settings_save_torrents">Сохранять торренты в истории</string>
+    <string name="settings_save_torrents_desc">Если выключить, сервер и клиент MatriX не сохранят новые торренты. Если включить, MatriX использует свои настройки.</string>
     <string name="settings_torrserve_check_title">Проверить</string>
     <string name="settings_torrserve_from_phone">С телефона</string>
     <string name="settings_torrserve_collapse">Свернуть</string>

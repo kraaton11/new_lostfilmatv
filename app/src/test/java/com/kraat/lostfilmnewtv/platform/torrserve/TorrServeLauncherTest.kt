@@ -67,14 +67,42 @@ class TorrServeLauncherTest {
         )
         val uri = "content://com.kraat.lostfilmnewtv.fileprovider/torrents/test.torrent"
 
-        val launcher = TorrServeLauncher(Dispatchers.Unconfined)
+        val launcher = TorrServeLauncher(Dispatchers.Unconfined) { false }
         val result = launcher.launch(activity, uri, "Test Title", "")
 
         assertTrue(result)
         val startedIntent = org.robolectric.Shadows.shadowOf(activity).nextStartedActivity
+        assertEquals("play", startedIntent.getStringExtra("action"))
         assertEquals(Uri.parse(uri), startedIntent.data)
         assertEquals(TorrServeLauncher.TORRENT_MIME_TYPE, startedIntent.type)
         assertTrue(startedIntent.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
+    }
+
+    @Test
+    fun matrixReadsHistoryPreferenceForEachLaunch() = runBlocking {
+        val activity = Robolectric.buildActivity(android.app.Activity::class.java).get()
+        val manager = org.robolectric.Shadows.shadowOf(activity.packageManager)
+        val component = ComponentName(
+            TorrServeLauncher.TORRSERVE_PACKAGE,
+            TorrServeLauncher.TORRSERVE_PLAY_ACTIVITY,
+        )
+        manager.addActivityIfNotPresent(component)
+        manager.addIntentFilterForActivity(
+            component,
+            IntentFilter(Intent.ACTION_VIEW).apply { addDataScheme("magnet") },
+        )
+        var save = false
+        val launcher = TorrServeLauncher(Dispatchers.Unconfined) { save }
+        val url = "magnet:?xt=urn:btih:0123456789012345678901234567890123456789"
+        val shadow = org.robolectric.Shadows.shadowOf(activity)
+        assertTrue(launcher.launch(activity, url, "Title", "poster"))
+        val intent = shadow.nextStartedActivity
+        assertEquals(component, intent.component)
+        assertEquals("play", intent.getStringExtra("action"))
+        assertEquals(Uri.parse(url), intent.data)
+        save = true
+        assertTrue(launcher.launch(activity, url, "Title", "poster"))
+        assertFalse(shadow.nextStartedActivity.hasExtra("action"))
     }
 
     @Test
@@ -135,8 +163,8 @@ class TorrServeLauncherTest {
         assertEquals("Test Title", startedIntent.getStringExtra("title"))
         assertEquals("poster-url", startedIntent.getStringExtra("poster"))
         assertEquals(
-            TorrServeLauncher.SILO_ACTION_PLAY,
-            startedIntent.getStringExtra(TorrServeLauncher.SILO_EXTRA_ACTION),
+            "play",
+            startedIntent.getStringExtra("action"),
         )
         assertEquals(0, startedIntent.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }

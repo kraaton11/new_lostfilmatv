@@ -32,6 +32,22 @@ class TorrentServerClientTest {
     }
 
     @Test
+    fun eachAddUsesCurrentSavePreference() = runBlocking {
+        var enabled = true
+        val api = TorrentServerClient(OkHttpClient(), Dispatchers.Unconfined) { enabled }
+        for (type in TorrServeClient.entries) {
+            val endpoint = ServerEndpoint(server.url("/").toString().trimEnd('/'), type)
+            for (save in listOf(true, false)) {
+                enabled = save
+                server.enqueue(MockResponse().setBody("""{"hash":"${"a".repeat(40)}"}"""))
+                api.addMagnetAndGetStreamUrl(endpoint, "magnet:test", "", "")
+                val body = server.takeRequest().body.readUtf8()
+                assertTrue(body.contains("\"save_to_db\":$save"))
+            }
+        }
+    }
+
+    @Test
     fun authenticatedHttpsUsesCredentialsOnlyForMatrixRequests() = runBlocking {
         val auth = okhttp3.Credentials.basic("viewer", "password")
         val hash = "a".repeat(40)

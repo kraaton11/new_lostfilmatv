@@ -120,6 +120,7 @@ fun SettingsScreen(
             put(SettingsFocusTarget.TorrServePasswordVisibility.toTag(), FocusRequester())
             put(SettingsFocusTarget.TorrServeBaseUrl.toTag(), FocusRequester())
             put(SettingsFocusTarget.TorrServeSave.toTag(), FocusRequester())
+            put(SettingsFocusTarget.SaveTorrents.toTag(), FocusRequester())
             put(SettingsFocusTarget.TorrServeCheck.toTag(), FocusRequester())
             put(SettingsFocusTarget.TorrServeReset.toTag(), FocusRequester())
             put(SettingsFocusTarget.LostFilmPhoneAddress.toTag(), FocusRequester())

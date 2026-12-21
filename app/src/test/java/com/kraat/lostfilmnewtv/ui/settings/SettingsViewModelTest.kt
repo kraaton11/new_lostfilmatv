@@ -388,6 +388,26 @@ class SettingsViewModelTest {
         }
 
     @Test
+    fun toggleTorrentHistoryUpdatesStateAndStorage() = runTest(dispatcher) {
+        val viewModel = createViewModel(
+            installedVersion = "1.0.0",
+            initialPlaybackQuality = PlaybackQualityPreference.Q1080,
+            initialUpdateMode = UpdateCheckMode.MANUAL,
+            savedUpdateState = MutableStateFlow(null),
+            refreshSavedUpdateState = FakeUpdateRefresher()::invoke,
+            ioDispatcher = dispatcher,
+        )
+        val store = checkNotNull(lastSettingsPreferencesStore)
+        assertEquals(true, viewModel.uiState.value.saveTorrents)
+        viewModel.onToggleSaveTorrents()
+        awaitStoreCondition { !store.readSaveTorrents() }
+        assertEquals(false, viewModel.uiState.value.saveTorrents)
+        viewModel.onToggleSaveTorrents()
+        awaitStoreCondition { store.readSaveTorrents() }
+        assertEquals(true, viewModel.uiState.value.saveTorrents)
+    }
+
+    @Test
     fun onHomeModeVisibilitySelected_persistsState_andNotifiesCaller() = runTest(dispatcher) {
         val viewModel = createViewModel(
             installedVersion = "1.0.0",

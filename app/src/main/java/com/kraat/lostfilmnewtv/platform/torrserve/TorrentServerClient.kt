@@ -43,6 +43,7 @@ internal data class MatrixProbe(val baseUrl: String, val status: Int?)
 class TorrentServerClient(
     okHttpClient: OkHttpClient,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val saveTorrents: suspend () -> Boolean = { true },
 ) {
     private val https = okHttpClient.newBuilder()
         .followRedirects(false)
@@ -132,7 +133,7 @@ class TorrentServerClient(
             put("title", title)
             put("poster", poster)
             put("category", "")
-            put("save_to_db", true)
+            put("save_to_db", saveTorrents())
         }
         val path = if (matrix) "torrents" else "api/torrents"
         val auth = if (matrix) endpoint.authorization else null

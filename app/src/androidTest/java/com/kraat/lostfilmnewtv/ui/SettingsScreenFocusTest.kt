@@ -146,6 +146,20 @@ class SettingsScreenFocusTest {
     }
 
     @Test
+    fun remoteCanToggleTorrentHistoryAndReturnToCheck() {
+        var clicked = false
+        showSettings(onToggleSaveTorrents = { clicked = true })
+        val check = composeRule.onNodeWithTag("settings-torrserve-check")
+        check.performSemanticsAction(SemanticsActions.RequestFocus)
+        check.performKeyInput { pressKey(Key.DirectionDown) }
+        val history = composeRule.onNodeWithTag("settings-save-torrents")
+        history.assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
+        composeRule.runOnIdle { org.junit.Assert.assertTrue(clicked) }
+        history.performKeyInput { pressKey(Key.DirectionUp) }
+        check.assertIsFocused()
+    }
+
+    @Test
     fun standaloneSilo_movesFocusBetweenAddressAndSaveWithoutCredentials() {
         showSettings(SettingsUiState(isTorrServeClientAvailable = false))
         val configure = composeRule.onNodeWithTag("settings-torrserve-configure")
@@ -399,6 +413,7 @@ class SettingsScreenFocusTest {
         phoneInput: () -> PhoneAddressInput = { PhoneAddressInput.Idle },
         onPhoneStart: () -> Unit = {},
         onPhoneClose: () -> Unit = {},
+        onToggleSaveTorrents: () -> Unit = {},
         cacheState: MutableState<CacheClearState> = mutableStateOf(CacheClearState.IDLE),
     ) {
         composeRule.setContent {
@@ -420,6 +435,7 @@ class SettingsScreenFocusTest {
                             installUrl = null,
                         ),
                         actions = SettingsActions(
+                            onToggleSaveTorrents = onToggleSaveTorrents,
                             onClearCache = { cacheState.value = CacheClearState.CLEARED },
                             onStartPhoneAddressInput = onPhoneStart,
                             onStartPhoneMirrorAddressInput = onPhoneStart,

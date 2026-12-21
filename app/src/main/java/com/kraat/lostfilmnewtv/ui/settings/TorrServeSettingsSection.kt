@@ -98,6 +98,28 @@ internal fun TorrServeSettingsSection(
                 onActionFocused,
             )
         }
+        val target = SettingsFocusTarget.SaveTorrents
+        SettingsRowButton(
+            title = stringResource(R.string.settings_save_torrents),
+            description = stringResource(R.string.settings_save_torrents_desc),
+            value = "",
+            toggle = true,
+            isSelected = state.saveTorrents,
+            onClick = actions.onToggleSaveTorrents,
+            tag = target.toTag(),
+            onFocused = { onActionFocused(target) },
+            modifier = Modifier.focusRequester(contentRequesters.getValue(target.toTag()))
+                .focusProperties {
+                    left = railRequester
+                    down = FocusRequester.Cancel
+                    val previous = if (expanded) {
+                        SettingsFocusTarget.TorrServeSave
+                    } else {
+                        SettingsFocusTarget.TorrServeCheck
+                    }
+                    up = contentRequesters.getValue(previous.toTag())
+                },
+        )
     }
 }
 
@@ -169,7 +191,7 @@ private fun ServerButtons(
                 1f,
             ).focusRequester(requester(check)).focusProperties {
                 up = requester(watched)
-                down = if (expanded) requester(address) else FocusRequester.Cancel
+                down = requester(if (expanded) address else SettingsFocusTarget.SaveTorrents)
                 left = railRequester
                 right = requester(phone)
             },
@@ -184,7 +206,7 @@ private fun ServerButtons(
                 1f,
             ).focusRequester(requester(phone)).focusProperties {
                 up = requester(watched)
-                down = if (expanded) requester(address) else FocusRequester.Cancel
+                down = requester(if (expanded) address else SettingsFocusTarget.SaveTorrents)
                 left = requester(check)
                 right = requester(configure)
             },
@@ -208,7 +230,7 @@ private fun ServerButtons(
                 1f,
             ).focusRequester(requester(configure)).focusProperties {
                 up = requester(watched)
-                down = if (expanded) requester(address) else FocusRequester.Cancel
+                down = requester(if (expanded) address else SettingsFocusTarget.SaveTorrents)
                 left = requester(phone)
                 right = FocusRequester.Cancel
             },

@@ -54,6 +54,7 @@ fun SettingsRoute(
             onClosePhoneAddressInput = viewModel::stopPhoneAddressInput,
             onNavigateBack = onNavigateBack,
             onQualitySelected = viewModel::onPlaybackQualitySelected,
+            onToggleSaveTorrents = viewModel::onToggleSaveTorrents,
             onWatchedMarkingModeSelected = viewModel::onWatchedMarkingModeSelected,
             onTorrServeLoginChanged = viewModel::onTorrServeLoginChanged,
             onTorrServePasswordChanged = viewModel::onTorrServePasswordChanged,

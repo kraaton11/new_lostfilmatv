@@ -180,6 +180,9 @@ class SettingsViewModel @Inject constructor(
             ) {
                 preferencesStore.readHomeMenuLabelsEnabled()
             },
+            saveTorrents = stored(SettingsPersistKey.SAVE_TORRENTS, saveTorrents) {
+                preferencesStore.readSaveTorrents()
+            },
             watchedMarkingMode = stored(
                 SettingsPersistKey.WATCHED_MARKING_MODE,
                 watchedMarkingMode,
@@ -431,6 +434,18 @@ class SettingsViewModel @Inject constructor(
         )
     }
 
+    fun onToggleSaveTorrents() {
+        val enabled = !_uiState.value.saveTorrents
+        persist(
+            key = SettingsPersistKey.SAVE_TORRENTS,
+            write = { preferencesStore.writeSaveTorrents(enabled) },
+            apply = { _uiState.update { it.copy(saveTorrents = enabled) } },
+            revert = {
+                _uiState.update { it.copy(saveTorrents = preferencesStore.readSaveTorrents()) }
+            },
+        )
+    }
+
     fun onWatchedMarkingModeSelected(mode: WatchedMarkingMode) {
         if (mode == _uiState.value.watchedMarkingMode) return
         persist(
@@ -606,6 +621,7 @@ private enum class SettingsPersistKey {
     HOME_MOVIES,
     HOME_SERIES,
     HOME_MENU_LABELS,
+    SAVE_TORRENTS,
     WATCHED_MARKING_MODE,
 }
 
