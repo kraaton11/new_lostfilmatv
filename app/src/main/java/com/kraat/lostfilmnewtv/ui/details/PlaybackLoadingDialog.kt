@@ -62,7 +62,6 @@ internal fun PlaybackLoadingDialog(
                 VideoHeading(details, quality, stats?.fileBytes)
                 LoadingStage(stats, percent, waitingForTail)
                 TransferStats(stats)
-
             }
         }
     }
@@ -156,7 +155,7 @@ private fun LoadingStage(stats: StreamProgress.Stats?, percent: Int?, waitingFor
             )
         } else {
             LinearProgressIndicator(
-                progress = { (percent?.toFloat() ?: 0f) / 100f },
+                progress = { (percent?.toFloat() ?: 0f) / COMPLETE_PERCENT },
                 modifier = Modifier.fillMaxWidth(),
                 color = colors.accent,
                 trackColor = track,
@@ -171,7 +170,7 @@ private fun loadingStage(
     waitingForTail: Boolean,
 ): Int = when {
     percent == null -> R.string.playback_preparing
-    percent == 100 -> R.string.playback_opening
+    percent == COMPLETE_PERCENT -> R.string.playback_opening
     waitingForTail -> R.string.playback_tail
     percent > 0 -> R.string.playback_buffering
     stats?.peers == 0 -> R.string.playback_searching
@@ -234,6 +233,7 @@ private fun Metric(label: Int, value: String?, modifier: Modifier) {
     }
 }
 
+private const val COMPLETE_PERCENT = 100
 private const val KB = 1024L
 private const val MB = KB * KB
 private const val GB = MB * KB
