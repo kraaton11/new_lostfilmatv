@@ -35,7 +35,8 @@ class MatrixLanTest {
                         val reader = socket.getInputStream().bufferedReader()
                         assertEquals("GET $path", reader.readLine().substringBefore(" HTTP/"))
                         while (!reader.readLine().isNullOrEmpty()) Unit
-                        val reply = "HTTP/1.1 $status\r\nConnection: close\r\n\r\n"
+                        val body = if (path == "/echo") "MatriX.152" else ""
+                        val reply = "HTTP/1.1 $status\r\nConnection: close\r\n\r\n$body"
                         socket.getOutputStream().write(reply.encodeToByteArray())
                     }
                 }
