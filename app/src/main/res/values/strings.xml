@@ -140,8 +140,6 @@
     <string name="playback_opening">Открываем плеер</string>
     <string name="playback_tail">Загрузка конца файла</string>
     <string name="playback_metadata">Получаем данные о файле</string>
-    <string name="playback_cancel">Назад</string>
-    <string name="playback_cancel_hint">Отменить запуск</string>
     <string name="details_torrserve_connect_failed">Не удалось подключиться к TorrServe</string>
     <string name="details_torrserve_open_failed">Не удалось открыть TorrServe</string>
     <string name="settings_title">Настройки</string>

@@ -2,10 +2,10 @@ package com.kraat.lostfilmnewtv.ui.details
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -63,25 +63,7 @@ internal fun PlaybackLoadingDialog(
                 VideoHeading(details, quality, stats?.fileBytes)
                 LoadingStage(stats, percent, waitingForTail)
                 TransferStats(stats)
-                HorizontalDivider(color = colors.panelBorder)
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    Text(
-                        stringResource(R.string.playback_cancel),
-                        Modifier.background(colors.panelSurfaceStrong, RoundedCornerShape(6.dp))
-                            .padding(horizontal = 10.dp, vertical = 4.dp),
-                        color = colors.textPrimary,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Text(
-                        stringResource(R.string.playback_cancel_hint),
-                        color = colors.textSecondary,
-                        fontSize = 15.sp,
-                    )
-                }
+
             }
         }
     }
