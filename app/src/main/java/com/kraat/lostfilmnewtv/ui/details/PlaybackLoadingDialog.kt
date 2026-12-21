@@ -2,14 +2,13 @@ package com.kraat.lostfilmnewtv.ui.details
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -128,16 +127,7 @@ private fun VideoHeading(details: ReleaseDetails?, quality: String?, fileBytes: 
 @Composable
 private fun LoadingStage(stats: StreamProgress.Stats?, percent: Int?, waitingForTail: Boolean) {
     val colors = LocalLostFilmColors.current
-    val stage = when {
-        percent == null -> R.string.playback_preparing
-        percent == 100 -> R.string.playback_opening
-        waitingForTail -> R.string.playback_tail
-        percent > 0 -> R.string.playback_buffering
-        stats?.peers == 0 -> R.string.playback_searching
-        stats?.gettingInfo == true -> R.string.playback_metadata
-        stats?.peers == null -> R.string.playback_waiting
-        else -> R.string.playback_buffering
-    }
+    val stage = loadingStage(stats, percent, waitingForTail)
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -158,7 +148,7 @@ private fun LoadingStage(stats: StreamProgress.Stats?, percent: Int?, waitingFor
             ElapsedTime()
         }
         val track = colors.accent.copy(alpha = 0.16f)
-        if (percent == null || percent == 0 || (waitingForTail && percent < 100)) {
+        if (showIndeterminateProgress(percent, waitingForTail)) {
             LinearProgressIndicator(
                 modifier = Modifier.fillMaxWidth(),
                 color = colors.accent,
@@ -174,6 +164,24 @@ private fun LoadingStage(stats: StreamProgress.Stats?, percent: Int?, waitingFor
         }
     }
 }
+
+private fun loadingStage(
+    stats: StreamProgress.Stats?,
+    percent: Int?,
+    waitingForTail: Boolean,
+): Int = when {
+    percent == null -> R.string.playback_preparing
+    percent == 100 -> R.string.playback_opening
+    waitingForTail -> R.string.playback_tail
+    percent > 0 -> R.string.playback_buffering
+    stats?.peers == 0 -> R.string.playback_searching
+    stats?.gettingInfo == true -> R.string.playback_metadata
+    stats?.peers == null -> R.string.playback_waiting
+    else -> R.string.playback_buffering
+}
+
+private fun showIndeterminateProgress(percent: Int?, waitingForTail: Boolean): Boolean =
+    percent == null || percent == 0 || waitingForTail
 
 @Composable
 private fun ElapsedTime() {

@@ -430,6 +430,7 @@ class SettingsScreenFocusTest {
         composeRule.onNodeWithTag("settings-about-github-link").assertIsFocused()
     }
 
+    @Suppress("LongParameterList")
     private fun showSettings(
         initialState: SettingsUiState = SettingsUiState(),
         phoneInput: () -> PhoneAddressInput = { PhoneAddressInput.Idle },
