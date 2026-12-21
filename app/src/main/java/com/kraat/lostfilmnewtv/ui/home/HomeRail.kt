@@ -19,6 +19,8 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -62,7 +64,7 @@ private val carouselCentering = object : BringIntoViewSpec {
 fun HomeRail(
     railId: String,
     items: List<ReleaseSummary>,
-    focusedItemKey: String?,
+    focusedItemKey: State<String?>,
     entryFocusRequester: FocusRequester,
     cardFocusRequesters: Map<String, FocusRequester>,
     listState: LazyListState,
@@ -79,14 +81,19 @@ fun HomeRail(
     favoritePageToLoad: Int? = null,
     preferSeriesPortrait: Boolean = false,
 ) {
-    val itemKeys = remember(items) { items.map { it.detailsUrl } }
-    val targetKey = if (focusedItemKey in itemKeys) {
-        focusedItemKey
-    } else {
-        itemKeys.firstOrNull()
-    }
     var focusedCardKey by remember(railId) { mutableStateOf<String?>(null) }
-    val isLastCardFocused = focusedCardKey != null && focusedCardKey == itemKeys.lastOrNull()
+    val selectedKey by remember(railId, items, focusedItemKey) {
+        derivedStateOf {
+            focusedCardKey ?: focusedItemKey.value?.takeIf { key ->
+                items.any { it.detailsUrl == key }
+            } ?: items.firstOrNull()?.detailsUrl
+        }
+    }
+    val isLastCardFocused by remember(railId, items) {
+        derivedStateOf {
+            focusedCardKey != null && focusedCardKey == items.lastOrNull()?.detailsUrl
+        }
+    }
     LaunchedEffect(favoritePageToLoad, isLastCardFocused) {
         if (favoritePageToLoad != null && isLastCardFocused) onEndReached()
     }
@@ -163,6 +170,10 @@ fun HomeRail(
                 },
             ) {
                 itemsIndexed(items = items, key = { _, item -> item.detailsUrl }) { index, item ->
+                    // При смене фокуса обновляются только старая и новая карточки.
+                    val focused by remember(railId, item.detailsUrl) {
+                        derivedStateOf { focusedCardKey == item.detailsUrl }
+                    }
                     val itemKey = homeItemKey(railId, item.detailsUrl)
                     val cardModifier = Modifier
                         .focusRequester(cardFocusRequesters.getValue(itemKey))
@@ -213,10 +224,13 @@ fun HomeRail(
                     val open = { onOpenDetails(item.detailsUrl) }
                     val openMenu = { onItemLongClick(item) }
                     if (isCarousel) {
+                        val selected by remember(railId, items, item.detailsUrl, focusedItemKey) {
+                            derivedStateOf { selectedKey == item.detailsUrl }
+                        }
                         HomeCarouselCard(
                             item = item,
-                            selected = (focusedCardKey ?: targetKey) == item.detailsUrl,
-                            isFocused = focusedCardKey == item.detailsUrl,
+                            selected = selected,
+                            isFocused = focused,
                             isSeries = railId == HOME_RAIL_SERIES,
                             onClick = open,
                             modifier = cardModifier.size(carouselCardSize),
@@ -226,7 +240,7 @@ fun HomeRail(
                         PosterCard(
                             item = item,
                             onClick = open,
-                            isFocused = focusedCardKey == item.detailsUrl,
+                            isFocused = focused,
                             onLongClick = openMenu,
                             modifier = cardModifier,
                             preferSeriesPortrait = preferSeriesPortrait,

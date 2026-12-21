@@ -15,6 +15,7 @@ import com.kraat.lostfilmnewtv.data.parser.textOrEmpty
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
 import org.jsoup.Jsoup
 
@@ -44,59 +45,63 @@ internal class SeriesGuideLoader(
         val seasonsUrl = "${seriesRootUrl.trimEnd('/')}/seasons"
 
         return try {
-            val seriesRootHtml = httpClient.fetchDetails(seriesRootUrl)
-            val seasonsHtml = httpClient.fetchDetails(seasonsUrl)
-            val rootWatchedIds = seasonEpisodesParser.parseWatchedEpisodeIdsFromPage(
-                seriesRootHtml,
-            )
-            val watchedEpisodeIdsFromMarks = if (hasAuthenticatedSession()) {
-                seasonEpisodesParser.parseSerialId(seasonsHtml)
-                    ?.let { serialId ->
-                        try {
-                            seasonEpisodesParser.parseWatchedEpisodeIds(
-                                httpClient.fetchSeasonWatchedEpisodeMarks(
-                                    refererUrl = seasonsUrl,
-                                    serialId = serialId,
-                                ),
-                            )
-                        } catch (e: IOException) {
-                            Log.w(TAG, "Failed to fetch watched marks for series guide", e)
-                            emptySet()
-                        }
-                    }
-                    .orEmpty()
-            } else {
-                emptySet()
-            }
-            val guideDocument = Jsoup.parse(seasonsHtml, mirror.get())
-            val seriesTitleRu = guideDocument.selectFirst(".title-block .title-ru, h1.title-ru, h1")
-                .textOrEmpty()
-                .ifBlank { fallbackSeriesTitle(seriesRootUrl) }
+            withContext(Dispatchers.Default) {
+                val root = async {
+                    val html = httpClient.fetchDetails(seriesRootUrl)
+                    html to seasonEpisodesParser.parseWatchedEpisodeIdsFromPage(html)
+                }
+                val seasonsHtml = httpClient.fetchDetails(seasonsUrl)
+                val watchedEpisodeIdsFromMarks = loadWatchedMarks(seasonsUrl, seasonsHtml)
+                val guideDocument = Jsoup.parse(seasonsHtml, mirror.get())
+                val (seriesRootHtml, rootWatchedIds) = root.await()
+                val seriesTitleRu = guideDocument
+                    .selectFirst(".title-block .title-ru, h1.title-ru, h1")
+                    .textOrEmpty()
+                    .ifBlank { fallbackSeriesTitle(seriesRootUrl) }
 
-            val posterUrl = guideDocument.lostFilmImagePath(".main_poster img", mirror.get())
-                ?: Jsoup.parse(
-                    seriesRootHtml,
-                    mirror.get(),
-                ).lostFilmImagePath(".main_poster img", mirror.get())
+                val posterUrl = guideDocument.lostFilmImagePath(".main_poster img", mirror.get())
+                    ?: Jsoup.parse(
+                        seriesRootHtml,
+                        mirror.get(),
+                    ).lostFilmImagePath(".main_poster img", mirror.get())
 
-            SeriesGuideResult.Success(
-                guide = SeriesGuide(
-                    seriesTitleRu = seriesTitleRu,
-                    posterUrl = posterUrl,
-                    selectedEpisodeDetailsUrl = normalizedDetailsUrl,
-                    seasons = seasonEpisodesParser.parseGuide(
-                        html = seasonsHtml,
-                        watchedEpisodeIds =
-                        rootWatchedIds + watchedEpisodeIdsFromMarks,
+                SeriesGuideResult.Success(
+                    guide = SeriesGuide(
+                        seriesTitleRu = seriesTitleRu,
+                        posterUrl = posterUrl,
+                        selectedEpisodeDetailsUrl = normalizedDetailsUrl,
+                        seasons = seasonEpisodesParser.parseGuide(
+                            document = guideDocument,
+                            watchedEpisodeIds = rootWatchedIds + watchedEpisodeIdsFromMarks,
+                        ),
                     ),
-                ),
-            )
+                )
+            }
         } catch (exception: CancellationException) {
             throw exception
         } catch (exception: IOException) {
             SeriesGuideResult.Error(exception.message ?: strings[R.string.guide_failed])
         } catch (exception: IllegalStateException) {
             SeriesGuideResult.Error(exception.message ?: strings[R.string.guide_failed])
+        }
+    }
+
+    private suspend fun loadWatchedMarks(seasonsUrl: String, seasonsHtml: String): Set<String> {
+        val serialId = if (hasAuthenticatedSession()) {
+            seasonEpisodesParser.parseSerialId(seasonsHtml)
+        } else {
+            null
+        }
+        if (serialId == null) return emptySet()
+        return try {
+            val marks = httpClient.fetchSeasonWatchedEpisodeMarks(
+                refererUrl = seasonsUrl,
+                serialId = serialId,
+            )
+            seasonEpisodesParser.parseWatchedEpisodeIds(marks).orEmpty()
+        } catch (e: IOException) {
+            Log.w(TAG, "Failed to fetch watched marks for series guide", e)
+            emptySet()
         }
     }
 

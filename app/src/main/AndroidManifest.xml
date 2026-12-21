@@ -50,6 +50,7 @@
 
         <activity
             android:name=".MainActivity"
+            android:theme="@style/Theme.LostFilmNewTv.Launch"
             android:launchMode="singleTop"
             android:exported="true"
             android:banner="@drawable/tv_banner">

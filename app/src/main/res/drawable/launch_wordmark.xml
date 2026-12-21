@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="256dp"
+    android:height="52dp"
+    android:viewportWidth="128"
+    android:viewportHeight="26">
+    <path
+        android:fillColor="#F7F1E8"
+        android:fillType="evenOdd"
+        android:pathData="@string/wordmark_lost_path" />
+    <path
+        android:fillColor="#D7AA5D"
+        android:pathData="@string/wordmark_film_path" />
+</vector>

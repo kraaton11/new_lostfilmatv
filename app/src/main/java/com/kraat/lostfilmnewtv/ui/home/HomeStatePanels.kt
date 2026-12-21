@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -31,7 +32,6 @@ import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
 import com.kraat.lostfilmnewtv.data.model.SeriesStatus
 import com.kraat.lostfilmnewtv.ui.components.ShimmerSkeletonBox
 import com.kraat.lostfilmnewtv.ui.components.TvStatePanel
-import com.kraat.lostfilmnewtv.ui.components.rememberShimmerSkeletonBrush
 import com.kraat.lostfilmnewtv.ui.theme.HomeAccentBlue
 import com.kraat.lostfilmnewtv.ui.theme.HomeAccentGold
 import com.kraat.lostfilmnewtv.ui.theme.HomePanelBorder
@@ -53,25 +53,15 @@ internal fun HomeLoadingSkeleton(
     newReleaseFilter: ReleaseWatchFilter = ReleaseWatchFilter.All,
     showFavoriteSeries: Boolean = false,
 ) {
-    val shimmerBrush = rememberShimmerSkeletonBrush(
-        label = "homeSkeleton",
-        baseColor = HomePanelSurfaceStrong,
-        highlightColor = LocalLostFilmColors.current.highlight,
-        baseAlpha = 0.72f,
-        highlightAlpha = 0.10f,
-        startOffset = -520f,
-        endOffset = 1_160f,
-        shimmerWidth = 440f,
-        durationMillis = 1_300,
-    )
+    val placeholder = SolidColor(HomePanelSurfaceStrong.copy(alpha = 0.72f))
 
     if (selectedMode == HomeFeedMode.Movies || selectedMode == HomeFeedMode.Series) {
-        CatalogLoadingSkeleton(selectedMode, seriesStatus, shimmerBrush, modifier)
+        CatalogLoadingSkeleton(selectedMode, seriesStatus, placeholder, modifier)
         return
     }
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(7.dp)) {
-        ReleaseHeroSkeleton(shimmerBrush)
+        ReleaseHeroSkeleton(placeholder)
 
         HomeRailSectionHeader(
             selectedMode,
@@ -88,7 +78,7 @@ internal fun HomeLoadingSkeleton(
         ) {
             repeat(8) {
                 ShimmerSkeletonBox(
-                    brush = shimmerBrush,
+                    brush = placeholder,
                     modifier = Modifier.size(width = 112.dp, height = 172.dp),
                     shape = LostFilmShapes.Medium,
                     baseColor = HomePanelSurfaceStrong,

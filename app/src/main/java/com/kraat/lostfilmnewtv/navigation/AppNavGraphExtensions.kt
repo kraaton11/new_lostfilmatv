@@ -20,6 +20,7 @@ import com.kraat.lostfilmnewtv.di.AppGraphEntryPoint
 import com.kraat.lostfilmnewtv.ui.auth.AuthScreen
 import com.kraat.lostfilmnewtv.ui.auth.AuthViewModel
 import com.kraat.lostfilmnewtv.ui.details.DetailsRoute
+import com.kraat.lostfilmnewtv.ui.details.DetailsViewModel
 import com.kraat.lostfilmnewtv.ui.guide.SeriesGuideRoute
 import com.kraat.lostfilmnewtv.ui.history.HistoryRoute
 import com.kraat.lostfilmnewtv.ui.home.HomeActions
@@ -27,7 +28,6 @@ import com.kraat.lostfilmnewtv.ui.home.HomeScreen
 import com.kraat.lostfilmnewtv.ui.home.HomeScreenServices
 import com.kraat.lostfilmnewtv.ui.home.HomeViewModel
 import com.kraat.lostfilmnewtv.ui.home.NavItem
-import com.kraat.lostfilmnewtv.ui.home.OpenSeriesTarget
 import com.kraat.lostfilmnewtv.ui.overview.MovieOverviewRoute
 import com.kraat.lostfilmnewtv.ui.overview.SeriesOverviewRoute
 import com.kraat.lostfilmnewtv.ui.schedule.ScheduleRoute
@@ -90,21 +90,6 @@ internal fun NavGraphBuilder.homeGraph(
             }
         }
 
-        val openSeriesTarget by homeViewModel.openSeriesTarget.collectAsStateWithLifecycle()
-        LaunchedEffect(openSeriesTarget) {
-            when (val target = openSeriesTarget) {
-                null -> Unit
-                is OpenSeriesTarget.Episode -> {
-                    homeViewModel.onSeriesEntryHandled()
-                    navController.navigate(AppDestination.Details.createRoute(target.detailsUrl))
-                }
-                is OpenSeriesTarget.SeriesGuide -> {
-                    homeViewModel.onSeriesEntryHandled()
-                    navController.navigate(AppDestination.SeriesGuide.createRoute(target.seriesUrl))
-                }
-            }
-        }
-
         HomeScreen(
             state = state,
             services = HomeScreenServices(
@@ -126,7 +111,20 @@ internal fun NavGraphBuilder.homeGraph(
                 onOpenSeriesOverview = { url ->
                     navController.navigate(AppDestination.SeriesOverview.createRoute(url))
                 },
-                onOpenSeries = homeViewModel::onSeriesEntryRequested,
+                onSeriesFocus = homeViewModel::onSeriesFocus,
+                onOpenSeries = { url ->
+                    homeViewModel.onSeriesOpening(url)
+                    val item = state.modeData(state.selectedMode).items.firstOrNull {
+                        it.detailsUrl == url
+                    }
+                    navController.navigate(
+                        AppDestination.Details.createSeriesRoute(
+                            url,
+                            item?.titleRu.orEmpty(),
+                            item?.posterUrl.orEmpty(),
+                        ),
+                    )
+                },
                 onEndReached = homeViewModel::onEndReached,
                 onRetry = homeViewModel::onRetry,
                 onPagingRetry = homeViewModel::onPagingRetry,
@@ -223,6 +221,18 @@ internal fun NavGraphBuilder.homeGraph(
     }
 }
 
+private val detailsArguments = listOf(
+    navArgument(AppDestination.Details.DETAILS_URL_ARG) { type = NavType.StringType },
+    navArgument(AppDestination.Details.SERIES_TITLE) {
+        type = NavType.StringType
+        nullable = true
+    },
+    navArgument(AppDestination.Details.SERIES_POSTER) {
+        type = NavType.StringType
+        nullable = true
+    },
+)
+
 internal fun NavGraphBuilder.detailsGraph(
     navController: NavController,
     appGraphEntryPoint: AppGraphEntryPoint,
@@ -230,16 +240,24 @@ internal fun NavGraphBuilder.detailsGraph(
     // ── Details ───────────────────────────────────────────────────────────
     composable(
         route = AppDestination.Details.route,
-        arguments = listOf(
-            navArgument(AppDestination.Details.DETAILS_URL_ARG) { type = NavType.StringType },
-        ),
+        arguments = detailsArguments,
     ) { backStackEntry ->
         val detailsUrl = Uri.decode(
             backStackEntry.arguments?.getString(
                 AppDestination.Details.DETAILS_URL_ARG,
             ).orEmpty(),
         )
+        val viewModel: DetailsViewModel = hiltViewModel()
+        val fallback by viewModel.guideFallback.collectAsStateWithLifecycle()
+        LaunchedEffect(fallback) {
+            fallback?.let { url ->
+                navController.navigate(AppDestination.SeriesGuide.createRoute(url)) {
+                    popUpTo(backStackEntry.destination.id) { inclusive = true }
+                }
+            }
+        }
         DetailsRoute(
+            viewModel = viewModel,
             detailsUrl = detailsUrl,
             preferredPlaybackQuality =
             appGraphEntryPoint.playbackPreferencesStore().readDefaultQuality(),

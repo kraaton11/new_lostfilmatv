@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -22,6 +23,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -31,6 +33,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kraat.lostfilmnewtv.R
@@ -60,7 +63,6 @@ fun HomeScreen(
             mutableStateOf(HomeFocusState(selectedItemKey = services.externalSelectedItemKey))
         }
     }
-    val resolvedExternalSelectedItemKey = focusState.selectedItemKey
 
     val lifecycleOwner = LocalLifecycleOwner.current
     val activeModeData = state.modeData(state.selectedMode)
@@ -121,11 +123,12 @@ fun HomeScreen(
         HomeFeedMode.Series -> HOME_RAIL_SERIES
     }
     val itemKeys = remember(activeItems) { activeItems.map { it.detailsUrl } }
-    var focusedItemKey by rememberSaveable(state.selectedMode, itemKeys) {
+    val focusedKey = rememberSaveable(state.selectedMode, itemKeys) {
         mutableStateOf(
-            resolvedExternalSelectedItemKey ?: state.selectedItemKey ?: itemKeys.firstOrNull(),
+            focusState.selectedItemKey ?: state.selectedItemKey ?: itemKeys.firstOrNull(),
         )
     }
+    var focusedItemKey by focusedKey
     var lastSyncedKey by remember { mutableStateOf<String?>(null) }
     var focusRequest by remember { mutableStateOf<HomeFocusRequest?>(HomeFocusRequest.Content()) }
     val request = focusRequest
@@ -145,17 +148,13 @@ fun HomeScreen(
     val startInset = 22.dp
     val endInset = 10.dp
 
-    LaunchedEffect(
-        resolvedExternalSelectedItemKey,
-        state.selectedItemKey,
-        state.selectedMode,
-        itemKeys,
-    ) {
-        val preferredKey =
-            resolvedExternalSelectedItemKey ?: state.selectedItemKey ?: itemKeys.firstOrNull()
-        if (preferredKey != null && preferredKey != lastSyncedKey) {
-            focusedItemKey = preferredKey
-            lastSyncedKey = preferredKey
+    LaunchedEffect(services.focusStateFlow, state.selectedItemKey, state.selectedMode, itemKeys) {
+        snapshotFlow { focusState.selectedItemKey }.collect { externalKey ->
+            val preferredKey = externalKey ?: state.selectedItemKey ?: itemKeys.firstOrNull()
+            if (preferredKey != null && preferredKey != lastSyncedKey) {
+                focusedItemKey = preferredKey
+                lastSyncedKey = preferredKey
+            }
         }
     }
 
@@ -210,22 +209,9 @@ fun HomeScreen(
         else -> null
     }
     val railItems = (activeModeState as? HomeModeContentState.Content)?.items ?: activeItems
-    val focusedItem = railItems.firstOrNull { it.detailsUrl == focusedItemKey }
-        ?: state.selectedItem
-        ?: railItems.firstOrNull()
-    val focusedDetailsUrl = focusedItem?.detailsUrl
-    val lostFilmHost = LocalLostFilmBaseUrl.current
-    var releasePreview by remember(focusedDetailsUrl, lostFilmHost) {
-        mutableStateOf(HomeReleasePreview())
-    }
-    LaunchedEffect(focusedDetailsUrl, lostFilmHost) {
-        if (focusedDetailsUrl != null) {
-            delay(300)
-            releasePreview = actions.loadReleasePreview(focusedDetailsUrl)
-        }
-    }
-    val heroItem = focusedItem?.let { item ->
-        releasePreview.description?.let { item.copy(episodeOverviewRu = it) } ?: item
+    val host = LocalLostFilmBaseUrl.current
+    val selection = remember(railItems, focusedKey, state.selectedItem, host) {
+        HomeSelection(railItems, focusedKey, state.selectedItem)
     }
     fun switchModeFromRail(offset: Int) {
         val currentIndex = modeSwitchOrder.indexOf(state.selectedMode)
@@ -238,7 +224,7 @@ fun HomeScreen(
 
     val headerPrimaryRequester = modeFocusRequesters.getValue(state.selectedMode)
     val loading = activeModeState == HomeModeContentState.Loading
-    val targetIndex = itemKeys.indexOf(focusedItemKey).coerceAtLeast(0)
+    val targetIndex = if (request == null) 0 else itemKeys.indexOf(focusedItemKey).coerceAtLeast(0)
     val target = when {
         request == null -> null
         request is HomeFocusRequest.Direct -> request.target
@@ -398,7 +384,15 @@ fun HomeScreen(
                 ),
             ),
     ) {
-        HomeBackdrop(backdropPath = releasePreview.backdropUrl ?: focusedItem?.backdropUrl)
+        HomeSelectionBackdrop(
+            selection = selection,
+            actions = actions,
+            prefetchSeries = (isSeriesCatalog || isFavoriteSeries) &&
+                isContentRailFocused &&
+                !showSeriesStatuses &&
+                cardMenuTarget == null,
+            isAuthenticated = services.isAuthenticated,
+        )
 
         Row(
             modifier = Modifier
@@ -489,11 +483,9 @@ fun HomeScreen(
                 seriesStatus = seriesStatus,
                 isEmptyRail = isEmptyRail,
                 filteredPagingError = filteredPagingError,
-                heroItem = heroItem,
-                focusedItem = focusedItem,
-                releasePreview = releasePreview,
+                selection = selection,
                 activeRailId = activeRailId,
-                focusedItemKey = focusedItemKey,
+                focusedItemKey = focusedKey,
                 cardFocusRequesters = cardFocusRequesters,
                 contentEntryRequester = contentEntryRequester,
                 listState = listState,
@@ -667,4 +659,46 @@ fun HomeScreen(
             )
         }
     }
+}
+
+// Читаем выбор только в превью и карточках, чтобы не перестраивать меню при каждом шаге.
+internal class HomeSelection(
+    items: List<ReleaseSummary>,
+    focusedKey: State<String?>,
+    fallback: ReleaseSummary?,
+) {
+    val item by derivedStateOf {
+        val key = focusedKey.value
+        items.firstOrNull { it.detailsUrl == key } ?: fallback ?: items.firstOrNull()
+    }
+    private var loaded by mutableStateOf<Pair<String, HomeReleasePreview>?>(null)
+    val preview: HomeReleasePreview
+        get() = loaded?.takeIf { it.first == item?.detailsUrl }?.second ?: HomeReleasePreview()
+
+    fun update(url: String, preview: HomeReleasePreview) {
+        loaded = url to preview
+    }
+}
+
+@Composable
+private fun HomeSelectionBackdrop(
+    selection: HomeSelection,
+    actions: HomeActions,
+    prefetchSeries: Boolean,
+    isAuthenticated: Boolean,
+) {
+    val url = selection.item?.detailsUrl
+    if (prefetchSeries && url != null) {
+        LifecycleResumeEffect(url, selection, isAuthenticated) {
+            actions.onSeriesFocus(url)
+            onPauseOrDispose { actions.onSeriesFocus(null) }
+        }
+    }
+    LaunchedEffect(url, selection) {
+        if (url != null) {
+            delay(300)
+            selection.update(url, actions.loadReleasePreview(url))
+        }
+    }
+    HomeBackdrop(backdropPath = selection.preview.backdropUrl ?: selection.item?.backdropUrl)
 }

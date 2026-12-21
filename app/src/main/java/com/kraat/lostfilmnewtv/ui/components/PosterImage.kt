@@ -69,11 +69,12 @@ fun PosterImage(
             }
         }
     }
-    val bitmap = success?.result?.image?.let { it.toBitmap(it.width, it.height) }
 
     Box(modifier, contentAlignment = Alignment.Center) {
-        if (fillLandscapeBackground && size != null && size.width > size.height && bitmap != null) {
-            val background = remember(bitmap) {
+        if (fillLandscapeBackground && size != null && size.width > size.height) {
+            val image = success.result.image
+            val background = remember(image) {
+                val bitmap = image.toBitmap(image.width, image.height)
                 // Upscaling a tiny copy blends the poster colors on older Android TVs too.
                 val width = 12
                 val height = (width * bitmap.height.toFloat() / bitmap.width)

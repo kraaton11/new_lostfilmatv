@@ -10,6 +10,7 @@ import com.kraat.lostfilmnewtv.data.model.SeriesStatus
 import com.kraat.lostfilmnewtv.data.repository.FavoritesRepository
 import com.kraat.lostfilmnewtv.data.repository.LostFilmRepository
 import com.kraat.lostfilmnewtv.di.IoDispatcher
+import com.kraat.lostfilmnewtv.di.MainDispatcher
 import com.kraat.lostfilmnewtv.playback.PlaybackPreferencesStore
 import com.kraat.lostfilmnewtv.tvchannel.HomeChannelSyncManager
 import com.kraat.lostfilmnewtv.updates.AppUpdateCoordinator
@@ -25,6 +26,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
@@ -35,6 +37,7 @@ class HomeViewModel @Inject constructor(
     private val preferencesStore: PlaybackPreferencesStore,
     private val homeChannelSyncManager: HomeChannelSyncManager,
     private val appUpdateCoordinator: AppUpdateCoordinator,
+    @MainDispatcher mainDispatcher: CoroutineDispatcher,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
     internal var clock: () -> Long = { System.currentTimeMillis() }
@@ -105,30 +108,6 @@ class HomeViewModel @Inject constructor(
 
     private val _selectedNavItem = MutableStateFlow(NavItem.HOME)
     val selectedNavItem: StateFlow<NavItem> = _selectedNavItem.asStateFlow()
-
-    private val _openSeriesTarget = MutableStateFlow<OpenSeriesTarget?>(null)
-    val openSeriesTarget: StateFlow<OpenSeriesTarget?> = _openSeriesTarget.asStateFlow()
-    private var seriesEntryJob: Job? = null
-
-    /**
-     * Открывает сериал из каталога в карточке текущей серии.
-     * Если серию определить не удалось, показываем список серий.
-     */
-    fun onSeriesEntryRequested(seriesUrl: String) {
-        if (seriesEntryJob?.isActive == true) return
-        seriesEntryJob = viewModelScope.launch {
-            val entryEpisodeUrl = runCatching {
-                repository.resolveSeriesEntryUrl(seriesUrl)
-            }.getOrNull()
-            _openSeriesTarget.value = entryEpisodeUrl
-                ?.let(OpenSeriesTarget::Episode)
-                ?: OpenSeriesTarget.SeriesGuide(seriesUrl)
-        }
-    }
-
-    fun onSeriesEntryHandled() {
-        _openSeriesTarget.value = null
-    }
 
     val savedAppUpdate: StateFlow<SavedAppUpdate?> = appUpdateCoordinator.savedUpdateState
 
@@ -219,6 +198,7 @@ class HomeViewModel @Inject constructor(
     private var favoriteSessionRevision = favoritesRepository.sessionRevision
 
     private val lifecycleCoordinator = HomeLifecycleCoordinator(
+        mainDispatcher = mainDispatcher,
         preferencesStore = preferencesStore,
         scope = viewModelScope,
         ioDispatcher = ioDispatcher,
@@ -297,6 +277,14 @@ class HomeViewModel @Inject constructor(
 
     suspend fun loadReleasePreview(detailsUrl: String): HomeReleasePreview =
         previewLoader.loadReleasePreview(detailsUrl)
+
+    private val seriesPrefetch = SeriesEntryPrefetch(viewModelScope) { url ->
+        withContext(ioDispatcher) { repository.resolveSeriesEntryUrl(url) }
+    }
+
+    fun onSeriesFocus(url: String?) = seriesPrefetch.focus(url)
+
+    fun onSeriesOpening(url: String) = seriesPrefetch.opening(url)
 
     fun onItemFocused(itemKey: String) = interactionCoordinator.onItemFocused(itemKey)
 
@@ -395,6 +383,7 @@ class HomeViewModel @Inject constructor(
                 resolved
             }
         }
+        if (_uiState.value.selectedMode == mode) lifecycleCoordinator.loadPendingMode(mode)
         if (mode == HomeFeedMode.AllNew) interactionCoordinator.continueFilteredNewFeed()
     }
 

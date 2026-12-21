@@ -51,6 +51,7 @@ import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.data.model.ReleaseDetails
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
 import com.kraat.lostfilmnewtv.data.network.EPISODE_POSTER_SEASON
+import com.kraat.lostfilmnewtv.data.network.PREFER_SERIES_PORTRAIT
 import com.kraat.lostfilmnewtv.ui.components.PosterImage
 import com.kraat.lostfilmnewtv.ui.components.resolveArtworkForDisplay
 import com.kraat.lostfilmnewtv.ui.theme.DetailsAccentGold
@@ -489,6 +490,8 @@ private fun PosterCard(details: ReleaseDetails?) {
                         .apply {
                             if (episodeSeason != null) {
                                 extras.set(EPISODE_POSTER_SEASON, episodeSeason)
+                            } else if (details.kind == ReleaseKind.SERIES) {
+                                extras.set(PREFER_SERIES_PORTRAIT, true)
                             }
                         }
                         .build()

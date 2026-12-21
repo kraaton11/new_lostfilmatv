@@ -13,6 +13,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -25,6 +26,31 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35], qualifiers = "ru")
 class HomeViewModelLifecycleTest {
     private val dispatcher = StandardTestDispatcher()
+
+    @Test
+    fun startupPrioritizesVisibleFeedAndSwitchingSkipsPreloadDelay() = runTest(dispatcher) {
+        val repository = FakeHomeLostFilmRepository(
+            pageResults = mapOf(1 to PageState.Content(1, emptyList(), false, false)),
+        )
+        val viewModel = createHomeViewModel(
+            repository,
+            SavedStateHandle(),
+            initialFavoritesRailVisible = true,
+            ioDispatcher = dispatcher,
+        )
+        viewModel.onStart()
+        runCurrent()
+        assertEquals(listOf(1), repository.observePageCalls)
+        assertEquals(0, repository.favoriteReleaseCalls)
+        assertEquals(0, repository.movieRequests.size)
+        assertEquals(0, repository.seriesRequests.size)
+
+        viewModel.onModeSelected(HomeFeedMode.Favorites)
+        runCurrent()
+        assertEquals(1, repository.favoriteReleaseCalls)
+        advanceUntilIdle()
+        assertEquals(1, repository.favoriteReleaseCalls)
+    }
 
     @Test
     fun recreatedHome_restoresFiltersAndUsesThemForInitialLoads() = runTest(dispatcher) {

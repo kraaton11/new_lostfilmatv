@@ -7,10 +7,13 @@ import java.time.ZoneId
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+private const val INITIAL_PRELOAD_DELAY_MS = 5_000L
+private const val PRELOAD_INTERVAL_MS = 2_000L
 private const val HOME_RESUME_REFRESH_INTERVAL_MS = 30 * 60 * 1000L
 
 /**
@@ -23,6 +26,7 @@ private const val HOME_RESUME_REFRESH_INTERVAL_MS = 30 * 60 * 1000L
 internal class HomeLifecycleCoordinator(
     private val preferencesStore: PlaybackPreferencesStore,
     private val scope: CoroutineScope,
+    private val mainDispatcher: CoroutineDispatcher,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val uiState: MutableStateFlow<HomeUiState>,
     private val resolveSelection: (HomeUiState) -> HomeUiState,
@@ -39,6 +43,8 @@ internal class HomeLifecycleCoordinator(
     private val loadFavorites: () -> Unit,
     private val cancelCatalog: (HomeFeedMode) -> Unit,
 ) {
+    private val pendingModes = mutableSetOf<HomeFeedMode>()
+
     internal fun onStart(initialSelectedMode: HomeFeedMode) {
         if (isStarted()) {
             refreshFavoritesIfSessionChanged()
@@ -51,12 +57,29 @@ internal class HomeLifecycleCoordinator(
                 preferencesStore.writeHomeSelectedFeedMode(HomeFeedMode.AllNew)
             }
         }
-        loadFirstPage()
-        loadNewFavoritesOnFirstStart()
         val state = uiState.value
-        if (state.isMoviesModeVisible) loadCatalogForMode(HomeFeedMode.Movies)
-        if (state.isSeriesModeVisible) loadCatalogForMode(HomeFeedMode.Series)
-        if (state.isFavoritesRailVisible) loadFavorites()
+        pendingModes.addAll(state.availableModes)
+        loadPendingMode(state.selectedMode)
+        // Первый кадр и декодирование постеров не должны конкурировать со всеми каталогами.
+        scope.launch(mainDispatcher) {
+            delay(INITIAL_PRELOAD_DELAY_MS)
+            for (mode in state.availableModes) {
+                if (loadPendingMode(mode)) delay(PRELOAD_INTERVAL_MS)
+            }
+        }
+    }
+
+    internal fun loadPendingMode(mode: HomeFeedMode): Boolean {
+        if (!pendingModes.remove(mode)) return false
+        when (mode) {
+            HomeFeedMode.AllNew -> {
+                loadFirstPage()
+                loadNewFavoritesOnFirstStart()
+            }
+            HomeFeedMode.Favorites -> loadFavorites()
+            HomeFeedMode.Movies, HomeFeedMode.Series -> loadCatalogForMode(mode)
+        }
+        return true
     }
 
     @Suppress("ReturnCount")
@@ -74,7 +97,7 @@ internal class HomeLifecycleCoordinator(
                 uiState.update { it.copy(newFavoritesToday = today).let(resolveSelection) }
             }
         }
-        if (isAllNewLoading()) return
+        if (HomeFeedMode.AllNew in pendingModes || isAllNewLoading()) return
         if (now - lastAllNewRefreshAt() < HOME_RESUME_REFRESH_INTERVAL_MS) return
         loadFirstPage()
     }
@@ -97,6 +120,7 @@ internal class HomeLifecycleCoordinator(
             HomeFeedMode.AllNew -> Unit
         }
 
+        pendingModes.remove(mode)
         cancelCatalog(mode)
         val shouldPersistFallback = uiState.value.selectedMode == mode && !isVisible
         uiState.update { state ->
@@ -118,6 +142,7 @@ internal class HomeLifecycleCoordinator(
             }.let(resolveSelection)
         }
         if (shouldPersistFallback) {
+            loadPendingMode(HomeFeedMode.AllNew)
             scope.launch(ioDispatcher) {
                 preferencesStore.writeHomeSelectedFeedMode(HomeFeedMode.AllNew)
             }

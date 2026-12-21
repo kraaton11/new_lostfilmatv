@@ -1,6 +1,5 @@
 package com.kraat.lostfilmnewtv.ui.home
 
-import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -18,7 +17,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -58,16 +57,9 @@ internal fun HomeHeroStage(
     compactMovieMetadata: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    Crossfade(
-        targetState = item,
-        modifier = modifier
-            .height(ReleaseHeroHeight)
-            .testTag("home-hero-stage"),
-        label = "homeHeroStage",
-    ) { targetItem ->
-        val preview = releasePreview.takeIf { targetItem?.detailsUrl == item?.detailsUrl }
-        val movieYear = if (targetItem?.kind == ReleaseKind.MOVIE) {
-            preview?.movieYear ?: targetItem.originalReleaseYear
+    Box(modifier.height(ReleaseHeroHeight).testTag("home-hero-stage")) {
+        val movieYear = if (item?.kind == ReleaseKind.MOVIE) {
+            releasePreview.movieYear ?: item.originalReleaseYear
         } else {
             null
         }
@@ -86,11 +78,11 @@ internal fun HomeHeroStage(
         ) {
             val headerPadding = Modifier.padding(end = 280.dp)
             val textWidth = Modifier.padding(end = 24.dp).width(680.dp)
-            key(targetItem?.detailsUrl) {
+            key(item?.detailsUrl) {
                 Text(
                     modifier = textWidth.loopingTitle(),
                     text = listOfNotNull(
-                        targetItem?.titleRu,
+                        item?.titleRu,
                         movieYear?.toString(),
                     ).joinToString("  ·  "),
                     color = TextPrimary,
@@ -102,7 +94,7 @@ internal fun HomeHeroStage(
                 )
             }
 
-            val episodeTitle = targetItem
+            val episodeTitle = item
                 ?.takeIf { it.kind == ReleaseKind.SERIES }
                 ?.episodeTitleRu
             episodeTitle?.takeIf { it.isNotBlank() }?.let {
@@ -121,11 +113,11 @@ internal fun HomeHeroStage(
                 )
             }
 
-            if (targetItem != null) {
-                ReleaseHeroDetails(targetItem, preview, compactMovieMetadata, headerPadding)
+            if (item != null) {
+                ReleaseHeroDetails(item, releasePreview, compactMovieMetadata, headerPadding)
             }
 
-            targetItem?.episodeOverviewRu?.takeIf { it.isNotBlank() }?.let { description ->
+            item?.episodeOverviewRu?.takeIf { it.isNotBlank() }?.let { description ->
                 Text(
                     text = description,
                     color = HomeTextSecondary,
@@ -288,54 +280,48 @@ internal fun HomeBackdrop(backdropPath: String?) {
     val context = LocalContext.current
     val backdropUrl = resolveArtworkForDisplay(backdropPath)
 
-    Crossfade(
-        targetState = backdropUrl,
-        label = "homeBackdrop",
-    ) { targetUrl ->
-        if (targetUrl != null) {
-            val request = remember(context, targetUrl) {
-                ImageRequest.Builder(context)
-                    .data(targetUrl)
-                    .size(1280, 720)
-                    .crossfade(true)
-                    .build()
-            }
-            AsyncImage(
-                model = request,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize().testTag("home-backdrop"),
-            )
+    if (backdropUrl != null) {
+        val request = remember(context, backdropUrl) {
+            ImageRequest.Builder(context)
+                .data(backdropUrl)
+                .size(1280, 720)
+                .crossfade(true)
+                .build()
         }
+        AsyncImage(
+            model = request,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize().testTag("home-backdrop"),
+        )
     }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .drawBehind {
-                drawRect(scrim.copy(alpha = 0.5412f))
-                drawRect(
-                    brush = Brush.horizontalGradient(
-                        0f to scrim.copy(alpha = 1f),
-                        0.34f to scrim.copy(alpha = 0.88f),
-                        0.62f to scrim.copy(alpha = 0.18f),
-                        1f to scrim.copy(alpha = 0.28f),
-                    ),
+            .drawWithCache {
+                val horizontal = Brush.horizontalGradient(
+                    0f to scrim.copy(alpha = 1f),
+                    0.34f to scrim.copy(alpha = 0.88f),
+                    0.62f to scrim.copy(alpha = 0.18f),
+                    1f to scrim.copy(alpha = 0.28f),
                 )
-                drawRect(
-                    brush = Brush.verticalGradient(
-                        0f to scrim.copy(alpha = 0.2f),
-                        0.38f to Color.Transparent,
-                        1f to scrim.copy(alpha = 0.96f),
-                    ),
+                val bottom = Brush.verticalGradient(
+                    0f to scrim.copy(alpha = 0.2f),
+                    0.38f to Color.Transparent,
+                    1f to scrim.copy(alpha = 0.96f),
                 )
-                drawRect(
-                    brush = Brush.verticalGradient(
-                        0f to scrim.copy(alpha = 0.74f),
-                        0.18f to scrim.copy(alpha = 0.48f),
-                        0.34f to Color.Transparent,
-                    ),
+                val top = Brush.verticalGradient(
+                    0f to scrim.copy(alpha = 0.74f),
+                    0.18f to scrim.copy(alpha = 0.48f),
+                    0.34f to Color.Transparent,
                 )
+                onDrawBehind {
+                    drawRect(scrim.copy(alpha = 0.5412f))
+                    drawRect(horizontal)
+                    drawRect(bottom)
+                    drawRect(top)
+                }
             },
     )
 }

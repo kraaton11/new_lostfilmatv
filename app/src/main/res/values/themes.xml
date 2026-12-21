@@ -3,4 +3,9 @@
     <style name="Theme.LostFilmNewTv" parent="android:Theme.DeviceDefault.NoActionBar">
         <item name="android:windowBackground">@android:color/black</item>
     </style>
+
+    <style name="Theme.LostFilmNewTv.Launch">
+        <item name="android:windowBackground">@drawable/launch_screen</item>
+        <item name="android:windowFullscreen">true</item>
+    </style>
 </resources>

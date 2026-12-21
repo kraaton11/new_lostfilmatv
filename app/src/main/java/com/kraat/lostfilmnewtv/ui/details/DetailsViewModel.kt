@@ -43,7 +43,30 @@ class DetailsViewModel @Inject constructor(
     private val clock: () -> Long,
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(DetailsUiState(isAuthPending = true))
+    private val initialUrl = savedStateHandle.get<String>(AppDestination.Details.DETAILS_URL_ARG)
+        .orEmpty()
+    private val seriesPreview = savedStateHandle.get<String>(AppDestination.Details.SERIES_TITLE)
+        ?.let { title ->
+            ReleaseDetails(
+                detailsUrl = initialUrl,
+                kind = ReleaseKind.SERIES,
+                titleRu = title,
+                seasonNumber = null,
+                episodeNumber = null,
+                releaseDateRu = "",
+                posterUrl = savedStateHandle[AppDestination.Details.SERIES_POSTER] ?: "",
+                fetchedAt = 0L,
+            )
+        }
+    private val _guideFallback = MutableStateFlow<String?>(null)
+    val guideFallback = _guideFallback.asStateFlow()
+    private val _uiState = MutableStateFlow(
+        DetailsUiState(
+            isAuthPending = true,
+            details = seriesPreview,
+            isPlaybackLoading = seriesPreview != null,
+        ),
+    )
     val uiState: StateFlow<DetailsUiState> = _uiState.asStateFlow()
 
     private var started = false
@@ -351,10 +374,33 @@ class DetailsViewModel @Inject constructor(
         }
     }
 
+    private suspend fun resolveDetailsUrl(): String? {
+        if (seriesPreview == null) return initialUrl
+        val restored = withContext(Dispatchers.Main.immediate) {
+            savedStateHandle.get<String>("resolvedEpisodeUrl")
+        }
+        return restored ?: resolveSeriesEpisode()
+    }
+
+    private suspend fun resolveSeriesEpisode(): String? {
+        val episode = runCatching { repository.resolveSeriesEntryUrl(initialUrl) }.getOrNull()
+        currentCoroutineContext().ensureActive()
+        if (episode == null) {
+            _guideFallback.value = initialUrl
+        } else {
+            withContext(Dispatchers.Main.immediate) {
+                savedStateHandle["resolvedEpisodeUrl"] = episode
+            }
+        }
+        return episode
+    }
+
+    private fun needsFeedPreview(): Boolean {
+        val details = _uiState.value.details
+        return details == null || details === seriesPreview
+    }
+
     private fun loadDetails() {
-        val detailsUrl = savedStateHandle.get<String>(
-            AppDestination.Details.DETAILS_URL_ARG,
-        ).orEmpty()
         val requestToken = ++loadRequestToken
         loadJob?.cancel()
         watchedStateJob?.cancel()
@@ -371,7 +417,8 @@ class DetailsViewModel @Inject constructor(
 
         val startedAt = TimeSource.Monotonic.markNow()
         loadJob = viewModelScope.launch(ioDispatcher) {
-            if (_uiState.value.details == null) {
+            val detailsUrl = resolveDetailsUrl() ?: return@launch
+            if (needsFeedPreview()) {
                 val feed = repository.loadFeedPreview(detailsUrl)
                 if (loadRequestToken != requestToken) return@launch
                 if (feed != null) {
