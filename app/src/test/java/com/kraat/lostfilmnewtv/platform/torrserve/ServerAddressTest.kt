@@ -23,8 +23,13 @@ class ServerAddressTest {
     @Test
     fun remoteHostsDefaultToHttpsAndAllowExplicitHttpWithWarning() {
         val hosts = listOf(
-            "example.com", "203.0.113.10", "172.15.0.1", "172.32.0.1",
-            "localhost.example.com", "nas.local.example.org", "[2001:db8::1]",
+            "example.com",
+            "203.0.113.10",
+            "172.15.0.1",
+            "172.32.0.1",
+            "localhost.example.com",
+            "nas.local.example.org",
+            "[2001:db8::1]",
         )
         for (host in hosts) {
             val secure = ServerAddress("https://$host:8090", false)

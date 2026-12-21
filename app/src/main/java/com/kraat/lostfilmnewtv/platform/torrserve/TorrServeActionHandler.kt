@@ -19,6 +19,7 @@ class TorrServeActionHandler(
     private val clientResolver: TorrServeClientResolver? = null,
     private val serverBaseUrl: () -> String = { "" },
     private val serverClient: TorrentServerClient? = null,
+    private val matrixAuthorization: (String) -> String? = { null },
 ) {
     suspend fun open(
         context: Context,
@@ -29,7 +30,7 @@ class TorrServeActionHandler(
         val builtUrl = builder.build(rawUrl) ?: return TorrServeOpenResult.LaunchError
 
         val baseUrl = serverBaseUrl().trim()
-        val server = serverClient?.detect(baseUrl)
+        val server = serverClient?.detect(baseUrl, matrixAuthorization)
         if (server != null) {
             openViaServer(context, builtUrl, title, poster, server)?.let { return it }
         }
@@ -85,7 +86,7 @@ class TorrServeActionHandler(
 
         val streamUrl = try {
             withContext(ioDispatcher) {
-                serverClient?.addMagnetAndGetStreamUrl(endpoint.baseUrl, magnet, taggedTitle, poster, server)
+                serverClient?.addMagnetAndGetStreamUrl(endpoint, magnet, taggedTitle, poster)
             }
         } catch (error: IOException) {
             Log.w(TAG, "$server server add failed, falling back to local clients", error)

@@ -106,7 +106,10 @@ class TorrServeEndpointCheckerTest {
         val remote = listOf(publicIp)
         assertEquals(publicIp, LanAddressPolicy.selectServer(remote, "/echo", null, null))
         assertEquals(publicIp, LanAddressPolicy.selectServer(remote, "/torrents", null, "payload"))
-        assertEquals(null, LanAddressPolicy.selectServer(remote, "/torrents", "Basic abc", "payload"))
+        assertEquals(
+            null,
+            LanAddressPolicy.selectServer(remote, "/torrents", "Basic abc", "payload"),
+        )
         assertEquals(null, LanAddressPolicy.selectServer(remote, "/api/torrents", null, "payload"))
         assertEquals(null, LanAddressPolicy.selectServer(remote, "/echo", "Basic abc", null))
         assertEquals(null, LanAddressPolicy.selectServer(remote, "/echo", null, "payload"))

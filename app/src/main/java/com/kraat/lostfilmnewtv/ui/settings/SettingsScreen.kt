@@ -320,30 +320,11 @@ fun SettingsScreen(
                             )
 
                             TorrServeSettingsSection(
-                                installedClients = state.installedClients,
+                                state = state,
+                                actions = actions,
                                 expanded = torrServeExpanded,
                                 onExpandedChange = { torrServeExpanded = it },
-                                onStartPhoneAddressInput = actions.onStartPhoneAddressInput,
-                                focusSaveAfterPhoneInput =
-                                state.phoneAddressSection == SettingsSection.PLAYBACK &&
-                                    state.phoneAddressInput == PhoneAddressInput.Received,
-                                onPhoneAddressHandled = actions.onClosePhoneAddressInput,
                                 railRequester = railRequesters.getValue(SettingsSection.PLAYBACK),
-                                torrServeUpgradedToHttps = state.torrServeUpgradedToHttps,
-                                isTorrServeConnected = state.isTorrServeConnected,
-                                torrServeBaseUrl = state.torrServeBaseUrl,
-                                torrServeLogin = state.torrServeLogin,
-                                torrServePassword = state.torrServePassword,
-                                hasUnsavedTorrServeChanges = state.hasUnsavedTorrServeChanges,
-                                isTorrServeClientAvailable = state.isTorrServeClientAvailable,
-                                onTorrServeLoginChanged = actions.onTorrServeLoginChanged,
-                                onTorrServePasswordChanged = actions.onTorrServePasswordChanged,
-                                torrServeStatusText = state.torrServeStatusText,
-                                isCheckingTorrServe = state.isCheckingTorrServe,
-                                onTorrServeBaseUrlChanged = actions.onTorrServeBaseUrlChanged,
-                                onSaveTorrServeClick = actions.onSaveTorrServeClick,
-                                onResetTorrServeClick = actions.onResetTorrServeClick,
-                                onCheckTorrServeClick = actions.onCheckTorrServeClick,
                                 contentRequesters = contentRequesters,
                                 onActionFocused = rememberAction,
                             )

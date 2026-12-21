@@ -25,11 +25,12 @@ internal object LanAddressPolicy {
         body: String?,
     ): InetAddress? {
         val local = addresses.firstOrNull(::acceptsServer)
-        val publicMatrixRequest = authorization == null && when (path) {
-            "/echo" -> body == null
-            "/torrents" -> body != null
-            else -> false
-        }
+        val publicMatrixRequest = authorization == null &&
+            when (path) {
+                "/echo" -> body == null
+                "/torrents" -> body != null
+                else -> false
+            }
         if (local != null || !publicMatrixRequest) return local
         return addresses.firstOrNull { !it.isAnyLocalAddress && !it.isMulticastAddress }
     }

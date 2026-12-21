@@ -8,6 +8,7 @@ import com.kraat.lostfilmnewtv.platform.torrserve.normalizeServerBaseUrl
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.Credentials
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 
@@ -60,7 +61,14 @@ class OkHttpTorrServeEndpointChecker(
                 client = TorrServeClient.SILO,
             )
         }
-        val probe = normalized?.let { server.probeMatrix(it, login, password) }
+        val auth = if (login.isEmpty() &&
+            password.isEmpty()
+        ) {
+            null
+        } else {
+            Credentials.basic(login, password)
+        }
+        val probe = normalized?.let { server.probeMatrix(it, auth) }
         val status = probe?.status
         TorrServeEndpointCheck(
             normalizedBaseUrl = normalized,

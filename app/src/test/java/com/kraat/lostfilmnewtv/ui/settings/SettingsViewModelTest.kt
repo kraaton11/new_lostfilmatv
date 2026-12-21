@@ -629,7 +629,11 @@ class SettingsViewModelTest {
         checkPhoneAddress("http://example.org:8090", "http://example.org:8090", warn = true)
     }
 
-    private suspend fun TestScope.checkPhoneAddress(input: String, expected: String, warn: Boolean) {
+    private suspend fun TestScope.checkPhoneAddress(
+        input: String,
+        expected: String,
+        warn: Boolean,
+    ) {
         val viewModel = createViewModel(
             installedVersion = "1.0.0",
             initialPlaybackQuality = PlaybackQualityPreference.Q1080,

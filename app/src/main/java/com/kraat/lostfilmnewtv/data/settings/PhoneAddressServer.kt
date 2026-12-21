@@ -87,7 +87,9 @@ class PhoneAddressServer internal constructor(
 
             val body = buildString {
                 append(strings[R.string.phone_address_sent])
-                if (form == Form.TORRSERVE && parseServerAddress(normalized)?.externalHttp == true) {
+                if (form == Form.TORRSERVE &&
+                    parseServerAddress(normalized)?.externalHttp == true
+                ) {
                     append(" ").append(strings[R.string.torr_http_warning])
                 }
             }.toByteArray()

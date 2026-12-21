@@ -89,7 +89,9 @@ class SettingsScreenTest {
         secureStatus.assertDoesNotExist()
         composeRule.runOnIdle { state.value = state.value.copy(isTorrServeConnected = true) }
         secureStatus.assertExists()
-        composeRule.runOnIdle { state.value = SettingsUiState(torrServeBaseUrl = "192.168.2.1:8090") }
+        composeRule.runOnIdle {
+            state.value = SettingsUiState(torrServeBaseUrl = "192.168.2.1:8090")
+        }
         warning.assertDoesNotExist()
         secureStatus.assertDoesNotExist()
     }

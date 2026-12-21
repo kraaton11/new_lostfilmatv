@@ -32,10 +32,43 @@ class TorrentServerClientTest {
     }
 
     @Test
+    fun authenticatedHttpsUsesCredentialsOnlyForMatrixRequests() = runBlocking {
+        val auth = okhttp3.Credentials.basic("viewer", "password")
+        val hash = "a".repeat(40)
+        val transport = OkHttpClient.Builder().addInterceptor { chain ->
+            val request = chain.request()
+            val body = when (request.url.encodedPath) {
+                "/api/system/ping" -> {
+                    assertNull(request.header("Authorization"))
+                    "{}"
+                }
+                "/echo" -> {
+                    assertEquals(auth, request.header("Authorization"))
+                    "MatriX.152"
+                }
+                "/torrents" -> {
+                    assertEquals(auth, request.header("Authorization"))
+                    """{"hash":"$hash"}"""
+                }
+                else -> error("Unexpected request")
+            }
+            Response.Builder().request(request).protocol(Protocol.HTTP_1_1)
+                .code(200).message("OK").body(body.toResponseBody()).build()
+        }.build()
+        val api = TorrentServerClient(transport, Dispatchers.Unconfined)
+        val base = "https://matrix.example"
+        val endpoint = requireNotNull(api.detect(base) { auth })
+        val stream = api.addMagnetAndGetStreamUrl(endpoint, "magnet:test", "", "")
+        assertEquals("$base/stream?link=$hash&index=1&play", stream)
+    }
+
+    @Test
     fun matrixUpgradeUsesHttpsForAddAndStream() = runBlocking {
         val secureBase = server.url("/").toString().trimEnd('/').replaceFirst("http:", "https:")
         server.enqueue(MockResponse().setResponseCode(404))
-        server.enqueue(MockResponse().setResponseCode(307).setHeader("Location", "$secureBase/echo"))
+        server.enqueue(
+            MockResponse().setResponseCode(307).setHeader("Location", "$secureBase/echo"),
+        )
         val hash = "b".repeat(40)
         val calls = mutableListOf<String>()
         val transport = OkHttpClient.Builder().addInterceptor { chain ->
@@ -47,7 +80,7 @@ class TorrentServerClientTest {
         }.build()
         val api = TorrentServerClient(transport, Dispatchers.Unconfined)
         val endpoint = requireNotNull(api.detect(server.url("/").toString()))
-        val stream = api.addMagnetAndGetStreamUrl(endpoint.baseUrl, "magnet:test", "", "", endpoint.client)
+        val stream = api.addMagnetAndGetStreamUrl(endpoint, "magnet:test", "", "")
         assertEquals("$secureBase/stream?link=$hash&index=1&play", stream)
         assertEquals(listOf("GET $secureBase/echo", "POST $secureBase/torrents"), calls)
         assertEquals(2, server.requestCount)
@@ -57,7 +90,12 @@ class TorrentServerClientTest {
     fun matrixRejectsRedirectsToOtherHostsPortsAndPaths() = runBlocking {
         val base = server.url("/").toString().trimEnd('/')
         val target = base.replaceFirst("http:", "https:")
-        for (url in listOf("https://other.invalid/echo", "$target/other", "https://localhost/echo", "$base/echo")) {
+        for (url in listOf(
+            "https://other.invalid/echo",
+            "$target/other",
+            "https://localhost/echo",
+            "$base/echo",
+        )) {
             server.enqueue(MockResponse().setResponseCode(307).setHeader("Location", url))
             assertEquals(307, client.probeMatrix(base).status)
         }
@@ -102,7 +140,7 @@ class TorrentServerClientTest {
         )
 
         val url = client.addMagnetAndGetStreamUrl(
-            server.url("/").toString().trimEnd('/'),
+            ServerEndpoint(server.url("/").toString().trimEnd('/'), TorrServeClient.SILO),
             "magnet:?xt=urn:btih:abc123",
             "[LF] Test",
             "https://img.example/poster.jpg",
@@ -124,7 +162,7 @@ class TorrentServerClientTest {
 
         val thrown = runCatching {
             client.addMagnetAndGetStreamUrl(
-                server.url("/").toString().trimEnd('/'),
+                ServerEndpoint(server.url("/").toString().trimEnd('/'), TorrServeClient.SILO),
                 "magnet:?xt=urn:btih:abc123",
                 "t",
                 "",

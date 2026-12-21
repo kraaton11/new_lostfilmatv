@@ -339,6 +339,7 @@ class TorrServeActionHandlerTest {
 
     @Test
     fun matrixStreamsDirectlyWithoutInstalledClient() = runBlocking {
+        val auth = okhttp3.Credentials.basic("viewer", "test-password")
         MockWebServer().use { server ->
             val hash = "a".repeat(40)
             server.enqueue(MockResponse().setResponseCode(404))
@@ -352,16 +353,25 @@ class TorrServeActionHandlerTest {
                 mainDispatcher = Dispatchers.Unconfined,
                 torrentDownloader = RecordingDownloader(SampleTorrent.bytes()),
                 serverClient = TorrentServerClient(OkHttpClient()),
+                matrixAuthorization = { auth },
                 serverBaseUrl = { server.url("/").toString() },
             )
             val context = Robolectric.buildActivity(android.app.Activity::class.java).get()
             assertEquals(TorrServeOpenResult.Success, handler.open(context, "test", "Title", ""))
             assertNull(launcher.launchedClient)
-            assertEquals(server.url("/stream?link=$hash&index=1&play").toString(), launcher.videoUrl)
-            assertEquals("/api/system/ping", server.takeRequest().path)
-            assertEquals("/echo", server.takeRequest().path)
+            assertEquals(
+                server.url("/stream?link=$hash&index=1&play").toString(),
+                launcher.videoUrl,
+            )
+            val ping = server.takeRequest()
+            assertEquals("/api/system/ping", ping.path)
+            assertNull(ping.getHeader("Authorization"))
+            val echo = server.takeRequest()
+            assertEquals("/echo", echo.path)
+            assertEquals(auth, echo.getHeader("Authorization"))
             val add = server.takeRequest()
             assertEquals("/torrents", add.path)
+            assertEquals(auth, add.getHeader("Authorization"))
             assertEquals("POST", add.method)
             val body = add.body.readUtf8()
             check(body.contains("\"action\":\"add\"") && body.contains("magnet:?xt="))

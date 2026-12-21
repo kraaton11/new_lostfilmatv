@@ -336,6 +336,8 @@ internal class TorrServeAndMirrorSettingsController(
                     else -> strings[R.string.torr_no_response]
                 }
                 it.copy(
+                    showMatrixCredentials = result?.client == TorrServeClient.MATRIX &&
+                        (result.isEndpointReachable || result.isAuthorizationRejected),
                     torrServeUpgradedToHttps = result?.upgradedToHttps == true,
                     isTorrServeConnected = result?.isEndpointReachable == true,
                     torrServeStatusText = message,

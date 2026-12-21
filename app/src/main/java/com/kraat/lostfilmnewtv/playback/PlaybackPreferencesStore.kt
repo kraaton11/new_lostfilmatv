@@ -145,9 +145,24 @@ class PlaybackPreferencesStore internal constructor(
         return !silo.isNullOrBlank() && silo != matrix
     }
 
-    fun readTorrServePassword(): String {
-        val encrypted = prefs.peekSnapshot()?.get(ENCRYPTED_TORRSERVE_PASSWORD)
-        if (hasSeparateSiloHost() || encrypted == null) return ""
+    fun readTorrServePassword(): String =
+        if (hasSeparateSiloHost()) "" else decryptPassword(prefs.peekSnapshot())
+
+    // Bind the credentials to the same address snapshot even if settings change during playback.
+    internal fun readMatrixAuthorization(baseUrl: String): String? {
+        val snapshot = prefs.peekSnapshot() ?: return null
+        val current = snapshot[KEY_TORRSERVE_BASE_URL] == baseUrl
+        val login = snapshot[KEY_TORRSERVE_LOGIN].orEmpty()
+        val password = decryptPassword(snapshot)
+        return if (current && (login.isNotEmpty() || password.isNotEmpty())) {
+            okhttp3.Credentials.basic(login, password)
+        } else {
+            null
+        }
+    }
+
+    private fun decryptPassword(snapshot: Preferences?): String {
+        val encrypted = snapshot?.get(ENCRYPTED_TORRSERVE_PASSWORD) ?: return ""
         return runCatching { cipher.decrypt(encrypted).decodeToString() }.getOrDefault("")
     }
 
