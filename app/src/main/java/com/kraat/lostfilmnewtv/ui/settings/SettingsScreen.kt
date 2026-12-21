@@ -329,6 +329,7 @@ fun SettingsScreen(
                                     state.phoneAddressInput == PhoneAddressInput.Received,
                                 onPhoneAddressHandled = actions.onClosePhoneAddressInput,
                                 railRequester = railRequesters.getValue(SettingsSection.PLAYBACK),
+                                torrServeUpgradedToHttps = state.torrServeUpgradedToHttps,
                                 isTorrServeConnected = state.isTorrServeConnected,
                                 torrServeBaseUrl = state.torrServeBaseUrl,
                                 torrServeLogin = state.torrServeLogin,

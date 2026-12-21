@@ -32,6 +32,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeClient
+import com.kraat.lostfilmnewtv.platform.torrserve.parseServerAddress
 import com.kraat.lostfilmnewtv.playback.WatchedMarkingMode
 import com.kraat.lostfilmnewtv.ui.home.requestFocusWhenReady
 import com.kraat.lostfilmnewtv.ui.theme.HomeAccentGold
@@ -49,6 +50,7 @@ internal fun TorrServeSettingsSection(
     onPhoneAddressHandled: () -> Unit,
     railRequester: FocusRequester,
     isTorrServeConnected: Boolean,
+    torrServeUpgradedToHttps: Boolean,
     torrServeBaseUrl: String,
     torrServeLogin: String,
     torrServePassword: String,
@@ -93,6 +95,8 @@ internal fun TorrServeSettingsSection(
         }
     }
 
+    val serverAddress = remember(torrServeBaseUrl) { parseServerAddress(torrServeBaseUrl) }
+    val warnHttp = serverAddress?.externalHttp == true && !torrServeUpgradedToHttps
     val showCredentials = TorrServeClient.MATRIX in installedClients
     SettingsOptionsSection {
         val title = if (showCredentials) "TorrServe · MatriX / SiLO" else "SiLO"
@@ -107,9 +111,7 @@ internal fun TorrServeSettingsSection(
         // группу, которая при вводе адреса сдвигает слоты последующих элементов.
         val enterAddressText = stringResource(R.string.settings_torrserve_enter_address)
         SettingsOverviewCard(
-            title =
-            normalizeTorrServeBaseUrl(torrServeBaseUrl)
-                ?: enterAddressText,
+            title = serverAddress?.baseUrl ?: enterAddressText,
             tag = "settings-torrserve-overview",
             modifier = Modifier.background(HomePanelSurface, LostFilmShapes.Medium).padding(8.dp),
         ) {
@@ -130,6 +132,13 @@ internal fun TorrServeSettingsSection(
                     else -> uncheckedText
                 }
                 SettingsOverviewValue(text = status)
+                if (isTorrServeConnected && torrServeUpgradedToHttps) {
+                    SettingsOverviewValue(stringResource(R.string.torr_https_upgrade), colors.statusSuccess)
+                } else if (isTorrServeConnected && serverAddress?.baseUrl?.startsWith("https://") == true) {
+                    SettingsOverviewValue(stringResource(R.string.torr_https_connected), colors.statusSuccess)
+                } else if (warnHttp && !expanded) {
+                    SettingsOverviewValue(stringResource(R.string.torr_http_short), HomeAccentGold)
+                }
             }
             if (isTorrServeClientAvailable == false && !isTorrServeConnected) {
                 SettingsOverviewValue(
@@ -208,25 +217,33 @@ internal fun TorrServeSettingsSection(
                     onPhoneAddressHandled()
                 }
             }
-            LaunchedEffect(addressVisibility) {
+            LaunchedEffect(addressVisibility, warnHttp) {
                 if (!focusSaveAfterPhoneInput) addressVisibility.bringIntoView()
             }
             Column(
                 modifier = Modifier.focusGroup(),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                SettingsTextField(
-                    value = torrServeBaseUrl,
-                    onValueChange = onTorrServeBaseUrlChanged,
-                    label = stringResource(R.string.settings_torrserve_address_label),
-                    tag = address.toTag(),
-                    onFocused = { onActionFocused(address) },
-                    modifier = fieldFocus(
-                        address,
-                        configure,
-                        if (showCredentials) login else save,
-                    ).bringIntoViewRequester(addressVisibility),
-                )
+                Column(
+                    modifier = Modifier.bringIntoViewRequester(addressVisibility),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    SettingsTextField(
+                        value = torrServeBaseUrl,
+                        onValueChange = onTorrServeBaseUrlChanged,
+                        label = stringResource(R.string.settings_torrserve_address_label),
+                        tag = address.toTag(),
+                        onFocused = { onActionFocused(address) },
+                        modifier = fieldFocus(
+                            address,
+                            configure,
+                            if (showCredentials) login else save,
+                        ),
+                    )
+                    if (warnHttp) {
+                        SettingsOverviewValue(stringResource(R.string.torr_http_warning), HomeAccentGold)
+                    }
+                }
                 if (showCredentials) {
                     SettingsTextField(
                         value = torrServeLogin,

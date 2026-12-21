@@ -88,6 +88,7 @@ internal class TorrServeAndMirrorSettingsController(
                 torrServeStatusText = null,
                 isCheckingTorrServe = false,
                 isTorrServeConnected = false,
+                torrServeUpgradedToHttps = false,
             )
         }
         refreshTorrServeChanges()
@@ -305,6 +306,7 @@ internal class TorrServeAndMirrorSettingsController(
             it.copy(
                 isCheckingTorrServe = true,
                 isTorrServeConnected = false,
+                torrServeUpgradedToHttps = false,
                 torrServeStatusText = strings[R.string.torr_checking],
             )
         }
@@ -334,6 +336,7 @@ internal class TorrServeAndMirrorSettingsController(
                     else -> strings[R.string.torr_no_response]
                 }
                 it.copy(
+                    torrServeUpgradedToHttps = result?.upgradedToHttps == true,
                     isTorrServeConnected = result?.isEndpointReachable == true,
                     torrServeStatusText = message,
                     isCheckingTorrServe = false,

@@ -621,6 +621,15 @@ class SettingsViewModelTest {
 
     @Test
     fun phoneAddressChangesOnlyDraftUntilSave() = runTest(dispatcher) {
+        checkPhoneAddress("nas.local:8090", "http://nas.local:8090", warn = false)
+    }
+
+    @Test
+    fun phoneAddressWarnsBeforeSavingExternalHttp() = runTest(dispatcher) {
+        checkPhoneAddress("http://example.org:8090", "http://example.org:8090", warn = true)
+    }
+
+    private suspend fun TestScope.checkPhoneAddress(input: String, expected: String, warn: Boolean) {
         val viewModel = createViewModel(
             installedVersion = "1.0.0",
             initialPlaybackQuality = PlaybackQualityPreference.Q1080,
@@ -638,24 +647,24 @@ class SettingsViewModelTest {
         val session = viewModel.uiState.value.phoneAddressInput as PhoneAddressInput.Waiting
         val url = session.url.toHttpUrl()
         val form = FormBody.Builder().add("t", requireNotNull(url.fragment).removePrefix("t="))
-            .add("address", "nas.local:8090").build()
+            .add("address", input).build()
         val request = Request.Builder().url(
             requireNotNull(url.resolve("/address")),
         ).post(form).build()
         OkHttpClient().newCall(request).execute().use {
             assertEquals(200, it.code)
-            it.body?.string()
+            assertEquals(warn, it.body.string().contains("без шифрования"))
         }
         awaitPhoneAddress(viewModel)
 
         assertEquals(PhoneAddressInput.Received, viewModel.uiState.value.phoneAddressInput)
-        assertEquals("http://nas.local:8090", viewModel.uiState.value.torrServeBaseUrl)
+        assertEquals(expected, viewModel.uiState.value.torrServeBaseUrl)
         assertEquals("viewer", viewModel.uiState.value.torrServeLogin)
         assertEquals(original, store.readTorrServeBaseUrl())
 
         viewModel.onSaveTorrServeBaseUrlClick()
         advanceUntilIdle()
-        assertEquals("http://nas.local:8090", store.readTorrServeBaseUrl())
+        assertEquals(expected, store.readTorrServeBaseUrl())
     }
 
     @Test

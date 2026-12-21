@@ -100,8 +100,8 @@ object AppModule {
     fun provideTorrServeEndpointChecker(
         okHttpClient: OkHttpClient,
         probe: TorrServeAvailabilityProbe,
-        silo: com.kraat.lostfilmnewtv.platform.torrserve.SiloServerClient,
-    ): TorrServeEndpointChecker = OkHttpTorrServeEndpointChecker(okHttpClient, probe, silo = silo)
+        server: com.kraat.lostfilmnewtv.platform.torrserve.TorrentServerClient,
+    ): TorrServeEndpointChecker = OkHttpTorrServeEndpointChecker(okHttpClient, probe, server = server)
 
     @Provides
     @Singleton
@@ -116,10 +116,10 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideSiloServerClient(
+    fun provideTorrentServerClient(
         okHttpClient: OkHttpClient,
-    ): com.kraat.lostfilmnewtv.platform.torrserve.SiloServerClient =
-        com.kraat.lostfilmnewtv.platform.torrserve.SiloServerClient(okHttpClient)
+    ): com.kraat.lostfilmnewtv.platform.torrserve.TorrentServerClient =
+        com.kraat.lostfilmnewtv.platform.torrserve.TorrentServerClient(okHttpClient)
 
     @Provides
     @Singleton
@@ -129,7 +129,7 @@ object AppModule {
         probe: TorrServeAvailabilityProbe,
         launcher: TorrServeLauncher,
         torrentDownloader: TorrServeTorrentDownloader,
-        siloServerClient: com.kraat.lostfilmnewtv.platform.torrserve.SiloServerClient,
+        serverClient: com.kraat.lostfilmnewtv.platform.torrserve.TorrentServerClient,
         playbackPreferencesStore: PlaybackPreferencesStore,
     ): TorrServeActionHandler = TorrServeActionHandler(
         builder = linkBuilder,
@@ -137,8 +137,8 @@ object AppModule {
         launcher = launcher,
         torrentDownloader = torrentDownloader,
         clientResolver = probe,
-        siloServerBaseUrl = { playbackPreferencesStore.readTorrServeBaseUrl() },
-        siloServerClient = siloServerClient,
+        serverBaseUrl = { playbackPreferencesStore.readTorrServeBaseUrl() },
+        serverClient = serverClient,
     )
 
     // endregion

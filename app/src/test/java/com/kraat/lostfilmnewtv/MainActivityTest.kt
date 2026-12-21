@@ -237,8 +237,8 @@ object MainActivityTestAppModule {
 
     @Provides
     @Singleton
-    fun provideSiloServerClient(): com.kraat.lostfilmnewtv.platform.torrserve.SiloServerClient =
-        com.kraat.lostfilmnewtv.platform.torrserve.SiloServerClient(OkHttpClient())
+    fun provideTorrentServerClient(): com.kraat.lostfilmnewtv.platform.torrserve.TorrentServerClient =
+        com.kraat.lostfilmnewtv.platform.torrserve.TorrentServerClient(OkHttpClient())
 
     @Provides
     @Singleton

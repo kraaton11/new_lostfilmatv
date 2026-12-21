@@ -15,6 +15,9 @@ import java.net.URI
 import kotlinx.coroutines.test.runTest
 import okhttp3.Credentials
 import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.Assert.assertEquals
@@ -32,20 +35,52 @@ class TorrServeEndpointCheckerTest {
     }
 
     @Test
-    fun siloUsesOnlyPingOnConfiguredPortAndRejectsUnrelatedHttpServices() = runTest {
+    fun onlySuccessfulHttpsUpgradeReportsRedirect() = runTest {
         MockWebServer().use { server ->
-            server.enqueue(MockResponse().setBody("unrelated"))
+            val base = server.url("/").toString()
+            val target = base.replaceFirst("http:", "https:") + "echo"
+            for (code in listOf(200, 403)) {
+                server.enqueue(MockResponse().setResponseCode(404))
+                server.enqueue(MockResponse().setResponseCode(307).setHeader("Location", target))
+                val transport = OkHttpClient.Builder().addInterceptor { chain ->
+                    Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1)
+                        .code(code).message("Test").body("MatriX.152".toResponseBody()).build()
+                }.build()
+                val result = OkHttpTorrServeEndpointChecker(transport, Clients()).check(base)
+                assertEquals(code == 200, result.upgradedToHttps)
+                assertEquals(code == 200, result.isEndpointReachable)
+            }
+        }
+    }
+
+    @Test
+    fun rejectsUnrelatedHttpServicesBeforeRecognizingSilo() = runTest {
+        MockWebServer().use { server ->
+            repeat(2) { server.enqueue(MockResponse().setBody("unrelated")) }
             server.enqueue(MockResponse().setBody("""{"status":"ok"}"""))
             val checker =
                 OkHttpTorrServeEndpointChecker(OkHttpClient(), Clients(TorrServeClient.SILO))
             val address = server.url("/").toString()
-            assertFalse(checker.check(address, "name", "password").isEndpointReachable)
+            assertFalse(checker.check(address).isEndpointReachable)
             assertTrue(checker.check(address).isEndpointReachable)
-            repeat(2) {
+            for (path in listOf("/api/system/ping", "/echo", "/api/system/ping")) {
                 val request = server.takeRequest()
-                assertEquals("/api/system/ping", request.path)
+                assertEquals(path, request.path)
                 assertEquals(null, request.getHeader("Authorization"))
             }
+        }
+    }
+
+    @Test
+    fun standaloneMatrixNeedsNoInstalledClient() = runTest {
+        MockWebServer().use { server ->
+            server.enqueue(MockResponse().setResponseCode(404))
+            server.enqueue(MockResponse().setBody("MatriX.152"))
+            val result = OkHttpTorrServeEndpointChecker(OkHttpClient(), Clients())
+                .check(server.url("/").toString())
+            assertFalse(result.isAppInstalled)
+            assertTrue(result.isEndpointReachable)
+            assertEquals(TorrServeClient.MATRIX, result.client)
         }
     }
 
@@ -65,11 +100,14 @@ class TorrServeEndpointCheckerTest {
     }
 
     @Test
-    fun onlyAnonymousEchoCanSelectPublicAddress() {
+    fun publicHttpOnlyAllowsMatrixProbeAndAddWithoutAuthorization() {
         val publicIp = InetAddress.getByName("203.0.113.10")
         val localIp = InetAddress.getByName("192.168.1.10")
         val remote = listOf(publicIp)
         assertEquals(publicIp, LanAddressPolicy.selectServer(remote, "/echo", null, null))
+        assertEquals(publicIp, LanAddressPolicy.selectServer(remote, "/torrents", null, "payload"))
+        assertEquals(null, LanAddressPolicy.selectServer(remote, "/torrents", "Basic abc", "payload"))
+        assertEquals(null, LanAddressPolicy.selectServer(remote, "/api/torrents", null, "payload"))
         assertEquals(null, LanAddressPolicy.selectServer(remote, "/echo", "Basic abc", null))
         assertEquals(null, LanAddressPolicy.selectServer(remote, "/echo", null, "payload"))
         assertEquals(null, LanAddressPolicy.selectServer(remote, "/api/system/ping", null, null))

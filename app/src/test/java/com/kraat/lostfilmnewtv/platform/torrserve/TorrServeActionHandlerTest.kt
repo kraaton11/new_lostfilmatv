@@ -158,8 +158,8 @@ class TorrServeActionHandlerTest {
             mainDispatcher = Dispatchers.Unconfined,
             torrentDownloader = downloader,
             clientResolver = FakeClientResolver(TorrServeClient.MATRIX),
-            siloServerClient = SiloServerClient(OkHttpClient()),
-            siloServerBaseUrl = { "" },
+            serverClient = TorrentServerClient(OkHttpClient()),
+            serverBaseUrl = { "" },
         )
         val context = Robolectric.buildActivity(android.app.Activity::class.java).get()
 
@@ -280,8 +280,8 @@ class TorrServeActionHandlerTest {
             ioDispatcher = Dispatchers.Unconfined,
             mainDispatcher = Dispatchers.Unconfined,
             clientResolver = FakeClientResolver(null),
-            siloServerClient = SiloServerClient(OkHttpClient()),
-            siloServerBaseUrl = { "" },
+            serverClient = TorrentServerClient(OkHttpClient()),
+            serverBaseUrl = { "" },
         )
         val context = Robolectric.buildActivity(android.app.Activity::class.java).get()
 
@@ -322,8 +322,8 @@ class TorrServeActionHandlerTest {
                 mainDispatcher = Dispatchers.Unconfined,
                 torrentDownloader = RecordingDownloader(SampleTorrent.bytes()),
                 clientResolver = FakeClientsResolver(clients),
-                siloServerClient = SiloServerClient(OkHttpClient()),
-                siloServerBaseUrl = { server.url("/").toString() },
+                serverClient = TorrentServerClient(OkHttpClient()),
+                serverBaseUrl = { server.url("/").toString() },
             )
             val context = Robolectric.buildActivity(android.app.Activity::class.java).get()
             val expected = if (videoLaunches) {
@@ -338,13 +338,44 @@ class TorrServeActionHandlerTest {
     }
 
     @Test
+    fun matrixStreamsDirectlyWithoutInstalledClient() = runBlocking {
+        MockWebServer().use { server ->
+            val hash = "a".repeat(40)
+            server.enqueue(MockResponse().setResponseCode(404))
+            server.enqueue(MockResponse().setBody("MatriX.152"))
+            server.enqueue(MockResponse().setBody("""{"hash":"$hash"}"""))
+            val launcher = RecordingLauncher()
+            val handler = TorrServeActionHandler(
+                builder = FakeBuilder("https://example.org/test.torrent"),
+                probe = FakeAvailabilityChecker(false),
+                launcher = launcher,
+                mainDispatcher = Dispatchers.Unconfined,
+                torrentDownloader = RecordingDownloader(SampleTorrent.bytes()),
+                serverClient = TorrentServerClient(OkHttpClient()),
+                serverBaseUrl = { server.url("/").toString() },
+            )
+            val context = Robolectric.buildActivity(android.app.Activity::class.java).get()
+            assertEquals(TorrServeOpenResult.Success, handler.open(context, "test", "Title", ""))
+            assertNull(launcher.launchedClient)
+            assertEquals(server.url("/stream?link=$hash&index=1&play").toString(), launcher.videoUrl)
+            assertEquals("/api/system/ping", server.takeRequest().path)
+            assertEquals("/echo", server.takeRequest().path)
+            val add = server.takeRequest()
+            assertEquals("/torrents", add.path)
+            assertEquals("POST", add.method)
+            val body = add.body.readUtf8()
+            check(body.contains("\"action\":\"add\"") && body.contains("magnet:?xt="))
+        }
+    }
+
+    @Test
     fun usesLocalClientWhenServerIsUnavailableOrRejectsMagnet() = runBlocking {
         for (serverAvailable in listOf(false, true)) {
             MockWebServer().use { server ->
                 server.enqueue(
                     MockResponse().setBody(if (serverAvailable) """{"status":"ok"}""" else "{}"),
                 )
-                if (serverAvailable) server.enqueue(MockResponse().setResponseCode(400))
+                server.enqueue(MockResponse().setResponseCode(400))
                 val launcher = RecordingLauncher()
                 val handler = TorrServeActionHandler(
                     builder = FakeBuilder("https://example.org/test.torrent"),
@@ -353,8 +384,8 @@ class TorrServeActionHandlerTest {
                     mainDispatcher = Dispatchers.Unconfined,
                     torrentDownloader = RecordingDownloader(SampleTorrent.bytes()),
                     clientResolver = FakeClientsResolver(listOf(TorrServeClient.MATRIX)),
-                    siloServerClient = SiloServerClient(OkHttpClient()),
-                    siloServerBaseUrl = { server.url("/").toString() },
+                    serverClient = TorrentServerClient(OkHttpClient()),
+                    serverBaseUrl = { server.url("/").toString() },
                 )
                 val context = Robolectric.buildActivity(android.app.Activity::class.java).get()
 
@@ -362,7 +393,7 @@ class TorrServeActionHandlerTest {
                 assertEquals(TorrServeOpenResult.Success, result)
                 assertEquals(TorrServeClient.MATRIX, launcher.launchedClient)
                 assertNull(launcher.videoUrl)
-                assertEquals(if (serverAvailable) 2 else 1, server.requestCount)
+                assertEquals(2, server.requestCount)
             }
         }
     }

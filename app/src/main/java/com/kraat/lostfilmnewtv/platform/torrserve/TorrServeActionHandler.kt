@@ -17,8 +17,8 @@ class TorrServeActionHandler(
     private val mainDispatcher: CoroutineDispatcher = Dispatchers.Main,
     private val torrentDownloader: TorrServeTorrentDownloader? = null,
     private val clientResolver: TorrServeClientResolver? = null,
-    private val siloServerBaseUrl: () -> String = { "" },
-    private val siloServerClient: SiloServerClient? = null,
+    private val serverBaseUrl: () -> String = { "" },
+    private val serverClient: TorrentServerClient? = null,
 ) {
     suspend fun open(
         context: Context,
@@ -28,16 +28,15 @@ class TorrServeActionHandler(
     ): TorrServeOpenResult {
         val builtUrl = builder.build(rawUrl) ?: return TorrServeOpenResult.LaunchError
 
-        // SiLO выдаёт видеопоток напрямую, без Android-клиента TorrServe.
-        val baseUrl = siloServerBaseUrl().trim()
-        val serverAvailable = baseUrl.isNotBlank() && siloServerClient?.isAvailable(baseUrl) == true
-        if (serverAvailable) {
-            openViaSiloServer(context, builtUrl, title, poster, baseUrl)?.let { return it }
+        val baseUrl = serverBaseUrl().trim()
+        val server = serverClient?.detect(baseUrl)
+        if (server != null) {
+            openViaServer(context, builtUrl, title, poster, server)?.let { return it }
         }
 
         val clients = resolveClients()
         if (clients.isEmpty()) {
-            return if (serverAvailable) {
+            return if (server != null) {
                 TorrServeOpenResult.LaunchError
             } else {
                 TorrServeOpenResult.Unavailable
@@ -57,14 +56,15 @@ class TorrServeActionHandler(
         return TorrServeOpenResult.LaunchError
     }
 
-    private suspend fun openViaSiloServer(
+    private suspend fun openViaServer(
         context: Context,
         builtUrl: String,
         title: String,
         poster: String,
-        siloBaseUrl: String,
+        endpoint: ServerEndpoint,
     ): TorrServeOpenResult? {
         val taggedTitle = if (title.isNotBlank()) "[LF] $title" else ""
+        val server = endpoint.client
         val magnet = try {
             withContext(ioDispatcher) {
                 if (builtUrl.startsWith("magnet:", ignoreCase = true)) {
@@ -74,26 +74,26 @@ class TorrServeActionHandler(
                 }
             }
         } catch (error: IOException) {
-            Log.w(TAG, "Could not build magnet for SiLO server", error)
+            Log.w(TAG, "Could not build magnet for $server server", error)
             null
         } catch (error: CancellationException) {
             throw error
         } catch (error: RuntimeException) {
-            Log.w(TAG, "Could not build magnet for SiLO server", error)
+            Log.w(TAG, "Could not build magnet for $server server", error)
             null
         } ?: return null
 
         val streamUrl = try {
             withContext(ioDispatcher) {
-                siloServerClient?.addMagnetAndGetStreamUrl(siloBaseUrl, magnet, taggedTitle, poster)
+                serverClient?.addMagnetAndGetStreamUrl(endpoint.baseUrl, magnet, taggedTitle, poster, server)
             }
         } catch (error: IOException) {
-            Log.w(TAG, "SiLO server add failed, falling back to local clients", error)
+            Log.w(TAG, "$server server add failed, falling back to local clients", error)
             null
         } catch (error: CancellationException) {
             throw error
         } catch (error: RuntimeException) {
-            Log.w(TAG, "SiLO server add failed, falling back to local clients", error)
+            Log.w(TAG, "$server server add failed, falling back to local clients", error)
             null
         }
 
