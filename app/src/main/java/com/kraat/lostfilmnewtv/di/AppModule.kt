@@ -16,6 +16,7 @@ import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeAvailabilityProbe
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeLauncher
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeLinkBuilder
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeTorrentDownloader
+import com.kraat.lostfilmnewtv.platform.torrserve.TorrentServerClient
 import com.kraat.lostfilmnewtv.playback.PlaybackPreferencesStore
 import com.kraat.lostfilmnewtv.tvchannel.AndroidHomeChannelPublisher
 import com.kraat.lostfilmnewtv.tvchannel.HomeChannelBackgroundRefreshRunner
@@ -100,8 +101,9 @@ object AppModule {
     fun provideTorrServeEndpointChecker(
         okHttpClient: OkHttpClient,
         probe: TorrServeAvailabilityProbe,
-        silo: com.kraat.lostfilmnewtv.platform.torrserve.SiloServerClient,
-    ): TorrServeEndpointChecker = OkHttpTorrServeEndpointChecker(okHttpClient, probe, silo = silo)
+        server: TorrentServerClient,
+    ): TorrServeEndpointChecker =
+        OkHttpTorrServeEndpointChecker(okHttpClient, probe, server = server)
 
     @Provides
     @Singleton
@@ -116,10 +118,8 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideSiloServerClient(
-        okHttpClient: OkHttpClient,
-    ): com.kraat.lostfilmnewtv.platform.torrserve.SiloServerClient =
-        com.kraat.lostfilmnewtv.platform.torrserve.SiloServerClient(okHttpClient)
+    fun provideTorrentServerClient(okHttpClient: OkHttpClient): TorrentServerClient =
+        TorrentServerClient(okHttpClient)
 
     @Provides
     @Singleton
@@ -129,7 +129,7 @@ object AppModule {
         probe: TorrServeAvailabilityProbe,
         launcher: TorrServeLauncher,
         torrentDownloader: TorrServeTorrentDownloader,
-        siloServerClient: com.kraat.lostfilmnewtv.platform.torrserve.SiloServerClient,
+        serverClient: TorrentServerClient,
         playbackPreferencesStore: PlaybackPreferencesStore,
     ): TorrServeActionHandler = TorrServeActionHandler(
         builder = linkBuilder,
@@ -137,8 +137,9 @@ object AppModule {
         launcher = launcher,
         torrentDownloader = torrentDownloader,
         clientResolver = probe,
-        siloServerBaseUrl = { playbackPreferencesStore.readTorrServeBaseUrl() },
-        siloServerClient = siloServerClient,
+        serverBaseUrl = playbackPreferencesStore::readTorrServeBaseUrl,
+        matrixAuthorization = playbackPreferencesStore::readMatrixAuthorization,
+        serverClient = serverClient,
     )
 
     // endregion

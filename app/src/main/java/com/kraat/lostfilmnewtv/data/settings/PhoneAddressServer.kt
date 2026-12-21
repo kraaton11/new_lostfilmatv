@@ -5,6 +5,7 @@ import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.data.network.LanHttpServer
 import com.kraat.lostfilmnewtv.data.network.findLanIpv4
 import com.kraat.lostfilmnewtv.data.network.newLanSessionToken
+import com.kraat.lostfilmnewtv.platform.torrserve.parseServerAddress
 import java.io.IOException
 import java.security.MessageDigest
 import java.util.concurrent.atomic.AtomicBoolean
@@ -84,7 +85,14 @@ class PhoneAddressServer internal constructor(
                 return text(Status.GONE, strings[R.string.phone_address_used])
             }
 
-            val body = strings[R.string.phone_address_sent].toByteArray()
+            val body = buildString {
+                append(strings[R.string.phone_address_sent])
+                if (form == Form.TORRSERVE &&
+                    parseServerAddress(normalized)?.externalHttp == true
+                ) {
+                    append(" ").append(strings[R.string.torr_http_warning])
+                }
+            }.toByteArray()
             return Response(Status.OK, "text/plain; charset=utf-8", body) {
                 address.complete(normalized)
             }.withHeaders()

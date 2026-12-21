@@ -1,20 +1,16 @@
 package com.kraat.lostfilmnewtv.ui.settings
 
-import com.kraat.lostfilmnewtv.data.network.LanHttpClient
-import com.kraat.lostfilmnewtv.platform.torrserve.SiloServerClient
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeAvailabilityChecker
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeClient
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeClientResolver
-import java.io.IOException
-import java.util.concurrent.TimeUnit
+import com.kraat.lostfilmnewtv.platform.torrserve.TorrentServerClient
+import com.kraat.lostfilmnewtv.platform.torrserve.normalizeServerBaseUrl
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.Credentials
-import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
-import okhttp3.Request
 
 data class TorrServeEndpointCheck(
     val normalizedBaseUrl: String?,
@@ -22,6 +18,7 @@ data class TorrServeEndpointCheck(
     val isEndpointReachable: Boolean,
     val isAuthorizationRejected: Boolean = false,
     val client: TorrServeClient? = null,
+    val upgradedToHttps: Boolean = false,
 )
 
 interface TorrServeEndpointChecker {
@@ -36,10 +33,10 @@ interface TorrServeEndpointChecker {
 }
 
 class OkHttpTorrServeEndpointChecker(
-    private val okHttpClient: OkHttpClient,
+    okHttpClient: OkHttpClient,
     private val availabilityChecker: TorrServeAvailabilityChecker,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
-    private val silo: SiloServerClient = SiloServerClient(okHttpClient),
+    private val server: TorrentServerClient = TorrentServerClient(okHttpClient),
 ) : TorrServeEndpointChecker {
     override suspend fun isClientAvailable(): Boolean = availabilityChecker.isAvailable()
 
@@ -55,8 +52,8 @@ class OkHttpTorrServeEndpointChecker(
         val normalized = normalizeTorrServeBaseUrl(baseUrl)
         val clients = installedClients()
         val appInstalled = clients.isNotEmpty()
-        val siloAvailable = normalized != null && silo.isAvailable(normalized)
-        if (siloAvailable || TorrServeClient.MATRIX !in clients) {
+        val siloAvailable = normalized != null && server.isSiloAvailable(normalized)
+        if (siloAvailable) {
             return@withContext TorrServeEndpointCheck(
                 normalized,
                 appInstalled,
@@ -64,65 +61,27 @@ class OkHttpTorrServeEndpointChecker(
                 client = TorrServeClient.SILO,
             )
         }
-        val status = normalized?.let { responseStatus(it, login, password) }
+        val auth = if (login.isEmpty() &&
+            password.isEmpty()
+        ) {
+            null
+        } else {
+            Credentials.basic(login, password)
+        }
+        val probe = normalized?.let { server.probeMatrix(it, auth) }
+        val status = probe?.status
         TorrServeEndpointCheck(
             normalizedBaseUrl = normalized,
             isAppInstalled = appInstalled,
             client = TorrServeClient.MATRIX,
             isEndpointReachable = status in 200..299,
+            upgradedToHttps = status in 200..299 && probe?.baseUrl != normalized,
             isAuthorizationRejected = status == 401 || status == 403,
         )
     }
-
-    private suspend fun responseStatus(baseUrl: String, login: String, password: String): Int? {
-        val echoUrl = baseUrl.toHttpUrl().newBuilder().encodedPath("/echo").build()
-        val clientBuilder = okHttpClient.newBuilder()
-            .followRedirects(false)
-            .followSslRedirects(false)
-            .connectTimeout(2, TimeUnit.SECONDS)
-            .readTimeout(2, TimeUnit.SECONDS)
-            .callTimeout(3, TimeUnit.SECONDS)
-        val client = clientBuilder.build()
-        val request = Request.Builder().url(echoUrl).apply {
-            if (login.isNotEmpty() || password.isNotEmpty()) {
-                header("Authorization", Credentials.basic(login, password))
-            }
-        }.build()
-        return try {
-            if (echoUrl.isHttps) {
-                client.newCall(request).execute().use { it.code }
-            } else {
-                val auth = request.header("Authorization")
-                LanHttpClient(ECHO_TIMEOUT_MS, ECHO_TIMEOUT_MS, okHttpClient.dns)
-                    .request(echoUrl, authorization = auth) { code, _ -> code }
-            }
-        } catch (error: IOException) {
-            null
-        } catch (error: IllegalArgumentException) {
-            null
-        }
-    }
 }
 
-private const val ECHO_TIMEOUT_MS = 2_000
-
-fun normalizeTorrServeBaseUrl(raw: String): String? {
-    val withScheme = raw.trim()
-        .takeIf { it.isNotBlank() }
-        ?.let { if ("://" in it) it else "http://$it" }
-        ?: return null
-    val parsed = withScheme.toHttpUrlOrNull() ?: return null
-    if (parsed.host.isBlank()) return null
-    return parsed.newBuilder()
-        .username("")
-        .password("")
-        .encodedPath("/")
-        .query(null)
-        .fragment(null)
-        .build()
-        .toString()
-        .trimEnd('/')
-}
+fun normalizeTorrServeBaseUrl(raw: String): String? = normalizeServerBaseUrl(raw)
 
 /**
  * Normalizes a user-entered LostFilm host. Accepts a bare host or a full URL, adds the

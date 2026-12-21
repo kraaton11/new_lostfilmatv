@@ -27,6 +27,8 @@ data class SettingsUiState(
     val hasUnsavedTorrServeChanges: Boolean = false,
     val installedClients: List<TorrServeClient> = emptyList(),
     val isTorrServeClientAvailable: Boolean? = null,
+    val showMatrixCredentials: Boolean = false,
+    val torrServeUpgradedToHttps: Boolean = false,
     val isTorrServeConnected: Boolean = false,
     val lostFilmHost: String = "",
     val appliedLostFilmHost: String = "",

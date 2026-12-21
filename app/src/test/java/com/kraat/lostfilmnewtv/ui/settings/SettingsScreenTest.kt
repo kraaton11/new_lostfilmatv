@@ -11,6 +11,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
@@ -44,6 +45,56 @@ import org.robolectric.shadows.ShadowDialog
 class SettingsScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
+
+    @Test
+    fun connectionStatusAndHttpWarningAreIndependent() {
+        val state = mutableStateOf(
+            SettingsUiState(
+                torrServeBaseUrl = "http://example.org:8090",
+                isTorrServeConnected = true,
+                torrServeStatusText = "MatriX подключён",
+            ),
+        )
+        composeRule.setContent {
+            LostFilmTheme {
+                SettingsScreen(
+                    state = state.value,
+                    actions = SettingsActions(
+                        onQualitySelected = {},
+                        onUpdateModeSelected = {},
+                        onChannelModeSelected = {},
+                        onCheckForUpdatesClick = {},
+                        onInstallUpdateClick = {},
+                    ),
+                )
+            }
+        }
+        val warning = composeRule.onNodeWithText("без шифрования", substring = true)
+        composeRule.onNodeWithText("MatriX подключён").assertExists()
+        warning.assertExists()
+        val configure = composeRule.onNodeWithTag("settings-torrserve-configure")
+        configure.performSemanticsAction(SemanticsActions.OnClick)
+        val recommendation = composeRule.onNodeWithText("Рекомендуем HTTPS", substring = true)
+        recommendation.assertExists()
+        composeRule.onNodeWithTag("settings-torrserve-save").assertIsEnabled()
+        configure.performSemanticsAction(SemanticsActions.OnClick)
+        recommendation.assertDoesNotExist()
+        composeRule.runOnIdle { state.value = state.value.copy(torrServeUpgradedToHttps = true) }
+        warning.assertDoesNotExist()
+        composeRule.onNodeWithText("перенаправил", substring = true).assertExists()
+        composeRule.runOnIdle {
+            state.value = SettingsUiState(torrServeBaseUrl = "https://example.org:8090")
+        }
+        val secureStatus = composeRule.onNodeWithText("Соединение защищено", substring = true)
+        secureStatus.assertDoesNotExist()
+        composeRule.runOnIdle { state.value = state.value.copy(isTorrServeConnected = true) }
+        secureStatus.assertExists()
+        composeRule.runOnIdle {
+            state.value = SettingsUiState(torrServeBaseUrl = "192.168.2.1:8090")
+        }
+        warning.assertDoesNotExist()
+        secureStatus.assertDoesNotExist()
+    }
 
     @Test
     fun touchMode_startsOnPlaybackSection() {

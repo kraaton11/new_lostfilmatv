@@ -227,10 +227,10 @@ fun SettingsOverviewCard(
 }
 
 @Composable
-fun SettingsOverviewValue(text: String) {
+fun SettingsOverviewValue(text: String, color: Color = HomeTextSecondary) {
     Text(
         text = text,
-        color = HomeTextSecondary,
+        color = color,
         fontSize = 15.sp,
     )
 }

@@ -15,6 +15,7 @@ import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeActionHandler
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeAvailabilityChecker
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeLinkBuilder
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeUrlLauncher
+import com.kraat.lostfilmnewtv.platform.torrserve.TorrentServerClient
 import com.kraat.lostfilmnewtv.playback.PlaybackPreferencesStore
 import com.kraat.lostfilmnewtv.tvchannel.AndroidTvChannelMode
 import com.kraat.lostfilmnewtv.tvchannel.HomeChannelBackgroundRefreshRunner
@@ -237,8 +238,7 @@ object MainActivityTestAppModule {
 
     @Provides
     @Singleton
-    fun provideSiloServerClient(): com.kraat.lostfilmnewtv.platform.torrserve.SiloServerClient =
-        com.kraat.lostfilmnewtv.platform.torrserve.SiloServerClient(OkHttpClient())
+    fun provideTorrentServerClient(): TorrentServerClient = TorrentServerClient(OkHttpClient())
 
     @Provides
     @Singleton

@@ -32,6 +32,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeClient
+import com.kraat.lostfilmnewtv.platform.torrserve.parseServerAddress
 import com.kraat.lostfilmnewtv.playback.WatchedMarkingMode
 import com.kraat.lostfilmnewtv.ui.home.requestFocusWhenReady
 import com.kraat.lostfilmnewtv.ui.theme.HomeAccentGold
@@ -41,27 +42,109 @@ import com.kraat.lostfilmnewtv.ui.theme.LostFilmShapes
 
 @Composable
 internal fun TorrServeSettingsSection(
-    installedClients: List<TorrServeClient>,
+    state: SettingsUiState,
+    actions: SettingsActions,
     expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
-    onStartPhoneAddressInput: () -> Unit,
-    focusSaveAfterPhoneInput: Boolean,
-    onPhoneAddressHandled: () -> Unit,
     railRequester: FocusRequester,
-    isTorrServeConnected: Boolean,
-    torrServeBaseUrl: String,
-    torrServeLogin: String,
-    torrServePassword: String,
-    hasUnsavedTorrServeChanges: Boolean,
-    isTorrServeClientAvailable: Boolean?,
-    onTorrServeLoginChanged: (String) -> Unit,
-    onTorrServePasswordChanged: (String) -> Unit,
-    torrServeStatusText: String?,
-    isCheckingTorrServe: Boolean,
-    onTorrServeBaseUrlChanged: (String) -> Unit,
-    onSaveTorrServeClick: () -> Unit,
-    onResetTorrServeClick: () -> Unit,
-    onCheckTorrServeClick: () -> Unit,
+    contentRequesters: Map<String, FocusRequester>,
+    onActionFocused: (SettingsFocusTarget) -> Unit,
+) {
+    val serverAddress =
+        remember(state.torrServeBaseUrl) { parseServerAddress(state.torrServeBaseUrl) }
+    val warnHttp = serverAddress?.externalHttp == true && !state.torrServeUpgradedToHttps
+    val showCredentials = TorrServeClient.MATRIX in state.installedClients ||
+        state.showMatrixCredentials ||
+        state.torrServeLogin.isNotEmpty() ||
+        state.torrServePassword.isNotEmpty()
+    SettingsOptionsSection {
+        SettingsGroupLabel("TorrServe · MatriX / SiLO", HomeAccentGold)
+        val enterAddressText = stringResource(R.string.settings_torrserve_enter_address)
+        SettingsOverviewCard(
+            title = serverAddress?.baseUrl ?: enterAddressText,
+            tag = "settings-torrserve-overview",
+            modifier = Modifier.background(HomePanelSurface, LostFilmShapes.Medium).padding(8.dp),
+        ) {
+            ServerStatus(
+                state,
+                serverAddress?.baseUrl?.startsWith("https://") == true,
+                warnHttp && !expanded,
+            )
+            if (state.isTorrServeClientAvailable == false && !state.isTorrServeConnected) {
+                SettingsOverviewValue(
+                    text = stringResource(R.string.settings_torrserve_client_unavailable_value),
+                )
+            }
+            if (!expanded && state.hasUnsavedTorrServeChanges) {
+                SettingsOverviewValue(text = stringResource(R.string.settings_unsaved_changes))
+            }
+            ServerButtons(
+                actions,
+                expanded,
+                onExpandedChange,
+                railRequester,
+                contentRequesters,
+                onActionFocused,
+            )
+        }
+        if (expanded) {
+            ServerFields(
+                state,
+                actions,
+                showCredentials,
+                warnHttp,
+                railRequester,
+                contentRequesters,
+                onActionFocused,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ServerStatus(state: SettingsUiState, secure: Boolean, warnHttp: Boolean) {
+    val colors = LocalLostFilmColors.current
+    val statusColor = when {
+        state.isTorrServeConnected -> colors.statusSuccess
+        !state.isCheckingTorrServe && state.torrServeStatusText != null -> colors.statusDanger
+        else -> colors.textMuted
+    }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Canvas(Modifier.size(8.dp)) { drawCircle(statusColor) }
+        // Ресурсы вычисляем безусловно: условные вызовы stringResource
+        // создают группы, которые при смене статуса сдвигают слоты кнопок.
+        val checkingText = stringResource(R.string.settings_torrserve_checking)
+        val connectedText = stringResource(R.string.settings_torrserve_connected)
+        val uncheckedText = stringResource(R.string.settings_torrserve_address_unchecked)
+        val status = when {
+            state.isCheckingTorrServe -> checkingText
+            state.torrServeStatusText != null -> state.torrServeStatusText
+            state.isTorrServeConnected -> connectedText
+            else -> uncheckedText
+        }
+        SettingsOverviewValue(text = status)
+        if (state.isTorrServeConnected && state.torrServeUpgradedToHttps) {
+            SettingsOverviewValue(stringResource(R.string.torr_https_upgrade), colors.statusSuccess)
+        } else if (state.isTorrServeConnected && secure) {
+            SettingsOverviewValue(
+                stringResource(R.string.torr_https_connected),
+                colors.statusSuccess,
+            )
+        } else if (warnHttp) {
+            SettingsOverviewValue(stringResource(R.string.torr_http_short), HomeAccentGold)
+        }
+    }
+}
+
+@Composable
+private fun ServerButtons(
+    actions: SettingsActions,
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
+    railRequester: FocusRequester,
     contentRequesters: Map<String, FocusRequester>,
     onActionFocused: (SettingsFocusTarget) -> Unit,
 ) {
@@ -71,14 +154,92 @@ internal fun TorrServeSettingsSection(
     val configure = SettingsFocusTarget.TorrServeConfigure
     val check = SettingsFocusTarget.TorrServeCheck
     val address = SettingsFocusTarget.TorrServeBaseUrl
+    val watched = SettingsFocusTarget.WatchedMarking(
+        WatchedMarkingMode.entries.last(),
+    )
+
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        SettingsRowButton(
+            title = stringResource(R.string.settings_torrserve_check_title),
+            value = "",
+            onClick = actions.onCheckTorrServeClick,
+            tag = check.toTag(),
+            onFocused = { onActionFocused(check) },
+            modifier = Modifier.weight(
+                1f,
+            ).focusRequester(requester(check)).focusProperties {
+                up = requester(watched)
+                down = if (expanded) requester(address) else FocusRequester.Cancel
+                left = railRequester
+                right = requester(phone)
+            },
+        )
+        SettingsRowButton(
+            title = stringResource(R.string.settings_torrserve_from_phone),
+            value = "",
+            onClick = actions.onStartPhoneAddressInput,
+            tag = phone.toTag(),
+            onFocused = { onActionFocused(phone) },
+            modifier = Modifier.weight(
+                1f,
+            ).focusRequester(requester(phone)).focusProperties {
+                up = requester(watched)
+                down = if (expanded) requester(address) else FocusRequester.Cancel
+                left = requester(check)
+                right = requester(configure)
+            },
+        )
+        SettingsRowButton(
+            title = stringResource(
+                if (expanded) {
+                    R.string.settings_torrserve_collapse
+                } else {
+                    R.string.settings_torrserve_configure
+                },
+            ),
+            value = "",
+            onClick = {
+                requester(configure).requestFocus()
+                onExpandedChange(!expanded)
+            },
+            tag = configure.toTag(),
+            onFocused = { onActionFocused(configure) },
+            modifier = Modifier.weight(
+                1f,
+            ).focusRequester(requester(configure)).focusProperties {
+                up = requester(watched)
+                down = if (expanded) requester(address) else FocusRequester.Cancel
+                left = requester(phone)
+                right = FocusRequester.Cancel
+            },
+        )
+    }
+}
+
+private val SettingsUiState.receivedTorrServeAddress: Boolean
+    get() = phoneAddressSection == SettingsSection.PLAYBACK &&
+        phoneAddressInput == PhoneAddressInput.Received
+
+@Composable
+private fun ServerFields(
+    state: SettingsUiState,
+    actions: SettingsActions,
+    showCredentials: Boolean,
+    warnHttp: Boolean,
+    railRequester: FocusRequester,
+    contentRequesters: Map<String, FocusRequester>,
+    onActionFocused: (SettingsFocusTarget) -> Unit,
+) {
+    fun requester(target: SettingsFocusTarget) = contentRequesters.getValue(target.toTag())
+
+    val configure = SettingsFocusTarget.TorrServeConfigure
+    val address = SettingsFocusTarget.TorrServeBaseUrl
     val login = SettingsFocusTarget.TorrServeLogin
     val password = SettingsFocusTarget.TorrServePassword
     val visibility = SettingsFocusTarget.TorrServePasswordVisibility
     val save = SettingsFocusTarget.TorrServeSave
     val reset = SettingsFocusTarget.TorrServeReset
-    val watched = SettingsFocusTarget.WatchedMarking(
-        WatchedMarkingMode.entries.last(),
-    )
+    val lastField = if (showCredentials) visibility else address
 
     fun fieldFocus(
         target: SettingsFocusTarget,
@@ -93,214 +254,117 @@ internal fun TorrServeSettingsSection(
         }
     }
 
-    val showCredentials = TorrServeClient.MATRIX in installedClients
-    SettingsOptionsSection {
-        val title = if (showCredentials) "TorrServe · MatriX / SiLO" else "SiLO"
-        SettingsGroupLabel(title, HomeAccentGold)
-        val colors = LocalLostFilmColors.current
-        val statusColor = when {
-            isTorrServeConnected -> colors.statusSuccess
-            !isCheckingTorrServe && torrServeStatusText != null -> colors.statusDanger
-            else -> colors.textMuted
+    val focusSaveAfterPhoneInput = state.receivedTorrServeAddress
+    var showPassword by remember { mutableStateOf(false) }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { showPassword = false }
+    val addressVisibility = remember { BringIntoViewRequester() }
+    val saveVisibility = remember { BringIntoViewRequester() }
+    LaunchedEffect(focusSaveAfterPhoneInput) {
+        if (focusSaveAfterPhoneInput) {
+            saveVisibility.bringIntoView()
+            requestFocusWhenReady(requester(save))
+            actions.onClosePhoneAddressInput()
         }
-        // Ресурс вычисляем безусловно: условный вызов stringResource создаёт
-        // группу, которая при вводе адреса сдвигает слоты последующих элементов.
-        val enterAddressText = stringResource(R.string.settings_torrserve_enter_address)
-        SettingsOverviewCard(
-            title =
-            normalizeTorrServeBaseUrl(torrServeBaseUrl)
-                ?: enterAddressText,
-            tag = "settings-torrserve-overview",
-            modifier = Modifier.background(HomePanelSurface, LostFilmShapes.Medium).padding(8.dp),
+    }
+    LaunchedEffect(addressVisibility, warnHttp) {
+        if (!focusSaveAfterPhoneInput) addressVisibility.bringIntoView()
+    }
+    Column(
+        modifier = Modifier.focusGroup(),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Column(
+            modifier = Modifier.bringIntoViewRequester(addressVisibility),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Canvas(Modifier.size(8.dp)) { drawCircle(statusColor) }
-                // Ресурсы вычисляем безусловно: условные вызовы stringResource
-                // создают группы, которые при смене статуса сдвигают слоты кнопок.
-                val checkingText = stringResource(R.string.settings_torrserve_checking)
-                val connectedText = stringResource(R.string.settings_torrserve_connected)
-                val uncheckedText = stringResource(R.string.settings_torrserve_address_unchecked)
-                val status = when {
-                    isCheckingTorrServe -> checkingText
-                    torrServeStatusText != null -> torrServeStatusText
-                    isTorrServeConnected -> connectedText
-                    else -> uncheckedText
-                }
-                SettingsOverviewValue(text = status)
-            }
-            if (isTorrServeClientAvailable == false && !isTorrServeConnected) {
-                SettingsOverviewValue(
-                    text = stringResource(R.string.settings_torrserve_client_unavailable_value),
-                )
-            }
-            if (!expanded && hasUnsavedTorrServeChanges) {
-                SettingsOverviewValue(text = stringResource(R.string.settings_unsaved_changes))
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                SettingsRowButton(
-                    title = stringResource(R.string.settings_torrserve_check_title),
-                    value = "",
-                    onClick = onCheckTorrServeClick,
-                    tag = check.toTag(),
-                    onFocused = { onActionFocused(check) },
-                    modifier = Modifier.weight(
-                        1f,
-                    ).focusRequester(requester(check)).focusProperties {
-                        up = requester(watched)
-                        down = if (expanded) requester(address) else FocusRequester.Cancel
-                        left = railRequester
-                        right = requester(phone)
-                    },
-                )
-                SettingsRowButton(
-                    title = stringResource(R.string.settings_torrserve_from_phone),
-                    value = "",
-                    onClick = onStartPhoneAddressInput,
-                    tag = phone.toTag(),
-                    onFocused = { onActionFocused(phone) },
-                    modifier = Modifier.weight(
-                        1f,
-                    ).focusRequester(requester(phone)).focusProperties {
-                        up = requester(watched)
-                        down = if (expanded) requester(address) else FocusRequester.Cancel
-                        left = requester(check)
-                        right = requester(configure)
-                    },
-                )
-                SettingsRowButton(
-                    title = stringResource(
-                        if (expanded) {
-                            R.string.settings_torrserve_collapse
-                        } else {
-                            R.string.settings_torrserve_configure
-                        },
-                    ),
-                    value = "",
-                    onClick = {
-                        requester(configure).requestFocus()
-                        onExpandedChange(!expanded)
-                    },
-                    tag = configure.toTag(),
-                    onFocused = { onActionFocused(configure) },
-                    modifier = Modifier.weight(
-                        1f,
-                    ).focusRequester(requester(configure)).focusProperties {
-                        up = requester(watched)
-                        down = if (expanded) requester(address) else FocusRequester.Cancel
-                        left = requester(phone)
-                        right = FocusRequester.Cancel
-                    },
-                )
+            SettingsTextField(
+                value = state.torrServeBaseUrl,
+                onValueChange = actions.onTorrServeBaseUrlChanged,
+                label = stringResource(R.string.settings_torrserve_address_label),
+                tag = address.toTag(),
+                onFocused = { onActionFocused(address) },
+                modifier = fieldFocus(
+                    address,
+                    configure,
+                    if (showCredentials) login else save,
+                ),
+            )
+            if (warnHttp) {
+                SettingsOverviewValue(stringResource(R.string.torr_http_warning), HomeAccentGold)
             }
         }
-        if (expanded) {
-            var showPassword by remember { mutableStateOf(false) }
-            LifecycleEventEffect(Lifecycle.Event.ON_STOP) { showPassword = false }
-            val addressVisibility = remember { BringIntoViewRequester() }
-            val saveVisibility = remember { BringIntoViewRequester() }
-            LaunchedEffect(focusSaveAfterPhoneInput) {
-                if (focusSaveAfterPhoneInput) {
-                    saveVisibility.bringIntoView()
-                    requestFocusWhenReady(requester(save))
-                    onPhoneAddressHandled()
-                }
-            }
-            LaunchedEffect(addressVisibility) {
-                if (!focusSaveAfterPhoneInput) addressVisibility.bringIntoView()
-            }
-            Column(
-                modifier = Modifier.focusGroup(),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                SettingsTextField(
-                    value = torrServeBaseUrl,
-                    onValueChange = onTorrServeBaseUrlChanged,
-                    label = stringResource(R.string.settings_torrserve_address_label),
-                    tag = address.toTag(),
-                    onFocused = { onActionFocused(address) },
-                    modifier = fieldFocus(
-                        address,
-                        configure,
-                        if (showCredentials) login else save,
-                    ).bringIntoViewRequester(addressVisibility),
-                )
-                if (showCredentials) {
-                    SettingsTextField(
-                        value = torrServeLogin,
-                        onValueChange = onTorrServeLoginChanged,
-                        label = stringResource(R.string.settings_torrserve_login_label),
-                        tag = login.toTag(),
-                        onFocused = { onActionFocused(login) },
-                        modifier = fieldFocus(login, address, password),
-                    )
-                    SettingsTextField(
-                        value = torrServePassword,
-                        onValueChange = onTorrServePasswordChanged,
-                        label = stringResource(R.string.settings_torrserve_password_label),
-                        tag = password.toTag(),
-                        onFocused = { onActionFocused(password) },
-                        modifier = fieldFocus(password, login, visibility),
-                        isPassword = true,
-                        showPassword = showPassword,
-                    )
-                    SettingsRowButton(
-                        title = stringResource(R.string.settings_torrserve_show_password),
-                        value = "",
-                        toggle = true,
-                        isSelected = showPassword,
-                        onClick = { showPassword = !showPassword },
-                        tag = visibility.toTag(),
-                        onFocused = { onActionFocused(visibility) },
-                        modifier = Modifier.focusRequester(requester(visibility)).focusProperties {
-                            up = requester(password)
-                            down = requester(save)
-                            left = railRequester
-                        },
-                    )
-                }
-                if (hasUnsavedTorrServeChanges) {
-                    SettingsOverviewValue(text = stringResource(R.string.settings_unsaved_changes))
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    SettingsRowButton(
-                        title = stringResource(R.string.settings_action_save),
-                        description = stringResource(R.string.settings_torrserve_save_desc),
-                        value = "",
-                        onClick = {
-                            showPassword = false
-                            onSaveTorrServeClick()
-                        },
-                        tag = save.toTag(),
-                        onFocused = { onActionFocused(save) },
-                        modifier = Modifier.weight(1f).bringIntoViewRequester(saveVisibility)
-                            .focusRequester(requester(save)).focusProperties {
-                                up = requester(if (showCredentials) visibility else address)
-                                left = railRequester
-                                right = requester(reset)
-                            },
-                    )
-                    SettingsRowButton(
-                        title = stringResource(R.string.settings_action_reset),
-                        description = stringResource(R.string.settings_torrserve_reset_desc),
-                        value = "",
-                        onClick = {
-                            showPassword = false
-                            onResetTorrServeClick()
-                        },
-                        tag = reset.toTag(),
-                        onFocused = { onActionFocused(reset) },
-                        modifier = Modifier.weight(
-                            1f,
-                        ).focusRequester(requester(reset)).focusProperties {
-                            up = requester(if (showCredentials) visibility else address)
-                            left = requester(save)
-                        },
-                    )
-                }
-            }
+        if (showCredentials) {
+            SettingsTextField(
+                value = state.torrServeLogin,
+                onValueChange = actions.onTorrServeLoginChanged,
+                label = stringResource(R.string.settings_torrserve_login_label),
+                tag = login.toTag(),
+                onFocused = { onActionFocused(login) },
+                modifier = fieldFocus(login, address, password),
+            )
+            SettingsTextField(
+                value = state.torrServePassword,
+                onValueChange = actions.onTorrServePasswordChanged,
+                label = stringResource(R.string.settings_torrserve_password_label),
+                tag = password.toTag(),
+                onFocused = { onActionFocused(password) },
+                modifier = fieldFocus(password, login, visibility),
+                isPassword = true,
+                showPassword = showPassword,
+            )
+            SettingsRowButton(
+                title = stringResource(R.string.settings_torrserve_show_password),
+                value = "",
+                toggle = true,
+                isSelected = showPassword,
+                onClick = { showPassword = !showPassword },
+                tag = visibility.toTag(),
+                onFocused = { onActionFocused(visibility) },
+                modifier = Modifier.focusRequester(requester(visibility)).focusProperties {
+                    up = requester(password)
+                    down = requester(save)
+                    left = railRequester
+                },
+            )
+        }
+        if (state.hasUnsavedTorrServeChanges) {
+            SettingsOverviewValue(text = stringResource(R.string.settings_unsaved_changes))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            SettingsRowButton(
+                title = stringResource(R.string.settings_action_save),
+                description = stringResource(R.string.settings_torrserve_save_desc),
+                value = "",
+                onClick = {
+                    showPassword = false
+                    actions.onSaveTorrServeClick()
+                },
+                tag = save.toTag(),
+                onFocused = { onActionFocused(save) },
+                modifier = Modifier.weight(1f).bringIntoViewRequester(saveVisibility)
+                    .focusRequester(requester(save)).focusProperties {
+                        up = requester(lastField)
+                        left = railRequester
+                        right = requester(reset)
+                    },
+            )
+            SettingsRowButton(
+                title = stringResource(R.string.settings_action_reset),
+                description = stringResource(R.string.settings_torrserve_reset_desc),
+                value = "",
+                onClick = {
+                    showPassword = false
+                    actions.onResetTorrServeClick()
+                },
+                tag = reset.toTag(),
+                onFocused = { onActionFocused(reset) },
+                modifier = Modifier.weight(
+                    1f,
+                ).focusRequester(requester(reset)).focusProperties {
+                    up = requester(lastField)
+                    left = requester(save)
+                },
+            )
         }
     }
 }

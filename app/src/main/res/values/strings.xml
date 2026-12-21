@@ -401,6 +401,10 @@
     <string name="torr_checking">Проверяем TorrServe…</string>
     <string name="torr_check_failed">Не удалось проверить TorrServe</string>
     <string name="torr_silo_connected">SiLO подключён</string>
+    <string name="torr_http_warning">HTTP без шифрования. Рекомендуем HTTPS.</string>
+    <string name="torr_http_short">HTTP без шифрования</string>
+    <string name="torr_https_connected">Соединение защищено (HTTPS)</string>
+    <string name="torr_https_upgrade">Сервер перенаправил на HTTPS</string>
     <string name="torr_matrix_connected">MatriX подключён</string>
     <string name="torr_credentials">Проверьте логин и пароль</string>
     <string name="torr_no_response">Сервер по указанному адресу не ответил</string>

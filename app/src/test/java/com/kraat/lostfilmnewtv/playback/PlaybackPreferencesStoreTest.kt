@@ -165,6 +165,11 @@ class PlaybackPreferencesStoreTest {
         assertNull(saved[password])
         assertEquals("password", store.readTorrServePassword())
         assertEquals(
+            okhttp3.Credentials.basic("user", "password"),
+            store.readMatrixAuthorization("http://example.test:8090"),
+        )
+        assertNull(store.readMatrixAuthorization("https://other.example"))
+        assertEquals(
             "password",
             testKeystoreCipher().decrypt(
                 checkNotNull(saved[ENCRYPTED_TORRSERVE_PASSWORD]),
