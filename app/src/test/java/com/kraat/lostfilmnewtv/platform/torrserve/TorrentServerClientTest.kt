@@ -1,8 +1,10 @@
 package com.kraat.lostfilmnewtv.platform.torrserve
 
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
@@ -57,13 +59,63 @@ class TorrentServerClientTest {
             val stream = client.addMagnetAndGetStreamUrl(endpoint, "magnet:test", "", "") {
                 events.add(it)
             }
-            val range = requests.single { it.getHeader("Range") != null }
-            assertEquals("bytes=0-4194303", range.getHeader("Range"))
-            assertEquals(stream, range.requestUrl.toString())
+            val ranges = requests.filter { it.getHeader("Range") != null }
+            val expected = mutableListOf("bytes=0-4194303")
+            if (type == TorrServeClient.MATRIX) expected.add("bytes=-65536")
+            assertEquals(expected.sorted(), ranges.map { it.getHeader("Range")!! }.sorted())
+            ranges.forEach { assertEquals(stream, it.requestUrl.toString()) }
             assertTrue(events.count { it == StreamProgress.Peers(7) } >= 2)
             val buffer = events.filterIsInstance<StreamProgress.Buffer>()
             assertEquals(StreamProgress.Buffer(100), buffer.last())
         }
+    }
+
+    @Test
+    fun matrixStartsBothRangesAndWaitsForTailBeforeReportingReady() = runBlocking {
+        val tailRequested = CountDownLatch(1)
+        val releaseTail = CountDownLatch(1)
+        val prefixRead = CountDownLatch(1)
+        val events = CopyOnWriteArrayList<StreamProgress>()
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                if (request.getHeader("Range") == "bytes=-65536") {
+                    tailRequested.countDown()
+                    releaseTail.await(5, TimeUnit.SECONDS)
+                } else {
+                    check(tailRequested.await(5, TimeUnit.SECONDS))
+                }
+                return MockResponse().setResponseCode(206).setBody("video")
+            }
+        }
+        val preparation = async(Dispatchers.IO) {
+            StreamBuffer(OkHttpClient()) {
+                events.add(it)
+                if (it == StreamProgress.Buffer(99)) prefixRead.countDown()
+            }.prepare(server.url("/stream"), null, includeTail = true) {}
+        }
+        try {
+            assertTrue(prefixRead.await(4, TimeUnit.SECONDS))
+            assertEquals(StreamProgress.Buffer(99), events.last())
+            assertTrue(preparation.isActive)
+        } finally {
+            releaseTail.countDown()
+        }
+        preparation.await()
+        assertEquals(StreamProgress.Buffer(100), events.last())
+    }
+
+    @Test
+    fun unsupportedSuffixRangeStillAllowsPlayback() = runBlocking {
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse =
+                if (request.getHeader("Range") == "bytes=-65536") {
+                    MockResponse().setResponseCode(416)
+                } else {
+                    MockResponse().setResponseCode(206).setBody("video")
+                }
+        }
+        StreamBuffer(OkHttpClient()) {}.prepare(server.url("/stream"), null, includeTail = true) {}
+        assertEquals(2, server.requestCount)
     }
 
     @Test
@@ -102,6 +154,7 @@ class TorrentServerClientTest {
     fun authenticatedHttpsUsesCredentialsOnlyForMatrixRequests() = runBlocking {
         val auth = okhttp3.Credentials.basic("viewer", "password")
         val hash = "a".repeat(40)
+        val ranges = CopyOnWriteArrayList<String>()
         val transport = OkHttpClient.Builder().addInterceptor { chain ->
             val request = chain.request()
             val body = when (request.url.encodedPath) {
@@ -119,7 +172,7 @@ class TorrentServerClientTest {
                 }
                 "/stream" -> {
                     assertEquals(auth, request.header("Authorization"))
-                    assertEquals("bytes=0-4194303", request.header("Range"))
+                    ranges.add(requireNotNull(request.header("Range")))
                     "video"
                 }
                 else -> error("Unexpected request")
@@ -134,6 +187,7 @@ class TorrentServerClientTest {
         val stream = api.addMagnetAndGetStreamUrl(endpoint, "magnet:test", "", "") {
             events.add(it)
         }
+        assertEquals(listOf("bytes=-65536", "bytes=0-4194303"), ranges.sorted())
         assertTrue(events.contains(StreamProgress.Buffer(100)))
         assertEquals("$base/stream?link=$hash&index=1&play", stream)
     }

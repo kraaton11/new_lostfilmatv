@@ -155,7 +155,7 @@ class TorrentServerClient(
         }
         val url = stream.build()
         if (onProgress != null) {
-            StreamBuffer(https, onProgress).prepare(url, auth) {
+            StreamBuffer(https, onProgress).prepare(url, auth, includeTail = matrix) {
                 observePeers(endpoint, hash) { onProgress(StreamProgress.Peers(it)) }
             }
         }

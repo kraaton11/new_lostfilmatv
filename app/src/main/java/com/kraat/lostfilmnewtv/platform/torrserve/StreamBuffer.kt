@@ -5,6 +5,7 @@ import com.kraat.lostfilmnewtv.data.network.readCancellable
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.HttpUrl
@@ -20,6 +21,7 @@ sealed interface StreamProgress {
 internal class StreamBufferException : IOException()
 
 private const val TARGET_BYTES = 4L * 1024 * 1024
+private const val TAIL_BYTES = 64L * 1024
 private const val TIMEOUT_MS = 90_000
 private const val HEADER_LIMIT = 8192L
 private const val HEADER_COUNT = 64
@@ -31,12 +33,25 @@ internal class StreamBuffer(
     private val client: OkHttpClient,
     private val report: (StreamProgress) -> Unit,
 ) {
-    suspend fun prepare(url: HttpUrl, auth: String?, observe: suspend () -> Unit) {
+    suspend fun prepare(
+        url: HttpUrl,
+        auth: String?,
+        includeTail: Boolean,
+        observe: suspend () -> Unit,
+    ) {
         report(StreamProgress.Buffer(0))
         val ready = withTimeoutOrNull(TIMEOUT_MS.toLong()) {
             val stats = launch(Dispatchers.IO) { observe() }
             try {
-                if (url.isHttps) readSecure(url, auth) else readHttp(url, auth)
+                // ViMu reads Matroska metadata near EOF while opening the stream.
+                val tail = if (includeTail) {
+                    async(Dispatchers.IO) { readOptionalTail(url, auth) }
+                } else {
+                    null
+                }
+                readRange(url, auth, tail = false)
+                tail?.await()
+                report(StreamProgress.Buffer(PERCENT))
                 true
             } catch (_: IOException) {
                 false
@@ -47,8 +62,30 @@ internal class StreamBuffer(
         if (ready != true) throw StreamBufferException()
     }
 
-    private suspend fun readSecure(url: HttpUrl, auth: String?) {
-        val request = Request.Builder().url(url).header("Range", "bytes=0-${TARGET_BYTES - 1}")
+    private suspend fun readOptionalTail(url: HttpUrl, auth: String?) {
+        try {
+            readRange(url, auth, tail = true)
+        } catch (_: IOException) {
+            // Older servers may reject suffix ranges. The prefix is still playable.
+        }
+    }
+
+    private suspend fun readRange(url: HttpUrl, auth: String?, tail: Boolean) {
+        val range = if (tail) "bytes=-$TAIL_BYTES" else "bytes=0-${TARGET_BYTES - 1}"
+        if (!url.isHttps) {
+            val http = LanHttpClient(TIMEOUT_MS, TIMEOUT_MS, client.dns, range)
+            http.request(url, authorization = auth) { status, input ->
+                val headers = generateSequence { input.readUtf8LineStrict(HEADER_LIMIT) }
+                    .take(HEADER_COUNT).takeWhile { it.isNotEmpty() }
+                    .associate {
+                        it.substringBefore(':').lowercase() to it.substringAfter(':').trim()
+                    }
+                checkResponse(status, headers["content-type"])
+                readBody(input, headers["content-length"]?.toLongOrNull(), tail, status)
+            }
+            return
+        }
+        val request = Request.Builder().url(url).header("Range", range)
         if (auth != null) request.header("Authorization", auth)
         val http = client.newBuilder()
             .callTimeout(TIMEOUT_MS.toLong(), TimeUnit.MILLISECONDS)
@@ -56,18 +93,7 @@ internal class StreamBuffer(
             .build()
         http.newCall(request.build()).readCancellable { response ->
             checkResponse(response.code, response.header("Content-Type"))
-            readPrefix(response.body.source(), response.body.contentLength())
-        }
-    }
-
-    private suspend fun readHttp(url: HttpUrl, auth: String?) {
-        val http = LanHttpClient(TIMEOUT_MS, TIMEOUT_MS, client.dns, TARGET_BYTES)
-        http.request(url, authorization = auth) { status, input ->
-            val headers = generateSequence { input.readUtf8LineStrict(HEADER_LIMIT) }
-                .take(HEADER_COUNT).takeWhile { it.isNotEmpty() }
-                .associate { it.substringBefore(':').lowercase() to it.substringAfter(':').trim() }
-            checkResponse(status, headers["content-type"])
-            readPrefix(input, headers["content-length"]?.toLongOrNull() ?: -1L)
+            readBody(response.body.source(), response.body.contentLength(), tail, response.code)
         }
     }
 
@@ -78,14 +104,19 @@ internal class StreamBuffer(
         }
     }
 
-    private fun readPrefix(input: BufferedSource, length: Long) {
-        val target = if (length > 0) minOf(TARGET_BYTES, length) else TARGET_BYTES
+    private fun readBody(input: BufferedSource, length: Long?, tail: Boolean, status: Int) {
+        val limit = if (tail) TAIL_BYTES else TARGET_BYTES
+        val target = length?.takeIf { it > 0 }?.coerceAtMost(limit) ?: limit
+        if (tail) {
+            if (status == PARTIAL_CONTENT) input.skip(target)
+            return
+        }
         var consumed = 0L
         for (percent in 1..PERCENT) {
             val next = target * percent / PERCENT
             input.skip(next - consumed)
             consumed = next
-            report(StreamProgress.Buffer(percent))
+            if (percent < PERCENT) report(StreamProgress.Buffer(percent))
         }
     }
 }
