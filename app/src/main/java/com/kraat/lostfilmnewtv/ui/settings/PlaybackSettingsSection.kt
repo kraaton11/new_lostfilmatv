@@ -32,9 +32,8 @@ internal fun PlaybackSettingsSection(
     onActionFocused: (SettingsFocusTarget) -> Unit,
 ) {
     var lastFocusedQuality by remember { mutableStateOf<PlaybackQualityPreference?>(null) }
-    val firstWatchedMode = contentRequesters.getValue(
-        SettingsFocusTarget.WatchedMarking(WatchedMarkingMode.AUTO).toTag(),
-    )
+    val watched = SettingsFocusTarget.WatchedMarking
+    val watchedRequester = contentRequesters.getValue(watched.toTag())
 
     SettingsOptionsSection {
         Column(modifier = Modifier.focusGroup(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -69,63 +68,39 @@ internal fun PlaybackSettingsSection(
                                     contentRequesters.getValue(it.buttonTag())
                                 } ?: FocusRequester.Cancel
                                 up = railRequester
-                                down = firstWatchedMode
+                                down = watchedRequester
                             },
                     )
                 }
             }
-            SettingsGroupLabel(
-                stringResource(R.string.settings_watched_marking_title),
-                HomeAccentGold,
-            )
-            val modes = WatchedMarkingMode.entries
-            modes.forEachIndexed { index, mode ->
-                val target = SettingsFocusTarget.WatchedMarking(mode)
-                val tag = target.toTag()
-                val requester = contentRequesters.getValue(tag)
-                val (title, description) = when (mode) {
-                    WatchedMarkingMode.AUTO -> stringResource(R.string.settings_marking_auto) to
-                        stringResource(R.string.settings_marking_auto_desc)
-                    WatchedMarkingMode.DISABLED -> stringResource(
-                        R.string.settings_marking_disabled,
-                    ) to
-                        stringResource(R.string.settings_marking_disabled_desc)
-                }
-                SettingsRowButton(
-                    title = title,
-                    description = description,
-                    value = "",
-                    radio = true,
-                    onClick = {
-                        onWatchedMarkingModeSelected(mode)
-                        requester.requestFocus()
+            val automatic = selectedWatchedMarkingMode == WatchedMarkingMode.AUTO
+            SettingsRowButton(
+                title = stringResource(R.string.settings_marking_auto),
+                description = stringResource(
+                    if (automatic) {
+                        R.string.settings_marking_auto_desc
+                    } else {
+                        R.string.settings_marking_disabled_desc
                     },
-                    isSelected = mode == selectedWatchedMarkingMode,
-                    tag = tag,
-                    onFocused = { onActionFocused(target) },
-                    modifier = Modifier
-                        .focusRequester(requester)
-                        .focusProperties {
-                            left = railRequester
-                            up = modes.getOrNull(index - 1)?.let {
-                                contentRequesters.getValue(
-                                    SettingsFocusTarget.WatchedMarking(it).toTag(),
-                                )
-                            }
-                                ?: contentRequesters.getValue(
-                                    (lastFocusedQuality ?: selectedQuality).buttonTag(),
-                                )
-                            down = modes.getOrNull(index + 1)?.let {
-                                contentRequesters.getValue(
-                                    SettingsFocusTarget.WatchedMarking(it).toTag(),
-                                )
-                            }
-                                ?: contentRequesters.getValue(
-                                    SettingsFocusTarget.TorrServeCheck.toTag(),
-                                )
-                        },
-                )
-            }
+                ),
+                value = "",
+                toggle = true,
+                isSelected = automatic,
+                onClick = {
+                    onWatchedMarkingModeSelected(
+                        if (automatic) WatchedMarkingMode.DISABLED else WatchedMarkingMode.AUTO,
+                    )
+                },
+                tag = watched.toTag(),
+                onFocused = { onActionFocused(watched) },
+                modifier = Modifier.focusRequester(watchedRequester).focusProperties {
+                    left = railRequester
+                    up = contentRequesters.getValue(
+                        (lastFocusedQuality ?: selectedQuality).buttonTag(),
+                    )
+                    down = contentRequesters.getValue(SettingsFocusTarget.SaveTorrents.toTag())
+                },
+            )
         }
     }
 }

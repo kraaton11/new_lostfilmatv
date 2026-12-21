@@ -33,7 +33,6 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeClient
 import com.kraat.lostfilmnewtv.platform.torrserve.parseServerAddress
-import com.kraat.lostfilmnewtv.playback.WatchedMarkingMode
 import com.kraat.lostfilmnewtv.ui.home.requestFocusWhenReady
 import com.kraat.lostfilmnewtv.ui.theme.HomeAccentGold
 import com.kraat.lostfilmnewtv.ui.theme.HomePanelSurface
@@ -70,6 +69,32 @@ internal fun TorrServeSettingsSection(
                 serverAddress?.baseUrl?.startsWith("https://") == true,
                 warnHttp && !expanded,
             )
+            val check = SettingsFocusTarget.TorrServeCheck
+            val history = SettingsFocusTarget.SaveTorrents
+            val watched = SettingsFocusTarget.WatchedMarking
+            SettingsRowButton(
+                title = stringResource(R.string.settings_save_torrents),
+                description = stringResource(
+                    if (state.saveTorrents) {
+                        R.string.settings_save_torrents_enabled_desc
+                    } else {
+                        R.string.settings_save_torrents_disabled_desc
+                    },
+                ),
+                value = "",
+                toggle = true,
+                isSelected = state.saveTorrents,
+                onClick = actions.onToggleSaveTorrents,
+                tag = history.toTag(),
+                onFocused = { onActionFocused(history) },
+                modifier = Modifier
+                    .focusRequester(contentRequesters.getValue(history.toTag()))
+                    .focusProperties {
+                        left = railRequester
+                        up = contentRequesters.getValue(watched.toTag())
+                        down = contentRequesters.getValue(check.toTag())
+                    },
+            )
             if (state.isTorrServeClientAvailable == false && !state.isTorrServeConnected) {
                 SettingsOverviewValue(
                     text = stringResource(R.string.settings_torrserve_client_unavailable_value),
@@ -98,28 +123,6 @@ internal fun TorrServeSettingsSection(
                 onActionFocused,
             )
         }
-        val target = SettingsFocusTarget.SaveTorrents
-        SettingsRowButton(
-            title = stringResource(R.string.settings_save_torrents),
-            description = stringResource(R.string.settings_save_torrents_desc),
-            value = "",
-            toggle = true,
-            isSelected = state.saveTorrents,
-            onClick = actions.onToggleSaveTorrents,
-            tag = target.toTag(),
-            onFocused = { onActionFocused(target) },
-            modifier = Modifier.focusRequester(contentRequesters.getValue(target.toTag()))
-                .focusProperties {
-                    left = railRequester
-                    down = FocusRequester.Cancel
-                    val previous = if (expanded) {
-                        SettingsFocusTarget.TorrServeSave
-                    } else {
-                        SettingsFocusTarget.TorrServeCheck
-                    }
-                    up = contentRequesters.getValue(previous.toTag())
-                },
-        )
     }
 }
 
@@ -176,9 +179,7 @@ private fun ServerButtons(
     val configure = SettingsFocusTarget.TorrServeConfigure
     val check = SettingsFocusTarget.TorrServeCheck
     val address = SettingsFocusTarget.TorrServeBaseUrl
-    val watched = SettingsFocusTarget.WatchedMarking(
-        WatchedMarkingMode.entries.last(),
-    )
+    val history = SettingsFocusTarget.SaveTorrents
 
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         SettingsRowButton(
@@ -190,8 +191,8 @@ private fun ServerButtons(
             modifier = Modifier.weight(
                 1f,
             ).focusRequester(requester(check)).focusProperties {
-                up = requester(watched)
-                down = requester(if (expanded) address else SettingsFocusTarget.SaveTorrents)
+                up = requester(history)
+                down = if (expanded) requester(address) else FocusRequester.Cancel
                 left = railRequester
                 right = requester(phone)
             },
@@ -205,8 +206,8 @@ private fun ServerButtons(
             modifier = Modifier.weight(
                 1f,
             ).focusRequester(requester(phone)).focusProperties {
-                up = requester(watched)
-                down = requester(if (expanded) address else SettingsFocusTarget.SaveTorrents)
+                up = requester(history)
+                down = if (expanded) requester(address) else FocusRequester.Cancel
                 left = requester(check)
                 right = requester(configure)
             },
@@ -229,8 +230,8 @@ private fun ServerButtons(
             modifier = Modifier.weight(
                 1f,
             ).focusRequester(requester(configure)).focusProperties {
-                up = requester(watched)
-                down = requester(if (expanded) address else SettingsFocusTarget.SaveTorrents)
+                up = requester(history)
+                down = if (expanded) requester(address) else FocusRequester.Cancel
                 left = requester(phone)
                 right = FocusRequester.Cancel
             },

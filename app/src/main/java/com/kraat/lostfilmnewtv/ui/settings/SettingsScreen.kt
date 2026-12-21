@@ -104,9 +104,7 @@ fun SettingsScreen(
             updateModes.forEach { put(it.buttonTag(), FocusRequester()) }
             put(SettingsFocusTarget.ThemePicker.toTag(), FocusRequester())
             channelModes.forEach { put(it.buttonTag(), FocusRequester()) }
-            WatchedMarkingMode.entries.forEach {
-                put(SettingsFocusTarget.WatchedMarking(it).toTag(), FocusRequester())
-            }
+            put(SettingsFocusTarget.WatchedMarking.toTag(), FocusRequester())
             put(SettingsFocusTarget.HomeFavoritesToggle.toTag(), FocusRequester())
             put(SettingsFocusTarget.HomeFavoritesView.toTag(), FocusRequester())
             put(SettingsFocusTarget.HomeMoviesToggle.toTag(), FocusRequester())

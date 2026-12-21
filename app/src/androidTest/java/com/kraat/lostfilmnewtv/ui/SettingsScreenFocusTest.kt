@@ -13,6 +13,8 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -24,6 +26,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.test.platform.app.InstrumentationRegistry
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeClient
 import com.kraat.lostfilmnewtv.playback.PlaybackQualityPreference
+import com.kraat.lostfilmnewtv.playback.WatchedMarkingMode
 import com.kraat.lostfilmnewtv.tvchannel.AndroidTvChannelMode
 import com.kraat.lostfilmnewtv.ui.settings.CacheClearState
 import com.kraat.lostfilmnewtv.ui.settings.PhoneAddressInput
@@ -146,16 +149,35 @@ class SettingsScreenFocusTest {
     }
 
     @Test
+    fun remoteCanToggleWatchedMarkingIndependently() {
+        showSettings(
+            SettingsUiState(watchedMarkingMode = WatchedMarkingMode.DISABLED),
+            onToggleSaveTorrents = { error("Unexpected torrent history change") },
+        )
+        val history = composeRule.onNodeWithTag("settings-save-torrents")
+        history.performSemanticsAction(SemanticsActions.RequestFocus)
+        history.performKeyInput { pressKey(Key.DirectionUp) }
+        val marking = composeRule.onNodeWithTag("settings-watched-marking")
+        marking.assertIsFocused().assertIsNotSelected()
+            .performKeyInput { pressKey(Key.DirectionCenter) }
+        marking.assertIsFocused().assertIsSelected()
+            .performKeyInput { pressKey(Key.DirectionCenter) }
+        marking.assertIsFocused().assertIsNotSelected()
+            .performKeyInput { pressKey(Key.DirectionDown) }
+        history.assertIsFocused().assertIsSelected()
+    }
+
+    @Test
     fun remoteCanToggleTorrentHistoryAndReturnToCheck() {
         var clicked = false
         showSettings(onToggleSaveTorrents = { clicked = true })
         val check = composeRule.onNodeWithTag("settings-torrserve-check")
         check.performSemanticsAction(SemanticsActions.RequestFocus)
-        check.performKeyInput { pressKey(Key.DirectionDown) }
+        check.performKeyInput { pressKey(Key.DirectionUp) }
         val history = composeRule.onNodeWithTag("settings-save-torrents")
         history.assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
         composeRule.runOnIdle { org.junit.Assert.assertTrue(clicked) }
-        history.performKeyInput { pressKey(Key.DirectionUp) }
+        history.performKeyInput { pressKey(Key.DirectionDown) }
         check.assertIsFocused()
     }
 
@@ -199,13 +221,13 @@ class SettingsScreenFocusTest {
             .performKeyInput { pressKey(Key.DirectionRight) }
         composeRule.onNodeWithTag("settings-quality-480").assertIsFocused()
             .performKeyInput { pressKey(Key.DirectionDown) }
-        composeRule.onNodeWithTag("settings-watched-marking-auto").assertIsFocused()
+        composeRule.onNodeWithTag("settings-watched-marking").assertIsFocused()
             .performKeyInput { pressKey(Key.DirectionUp) }
         composeRule.onNodeWithTag("settings-quality-480").assertIsFocused()
             .performKeyInput { pressKey(Key.DirectionDown) }
         listOf(
-            "settings-watched-marking-auto",
-            "settings-watched-marking-disabled",
+            "settings-watched-marking",
+            "settings-save-torrents",
         ).forEach { tag ->
             composeRule.onNodeWithTag(tag).assertIsFocused()
                 .performKeyInput { pressKey(Key.DirectionDown) }
@@ -416,12 +438,14 @@ class SettingsScreenFocusTest {
         onToggleSaveTorrents: () -> Unit = {},
         cacheState: MutableState<CacheClearState> = mutableStateOf(CacheClearState.IDLE),
     ) {
+        val marking = mutableStateOf(initialState.watchedMarkingMode)
         composeRule.setContent {
             // Exercise app focus without letting the device keyboard take the window.
             InterceptPlatformTextInput(interceptor = { _, _ -> awaitCancellation() }) {
                 LostFilmTheme {
                     SettingsScreen(
                         state = initialState.copy(
+                            watchedMarkingMode = marking.value,
                             phoneAddressSection = initialState.currentSection,
                             phoneAddressInput = phoneInput(),
                             cacheClearState = cacheState.value,
@@ -435,6 +459,7 @@ class SettingsScreenFocusTest {
                             installUrl = null,
                         ),
                         actions = SettingsActions(
+                            onWatchedMarkingModeSelected = { marking.value = it },
                             onToggleSaveTorrents = onToggleSaveTorrents,
                             onClearCache = { cacheState.value = CacheClearState.CLEARED },
                             onStartPhoneAddressInput = onPhoneStart,

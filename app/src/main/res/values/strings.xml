@@ -147,13 +147,11 @@
     <string name="settings_section_updates">Обновления</string>
     <string name="settings_section_about">О приложении</string>
     <string name="settings_quality_title">КАЧЕСТВО ПО УМОЛЧАНИЮ</string>
-    <string name="settings_watched_marking_title">ОТМЕТКА ПРОСМОТРЕННОГО</string>
     <string name="settings_quality_maximum">Максимум</string>
     <string name="settings_quality_balanced">Баланс</string>
     <string name="settings_quality_economy">Экономия</string>
-    <string name="settings_marking_auto">Авто</string>
-    <string name="settings_marking_auto_desc">Отмечать после возврата из плеера</string>
-    <string name="settings_marking_disabled">Выкл</string>
+    <string name="settings_marking_auto">Автоматически отмечать как просмотренное</string>
+    <string name="settings_marking_auto_desc">После возврата из плеера на LostFilm появится отметка о просмотре</string>
     <string name="settings_marking_disabled_desc">Отмечать вручную в карточке</string>
     <string name="settings_torrserve_title">TorrServe</string>
     <string name="settings_torrserve_address_label">Адрес сервера</string>
@@ -214,8 +212,9 @@
     <string name="settings_home_favorites_tab_desc">Показывает отдельную вкладку с сохраненными релизами.</string>
     <string name="settings_torrserve_enter_address">Укажите адрес TorrServe</string>
     <string name="settings_torrserve_checking">Проверяем подключение…</string>
-    <string name="settings_save_torrents">Сохранять торренты в истории</string>
-    <string name="settings_save_torrents_desc">Если выключить, сервер и клиент MatriX не сохранят новые торренты. Если включить, MatriX использует свои настройки.</string>
+    <string name="settings_save_torrents">Сохранять торренты на TorrServer</string>
+    <string name="settings_save_torrents_enabled_desc">После просмотра торрент останется в списке TorrServer</string>
+    <string name="settings_save_torrents_disabled_desc">Воспроизведение без сохранения торрента на сервере</string>
     <string name="settings_torrserve_check_title">Проверить</string>
     <string name="settings_torrserve_from_phone">С телефона</string>
     <string name="settings_torrserve_collapse">Свернуть</string>
