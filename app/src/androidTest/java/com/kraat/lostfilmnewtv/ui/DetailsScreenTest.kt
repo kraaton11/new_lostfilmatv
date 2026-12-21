@@ -35,6 +35,7 @@ import com.kraat.lostfilmnewtv.data.model.ReleaseDetails
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
 import com.kraat.lostfilmnewtv.data.model.ReleaseSummary
 import com.kraat.lostfilmnewtv.data.model.TorrentLink
+import com.kraat.lostfilmnewtv.platform.torrserve.StreamProgress
 import com.kraat.lostfilmnewtv.ui.details.DetailsScreen
 import com.kraat.lostfilmnewtv.ui.details.DetailsTorrentRowUiModel
 import com.kraat.lostfilmnewtv.ui.details.DetailsUiState
@@ -59,11 +60,13 @@ class DetailsScreenTest {
     @Test
     fun loadingDialogShowsActivePeers() {
         val peers = mutableStateOf<Int?>(null)
+        val tail = mutableStateOf(false)
         composeRule.setContent {
             LostFilmTheme {
                 PlaybackLoadingDialog(
-                    peers = peers.value,
-                    title = "Медленные лошади",
+                    stats = peers.value?.let { StreamProgress.Stats(it, 3, 1572864, 4194304) },
+                    waitingForTail = tail.value,
+                    details = seriesDetails().copy(titleRu = "Медленные лошади"),
                     quality = "1080p",
                     percent = peers.value?.let { if (it > 0) 42 else 0 },
                 ) {}
@@ -76,8 +79,13 @@ class DetailsScreenTest {
         composeRule.onNodeWithText("0").assertIsDisplayed()
         composeRule.runOnIdle { peers.value = 7 }
         composeRule.onNodeWithText("Загрузка видео").assertIsDisplayed()
-        composeRule.onNodeWithText("Буфер заполнен на 42%").assertIsDisplayed()
+        composeRule.onNodeWithText("1,5 МБ/с").assertIsDisplayed()
         composeRule.onNodeWithText("7").assertIsDisplayed()
+        composeRule.onNodeWithText("42%").assertIsDisplayed()
+        composeRule.onNodeWithText("4,0 МБ").assertIsDisplayed()
+        composeRule.runOnIdle { tail.value = true }
+        composeRule.onNodeWithText("Загрузка конца файла").assertIsDisplayed()
+        composeRule.onNodeWithText("42%").assertDoesNotExist()
     }
 
     @Test

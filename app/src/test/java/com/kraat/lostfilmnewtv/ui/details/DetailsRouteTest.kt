@@ -242,7 +242,7 @@ class DetailsRouteTest {
                 actionHandler = succeedingActionHandler(),
                 linkBuilder = TorrServeLinkBuilder(),
                 openTorrServe = { _, _, _, _, report ->
-                    report?.invoke(StreamProgress.Peers(7))
+                    report?.invoke(StreamProgress.Stats(7))
                     report?.invoke(StreamProgress.Buffer(37))
                     launchCount.incrementAndGet()
                     activeLaunches.incrementAndGet()
@@ -263,7 +263,7 @@ class DetailsRouteTest {
         composeRule.waitUntil(timeoutMillis = 5_000) { launchCount.get() == 1 }
         composeRule.waitUntil(timeoutMillis = 5_000) { activeLaunches.get() == 1 }
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Буфер заполнен на 37%").assertExists()
+        composeRule.onNodeWithText("37%").assertExists()
         composeRule.onNodeWithTag(
             torrServeButtonTag(routeRowId(detailsUrl, 0)),
         ).performSemanticsAction(SemanticsActions.OnClick)

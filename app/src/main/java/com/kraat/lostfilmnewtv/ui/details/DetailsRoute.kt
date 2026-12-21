@@ -96,7 +96,8 @@ fun DetailsRoute(
     var torrServeMessage by remember(detailsUrl) { mutableStateOf<TorrServeMessage?>(null) }
     var activeTorrServeRowId by remember(detailsUrl) { mutableStateOf<String?>(null) }
     var percent by remember(detailsUrl) { mutableStateOf<Int?>(null) }
-    var peers by remember(detailsUrl) { mutableStateOf<Int?>(null) }
+    var stats by remember(detailsUrl) { mutableStateOf<StreamProgress.Stats?>(null) }
+    var waitingForTail by remember(detailsUrl) { mutableStateOf(false) }
     var isTorrServeBusy by remember(detailsUrl) { mutableStateOf(false) }
     var requestToken by remember(detailsUrl) { mutableIntStateOf(0) }
     var handledFavoriteContentVersion by remember(detailsUrl) { mutableIntStateOf(0) }
@@ -165,7 +166,8 @@ fun DetailsRoute(
         torrServeMessage = null
         activeTorrServeRowId = rowId
         percent = null
-        peers = null
+        stats = null
+        waitingForTail = false
         isTorrServeBusy = true
         inFlightJob?.cancel()
         inFlightJob = scope.launch(start = CoroutineStart.UNDISPATCHED) {
@@ -182,7 +184,8 @@ fun DetailsRoute(
                         { progress ->
                             if (requestToken == token) {
                                 when (progress) {
-                                    is StreamProgress.Peers -> peers = progress.count
+                                    is StreamProgress.Stats -> stats = progress
+                                    StreamProgress.WaitingForTail -> waitingForTail = true
                                     is StreamProgress.Buffer -> percent = progress.percent
                                 }
                             }
@@ -247,9 +250,10 @@ fun DetailsRoute(
 
     if (isTorrServeBusy) {
         PlaybackLoadingDialog(
-            peers = peers,
+            stats = stats,
+            waitingForTail = waitingForTail,
+            details = state.details,
             percent = percent,
-            title = state.details?.titleRu.orEmpty(),
             quality = supportedTorrentRows.find { it.rowId == activeTorrServeRowId }?.label,
             onCancel = { inFlightJob?.cancel() },
         )

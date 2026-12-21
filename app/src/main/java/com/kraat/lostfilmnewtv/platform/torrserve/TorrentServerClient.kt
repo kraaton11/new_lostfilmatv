@@ -11,6 +11,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -156,16 +157,16 @@ class TorrentServerClient(
         val url = stream.build()
         if (onProgress != null) {
             StreamBuffer(https, onProgress).prepare(url, auth, includeTail = matrix) {
-                observePeers(endpoint, hash) { onProgress(StreamProgress.Peers(it)) }
+                observeStats(endpoint, hash, onProgress)
             }
         }
         url.toString()
     }
 
-    private suspend fun observePeers(
+    private suspend fun observeStats(
         endpoint: ServerEndpoint,
         hash: String,
-        onProgress: (Int) -> Unit,
+        onProgress: (StreamProgress.Stats) -> Unit,
     ) {
         val matrix = endpoint.client == TorrServeClient.MATRIX
         val url = if (matrix) {
@@ -178,12 +179,12 @@ class TorrentServerClient(
         // Статистика необязательна. Поток уже можно передать плееру.
         val auth = if (matrix) endpoint.authorization else null
         while (true) {
-            val peers = try {
-                requestJson(url, body, auth)?.activePeers(matrix)
+            val stats = try {
+                requestJson(url, body, auth)?.streamStats(matrix)
             } catch (_: IOException) {
                 null
             }
-            if (peers != null) onProgress(peers)
+            if (stats != null) onProgress(stats)
             delay(PEER_REFRESH_MS)
         }
     }
@@ -225,12 +226,30 @@ class TorrentServerClient(
 
 private fun JsonObject.field(name: String): String? = (this[name] as? JsonPrimitive)?.contentOrNull
 
-private fun JsonObject.activePeers(matrix: Boolean): Int? {
-    // MatriX опускает нулевые поля (omitempty).
-    if (matrix && "active_peers" !in this && this["hash"] != null) return 0
-    val count = field("active_peers")?.toIntOrNull()
-    return count?.takeIf { it >= 0 }
+internal fun JsonObject.streamStats(matrix: Boolean): StreamProgress.Stats {
+    // MatriX omits zero counters. Missing SiLO fields are unknown.
+    val omitZero = matrix && field("hash") != null
+    fun counter(name: String): Long? = if (omitZero && name !in this) {
+        0L
+    } else {
+        field(name)?.toLongOrNull()?.takeIf { it >= 0 }
+    }
+
+    val speed = field("download_speed")?.toDoubleOrNull()
+        ?.takeIf { it.isFinite() && it >= 0 }?.toLong()
+    val file = (this["file_stats"] as? JsonArray)?.filterIsInstance<JsonObject>()
+        ?.firstOrNull { it.field("id") == "1" }
+    return StreamProgress.Stats(
+        peers = counter("active_peers")?.toIntExactOrNull(),
+        seeds = counter("connected_seeders")?.toIntExactOrNull(),
+        bytesPerSecond = if (omitZero && "download_speed" !in this) 0L else speed,
+        cachedBytes = counter("loaded_size"),
+        fileBytes = file?.field("length")?.toLongOrNull()?.takeIf { it > 0 },
+        gettingInfo = matrix && field("stat_string") == "Torrent getting info",
+    )
 }
+
+private fun Long.toIntExactOrNull(): Int? = takeIf { it <= Int.MAX_VALUE }?.toInt()
 
 private inline fun checkEcho(status: Int, body: () -> String): Int? {
     if (status !in MIN_SUCCESS..MAX_SUCCESS) return status

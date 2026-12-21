@@ -6,6 +6,8 @@ import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Response
@@ -38,6 +40,32 @@ class TorrentServerClientTest {
     }
 
     @Test
+    fun statsUseStreamFileInsteadOfEntireSeason() {
+        val stats = Json.parseToJsonElement(
+            """
+            {
+                "hash":"a", "active_peers":7, "connected_seeders":3, "download_speed":1234.5,
+                "loaded_size":1024, "torrent_size":9999999999,
+                "file_stats":[{"id":2,"length":8},{"id":1,"length":3330336479}]
+            }
+            """.trimIndent(),
+        ).jsonObject.streamStats(matrix = true)
+        assertEquals(StreamProgress.Stats(7, 3, 1234, 1024, 3330336479), stats)
+    }
+
+    @Test
+    fun statsDistinguishMissingFieldsFromMatrixZeros() {
+        val response = Json.parseToJsonElement(
+            """{"hash":"a","stat_string":"Torrent getting info"}""",
+        ).jsonObject
+        assertEquals(
+            StreamProgress.Stats(0, 0, 0, 0, gettingInfo = true),
+            response.streamStats(matrix = true),
+        )
+        assertEquals(StreamProgress.Stats(null), response.streamStats(matrix = false))
+    }
+
+    @Test
     fun buffersActualStreamWhilePollingPeers() = runBlocking {
         val hash = "a".repeat(40)
         for (type in TorrServeClient.entries) {
@@ -64,7 +92,7 @@ class TorrentServerClientTest {
             if (type == TorrServeClient.MATRIX) expected.add("bytes=-65536")
             assertEquals(expected.sorted(), ranges.map { it.getHeader("Range")!! }.sorted())
             ranges.forEach { assertEquals(stream, it.requestUrl.toString()) }
-            assertTrue(events.count { it == StreamProgress.Peers(7) } >= 2)
+            assertTrue(events.count { it == StreamProgress.Stats(7) } >= 2)
             val buffer = events.filterIsInstance<StreamProgress.Buffer>()
             assertEquals(StreamProgress.Buffer(100), buffer.last())
         }
@@ -90,17 +118,18 @@ class TorrentServerClientTest {
         val preparation = async(Dispatchers.IO) {
             StreamBuffer(OkHttpClient()) {
                 events.add(it)
-                if (it == StreamProgress.Buffer(99)) prefixRead.countDown()
+                if (it == StreamProgress.WaitingForTail) prefixRead.countDown()
             }.prepare(server.url("/stream"), null, includeTail = true) {}
         }
         try {
             assertTrue(prefixRead.await(4, TimeUnit.SECONDS))
-            assertEquals(StreamProgress.Buffer(99), events.last())
+            assertTrue(StreamProgress.Buffer(100) !in events)
             assertTrue(preparation.isActive)
         } finally {
             releaseTail.countDown()
         }
         preparation.await()
+        assertTrue(StreamProgress.WaitingForTail in events)
         assertEquals(StreamProgress.Buffer(100), events.last())
     }
 

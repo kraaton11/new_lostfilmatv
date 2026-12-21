@@ -3,20 +3,22 @@ package com.kraat.lostfilmnewtv.ui.details
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -27,14 +29,20 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.kraat.lostfilmnewtv.R
+import com.kraat.lostfilmnewtv.data.model.ReleaseDetails
+import com.kraat.lostfilmnewtv.platform.torrserve.StreamProgress
 import com.kraat.lostfilmnewtv.ui.theme.LocalLostFilmColors
+import java.util.Locale
+import kotlin.time.TimeSource
+import kotlinx.coroutines.delay
 
 @Composable
 internal fun PlaybackLoadingDialog(
-    peers: Int?,
-    title: String,
+    details: ReleaseDetails?,
     quality: String?,
+    stats: StreamProgress.Stats?,
     percent: Int?,
+    waitingForTail: Boolean,
     onCancel: () -> Unit,
 ) {
     val colors = LocalLostFilmColors.current
@@ -43,50 +51,27 @@ internal fun PlaybackLoadingDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
         Surface(
-            modifier = Modifier.widthIn(max = 520.dp).fillMaxWidth(0.92f),
-            shape = RoundedCornerShape(24.dp),
+            modifier = Modifier.widthIn(max = 568.dp).fillMaxWidth(0.92f),
+            shape = RoundedCornerShape(22.dp),
             color = colors.backgroundSurface,
             border = BorderStroke(1.dp, colors.panelBorder),
         ) {
-            Column(Modifier.padding(horizontal = 28.dp, vertical = 22.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        title,
-                        modifier = Modifier.weight(1f).padding(end = 12.dp),
-                        color = colors.textPrimary,
-                        fontSize = 19.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    if (!quality.isNullOrBlank()) {
-                        Text(
-                            quality,
-                            modifier = Modifier.widthIn(max = 130.dp)
-                                .background(
-                                    colors.accent.copy(alpha = 0.12f),
-                                    RoundedCornerShape(8.dp),
-                                )
-                                .padding(horizontal = 10.dp, vertical = 4.dp),
-                            color = colors.accent,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-                PeerStatus(peers, percent)
+            Column(
+                Modifier.padding(horizontal = 26.dp, vertical = 22.dp),
+                verticalArrangement = Arrangement.spacedBy(18.dp),
+            ) {
+                VideoHeading(details, quality, stats?.fileBytes)
+                LoadingStage(stats, percent, waitingForTail)
+                TransferStats(stats)
                 HorizontalDivider(color = colors.panelBorder)
                 Row(
-                    modifier = Modifier.padding(top = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Text(
                         stringResource(R.string.playback_cancel),
-                        Modifier.background(colors.panelSurface, RoundedCornerShape(6.dp))
-                            .padding(horizontal = 9.dp, vertical = 3.dp),
+                        Modifier.background(colors.panelSurfaceStrong, RoundedCornerShape(6.dp))
+                            .padding(horizontal = 10.dp, vertical = 4.dp),
                         color = colors.textPrimary,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -103,66 +88,170 @@ internal fun PlaybackLoadingDialog(
 }
 
 @Composable
-private fun PeerStatus(peers: Int?, percent: Int?) {
+private fun VideoHeading(details: ReleaseDetails?, quality: String?, fileBytes: Long?) {
     val colors = LocalLostFilmColors.current
-    val accent = if (peers != null && peers > 0) colors.statusSuccess else colors.accent
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                details?.titleRu.orEmpty(),
+                Modifier.weight(1f),
+                color = colors.textPrimary,
+                fontSize = 24.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (!quality.isNullOrBlank()) {
+                Text(
+                    quality,
+                    Modifier.widthIn(max = 130.dp)
+                        .background(colors.accent.copy(alpha = 0.12f), RoundedCornerShape(8.dp))
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                    color = colors.accent,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        val season = details?.seasonNumber
+        val episode = details?.episodeNumber
+        val number = if (season != null && episode != null) {
+            stringResource(R.string.poster_season_episode, season, episode)
+        } else {
+            null
+        }
+        val subtitle = listOfNotNull(number, details?.episodeTitleRu?.takeIf { it.isNotBlank() })
+            .joinToString("  ·  ")
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(
+                subtitle,
+                Modifier.weight(1f),
+                color = colors.textSecondary,
+                fontSize = 15.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (fileBytes != null) {
+                Text(formatBytes(fileBytes), color = colors.textSecondary, fontSize = 15.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun LoadingStage(stats: StreamProgress.Stats?, percent: Int?, waitingForTail: Boolean) {
+    val colors = LocalLostFilmColors.current
     val stage = when {
         percent == null -> R.string.playback_preparing
-        percent > 0 || (peers ?: 0) > 0 -> R.string.playback_buffering
-        peers == 0 -> R.string.playback_searching
-        else -> R.string.playback_waiting
+        percent == 100 -> R.string.playback_opening
+        waitingForTail -> R.string.playback_tail
+        percent > 0 -> R.string.playback_buffering
+        stats?.peers == 0 -> R.string.playback_searching
+        stats?.gettingInfo == true -> R.string.playback_metadata
+        stats?.peers == null -> R.string.playback_waiting
+        else -> R.string.playback_buffering
     }
-    Row(
-        modifier = Modifier.padding(vertical = 26.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(24.dp),
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(116.dp),
-                color = accent,
-                trackColor = accent.copy(alpha = 0.15f),
-                strokeWidth = 4.dp,
-            )
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    peers?.toString() ?: "—",
-                    color = accent,
-                    fontSize = 36.sp,
-                    fontWeight = FontWeight.Bold,
-                )
-                Text(
-                    stringResource(R.string.playback_peers),
-                    color = colors.textPrimary,
-                    fontSize = 12.sp,
-                )
-            }
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 stringResource(stage),
-                color = colors.textPrimary,
-                fontSize = 25.sp,
-                fontWeight = FontWeight.Bold,
+                Modifier.weight(1f),
+                color = colors.accent,
+                fontSize = 19.sp,
+                fontWeight = FontWeight.SemiBold,
             )
-            if (percent != null) {
-                LinearProgressIndicator(
-                    progress = { percent / 100f },
-                    modifier = Modifier.fillMaxWidth(),
+            if (percent != null && percent in 1..99 && !waitingForTail) {
+                Text(
+                    "$percent%",
+                    Modifier.padding(end = 16.dp),
                     color = colors.accent,
-                    trackColor = colors.accent.copy(alpha = 0.18f),
+                    fontSize = 16.sp,
                 )
             }
-            Text(
-                if (percent == null) {
-                    stringResource(R.string.playback_preparing_hint)
-                } else {
-                    stringResource(R.string.playback_buffer_progress, percent)
-                },
-                color = colors.textSecondary,
-                fontSize = 16.sp,
-                lineHeight = 21.sp,
+            ElapsedTime()
+        }
+        val track = colors.accent.copy(alpha = 0.16f)
+        if (percent == null || percent == 0 || (waitingForTail && percent < 100)) {
+            LinearProgressIndicator(
+                modifier = Modifier.fillMaxWidth(),
+                color = colors.accent,
+                trackColor = track,
+            )
+        } else {
+            LinearProgressIndicator(
+                progress = { percent / 100f },
+                modifier = Modifier.fillMaxWidth(),
+                color = colors.accent,
+                trackColor = track,
             )
         }
     }
+}
+
+@Composable
+private fun ElapsedTime() {
+    var seconds by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) {
+        val start = TimeSource.Monotonic.markNow()
+        while (true) {
+            delay(1000)
+            seconds = start.elapsedNow().inWholeSeconds.toInt()
+        }
+    }
+    Text(
+        String.format(Locale.ROOT, "%02d:%02d", seconds / 60, seconds % 60),
+        color = LocalLostFilmColors.current.textSecondary,
+        fontSize = 16.sp,
+    )
+}
+
+@Composable
+private fun TransferStats(stats: StreamProgress.Stats?) {
+    val colors = LocalLostFilmColors.current
+    val speed = stats?.bytesPerSecond?.let {
+        stringResource(R.string.playback_speed_value, formatBytes(it))
+    }
+    Row(
+        Modifier.fillMaxWidth().background(colors.panelSurface, RoundedCornerShape(12.dp))
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Metric(R.string.playback_speed, speed, Modifier.weight(1.5f))
+        val cached = stats?.cachedBytes?.let(::formatBytes)
+        Metric(R.string.playback_cached, cached, Modifier.weight(1.3f))
+        Metric(R.string.playback_peers, stats?.peers?.toString(), Modifier.weight(1f))
+        Metric(R.string.playback_seeds, stats?.seeds?.toString(), Modifier.weight(0.8f))
+    }
+}
+
+@Composable
+private fun Metric(label: Int, value: String?, modifier: Modifier) {
+    val colors = LocalLostFilmColors.current
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(stringResource(label), color = colors.textSecondary, fontSize = 14.sp)
+        Text(
+            value ?: "—",
+            color = colors.textPrimary,
+            fontSize = 18.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+        )
+    }
+}
+
+private const val KB = 1024L
+private const val MB = KB * KB
+private const val GB = MB * KB
+private val russian = Locale.forLanguageTag("ru")
+
+internal fun formatBytes(bytes: Long): String = when {
+    bytes >= GB -> String.format(russian, "%.2f ГБ", bytes.toDouble() / GB)
+    bytes >= MB -> String.format(russian, "%.1f МБ", bytes.toDouble() / MB)
+    bytes >= KB -> "${bytes / KB} КБ"
+    else -> "$bytes Б"
 }

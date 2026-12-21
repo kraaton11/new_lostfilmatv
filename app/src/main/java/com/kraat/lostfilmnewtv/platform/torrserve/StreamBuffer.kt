@@ -14,7 +14,16 @@ import okhttp3.Request
 import okio.BufferedSource
 
 sealed interface StreamProgress {
-    data class Peers(val count: Int) : StreamProgress
+    data class Stats(
+        val peers: Int?,
+        val seeds: Int? = null,
+        val bytesPerSecond: Long? = null,
+        val cachedBytes: Long? = null,
+        val fileBytes: Long? = null,
+        val gettingInfo: Boolean = false,
+    ) : StreamProgress
+
+    data object WaitingForTail : StreamProgress
     data class Buffer(val percent: Int) : StreamProgress
 }
 
@@ -50,6 +59,7 @@ internal class StreamBuffer(
                     null
                 }
                 readRange(url, auth, tail = false)
+                if (tail != null && !tail.isCompleted) report(StreamProgress.WaitingForTail)
                 tail?.await()
                 report(StreamProgress.Buffer(PERCENT))
                 true
