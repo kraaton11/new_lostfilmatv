@@ -107,7 +107,8 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideTorrServeLauncher(): TorrServeLauncher = TorrServeLauncher()
+    fun provideTorrServeLauncher(preferences: PlaybackPreferencesStore): TorrServeLauncher =
+        TorrServeLauncher(saveTorrents = preferences::awaitSaveTorrents)
 
     @Provides
     @Singleton
@@ -118,8 +119,11 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideTorrentServerClient(okHttpClient: OkHttpClient): TorrentServerClient =
-        TorrentServerClient(okHttpClient)
+    fun provideTorrentServerClient(
+        okHttpClient: OkHttpClient,
+        preferences: PlaybackPreferencesStore,
+    ): TorrentServerClient =
+        TorrentServerClient(okHttpClient, saveTorrents = preferences::awaitSaveTorrents)
 
     @Provides
     @Singleton

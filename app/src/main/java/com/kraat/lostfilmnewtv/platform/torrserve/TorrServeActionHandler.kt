@@ -26,13 +26,14 @@ class TorrServeActionHandler(
         rawUrl: String,
         title: String,
         poster: String,
+        onProgress: ((StreamProgress) -> Unit)? = null,
     ): TorrServeOpenResult {
         val builtUrl = builder.build(rawUrl) ?: return TorrServeOpenResult.LaunchError
 
         val baseUrl = serverBaseUrl().trim()
         val server = serverClient?.detect(baseUrl, matrixAuthorization)
         if (server != null) {
-            openViaServer(context, builtUrl, title, poster, server)?.let { return it }
+            openViaServer(context, builtUrl, title, poster, server, onProgress)?.let { return it }
         }
 
         val clients = resolveClients()
@@ -63,6 +64,7 @@ class TorrServeActionHandler(
         title: String,
         poster: String,
         endpoint: ServerEndpoint,
+        onProgress: ((StreamProgress) -> Unit)?,
     ): TorrServeOpenResult? {
         val taggedTitle = if (title.isNotBlank()) "[LF] $title" else ""
         val server = endpoint.client
@@ -84,10 +86,28 @@ class TorrServeActionHandler(
             null
         } ?: return null
 
-        val streamUrl = try {
-            withContext(ioDispatcher) {
-                serverClient?.addMagnetAndGetStreamUrl(endpoint, magnet, taggedTitle, poster)
+        return try {
+            val streamUrl = withContext(ioDispatcher) {
+                serverClient?.addMagnetAndGetStreamUrl(
+                    endpoint,
+                    magnet,
+                    taggedTitle,
+                    poster,
+                    onProgress,
+                )
             }
+            // Сервер уже добавил торрент. Готовый поток открывает видеоплеер.
+            streamUrl?.let { url ->
+                withContext(mainDispatcher) {
+                    if (launcher.launchVideo(context, url, taggedTitle)) {
+                        TorrServeOpenResult.Success
+                    } else {
+                        TorrServeOpenResult.LaunchError
+                    }
+                }
+            }
+        } catch (_: StreamBufferException) {
+            TorrServeOpenResult.BufferError
         } catch (error: IOException) {
             Log.w(TAG, "$server server add failed, falling back to local clients", error)
             null
@@ -96,17 +116,6 @@ class TorrServeActionHandler(
         } catch (error: RuntimeException) {
             Log.w(TAG, "$server server add failed, falling back to local clients", error)
             null
-        }
-
-        // Сервер уже добавил торрент. Готовый поток открывает видеоплеер.
-        return streamUrl?.let { url ->
-            withContext(mainDispatcher) {
-                if (launcher.launchVideo(context, url, taggedTitle)) {
-                    TorrServeOpenResult.Success
-                } else {
-                    TorrServeOpenResult.LaunchError
-                }
-            }
         }
     }
 

@@ -35,9 +35,11 @@ import com.kraat.lostfilmnewtv.data.model.ReleaseDetails
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
 import com.kraat.lostfilmnewtv.data.model.ReleaseSummary
 import com.kraat.lostfilmnewtv.data.model.TorrentLink
+import com.kraat.lostfilmnewtv.platform.torrserve.StreamProgress
 import com.kraat.lostfilmnewtv.ui.details.DetailsScreen
 import com.kraat.lostfilmnewtv.ui.details.DetailsTorrentRowUiModel
 import com.kraat.lostfilmnewtv.ui.details.DetailsUiState
+import com.kraat.lostfilmnewtv.ui.details.PlaybackLoadingDialog
 import com.kraat.lostfilmnewtv.ui.details.TorrServeMessage
 import com.kraat.lostfilmnewtv.ui.home.HomeActions
 import com.kraat.lostfilmnewtv.ui.home.HomeModeContentState
@@ -54,6 +56,37 @@ import org.junit.Test
 class DetailsScreenTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
+
+    @Test
+    fun loadingDialogShowsActivePeers() {
+        val peers = mutableStateOf<Int?>(null)
+        val tail = mutableStateOf(false)
+        composeRule.setContent {
+            LostFilmTheme {
+                PlaybackLoadingDialog(
+                    stats = peers.value?.let { StreamProgress.Stats(it, 3, 1572864, 4194304) },
+                    waitingForTail = tail.value,
+                    details = seriesDetails().copy(titleRu = "Медленные лошади"),
+                    quality = "1080p",
+                    percent = peers.value?.let { if (it > 0) 42 else 0 },
+                ) {}
+            }
+        }
+        composeRule.onNodeWithText("Подготовка видео").assertIsDisplayed()
+        composeRule.onNodeWithText("1080p").assertIsDisplayed()
+        composeRule.runOnIdle { peers.value = 0 }
+        composeRule.onNodeWithText("Поиск пиров").assertIsDisplayed()
+        composeRule.onNodeWithText("0").assertIsDisplayed()
+        composeRule.runOnIdle { peers.value = 7 }
+        composeRule.onNodeWithText("Загрузка видео").assertIsDisplayed()
+        composeRule.onNodeWithText("1,5 МБ/с").assertIsDisplayed()
+        composeRule.onNodeWithText("7").assertIsDisplayed()
+        composeRule.onNodeWithText("42%").assertIsDisplayed()
+        composeRule.onNodeWithText("4,0 МБ").assertIsDisplayed()
+        composeRule.runOnIdle { tail.value = true }
+        composeRule.onNodeWithText("Загрузка конца файла").assertIsDisplayed()
+        composeRule.onNodeWithText("42%").assertDoesNotExist()
+    }
 
     @Test
     fun seriesDetails_showsEpisodeMetadataAndPlaybackQuality() {

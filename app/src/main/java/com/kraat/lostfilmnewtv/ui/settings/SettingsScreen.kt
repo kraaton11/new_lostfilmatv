@@ -104,9 +104,7 @@ fun SettingsScreen(
             updateModes.forEach { put(it.buttonTag(), FocusRequester()) }
             put(SettingsFocusTarget.ThemePicker.toTag(), FocusRequester())
             channelModes.forEach { put(it.buttonTag(), FocusRequester()) }
-            WatchedMarkingMode.entries.forEach {
-                put(SettingsFocusTarget.WatchedMarking(it).toTag(), FocusRequester())
-            }
+            put(SettingsFocusTarget.WatchedMarking.toTag(), FocusRequester())
             put(SettingsFocusTarget.HomeFavoritesToggle.toTag(), FocusRequester())
             put(SettingsFocusTarget.HomeFavoritesView.toTag(), FocusRequester())
             put(SettingsFocusTarget.HomeMoviesToggle.toTag(), FocusRequester())
@@ -120,6 +118,7 @@ fun SettingsScreen(
             put(SettingsFocusTarget.TorrServePasswordVisibility.toTag(), FocusRequester())
             put(SettingsFocusTarget.TorrServeBaseUrl.toTag(), FocusRequester())
             put(SettingsFocusTarget.TorrServeSave.toTag(), FocusRequester())
+            put(SettingsFocusTarget.SaveTorrents.toTag(), FocusRequester())
             put(SettingsFocusTarget.TorrServeCheck.toTag(), FocusRequester())
             put(SettingsFocusTarget.TorrServeReset.toTag(), FocusRequester())
             put(SettingsFocusTarget.LostFilmPhoneAddress.toTag(), FocusRequester())

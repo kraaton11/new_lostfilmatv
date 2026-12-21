@@ -1,7 +1,6 @@
 package com.kraat.lostfilmnewtv.ui.settings
 
 import com.kraat.lostfilmnewtv.playback.PlaybackQualityPreference
-import com.kraat.lostfilmnewtv.playback.WatchedMarkingMode
 import com.kraat.lostfilmnewtv.tvchannel.AndroidTvChannelMode
 import com.kraat.lostfilmnewtv.updates.UpdateCheckMode
 
@@ -14,6 +13,7 @@ sealed class SettingsFocusTarget {
     data object TorrServePasswordVisibility : SettingsFocusTarget()
     data object TorrServeBaseUrl : SettingsFocusTarget()
     data object TorrServeSave : SettingsFocusTarget()
+    data object SaveTorrents : SettingsFocusTarget()
     data object TorrServeCheck : SettingsFocusTarget()
     data object TorrServeReset : SettingsFocusTarget()
     data object LostFilmPhoneAddress : SettingsFocusTarget()
@@ -34,7 +34,7 @@ sealed class SettingsFocusTarget {
     data object InstallUpdate : SettingsFocusTarget()
     data object ThemePicker : SettingsFocusTarget()
     data class ChannelMode(val mode: AndroidTvChannelMode) : SettingsFocusTarget()
-    data class WatchedMarking(val mode: WatchedMarkingMode) : SettingsFocusTarget()
+    data object WatchedMarking : SettingsFocusTarget()
     data object AccountAuth : SettingsFocusTarget()
     data object RemoteHelp : SettingsFocusTarget()
     data object ClearCache : SettingsFocusTarget()
@@ -52,6 +52,7 @@ fun SettingsFocusTarget.toTag(): String = when (this) {
     SettingsFocusTarget.TorrServePasswordVisibility -> "settings-torrserve-password-visibility"
     SettingsFocusTarget.TorrServeBaseUrl -> "settings-torrserve-base-url"
     SettingsFocusTarget.TorrServeSave -> "settings-torrserve-save"
+    SettingsFocusTarget.SaveTorrents -> "settings-save-torrents"
     SettingsFocusTarget.TorrServeCheck -> "settings-torrserve-check"
     SettingsFocusTarget.TorrServeReset -> "settings-torrserve-reset"
     SettingsFocusTarget.LostFilmPhoneAddress -> "settings-lostfilm-phone-address"
@@ -79,10 +80,7 @@ fun SettingsFocusTarget.toTag(): String = when (this) {
         AndroidTvChannelMode.UNWATCHED -> "settings-tv-channel-unwatched"
         AndroidTvChannelMode.DISABLED -> "settings-tv-channel-disabled"
     }
-    is SettingsFocusTarget.WatchedMarking -> "settings-watched-marking-${mode.storageValue.replace(
-        '_',
-        '-',
-    )}"
+    SettingsFocusTarget.WatchedMarking -> "settings-watched-marking"
     SettingsFocusTarget.AccountAuth -> "settings-account-auth-action"
     SettingsFocusTarget.RemoteHelp -> "settings-remote-help"
     SettingsFocusTarget.ClearCache -> "settings-clear-cache"

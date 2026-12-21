@@ -21,6 +21,7 @@ import com.kraat.lostfilmnewtv.BuildConfig
 import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.data.parser.lostFilmArtworkUrl
 import com.kraat.lostfilmnewtv.data.parser.lostFilmPortraitUrl
+import com.kraat.lostfilmnewtv.platform.torrserve.StreamProgress
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeActionHandler
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeLinkBuilder
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeOpenResult
@@ -52,6 +53,7 @@ fun DetailsRoute(
         String,
         String,
         String,
+        ((StreamProgress) -> Unit)?,
     ) -> TorrServeOpenResult = actionHandler::open,
 ) {
     val detailsViewModel: DetailsViewModel = viewModel ?: hiltViewModel()
@@ -93,6 +95,9 @@ fun DetailsRoute(
 
     var torrServeMessage by remember(detailsUrl) { mutableStateOf<TorrServeMessage?>(null) }
     var activeTorrServeRowId by remember(detailsUrl) { mutableStateOf<String?>(null) }
+    var percent by remember(detailsUrl) { mutableStateOf<Int?>(null) }
+    var stats by remember(detailsUrl) { mutableStateOf<StreamProgress.Stats?>(null) }
+    var waitingForTail by remember(detailsUrl) { mutableStateOf(false) }
     var isTorrServeBusy by remember(detailsUrl) { mutableStateOf(false) }
     var requestToken by remember(detailsUrl) { mutableIntStateOf(0) }
     var handledFavoriteContentVersion by remember(detailsUrl) { mutableIntStateOf(0) }
@@ -151,6 +156,7 @@ fun DetailsRoute(
     }
 
     val connectFailedText = stringResource(R.string.details_torrserve_connect_failed)
+    val bufferFailedText = stringResource(R.string.playback_buffer_error)
     val openFailedText = stringResource(R.string.details_torrserve_open_failed)
     val handleOpenTorrServe: (String, String) -> Unit = handleOpenTorrServe@{ rowId, url ->
         if (isTorrServeBusy) return@handleOpenTorrServe
@@ -159,6 +165,9 @@ fun DetailsRoute(
         requestToken = token
         torrServeMessage = null
         activeTorrServeRowId = rowId
+        percent = null
+        stats = null
+        waitingForTail = false
         isTorrServeBusy = true
         inFlightJob?.cancel()
         inFlightJob = scope.launch(start = CoroutineStart.UNDISPATCHED) {
@@ -172,6 +181,15 @@ fun DetailsRoute(
                             lostFilmPortraitUrl(it, baseUrl)
                                 ?: lostFilmArtworkUrl(it, baseUrl)
                         }.orEmpty(),
+                        { progress ->
+                            if (requestToken == token) {
+                                when (progress) {
+                                    is StreamProgress.Stats -> stats = progress
+                                    StreamProgress.WaitingForTail -> waitingForTail = true
+                                    is StreamProgress.Buffer -> percent = progress.percent
+                                }
+                            }
+                        },
                     )
                 ) {
                     TorrServeOpenResult.Success -> {
@@ -190,6 +208,7 @@ fun DetailsRoute(
                         }
                         null
                     }
+                    TorrServeOpenResult.BufferError -> TorrServeMessage(rowId, bufferFailedText)
                     TorrServeOpenResult.Unavailable -> TorrServeMessage(
                         rowId,
                         connectFailedText,
@@ -228,4 +247,15 @@ fun DetailsRoute(
         onAuthClick = onAuthClick,
         onOpenTorrServe = handleOpenTorrServe,
     )
+
+    if (isTorrServeBusy) {
+        PlaybackLoadingDialog(
+            stats = stats,
+            waitingForTail = waitingForTail,
+            details = state.details,
+            percent = percent,
+            quality = supportedTorrentRows.find { it.rowId == activeTorrServeRowId }?.label,
+            onCancel = { inFlightJob?.cancel() },
+        )
+    }
 }

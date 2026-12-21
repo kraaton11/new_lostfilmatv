@@ -11,17 +11,18 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-class TorrServeLauncher(private val mainDispatcher: CoroutineDispatcher = Dispatchers.Main) :
-    TorrServeUrlLauncher {
+class TorrServeLauncher(
+    private val mainDispatcher: CoroutineDispatcher = Dispatchers.Main,
+    private val saveTorrents: suspend () -> Boolean = { true },
+) : TorrServeUrlLauncher {
     companion object {
         const val TORRSERVE_PACKAGE = "ru.yourok.torrserve"
         const val TORRSERVE_MAIN_ACTIVITY = "ru.yourok.torrserve.ui.activities.main.MainActivity"
         const val TORRSERVE_PLAY_ACTIVITY = "ru.yourok.torrserve.ui.activities.play.PlayActivity"
         const val TORRENT_MIME_TYPE = "application/x-bittorrent"
 
-        /** SiLO сразу начинает воспроизведение, а не показывает окно выбора действия. */
-        const val SILO_EXTRA_ACTION = "action"
-        const val SILO_ACTION_PLAY = "play"
+        const val EXTRA_ACTION = "action"
+        const val ACTION_PLAY = "play"
         private const val TAG = "TorrServeLauncher"
     }
 
@@ -65,7 +66,6 @@ class TorrServeLauncher(private val mainDispatcher: CoroutineDispatcher = Dispat
                 // MagnetActivity принимает только magnet:/torrs://http-ссылку в data,
                 // MIME-тип и content:// она отклоняет.
                 data = uri
-                putExtra(SILO_EXTRA_ACTION, SILO_ACTION_PLAY)
             } else if (uri.scheme.equals("content", ignoreCase = true)) {
                 Log.d(TAG, "Launching TorrServe with torrent content uri")
                 setDataAndType(uri, TORRENT_MIME_TYPE)
@@ -77,6 +77,10 @@ class TorrServeLauncher(private val mainDispatcher: CoroutineDispatcher = Dispat
             }
             putExtra("title", title)
             putExtra("poster", poster)
+            // MatriX вызывает play(false) для action=play, игнорируя отдельный extra save.
+            if (client == TorrServeClient.SILO || !saveTorrents()) {
+                putExtra(EXTRA_ACTION, ACTION_PLAY)
+            }
         }
         if (context !is android.app.Activity) {
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

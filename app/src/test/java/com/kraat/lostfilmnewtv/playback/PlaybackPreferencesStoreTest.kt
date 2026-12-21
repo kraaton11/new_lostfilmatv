@@ -25,6 +25,19 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class PlaybackPreferencesStoreTest {
     @Test
+    fun saveTorrentsDefaultsToTrueAndPersistsChanges() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val name = "save_torrents_${System.nanoTime()}"
+        val store = PlaybackPreferencesStore(context, name)
+        store.awaitInitialRead()
+        assertEquals(true, store.readSaveTorrents())
+        store.writeSaveTorrents(false).getOrThrow()
+        assertEquals(false, PlaybackPreferencesStore(context, name).readSaveTorrents())
+        store.writeSaveTorrents(true).getOrThrow()
+        assertEquals(true, store.readSaveTorrents())
+    }
+
+    @Test
     fun corruptDataStoreStartsWithDefaults() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val name = "corrupt-playback"
