@@ -49,7 +49,7 @@ Debug APK использует пакет `com.kraat.lostfilmnewtv.debug` и у�
 
 ### Основные команды
 
-Проверки на pull request и push в `main` (CI `pull-request-checks`, job `verify`):
+Полный набор команд для задания `verify` в `pull-request-checks`
 
 ```bash
 ./gradlew --no-parallel testDebugUnitTest :app:koverHtmlReportDebug :app:koverXmlReportDebug :app:koverVerify
@@ -270,6 +270,8 @@ new_lostfilmatv/
 ## CI/CD
 
 - `pull-request-checks` выполняет команды из раздела «Основные команды». Пороги Kover для проверяемого набора — 72% строк и 71% инструкций. Job `verify` передаёт минифицированный `app-release.apk` с debug-подписью как `release-smoke-apk`.
+- Для PR в `main` выполняются unit-тесты с Kover, ktlint, detekt и Android Lint. Новый запуск для того же PR отменяет предыдущий.
+- После слияния в `main` эти проверки пропускаются, если последний запуск для коммита PR из этого репозитория успешен и идентификатор дерева Git в имени отчёта Kover совпадает с деревом слияния. При прямом push, squash, rebase, отсутствии отчёта или ошибке API выполняется полный набор. Для принудительной проверки запустите `pull-request-checks` вручную.
 - `.github/scripts/release-smoke.sh` проверяет запуск release во всех трёх сценариях. На PR используется образ Android TV API 28 и два инструментальных тестовых класса debug-сборки — `AnonymousBrowsingSmokeTest` и `ApkSignatureVerifierInstrumentedTest`. На push в `main` выполняется полный набор на образе API 36, при ручном запуске — на API 34.
 - `release` запускается через **Run workflow** на `main` и требует успешного `pull-request-checks` для push того же SHA. Workflow проверяет четыре секрета (Base64, alias и пароли), собирает APK, запускает `apksigner verify --min-sdk-version 28 --print-certs`, архивирует mapping R8 и публикует APK с файлом SHA-256 в GitHub Releases.
 - `update-verification-metadata` обновляет SHA-256 зависимостей в PR Renovate. Для отправки изменений требуется `RENOVATE_METADATA_PUSH_TOKEN` с правом записи Contents.
