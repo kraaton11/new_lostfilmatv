@@ -47,7 +47,7 @@ Debug APK использует пакет `com.kraat.lostfilmnewtv.debug` и у�
 
 ### Основные команды
 
-Проверки на pull request и push в `main` (CI `pull-request-checks`, job `verify`):
+Полный набор команд для задания `verify` в `pull-request-checks`
 
 ```bash
 ./gradlew --no-parallel testDebugUnitTest :app:koverHtmlReportDebug :app:koverXmlReportDebug :app:koverVerify
@@ -187,8 +187,9 @@ new_lostfilmatv/
 
 ## CI/CD
 
-- `pull-request-checks` на pull request и push в `main`: unit-тесты с Kover (порог покрытия), ktlint, detekt, Android Lint и сборка release APK с R8. На эмуляторе Android TV проверяется запуск release APK с локальной debug-подписью и выполняются инструментальные тесты debug-сборки.
-- На push в `main` и при ручном запуске (`workflow_dispatch`) вместо smoke запускается полный набор instrumented-тестов Android TV; ручной запуск дополнительно проверяет API 34.
+- Для PR в `main` выполняются unit-тесты с Kover, ktlint, detekt и Android Lint. Новый запуск для того же PR отменяет предыдущий.
+- После слияния в `main` эти проверки пропускаются, если последний запуск для коммита PR из этого репозитория успешен и идентификатор дерева Git в имени отчёта Kover совпадает с деревом слияния. При прямом push, squash, rebase, отсутствии отчёта или ошибке API выполняется полный набор. Для принудительной проверки запустите `pull-request-checks` вручную.
+- Каждый запуск собирает release APK с R8 и проверяет его запуск на эмуляторе Android TV. Для debug-сборки в PR выполняется проверка навигации на API 28, после push в `main` выполняются все инструментальные тесты на API 36, при ручном запуске — на API 34.
 - `release` запускается вручную через **Run workflow**, собирает подписанный APK и публикует его в GitHub Releases.
 
 Baseline-профиль генерируется модулем `:baselineprofile` на подключённом Android TV устройстве: `./gradlew :app:generateBaselineProfile`.
