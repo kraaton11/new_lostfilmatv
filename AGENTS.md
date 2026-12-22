@@ -42,7 +42,7 @@ docs/                       Дополнительная документаци�
 | Зависимость | Версия |
 |---|---|
 | JDK | 17 (Temurin) для сборки, 21 для unit-тестов Robolectric |
-| Android SDK | compileSdk 37, targetSdk 36, minSdk 28 |
+| Android SDK | compileSdk 37.1, targetSdk 36, minSdk 28 |
 | Gradle | через wrapper `./gradlew` |
 
 Не вызывай `gradle` напрямую — только `./gradlew`.

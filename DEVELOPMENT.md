@@ -7,8 +7,8 @@
 | Зависимость | Версия |
 |---|---|
 | JDK | 17 для сборки и 21 для unit-тестов Robolectric |
-| Android SDK | compileSdk 37, targetSdk 36, minSdk 28 |
-| Gradle | 9.3.1 (через `./gradlew`) |
+| Android SDK | compileSdk 37.1, targetSdk 36, minSdk 28 |
+| Gradle | 9.6.0 (через `./gradlew`) |
 
 Для сборки используется JDK 17, а для тестов Robolectric — JDK 21. При отсутствии локального JDK 21 Gradle скачает его через Foojay при запуске тестов. Список обнаруженных JDK показывает `./gradlew -q javaToolchains`, а путь к локальной JDK можно указать в `~/.gradle/gradle.properties` через `org.gradle.java.installations.paths`.
 
