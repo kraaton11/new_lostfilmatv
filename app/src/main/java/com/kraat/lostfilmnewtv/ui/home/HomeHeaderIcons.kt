@@ -12,6 +12,17 @@ import androidx.compose.ui.unit.dp
 @Composable
 internal fun HeaderVectorIcon(icon: HeaderActionIcon, color: Color) {
     when (icon) {
+        HeaderActionIcon.Resume -> androidx.compose.foundation.Canvas(Modifier.size(24.dp)) {
+            drawPath(
+                androidx.compose.ui.graphics.Path().apply {
+                    moveTo(size.width * 0.26f, size.height * 0.14f)
+                    lineTo(size.width * 0.87f, size.height * 0.5f)
+                    lineTo(size.width * 0.26f, size.height * 0.86f)
+                    close()
+                },
+                color,
+            )
+        }
         HeaderActionIcon.Search -> SearchIcon(color = color)
         HeaderActionIcon.Calendar -> CalendarIcon(color = color)
         HeaderActionIcon.History -> HistoryIcon(color = color)

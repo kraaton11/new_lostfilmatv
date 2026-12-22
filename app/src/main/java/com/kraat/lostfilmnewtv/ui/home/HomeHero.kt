@@ -214,13 +214,14 @@ internal fun HeroMetaPill(label: String, highlighted: Boolean = false) {
 
 @Composable
 internal fun HomeRailSectionHeader(
-    selectedMode: HomeFeedMode,
+    selectedMode: HomeFeedMode?,
     favoriteSeriesCount: Int?,
     seriesStatus: SeriesStatus = SeriesStatus.All,
     newReleaseFilter: ReleaseWatchFilter = ReleaseWatchFilter.All,
     showFavoriteSeries: Boolean = false,
 ) {
     val title = when (selectedMode) {
+        null -> stringResource(R.string.resume_title)
         HomeFeedMode.AllNew -> if (newReleaseFilter == ReleaseWatchFilter.Favorites) {
             stringResource(R.string.home_new_favorites_window, NEW_FAVORITES_WINDOW_DAYS)
         } else {

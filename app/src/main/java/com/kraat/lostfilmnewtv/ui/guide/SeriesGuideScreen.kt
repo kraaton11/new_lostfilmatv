@@ -53,6 +53,7 @@ import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.data.model.SPECIAL_EPISODES_SEASON_NUMBER
 import com.kraat.lostfilmnewtv.data.model.SeriesGuideEpisode
 import com.kraat.lostfilmnewtv.data.model.SeriesGuideSeason
+import com.kraat.lostfilmnewtv.ui.components.PlaybackIndicator
 import com.kraat.lostfilmnewtv.ui.components.ShimmerSkeletonBox
 import com.kraat.lostfilmnewtv.ui.components.TvStatePanel
 import com.kraat.lostfilmnewtv.ui.components.rememberShimmerSkeletonBrush
@@ -630,6 +631,7 @@ private fun EpisodeRow(
                     ),
                 contentAlignment = Alignment.Center,
             ) {
+                PlaybackIndicator(episode.detailsUrl, Modifier.align(Alignment.BottomCenter))
                 val specialLabel =
                     stringResource(R.string.guide_special_episode, episode.episodeNumber)
                 Text(

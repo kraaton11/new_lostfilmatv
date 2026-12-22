@@ -154,6 +154,13 @@
     <string name="settings_quality_balanced">Баланс</string>
     <string name="settings_quality_economy">Экономия</string>
     <string name="settings_marking_auto">Автоматически отмечать как просмотренное</string>
+    <string name="settings_auto_next">Автопереход на следующую серию</string>
+    <string name="settings_auto_next_desc">Только ViMu и MatriX. Для показа загрузки разрешите LostFilm отображение поверх других приложений. Для автоматических отметок разрешите LostFilm доступ к уведомлениям в настройках Android.</string>
+    <string name="vimu_no_access">Автоотметки недоступны. Разрешите LostFilm доступ к уведомлениям в настройках Android.</string>
+    <string name="vimu_playlist">Плейлист ViMu</string>
+    <string name="playlist_torrent">Получаем торрент</string>
+    <string name="playlist_connecting">Подключаемся к TorrServe</string>
+    <string name="vimu_error">Не удалось воспроизвести серию в ViMu</string>
     <string name="settings_marking_auto_desc">После возврата из плеера на LostFilm появится отметка о просмотре</string>
     <string name="settings_marking_disabled_desc">Отмечать вручную в карточке</string>
     <string name="settings_torrserve_title">TorrServe</string>
@@ -470,4 +477,22 @@
     <string name="phone_login_failed">Не удалось войти</string>
     <string name="phone_login_request_failed">Ошибка сети или ссылка устарела</string>
     <string name="phone_login_qr_required">Отсканируйте QR-код на телевизоре.</string>
+    <string name="resume_title">Продолжить просмотр</string>
+    <string name="resume_short">Продолжить</string>
+    <string name="resume_at">Продолжить с %1$s</string>
+    <string name="resume_restart_hint">Удерживайте ОК, чтобы смотреть с начала</string>
+    <string name="resume_time">%1$s из %2$s</string>
+    <string name="resume_left">Осталось %1$s</string>
+    <string name="resume_hint_to_cards">Нажмите →, чтобы перейти к недосмотренным фильмам и сериям</string>
+    <string name="resume_hint_settings">Управлять сохранением прогресса можно в настройках воспроизведения</string>
+    <string name="resume_hint_open">Нажмите ОК, чтобы открыть карточку и продолжить просмотр</string>
+    <string name="resume_remove">Удерживайте ОК, чтобы убрать карточку из списка</string>
+    <string name="resume_hint_latest">Для каждого сериала отображается последняя недосмотренная серия</string>
+    <string name="resume_hint_rewind">При продолжении воспроизведение начинается на 5 секунд раньше</string>
+    <string name="resume_removed">Удалено из «Продолжить просмотр» · Нажмите «Назад», чтобы отменить</string>
+    <string name="resume_setting">Запоминать позицию просмотра</string>
+    <string name="resume_description">Сохранять прогресс ViMu на этом телевизоре</string>
+    <string name="resume_clear">Очистить прогресс просмотра</string>
+    <string name="resume_confirm">Удалить все сохранённые позиции на этом телевизоре? История и отметки LostFilm сохранятся.</string>
+    <string name="resume_access">Для сохранения во время просмотра разрешите доступ к уведомлениям. Позиция при выходе зависит от ответа ViMu.</string>
 </resources>

@@ -257,6 +257,7 @@ internal fun NavGraphBuilder.detailsGraph(
             }
         }
         DetailsRoute(
+            useVimuIntegration = true,
             viewModel = viewModel,
             detailsUrl = detailsUrl,
             preferredPlaybackQuality =

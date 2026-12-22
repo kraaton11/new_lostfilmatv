@@ -18,12 +18,14 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.text.AnnotatedString
 import androidx.test.platform.app.InstrumentationRegistry
+import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeClient
 import com.kraat.lostfilmnewtv.playback.PlaybackQualityPreference
 import com.kraat.lostfilmnewtv.playback.WatchedMarkingMode
@@ -149,6 +151,21 @@ class SettingsScreenFocusTest {
     }
 
     @Test
+    fun positionToggleAndClearConfirmationAreIndependent() {
+        showSettings()
+        val toggle = composeRule.onNodeWithTag("settings-remember-position")
+        toggle.performSemanticsAction(SemanticsActions.RequestFocus)
+        toggle.assertIsSelected().performKeyInput { pressKey(Key.DirectionCenter) }
+        toggle.assertIsNotSelected().performKeyInput { pressKey(Key.DirectionDown) }
+        composeRule.onNodeWithTag("settings-clear-position").assertIsFocused()
+            .performKeyInput { pressKey(Key.DirectionCenter) }
+        composeRule.onNodeWithText(
+            composeRule.activity.getString(R.string.action_cancel),
+        ).performClick()
+        toggle.assertIsNotSelected()
+    }
+
+    @Test
     fun remoteCanToggleWatchedMarkingIndependently() {
         showSettings(
             SettingsUiState(watchedMarkingMode = WatchedMarkingMode.DISABLED),
@@ -157,12 +174,26 @@ class SettingsScreenFocusTest {
         val history = composeRule.onNodeWithTag("settings-save-torrents")
         history.performSemanticsAction(SemanticsActions.RequestFocus)
         history.performKeyInput { pressKey(Key.DirectionUp) }
+        composeRule.onNodeWithTag("settings-clear-position").assertIsFocused()
+            .performKeyInput { pressKey(Key.DirectionUp) }
+        composeRule.onNodeWithTag("settings-remember-position").assertIsFocused()
+            .performKeyInput { pressKey(Key.DirectionUp) }
+        val next = composeRule.onNodeWithTag("settings-auto-next")
+        next.assertIsFocused().assertIsNotSelected().performKeyInput {
+            pressKey(Key.DirectionCenter)
+        }
+        next.assertIsFocused().assertIsSelected().performKeyInput { pressKey(Key.DirectionUp) }
         val marking = composeRule.onNodeWithTag("settings-watched-marking")
         marking.assertIsFocused().assertIsNotSelected()
             .performKeyInput { pressKey(Key.DirectionCenter) }
         marking.assertIsFocused().assertIsSelected()
             .performKeyInput { pressKey(Key.DirectionCenter) }
         marking.assertIsFocused().assertIsNotSelected()
+            .performKeyInput { pressKey(Key.DirectionDown) }
+        next.assertIsFocused().performKeyInput { pressKey(Key.DirectionDown) }
+        composeRule.onNodeWithTag("settings-remember-position").assertIsFocused()
+            .performKeyInput { pressKey(Key.DirectionDown) }
+        composeRule.onNodeWithTag("settings-clear-position").assertIsFocused()
             .performKeyInput { pressKey(Key.DirectionDown) }
         history.assertIsFocused().assertIsSelected()
     }
@@ -227,6 +258,9 @@ class SettingsScreenFocusTest {
             .performKeyInput { pressKey(Key.DirectionDown) }
         listOf(
             "settings-watched-marking",
+            "settings-auto-next",
+            "settings-remember-position",
+            "settings-clear-position",
             "settings-save-torrents",
         ).forEach { tag ->
             composeRule.onNodeWithTag(tag).assertIsFocused()
@@ -440,6 +474,8 @@ class SettingsScreenFocusTest {
         cacheState: MutableState<CacheClearState> = mutableStateOf(CacheClearState.IDLE),
     ) {
         val marking = mutableStateOf(initialState.watchedMarkingMode)
+        val autoNext = mutableStateOf(initialState.autoNext)
+        val rememberPosition = mutableStateOf(initialState.rememberPosition)
         composeRule.setContent {
             // Exercise app focus without letting the device keyboard take the window.
             InterceptPlatformTextInput(interceptor = { _, _ -> awaitCancellation() }) {
@@ -447,6 +483,8 @@ class SettingsScreenFocusTest {
                     SettingsScreen(
                         state = initialState.copy(
                             watchedMarkingMode = marking.value,
+                            autoNext = autoNext.value,
+                            rememberPosition = rememberPosition.value,
                             phoneAddressSection = initialState.currentSection,
                             phoneAddressInput = phoneInput(),
                             cacheClearState = cacheState.value,
@@ -462,6 +500,11 @@ class SettingsScreenFocusTest {
                         actions = SettingsActions(
                             onWatchedMarkingModeSelected = { marking.value = it },
                             onToggleSaveTorrents = onToggleSaveTorrents,
+                            onToggleAutoNext = { autoNext.value = !autoNext.value },
+                            onToggleRememberPosition = {
+                                rememberPosition.value =
+                                    !rememberPosition.value
+                            },
                             onClearCache = { cacheState.value = CacheClearState.CLEARED },
                             onStartPhoneAddressInput = onPhoneStart,
                             onStartPhoneMirrorAddressInput = onPhoneStart,

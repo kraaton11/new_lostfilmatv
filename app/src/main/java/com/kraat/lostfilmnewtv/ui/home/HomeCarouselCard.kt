@@ -28,6 +28,7 @@ import androidx.tv.material3.Border
 import androidx.tv.material3.Card
 import androidx.tv.material3.CardDefaults
 import com.kraat.lostfilmnewtv.data.model.ReleaseSummary
+import com.kraat.lostfilmnewtv.ui.components.PlaybackIndicator
 import com.kraat.lostfilmnewtv.ui.components.PosterImage
 import com.kraat.lostfilmnewtv.ui.components.resolveArtworkForDisplay
 import com.kraat.lostfilmnewtv.ui.components.tvLongPressClickable
@@ -109,6 +110,7 @@ internal fun HomeCarouselCard(
                     }
                 }
             }
+            PlaybackIndicator(item.detailsUrl, Modifier.align(Alignment.BottomCenter))
             Box(
                 Modifier.matchParentSize().drawBehind {
                     val dim = (1f - emphasis).coerceIn(0f, 1f)

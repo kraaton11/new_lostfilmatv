@@ -68,23 +68,7 @@ class TorrServeActionHandler(
     ): TorrServeOpenResult? {
         val taggedTitle = if (title.isNotBlank()) "[LF] $title" else ""
         val server = endpoint.client
-        val magnet = try {
-            withContext(ioDispatcher) {
-                if (builtUrl.startsWith("magnet:", ignoreCase = true)) {
-                    builtUrl
-                } else {
-                    torrentDownloader?.download(builtUrl)?.let(TorrentMagnetBuilder::buildMagnet)
-                }
-            }
-        } catch (error: IOException) {
-            Log.w(TAG, "Could not build magnet for $server server", error)
-            null
-        } catch (error: CancellationException) {
-            throw error
-        } catch (error: RuntimeException) {
-            Log.w(TAG, "Could not build magnet for $server server", error)
-            null
-        } ?: return null
+        val magnet = serverMagnet(builtUrl) ?: return null
 
         return try {
             val streamUrl = withContext(ioDispatcher) {
@@ -117,6 +101,24 @@ class TorrServeActionHandler(
             Log.w(TAG, "$server server add failed, falling back to local clients", error)
             null
         }
+    }
+
+    internal suspend fun serverMagnet(builtUrl: String): String? = try {
+        withContext(ioDispatcher) {
+            if (builtUrl.startsWith("magnet:", ignoreCase = true)) {
+                builtUrl
+            } else {
+                torrentDownloader?.download(builtUrl)?.let(TorrentMagnetBuilder::buildMagnet)
+            }
+        }
+    } catch (error: IOException) {
+        Log.w(TAG, "Could not build magnet for torrent server", error)
+        null
+    } catch (error: CancellationException) {
+        throw error
+    } catch (error: RuntimeException) {
+        Log.w(TAG, "Could not build magnet for torrent server", error)
+        null
     }
 
     private suspend fun resolveClients(): List<TorrServeClient> {

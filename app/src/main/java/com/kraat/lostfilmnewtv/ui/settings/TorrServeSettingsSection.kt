@@ -71,7 +71,7 @@ internal fun TorrServeSettingsSection(
             )
             val check = SettingsFocusTarget.TorrServeCheck
             val history = SettingsFocusTarget.SaveTorrents
-            val watched = SettingsFocusTarget.WatchedMarking
+            val clearPosition = SettingsFocusTarget.ClearPosition
             SettingsRowButton(
                 title = stringResource(R.string.settings_save_torrents),
                 description = stringResource(
@@ -91,7 +91,7 @@ internal fun TorrServeSettingsSection(
                     .focusRequester(contentRequesters.getValue(history.toTag()))
                     .focusProperties {
                         left = railRequester
-                        up = contentRequesters.getValue(watched.toTag())
+                        up = contentRequesters.getValue(clearPosition.toTag())
                         down = contentRequesters.getValue(check.toTag())
                     },
             )

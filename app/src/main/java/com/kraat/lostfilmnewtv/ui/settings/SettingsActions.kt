@@ -16,6 +16,8 @@ class SettingsActions(
     val onClosePhoneAddressInput: () -> Unit = {},
     val onNavigateBack: () -> Unit = {},
     val onQualitySelected: (PlaybackQualityPreference) -> Unit,
+    val onToggleAutoNext: () -> Unit = {},
+    val onToggleRememberPosition: () -> Unit = {},
     val onToggleSaveTorrents: () -> Unit = {},
     val onWatchedMarkingModeSelected: (WatchedMarkingMode) -> Unit = {},
     val onTorrServeLoginChanged: (String) -> Unit = {},

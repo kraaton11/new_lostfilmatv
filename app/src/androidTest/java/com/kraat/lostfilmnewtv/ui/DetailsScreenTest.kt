@@ -2,6 +2,7 @@ package com.kraat.lostfilmnewtv.ui
 
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,6 +37,9 @@ import com.kraat.lostfilmnewtv.data.model.ReleaseKind
 import com.kraat.lostfilmnewtv.data.model.ReleaseSummary
 import com.kraat.lostfilmnewtv.data.model.TorrentLink
 import com.kraat.lostfilmnewtv.platform.torrserve.StreamProgress
+import com.kraat.lostfilmnewtv.playback.ViewingList
+import com.kraat.lostfilmnewtv.playback.ViewingPosition
+import com.kraat.lostfilmnewtv.ui.components.LocalViewing
 import com.kraat.lostfilmnewtv.ui.details.DetailsScreen
 import com.kraat.lostfilmnewtv.ui.details.DetailsTorrentRowUiModel
 import com.kraat.lostfilmnewtv.ui.details.DetailsUiState
@@ -56,6 +60,60 @@ import org.junit.Test
 class DetailsScreenTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
+
+    @Test
+    fun resumeButtonShortPressContinuesAndHoldRestartsOnlyOnce() {
+        val details = seriesDetails().copy(playEpisodeId = "test-episode")
+        val saved = ViewingPosition(
+            detailsUrl = details.detailsUrl,
+            title = details.titleRu,
+            poster = details.posterUrl,
+            season = details.seasonNumber,
+            episode = details.episodeNumber,
+            position = 138000,
+            duration = 3411000,
+            series = true,
+        )
+        val actions = java.util.concurrent.CopyOnWriteArrayList<String>()
+        composeRule.setContent {
+            LostFilmTheme {
+                CompositionLocalProvider(LocalViewing provides ViewingList(listOf(saved))) {
+                    DetailsScreen(
+                        state = DetailsUiState(details = details, isWatched = false),
+                        isAuthenticated = true,
+                        availableTorrentRowsCount = 1,
+                        playbackRow = row("row-0", "1080p", "test", true),
+                        torrServeMessage = null,
+                        activeTorrServeRowId = null,
+                        isTorrServeBusy = false,
+                        onRetry = {},
+                        onRestart = { actions.add("restart") },
+                        onOpenTorrServe = { _, _ -> actions.add("resume") },
+                    )
+                }
+            }
+        }
+        val watched = composeRule.activity.getString(R.string.details_mark_watched)
+        composeRule.onNodeWithText(watched).assertIsDisplayed()
+        val hint = composeRule.activity.getString(R.string.resume_restart_hint)
+        composeRule.onNodeWithText(hint, substring = true).assertIsDisplayed()
+        val button = composeRule.onNodeWithTag(torrServeTag("row-0"))
+        button.assertIsFocused().performKeyInput {
+            keyDown(Key.DirectionCenter)
+            keyUp(Key.DirectionCenter)
+        }
+        composeRule.runOnIdle { assertEquals(listOf("resume"), actions) }
+        button.performKeyInput { keyDown(Key.DirectionCenter) }
+        composeRule.waitUntil(3000) { actions.size == 2 }
+        button.performKeyInput { keyUp(Key.DirectionCenter) }
+        composeRule.runOnIdle { assertEquals(listOf("resume", "restart"), actions) }
+        button.performKeyInput {
+            keyDown(Key.DirectionRight)
+            keyUp(Key.DirectionRight)
+        }
+        composeRule.onNodeWithTag("details-series-overview-action").assertIsFocused()
+        composeRule.onNodeWithText(hint, substring = true).assertIsDisplayed()
+    }
 
     @Test
     fun loadingDialogShowsActivePeers() {
@@ -96,6 +154,8 @@ class DetailsScreenTest {
         assertTrue(
             composeRule.onAllNodesWithText("Маменькин сынок").fetchSemanticsNodes().isNotEmpty(),
         )
+        val hint = composeRule.activity.getString(R.string.resume_restart_hint)
+        composeRule.onNodeWithText(hint, substring = true).assertDoesNotExist()
         composeRule.onNodeWithTag("details-hero-meta").assertExists()
         composeRule.onNodeWithText("9 сезон · 13 серия").assertExists()
         composeRule.onNodeWithText("1080p").assertExists()

@@ -13,6 +13,9 @@ sealed class SettingsFocusTarget {
     data object TorrServePasswordVisibility : SettingsFocusTarget()
     data object TorrServeBaseUrl : SettingsFocusTarget()
     data object TorrServeSave : SettingsFocusTarget()
+    data object AutoNext : SettingsFocusTarget()
+    data object RememberPosition : SettingsFocusTarget()
+    data object ClearPosition : SettingsFocusTarget()
     data object SaveTorrents : SettingsFocusTarget()
     data object TorrServeCheck : SettingsFocusTarget()
     data object TorrServeReset : SettingsFocusTarget()
@@ -52,6 +55,9 @@ fun SettingsFocusTarget.toTag(): String = when (this) {
     SettingsFocusTarget.TorrServePasswordVisibility -> "settings-torrserve-password-visibility"
     SettingsFocusTarget.TorrServeBaseUrl -> "settings-torrserve-base-url"
     SettingsFocusTarget.TorrServeSave -> "settings-torrserve-save"
+    SettingsFocusTarget.AutoNext -> "settings-auto-next"
+    SettingsFocusTarget.RememberPosition -> "settings-remember-position"
+    SettingsFocusTarget.ClearPosition -> "settings-clear-position"
     SettingsFocusTarget.SaveTorrents -> "settings-save-torrents"
     SettingsFocusTarget.TorrServeCheck -> "settings-torrserve-check"
     SettingsFocusTarget.TorrServeReset -> "settings-torrserve-reset"
