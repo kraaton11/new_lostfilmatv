@@ -65,7 +65,7 @@ Android TV приложение (`com.kraat.lostfilmnewtv`) на Kotlin и Jetpa
 ### Выбор способа запуска
 
 1. В карточке анонимному зрителю предлагается вход. Для раздачи LostFilm `DetailsRoute` сначала вызывает `PlaylistViewModel.open` (`useVimuIntegration` включён в графе). При `false` вызывается `TorrServeActionHandler.open`. Ошибка буферизации завершает попытку.
-2. Учитывай фактический адрес TorrServe из настроек, по умолчанию `http://127.0.0.1:8090`. `TorrentServerClient.detect` проверяет сначала SiLO, затем MatriX. `TorrServeLinkBuilder` проверяет источник, `serverMagnet` получает magnet из ссылки или скачанного торрента. В обычном режиме приложение передаёт URL потока от любого из этих серверов внешнему плееру через `TorrServeLauncher.launchVideo` (`ACTION_VIEW`, `video/*`).
+2. Учитывай фактический адрес TorrServe из настроек, по умолчанию `http://127.0.0.1:8090`. `TorrentServerClient.detect` сначала проверяет MatriX через `/echo` и при неудаче через `POST /settings` с действием `get`, затем при необходимости SiLO. `TorrServeLinkBuilder` проверяет источник, `serverMagnet` получает magnet из ссылки или скачанного торрента. В обычном режиме приложение передаёт URL потока от любого из этих серверов внешнему плееру через `TorrServeLauncher.launchVideo` (`ACTION_VIEW`, `video/*`).
 3. При недоступности сервера или отказе добавить magnet обработчик может запустить установленные клиенты. Сначала пробует MatriX (`PlayActivity`, файл через `content://` или ссылка), затем SiLO (`MagnetActivity`, magnet). Ошибка запуска плеера с готовым URL не вызывает повторного добавления торрента.
 
 ### Плейлист и позиция — только ViMu с сервером MatriX

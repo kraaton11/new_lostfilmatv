@@ -9,6 +9,7 @@ import com.kraat.lostfilmnewtv.updates.UpdateCheckMode
 @Suppress("LongParameterList")
 class SettingsActions(
     val onClearCache: () -> Unit = {},
+    val onClearAppData: () -> Boolean = { false },
     val onSendDiagnostics: () -> Unit = {},
     val onSectionSelected: (SettingsSection) -> Unit = {},
     val onStartPhoneAddressInput: () -> Unit = {},

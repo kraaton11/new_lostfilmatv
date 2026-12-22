@@ -3,6 +3,7 @@ package com.kraat.lostfilmnewtv.platform.torrserve
 import android.content.Context
 import android.util.Log
 import java.io.IOException
+import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -37,6 +38,8 @@ class TorrServeActionHandler(
         }
 
         val clients = resolveClients()
+        val trace = coroutineContext[TorrServeTrace]
+        if (clients.isEmpty()) trace?.event("Local clients: unavailable")
         if (clients.isEmpty()) {
             return if (server != null) {
                 TorrServeOpenResult.LaunchError
@@ -53,6 +56,7 @@ class TorrServeActionHandler(
                 withContext(mainDispatcher) {
                     launcher.launch(context, preparedUrl, taggedTitle, poster, client)
                 }
+            trace?.event("Local client $client: ${if (launched) "launched" else "failed"}")
             if (launched) return TorrServeOpenResult.Success
         }
         return TorrServeOpenResult.LaunchError
@@ -68,7 +72,11 @@ class TorrServeActionHandler(
     ): TorrServeOpenResult? {
         val taggedTitle = if (title.isNotBlank()) "[LF] $title" else ""
         val server = endpoint.client
-        val magnet = serverMagnet(builtUrl) ?: return null
+        val trace = coroutineContext[TorrServeTrace]
+        val magnet = serverMagnet(builtUrl) ?: run {
+            trace?.event("Torrent preparation failed")
+            return null
+        }
 
         return try {
             val streamUrl = withContext(ioDispatcher) {
@@ -83,7 +91,9 @@ class TorrServeActionHandler(
             // Сервер уже добавил торрент. Готовый поток открывает видеоплеер.
             streamUrl?.let { url ->
                 withContext(mainDispatcher) {
-                    if (launcher.launchVideo(context, url, taggedTitle)) {
+                    val launched = launcher.launchVideo(context, url, taggedTitle)
+                    trace?.event("External player: ${if (launched) "launched" else "failed"}")
+                    if (launched) {
                         TorrServeOpenResult.Success
                     } else {
                         TorrServeOpenResult.LaunchError

@@ -205,7 +205,7 @@ new_lostfilmatv/
 
 ### TorrServe
 
-`TorrentServerClient.detect` проверяет SiLO, затем MatriX через `/echo`. Адрес по умолчанию — `http://127.0.0.1:8090`. Для MatriX передаётся настроенная авторизация. `TorrServeLinkBuilder` подготавливает источник, `serverMagnet` принимает magnet либо скачивает торрент и преобразует его через `TorrentMagnetBuilder`.
+`TorrentServerClient.detect` сначала проверяет MatriX через `/echo`. При неудаче проверяет MatriX через `POST /settings` с `{"action":"get"}` по числовым полям `CacheSize`, `ReaderReadAHead` и `PreloadCache`. Содержимое настроек не логируется. Для внешнего HTTP без TLS политика сети запрещает запрос `/settings`. Если MatriX не обнаружен, проверяет SiLO через `/api/system/ping`. Адрес по умолчанию — `http://127.0.0.1:8090`. Для MatriX передаётся настроенная авторизация. `TorrServeLinkBuilder` подготавливает источник, `serverMagnet` принимает magnet либо скачивает торрент и преобразует его через `TorrentMagnetBuilder`.
 
 | Сервер | Добавление и поток | Запасной запуск клиента на ТВ |
 |---|---|---|

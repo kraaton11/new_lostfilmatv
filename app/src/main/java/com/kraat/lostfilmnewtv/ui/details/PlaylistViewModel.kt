@@ -22,6 +22,7 @@ import com.kraat.lostfilmnewtv.platform.torrserve.StreamProgress
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeActionHandler
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeClient
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeLinkBuilder
+import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeTrace
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrentServerClient
 import com.kraat.lostfilmnewtv.playback.MatrixStream
 import com.kraat.lostfilmnewtv.playback.PlaybackPreferencesStore
@@ -253,9 +254,14 @@ internal class PlaylistViewModel @Inject constructor(
         launch: (Intent) -> Unit,
     ): Boolean {
         val player = playerIntent(context) ?: return false
+        val trace = kotlin.coroutines.coroutineContext[TorrServeTrace]
+        trace?.event("ViMu: preparing")
         return try {
             val ready = prepare(request, player, onProgress, mark)
-            if (ready) launch(player.first)
+            if (ready) {
+                trace?.event("ViMu: playlist ready")
+                launch(player.first)
+            }
             ready
         } catch (cancel: CancellationException) {
             close()
@@ -264,6 +270,7 @@ internal class PlaylistViewModel @Inject constructor(
             close()
             throw error
         } catch (_: Exception) {
+            trace?.event("ViMu: preparation or launch failed")
             close()
             false
         }

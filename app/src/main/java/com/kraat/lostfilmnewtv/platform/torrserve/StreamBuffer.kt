@@ -4,6 +4,7 @@ import com.kraat.lostfilmnewtv.data.network.LanHttpClient
 import com.kraat.lostfilmnewtv.data.network.readCancellable
 import java.io.IOException
 import java.util.concurrent.TimeUnit
+import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
@@ -63,12 +64,14 @@ internal class StreamBuffer(
                 tail?.await()
                 report(StreamProgress.Buffer(PERCENT))
                 true
-            } catch (_: IOException) {
+            } catch (error: IOException) {
+                coroutineContext[TorrServeTrace]?.failure("Buffer", error)
                 false
             } finally {
                 stats.cancel()
             }
         }
+        if (ready == null) coroutineContext[TorrServeTrace]?.event("Buffer: timeout")
         if (ready != true) throw StreamBufferException()
     }
 
@@ -108,7 +111,7 @@ internal class StreamBuffer(
     }
 
     private fun checkResponse(status: Int, type: String?) {
-        if (status != OK && status != PARTIAL_CONTENT) throw StreamBufferException()
+        if (status != OK && status != PARTIAL_CONTENT) throw TorrentHttpException(status)
         if (type?.startsWith("text/") == true || type?.contains("json") == true) {
             throw StreamBufferException()
         }

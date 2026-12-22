@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -26,6 +27,7 @@ internal fun AboutSettingsSection(
     cacheClearState: CacheClearState,
     diagnosticsState: DiagnosticsState,
     onClearCache: () -> Unit,
+    onClearAppData: () -> Boolean,
     onSendDiagnostics: () -> Unit,
     railRequester: FocusRequester,
     contentRequesters: Map<String, FocusRequester>,
@@ -34,6 +36,10 @@ internal fun AboutSettingsSection(
     var showHelp by rememberSaveable { mutableStateOf(false) }
     if (showHelp) {
         RemoteHelpDialog(onClose = { showHelp = false })
+    }
+    var confirmReset by remember { mutableStateOf(false) }
+    if (confirmReset) {
+        ClearAppDataDialog(onConfirm = onClearAppData, onDismiss = { confirmReset = false })
     }
     SettingsOptionsSection {
         val context = LocalContext.current
@@ -52,6 +58,7 @@ internal fun AboutSettingsSection(
         Column(modifier = Modifier.focusGroup(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             val helpTag = SettingsFocusTarget.RemoteHelp.toTag()
             val clearCacheTag = SettingsFocusTarget.ClearCache.toTag()
+            val resetTag = SettingsFocusTarget.ClearAppData.toTag()
             val diagnosticsTag = SettingsFocusTarget.Diagnostics.toTag()
             val gitHubTag = SettingsFocusTarget.AboutGitHubLink.toTag()
             val telegramTag = SettingsFocusTarget.AboutTelegramLink.toTag()
@@ -89,6 +96,21 @@ internal fun AboutSettingsSection(
                     .focusProperties {
                         left = railRequester
                         up = contentRequesters.getValue(helpTag)
+                        down = contentRequesters.getValue(resetTag)
+                    },
+            )
+            SettingsRowButton(
+                title = stringResource(R.string.settings_clear_app_data_title),
+                description = stringResource(R.string.settings_clear_app_data_desc),
+                value = "",
+                onClick = { confirmReset = true },
+                tag = resetTag,
+                onFocused = { onActionFocused(SettingsFocusTarget.ClearAppData) },
+                modifier = Modifier
+                    .focusRequester(contentRequesters.getValue(resetTag))
+                    .focusProperties {
+                        left = railRequester
+                        up = contentRequesters.getValue(clearCacheTag)
                         down = contentRequesters.getValue(diagnosticsTag)
                     },
             )
@@ -116,7 +138,7 @@ internal fun AboutSettingsSection(
                     .focusRequester(contentRequesters.getValue(diagnosticsTag))
                     .focusProperties {
                         left = railRequester
-                        up = contentRequesters.getValue(clearCacheTag)
+                        up = contentRequesters.getValue(resetTag)
                         down = contentRequesters.getValue(gitHubTag)
                     },
             )

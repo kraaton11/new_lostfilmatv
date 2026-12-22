@@ -28,17 +28,13 @@ class MatrixLanTest {
         ServerSocket(0, 2, address).use { server ->
             server.soTimeout = 5000
             val responses = async(Dispatchers.IO) {
-                val paths = listOf("/api/system/ping" to "404 Missing", "/echo" to "200 OK")
-                for ((path, status) in paths) {
-                    server.accept().use { socket ->
-                        socket.soTimeout = 2000
-                        val reader = socket.getInputStream().bufferedReader()
-                        assertEquals("GET $path", reader.readLine().substringBefore(" HTTP/"))
-                        while (!reader.readLine().isNullOrEmpty()) Unit
-                        val body = if (path == "/echo") "MatriX.152" else ""
-                        val reply = "HTTP/1.1 $status\r\nConnection: close\r\n\r\n$body"
-                        socket.getOutputStream().write(reply.encodeToByteArray())
-                    }
+                server.accept().use { socket ->
+                    socket.soTimeout = 2000
+                    val reader = socket.getInputStream().bufferedReader()
+                    assertEquals("GET /echo", reader.readLine().substringBefore(" HTTP/"))
+                    while (!reader.readLine().isNullOrEmpty()) Unit
+                    val reply = "HTTP/1.1 200 OK\r\nConnection: close\r\n\r\nMatriX.152"
+                    socket.getOutputStream().write(reply.encodeToByteArray())
                 }
             }
             val checker = OkHttpTorrServeEndpointChecker(OkHttpClient(), { true })

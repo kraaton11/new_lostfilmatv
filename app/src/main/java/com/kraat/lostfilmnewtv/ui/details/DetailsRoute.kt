@@ -28,6 +28,7 @@ import com.kraat.lostfilmnewtv.platform.torrserve.StreamProgress
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeActionHandler
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeLinkBuilder
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeOpenResult
+import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeTrace
 import com.kraat.lostfilmnewtv.playback.PlaybackQualityPreference
 import com.kraat.lostfilmnewtv.playback.WatchedMarkingMode
 import com.kraat.lostfilmnewtv.ui.components.LocalLostFilmBaseUrl
@@ -35,6 +36,7 @@ import com.kraat.lostfilmnewtv.ui.components.LocalViewing
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 @Composable
@@ -194,7 +196,8 @@ fun DetailsRoute(
                 }
             }
         }
-        inFlightJob = scope.launch(start = CoroutineStart.UNDISPATCHED) {
+        val trace = TorrServeTrace.startPlayback()
+        inFlightJob = scope.launch(trace, start = CoroutineStart.UNDISPATCHED) {
             try {
                 if (playlist != null && currentDetails != null) {
                     val launched = playlist.open(
@@ -216,20 +219,24 @@ fun DetailsRoute(
                         },
                         launch = { player.launch(it) },
                     )
-                    if (launched) return@launch
+                    if (launched) {
+                        trace.event("ViMu: launch requested")
+                        return@launch
+                    }
+                    trace.event("ViMu integration skipped or failed")
                 }
-                val message = when (
-                    openTorrServe(
-                        context,
-                        url,
-                        currentDetails?.titleRu.orEmpty(),
-                        currentDetails?.posterUrl?.let {
-                            lostFilmPortraitUrl(it, baseUrl)
-                                ?: lostFilmArtworkUrl(it, baseUrl)
-                        }.orEmpty(),
-                        onProgress,
-                    )
-                ) {
+                val result = openTorrServe(
+                    context,
+                    url,
+                    currentDetails?.titleRu.orEmpty(),
+                    currentDetails?.posterUrl?.let {
+                        lostFilmPortraitUrl(it, baseUrl)
+                            ?: lostFilmArtworkUrl(it, baseUrl)
+                    }.orEmpty(),
+                    onProgress,
+                )
+                trace.launchResult(result)
+                val message = when (result) {
                     TorrServeOpenResult.Success -> {
                         val playEpisodeId = currentDetails?.playEpisodeId
                         if (playEpisodeId != null && requestToken == token) {
@@ -264,6 +271,7 @@ fun DetailsRoute(
                     torrServeMessage = TorrServeMessage(rowId, bufferFailedText)
                 }
             } finally {
+                if (!isActive) trace.event("Launch: cancelled")
                 if (requestToken == token) {
                     isTorrServeBusy = false
                     activeTorrServeRowId = null

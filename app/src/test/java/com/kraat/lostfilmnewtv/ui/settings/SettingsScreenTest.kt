@@ -1,5 +1,7 @@
 package com.kraat.lostfilmnewtv.ui.settings
 
+import android.app.ActivityManager
+import android.content.Context
 import androidx.activity.ComponentDialog
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
@@ -25,6 +27,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.pressKey
+import androidx.test.core.app.ApplicationProvider
 import com.kraat.lostfilmnewtv.playback.PlaybackQualityPreference
 import com.kraat.lostfilmnewtv.tvchannel.AndroidTvChannelMode
 import com.kraat.lostfilmnewtv.ui.settings.SettingsUiState
@@ -37,6 +40,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowDialog
 
@@ -635,6 +639,62 @@ class SettingsScreenTest {
         hints.performSemanticsAction(SemanticsActions.OnClick)
         hints.assertIsSelected()
         composeRule.runOnIdle { assertEquals(false, keepMenuExpanded.value) }
+    }
+
+    @Test
+    fun resetRequestsAndroidToClearThisApplication() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val manager = checkNotNull(context.getSystemService(ActivityManager::class.java))
+        assertEquals(false, shadowOf(manager).isApplicationUserDataCleared)
+        assertEquals(true, requestAppDataReset(context))
+        assertEquals(true, shadowOf(manager).isApplicationUserDataCleared)
+    }
+
+    @Test
+    fun fullResetRequiresExplicitConfirmationAndHandlesDenial() {
+        var resets = 0
+        composeRule.setContent {
+            LostFilmTheme {
+                SettingsScreen(
+                    state = SettingsUiState(currentSection = SettingsSection.ABOUT),
+                    actions = SettingsActions(
+                        onClearAppData = {
+                            resets++
+                            false
+                        },
+                        onQualitySelected = {},
+                        onUpdateModeSelected = {},
+                        onChannelModeSelected = {},
+                        onCheckForUpdatesClick = {},
+                        onInstallUpdateClick = {},
+                    ),
+                )
+            }
+        }
+        val reset = composeRule.onNodeWithTag("settings-clear-app-data")
+        val cancel = composeRule.onNodeWithTag("clear-app-data-cancel")
+        val confirm = composeRule.onNodeWithTag("clear-app-data-confirm")
+        val cache = composeRule.onNodeWithTag("settings-clear-cache")
+        cache.performSemanticsAction(SemanticsActions.RequestFocus)
+        cache.performKeyInput { pressKey(Key.DirectionDown) }
+        reset.assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
+        cancel.assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
+        reset.assertIsFocused()
+        confirm.assertDoesNotExist()
+        reset.performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.runOnIdle {
+            val dialog = ShadowDialog.getLatestDialog() as ComponentDialog
+            dialog.onBackPressedDispatcher.onBackPressed()
+        }
+        confirm.assertDoesNotExist()
+        assertEquals(0, resets)
+
+        reset.performSemanticsAction(SemanticsActions.OnClick)
+        cancel.assertIsFocused().performKeyInput { pressKey(Key.DirectionDown) }
+        confirm.assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
+        composeRule.onNodeWithText("Не удалось удалить данные", substring = true).assertExists()
+        confirm.assertDoesNotExist()
+        assertEquals(1, resets)
     }
 
     @Test

@@ -5,7 +5,10 @@ import com.kraat.lostfilmnewtv.data.network.RESPONSE_LIMIT
 import com.kraat.lostfilmnewtv.data.network.readCancellable
 import com.kraat.lostfilmnewtv.data.network.requireBounded
 import java.io.IOException
+import java.net.HttpURLConnection
 import java.util.concurrent.TimeUnit
+import kotlin.coroutines.coroutineContext
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -16,6 +19,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -41,7 +45,21 @@ internal class ServerEndpoint(
     val authorization: String? = null,
 )
 
-internal data class MatrixProbe(val baseUrl: String, val status: Int?)
+internal data class MatrixProbe(
+    val baseUrl: String,
+    val status: Int?,
+    val version: String? = null,
+) {
+    val available: Boolean get() = status in MIN_SUCCESS..MAX_SUCCESS
+}
+
+internal data class ServerProbe(val matrix: MatrixProbe, val siloAvailable: Boolean)
+
+internal suspend fun TorrentServerClient.probeServer(base: String, auth: String?): ServerProbe {
+    val echo = probeMatrix(base, auth)
+    val matrix = if (echo.available) echo else probeMatrixSettings(echo, auth)
+    return ServerProbe(matrix, siloAvailable = !matrix.available && isSiloAvailable(base))
+}
 
 class TorrentServerClient(
     okHttpClient: OkHttpClient,
@@ -57,9 +75,21 @@ class TorrentServerClient(
 
     suspend fun isSiloAvailable(baseUrl: String): Boolean = withContext(ioDispatcher) {
         val base = normalizeServerBaseUrl(baseUrl) ?: return@withContext false
+        val trace = coroutineContext[TorrServeTrace]
+        val start = TimeSource.Monotonic.markNow()
         try {
-            requestJson("$base/api/system/ping", null, null)?.field("status") == "ok"
-        } catch (_: IOException) {
+            val ping = requestJson("$base/api/system/ping", null, null)
+            val available = ping?.field("status") == "ok"
+            trace?.silo(
+                base,
+                start.elapsedNow().inWholeMilliseconds,
+                available,
+                ping?.field("version"),
+            )
+            available
+        } catch (error: IOException) {
+            val elapsed = start.elapsedNow().inWholeMilliseconds
+            trace?.failure("SiLO ($base), response: $elapsed ms", error)
             false
         }
     }
@@ -68,38 +98,68 @@ class TorrentServerClient(
         baseUrl: String,
         authorization: (String) -> String? = { null },
     ): ServerEndpoint? = withContext(ioDispatcher) {
-        val base = normalizeServerBaseUrl(baseUrl) ?: return@withContext null
-        if (isSiloAvailable(base)) return@withContext ServerEndpoint(base, TorrServeClient.SILO)
+        val base = normalizeServerBaseUrl(baseUrl) ?: run {
+            coroutineContext[TorrServeTrace]?.event("Connection: invalid address")
+            return@withContext null
+        }
         val auth = authorization(baseUrl)
-        val probe = probeMatrix(base, auth)
-        ServerEndpoint(probe.baseUrl, TorrServeClient.MATRIX, auth)
-            .takeIf { probe.status in MIN_SUCCESS..MAX_SUCCESS }
+        val probe = probeServer(base, auth)
+        when {
+            probe.matrix.available ->
+                ServerEndpoint(probe.matrix.baseUrl, TorrServeClient.MATRIX, auth)
+            probe.siloAvailable -> ServerEndpoint(base, TorrServeClient.SILO)
+            else -> null
+        }
     }
 
     internal suspend fun probeMatrix(base: String, auth: String? = null): MatrixProbe {
         val url = "$base/echo".toHttpUrl()
-        return try {
+        val start = TimeSource.Monotonic.markNow()
+        var failure: IOException? = null
+        var target = base
+        val result = try {
             if (url.isHttps) {
-                MatrixProbe(base, secureEcho(url, auth))
+                https.secureEcho(base, auth)
             } else {
                 val probe = cleartextEcho(base, url, auth)
-                if (probe.baseUrl == base) {
-                    probe
-                } else {
-                    probe.copy(status = secureEcho("${probe.baseUrl}/echo".toHttpUrl(), null))
-                }
+                target = probe.baseUrl
+                if (target == base) probe else https.secureEcho(target, null)
             }
-        } catch (_: IOException) {
-            MatrixProbe(base, null)
+        } catch (error: IOException) {
+            failure = error
+            MatrixProbe(target, null)
         }
+        coroutineContext[TorrServeTrace]?.matrix(
+            result,
+            start.elapsedNow().inWholeMilliseconds,
+            auth != null,
+            failure,
+        )
+        return result
     }
 
-    private suspend fun secureEcho(url: HttpUrl, auth: String?): Int? {
-        val request = Request.Builder().url(url).apply {
-            if (auth != null) header("Authorization", auth)
-        }.build()
-        return https.newCall(request).readCancellable { response ->
-            checkEcho(response.code) { response.peekBody(ECHO_BYTES).string() }
+    internal suspend fun probeMatrixSettings(echo: MatrixProbe, auth: String?): MatrixProbe {
+        val trace = coroutineContext[TorrServeTrace]
+        val stage = "MatriX /settings"
+        return try {
+            val settings = requestJson("${echo.baseUrl}/settings", """{"action":"get"}""", auth)
+            if (settings != null && settings.isMatrixSettings()) {
+                trace?.event("$stage: OK")
+                MatrixProbe(echo.baseUrl, HttpURLConnection.HTTP_OK)
+            } else {
+                trace?.event("$stage: unexpected response")
+                echo
+            }
+        } catch (error: TorrentHttpException) {
+            trace?.failure(stage, error)
+            when (error.status) {
+                HttpURLConnection.HTTP_UNAUTHORIZED, HttpURLConnection.HTTP_FORBIDDEN ->
+                    MatrixProbe(echo.baseUrl, error.status)
+                else -> echo
+            }
+        } catch (error: IOException) {
+            trace?.failure(stage, error)
+            echo
         }
     }
 
@@ -119,7 +179,7 @@ class TorrentServerClient(
                     return@request MatrixProbe(secure.toString().removeSuffix("/echo"), status)
                 }
             }
-            MatrixProbe(base, checkEcho(status) { readBody(input) })
+            checkEcho(base, status) { readBody(input) }
         }
 
     internal suspend fun addMagnetAndGetStreamUrl(
@@ -141,10 +201,18 @@ class TorrentServerClient(
         }
         val path = if (matrix) "torrents" else "api/torrents"
         val auth = if (matrix) endpoint.authorization else null
-        val hash = requestJson("$base/$path", payload.toString(), auth)?.field("hash")
+        val trace = coroutineContext[TorrServeTrace]
+        val hash = try {
+            requestJson("$base/$path", payload.toString(), auth)?.field("hash")
+        } catch (error: IOException) {
+            trace?.failure("Add torrent", error)
+            throw error
+        }
         if (hash.isNullOrBlank() || (matrix && !hash.matches(Regex("[0-9a-fA-F]{40}")))) {
+            trace?.event("Add torrent: invalid response")
             return@withContext null
         }
+        trace?.event("Add torrent: OK")
         val stream = base.toHttpUrl().newBuilder()
         if (matrix) {
             stream.addPathSegment("stream")
@@ -156,9 +224,11 @@ class TorrentServerClient(
         }
         val url = stream.build()
         if (onProgress != null) {
+            trace?.event("Buffer: started")
             StreamBuffer(https, onProgress).prepare(url, auth, includeTail = matrix) {
                 observeStats(endpoint, hash, onProgress)
             }
+            trace?.event("Buffer: OK")
         }
         url.toString()
     }
@@ -208,7 +278,7 @@ class TorrentServerClient(
         if (auth != null) request.header("Authorization", auth)
         if (body != null) request.post(body.toRequestBody("application/json".toMediaType()))
         return https.newCall(request.build()).readCancellable { response ->
-            if (!response.isSuccessful) throw IOException("Torrent server HTTP ${response.code}")
+            if (!response.isSuccessful) throw TorrentHttpException(response.code)
             response.body.requireBounded().string()
         }
     }
@@ -218,11 +288,27 @@ class TorrentServerClient(
             if (status !in
                 MIN_SUCCESS..MAX_SUCCESS
             ) {
-                throw IOException("Torrent server HTTP $status")
+                throw TorrentHttpException(status)
             }
             readBody(input)
         }
 }
+
+private suspend fun OkHttpClient.secureEcho(base: String, auth: String?): MatrixProbe {
+    val url = "$base/echo".toHttpUrl()
+    val request = Request.Builder().url(url).apply {
+        if (auth != null) header("Authorization", auth)
+    }.build()
+    return newCall(request).readCancellable { response ->
+        checkEcho(base, response.code) { response.peekBody(ECHO_BYTES).string() }
+    }
+}
+
+private fun JsonObject.isMatrixSettings(): Boolean =
+    listOf("CacheSize", "ReaderReadAHead", "PreloadCache").all { key ->
+        val value = this[key] as? JsonPrimitive
+        value != null && !value.isString && value.longOrNull != null
+    }
 
 private fun JsonObject.field(name: String): String? = (this[name] as? JsonPrimitive)?.contentOrNull
 
@@ -251,10 +337,11 @@ internal fun JsonObject.streamStats(matrix: Boolean): StreamProgress.Stats {
 
 private fun Long.toIntExactOrNull(): Int? = takeIf { it <= Int.MAX_VALUE }?.toInt()
 
-private inline fun checkEcho(status: Int, body: () -> String): Int? {
-    if (status !in MIN_SUCCESS..MAX_SUCCESS) return status
+private inline fun checkEcho(base: String, status: Int, body: () -> String): MatrixProbe {
+    if (status !in MIN_SUCCESS..MAX_SUCCESS) return MatrixProbe(base, status)
     val echo = body().trim()
-    return status.takeIf { echo == "MatriX" || echo.startsWith("MatriX.") }
+    val valid = echo == "MatriX" || echo.startsWith("MatriX.")
+    return MatrixProbe(base, status.takeIf { valid }, echo.substringAfter("MatriX.", ""))
 }
 
 private fun readBody(input: okio.BufferedSource): String {

@@ -40,8 +40,8 @@ class TorrServeEndpointCheckerTest {
             val base = server.url("/").toString()
             val target = base.replaceFirst("http:", "https:") + "echo"
             for (code in listOf(200, 403)) {
-                server.enqueue(MockResponse().setResponseCode(404))
                 server.enqueue(MockResponse().setResponseCode(307).setHeader("Location", target))
+                if (code == 403) server.enqueue(MockResponse().setResponseCode(404))
                 val transport = OkHttpClient.Builder().addInterceptor { chain ->
                     Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1)
                         .code(code).message("Test").body("MatriX.152".toResponseBody()).build()
@@ -54,16 +54,46 @@ class TorrServeEndpointCheckerTest {
     }
 
     @Test
+    fun settingsProbeKeepsHttpsUpgradeWhenEchoIsBlocked() = runTest {
+        MockWebServer().use { server ->
+            val base = server.url("/").toString()
+            val target = base.replaceFirst("http:", "https:")
+            server.enqueue(
+                MockResponse().setResponseCode(307).setHeader("Location", "${target}echo"),
+            )
+            val paths = mutableListOf<String>()
+            val transport = OkHttpClient.Builder().addInterceptor { chain ->
+                val request = chain.request()
+                paths.add("${request.method} ${request.url}")
+                val echo = request.url.encodedPath == "/echo"
+                val body = """{"CacheSize":0,"ReaderReadAHead":60,"PreloadCache":10}"""
+                Response.Builder().request(request).protocol(Protocol.HTTP_1_1)
+                    .code(if (echo) 403 else 200).message("Test")
+                    .body(body.toResponseBody()).build()
+            }.build()
+            val result = OkHttpTorrServeEndpointChecker(transport, Clients()).check(base)
+            assertTrue(result.isEndpointReachable)
+            assertTrue(result.upgradedToHttps)
+            assertFalse(result.isAuthorizationRejected)
+            assertEquals(TorrServeClient.MATRIX, result.client)
+            assertEquals(listOf("GET ${target}echo", "POST ${target}settings"), paths)
+            assertEquals(1, server.requestCount)
+        }
+    }
+
+    @Test
     fun rejectsUnrelatedHttpServicesBeforeRecognizingSilo() = runTest {
         MockWebServer().use { server ->
-            repeat(2) { server.enqueue(MockResponse().setBody("unrelated")) }
+            repeat(5) { server.enqueue(MockResponse().setBody("unrelated")) }
             server.enqueue(MockResponse().setBody("""{"status":"ok"}"""))
             val checker =
                 OkHttpTorrServeEndpointChecker(OkHttpClient(), Clients(TorrServeClient.SILO))
             val address = server.url("/").toString()
             assertFalse(checker.check(address).isEndpointReachable)
             assertTrue(checker.check(address).isEndpointReachable)
-            for (path in listOf("/api/system/ping", "/echo", "/api/system/ping")) {
+            val paths = listOf("/echo", "/settings", "/api/system/ping")
+            assertEquals(paths.size * 2, server.requestCount)
+            for (path in paths + paths) {
                 val request = server.takeRequest()
                 assertEquals(path, request.path)
                 assertEquals(null, request.getHeader("Authorization"))
@@ -74,7 +104,6 @@ class TorrServeEndpointCheckerTest {
     @Test
     fun standaloneMatrixNeedsNoInstalledClient() = runTest {
         MockWebServer().use { server ->
-            server.enqueue(MockResponse().setResponseCode(404))
             server.enqueue(MockResponse().setBody("MatriX.152"))
             val result = OkHttpTorrServeEndpointChecker(OkHttpClient(), Clients())
                 .check(server.url("/").toString())
@@ -85,16 +114,16 @@ class TorrServeEndpointCheckerTest {
     }
 
     @Test
-    fun bothClientsUseMatrixWhenSiloPingFailsOnSamePort() = runTest {
+    fun bothClientsPreferMatrixWithoutSiloPing() = runTest {
         MockWebServer().use { server ->
-            server.enqueue(MockResponse().setResponseCode(404))
             server.enqueue(MockResponse().setBody("MatriX"))
+            server.enqueue(MockResponse().setBody("""{"status":"ok"}"""))
             val clients = Clients(TorrServeClient.MATRIX, TorrServeClient.SILO)
             val result = OkHttpTorrServeEndpointChecker(OkHttpClient(), clients)
                 .check(server.url("/").toString())
             assertTrue(result.isEndpointReachable)
             assertEquals(TorrServeClient.MATRIX, result.client)
-            assertEquals("/api/system/ping", server.takeRequest().path)
+            assertEquals(1, server.requestCount)
             assertEquals("/echo", server.takeRequest().path)
         }
     }
@@ -114,6 +143,7 @@ class TorrServeEndpointCheckerTest {
         assertEquals(null, LanAddressPolicy.selectServer(remote, "/echo", "Basic abc", null))
         assertEquals(null, LanAddressPolicy.selectServer(remote, "/echo", null, "payload"))
         assertEquals(null, LanAddressPolicy.selectServer(remote, "/api/system/ping", null, null))
+        assertEquals(null, LanAddressPolicy.selectServer(remote, "/settings", null, "payload"))
         assertEquals(localIp, LanAddressPolicy.selectServer(remote + localIp, "/echo", null, null))
     }
 
@@ -143,14 +173,21 @@ class TorrServeEndpointCheckerTest {
     @Test
     fun standaloneSiloNeedsNoInstalledClient() = runTest {
         MockWebServer().use { server ->
+            server.enqueue(MockResponse().setResponseCode(401))
+            server.enqueue(MockResponse().setResponseCode(404))
             server.enqueue(MockResponse().setBody("""{"status":"ok"}"""))
             val result = OkHttpTorrServeEndpointChecker(OkHttpClient(), Clients())
-                .check(server.url("/").toString())
+                .check(server.url("/").toString(), "viewer", "test-password")
             assertFalse(result.isAppInstalled)
             assertTrue(result.isEndpointReachable)
             assertEquals(TorrServeClient.SILO, result.client)
-            assertEquals("/api/system/ping", server.takeRequest().path)
-            assertEquals(1, server.requestCount)
+            assertFalse(result.isAuthorizationRejected)
+            assertEquals(3, server.requestCount)
+            assertEquals("/echo", server.takeRequest().path)
+            assertEquals("/settings", server.takeRequest().path)
+            val ping = server.takeRequest()
+            assertEquals("/api/system/ping", ping.path)
+            assertEquals(null, ping.getHeader("Authorization"))
         }
     }
 
@@ -171,12 +208,15 @@ class TorrServeEndpointCheckerTest {
             val unauthorized = checker.check(baseUrl)
             assertTrue(unauthorized.isAuthorizationRejected)
             assertFalse(unauthorized.isEndpointReachable)
+            val echo = server.takeRequest()
+            assertEquals("/echo", echo.path)
+            assertEquals(null, echo.getHeader("Authorization"))
+            assertEquals("/settings", server.takeRequest().path)
             assertEquals("/api/system/ping", server.takeRequest().path)
-            assertEquals(null, server.takeRequest().getHeader("Authorization"))
 
             val connected = checker.check(baseUrl, "viewer", "test-password")
             assertTrue(connected.isEndpointReachable)
-            assertEquals("/api/system/ping", server.takeRequest().path)
+            assertEquals(4, server.requestCount)
             val request = server.takeRequest()
             assertEquals("/echo", request.path)
             assertEquals(

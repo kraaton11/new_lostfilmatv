@@ -3,11 +3,13 @@ package com.kraat.lostfilmnewtv.platform.torrserve
 import android.content.Context
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -311,6 +313,7 @@ class TorrServeActionHandlerTest {
         videoLaunches: Boolean = true,
     ) = runBlocking {
         MockWebServer().use { server ->
+            repeat(2) { server.enqueue(MockResponse().setResponseCode(404)) }
             server.enqueue(MockResponse().setBody("""{"status":"ok"}"""))
             server.enqueue(MockResponse().setBody("""{"hash":"abc"}"""))
             server.start()
@@ -342,7 +345,6 @@ class TorrServeActionHandlerTest {
         val auth = okhttp3.Credentials.basic("viewer", "test-password")
         MockWebServer().use { server ->
             val hash = "a".repeat(40)
-            server.enqueue(MockResponse().setResponseCode(404))
             server.enqueue(MockResponse().setBody("MatriX.152"))
             server.enqueue(MockResponse().setBody("""{"hash":"$hash"}"""))
             val launcher = RecordingLauncher()
@@ -363,9 +365,7 @@ class TorrServeActionHandlerTest {
                 server.url("/stream?link=$hash&index=1&play").toString(),
                 launcher.videoUrl,
             )
-            val ping = server.takeRequest()
-            assertEquals("/api/system/ping", ping.path)
-            assertNull(ping.getHeader("Authorization"))
+            assertEquals(2, server.requestCount)
             val echo = server.takeRequest()
             assertEquals("/echo", echo.path)
             assertEquals(auth, echo.getHeader("Authorization"))
@@ -382,10 +382,11 @@ class TorrServeActionHandlerTest {
     fun usesLocalClientWhenServerIsUnavailableOrRejectsMagnet() = runBlocking {
         for (serverAvailable in listOf(false, true)) {
             MockWebServer().use { server ->
+                repeat(2) { server.enqueue(MockResponse().setResponseCode(404)) }
                 server.enqueue(
                     MockResponse().setBody(if (serverAvailable) """{"status":"ok"}""" else "{}"),
                 )
-                server.enqueue(MockResponse().setResponseCode(400))
+                if (serverAvailable) server.enqueue(MockResponse().setResponseCode(400))
                 val launcher = RecordingLauncher()
                 val handler = TorrServeActionHandler(
                     builder = FakeBuilder("https://example.org/test.torrent"),
@@ -399,11 +400,15 @@ class TorrServeActionHandlerTest {
                 )
                 val context = Robolectric.buildActivity(android.app.Activity::class.java).get()
 
-                val result = handler.open(context, "test", "Title", "")
+                val trace = TorrServeTrace()
+                val result = withContext(trace) { handler.open(context, "test", "Title", "") }
+                val report = trace.snapshot().joinToString()
+                assertTrue(report.contains("Local client MATRIX: launched"))
+                if (serverAvailable) assertTrue(report.contains("Add torrent: HTTP 400"))
                 assertEquals(TorrServeOpenResult.Success, result)
                 assertEquals(TorrServeClient.MATRIX, launcher.launchedClient)
                 assertNull(launcher.videoUrl)
-                assertEquals(2, server.requestCount)
+                assertEquals(if (serverAvailable) 4 else 3, server.requestCount)
             }
         }
     }

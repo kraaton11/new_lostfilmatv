@@ -41,6 +41,7 @@ sealed class SettingsFocusTarget {
     data object AccountAuth : SettingsFocusTarget()
     data object RemoteHelp : SettingsFocusTarget()
     data object ClearCache : SettingsFocusTarget()
+    data object ClearAppData : SettingsFocusTarget()
     data object Diagnostics : SettingsFocusTarget()
     data object AboutGitHubLink : SettingsFocusTarget()
     data object AboutTelegramLink : SettingsFocusTarget()
@@ -90,6 +91,7 @@ fun SettingsFocusTarget.toTag(): String = when (this) {
     SettingsFocusTarget.AccountAuth -> "settings-account-auth-action"
     SettingsFocusTarget.RemoteHelp -> "settings-remote-help"
     SettingsFocusTarget.ClearCache -> "settings-clear-cache"
+    SettingsFocusTarget.ClearAppData -> "settings-clear-app-data"
     SettingsFocusTarget.Diagnostics -> "settings-diagnostics"
     SettingsFocusTarget.AboutGitHubLink -> "settings-about-github-link"
     SettingsFocusTarget.AboutTelegramLink -> "settings-about-telegram-link"
