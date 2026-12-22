@@ -122,7 +122,7 @@ jobs:
           name: release-smoke-apk
           path: app/build/outputs/apk/release
 
-      - name: Run navigation smoke tests on Android TV (PR)
+      - name: Run navigation and APK signature tests on Android TV (PR)
         if: github.event_name == 'pull_request'
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
@@ -139,7 +139,7 @@ jobs:
           disable-animations: false
           script: |
             bash .github/scripts/release-smoke.sh
-            ./gradlew --no-parallel :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.kraat.lostfilmnewtv.ui.AnonymousBrowsingSmokeTest
+            ./gradlew --no-parallel :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.kraat.lostfilmnewtv.ui.AnonymousBrowsingSmokeTest,com.kraat.lostfilmnewtv.updates.ApkSignatureVerifierInstrumentedTest
 
       - name: Run full Android TV instrumented tests (main)
         if: github.event_name != 'pull_request'

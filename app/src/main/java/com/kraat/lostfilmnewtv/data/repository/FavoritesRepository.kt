@@ -221,6 +221,11 @@ class FavoritesRepositoryImpl(
                 val now = clock()
                 favoriteReleasesCacheMutex.withLock {
                     if (generation != sessionGeneration) return@channelFlow
+                    persistFavoriteReleasesToRoom(
+                        allItems = fetched.allItems,
+                        favoriteSeriesCount = fetched.favoriteSeriesCount,
+                        fetchedAt = now,
+                    )
                     favoriteReleasesCache = FavoriteReleasesCache(
                         allItems = fetched.allItems,
                         favoriteSeriesCount = fetched.favoriteSeriesCount,
@@ -237,14 +242,7 @@ class FavoritesRepositoryImpl(
                 .take(FAVORITE_RELEASES_PAGE_SIZE)
                 .mapIndexed { index, item -> item.copy(positionInPage = pageOffset + index) }
 
-            favoriteReleasesCacheMutex.withLock {
-                if (generation != sessionGeneration) return@channelFlow
-                persistFavoriteReleasesToRoom(
-                    allItems = allItems,
-                    favoriteSeriesCount = favoriteSeriesCount,
-                )
-            }
-
+            if (generation != sessionGeneration) return@channelFlow
             send(
                 FavoriteReleasesResult.Success(
                     items = items,
@@ -322,7 +320,7 @@ class FavoritesRepositoryImpl(
     private suspend fun persistFavoriteReleasesToRoom(
         allItems: List<ReleaseSummary>,
         favoriteSeriesCount: Int,
-        fetchedAt: Long = clock(),
+        fetchedAt: Long,
     ) {
         val cacheEntities = allItems.mapIndexed { index, item ->
             FavoriteReleaseCacheEntity.fromModel(item, positionInList = index)

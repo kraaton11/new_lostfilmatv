@@ -32,12 +32,23 @@ class ApkSignatureVerifierTest {
     }
 
     @Test
-    fun archiveSignedWithPastCertificate_matchesAfterRotation() {
+    fun archiveSignedWithPastCertificate_rejectedAfterRotation() {
         val installed = packageInfo(
             certificates = listOf(CERT_B),
             pastCertificates = listOf(CERT_A, CERT_B),
         )
         val archive = packageInfo(certificates = listOf(CERT_A))
+
+        assertFalse(ApkSignatureVerifier.certificatesMatch(installed, archive))
+    }
+
+    @Test
+    fun archiveSignedWithRotatedKey_matchesInstalledCertificateInHistory() {
+        val installed = packageInfo(certificates = listOf(CERT_A))
+        val archive = packageInfo(
+            certificates = listOf(CERT_B),
+            pastCertificates = listOf(CERT_A, CERT_B),
+        )
 
         assertTrue(ApkSignatureVerifier.certificatesMatch(installed, archive))
     }

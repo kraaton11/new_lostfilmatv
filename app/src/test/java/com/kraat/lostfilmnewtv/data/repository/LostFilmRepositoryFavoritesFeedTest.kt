@@ -975,8 +975,20 @@ class LostFilmRepositoryFavoritesFeedTest : LostFilmRepositoryTestBase() {
 
     @Test
     fun loadFavoriteReleases_servesFromRoomCache_whenCacheIsFresh() = runTest {
-        // Seed Room with cached favorite releases (fetched 5 minutes ago — within 15-min TTL).
-        val cachedFetchedAt = NOW - 5 * 60 * 1000L
+        seedFreshFavorites(NOW - 5 * 60 * 1000L)
+    }
+
+    @Test
+    fun loadFavoriteReleases_keepsOriginalFetchedAt_whenPagingFromMemory() = runTest {
+        val fetchedAt = NOW - 60_000L
+        seedFreshFavorites(fetchedAt)
+
+        val result = favoritesRepository.observeFavoriteReleases(pageNumber = 2).last()
+        assertTrue(result is FavoriteReleasesResult.Success)
+        assertEquals(fetchedAt, releaseDao.getFavoriteReleaseCacheMetadata()?.fetchedAt)
+    }
+
+    private suspend fun seedFreshFavorites(cachedFetchedAt: Long) {
         releaseDao.replaceFavoriteReleasesCache(
             items = listOf(
                 FavoriteReleaseCacheEntity(
