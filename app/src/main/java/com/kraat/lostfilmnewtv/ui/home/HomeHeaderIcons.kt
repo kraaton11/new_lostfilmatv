@@ -21,6 +21,10 @@ internal fun HeaderVectorIcon(icon: HeaderActionIcon, color: Color) {
                     close()
                 },
                 color,
+                style = androidx.compose.ui.graphics.drawscope.Stroke(
+                    width = 2.1f,
+                    join = androidx.compose.ui.graphics.StrokeJoin.Round,
+                ),
             )
         }
         HeaderActionIcon.Search -> SearchIcon(color = color)

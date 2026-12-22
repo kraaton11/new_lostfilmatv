@@ -6,7 +6,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -36,7 +36,7 @@ import com.kraat.lostfilmnewtv.ui.theme.LostFilmShapes
 
 internal val ExpandedMenuWidth = 174.dp
 internal val CollapsedMenuWidth = 68.dp
-internal val MenuButtonHeight = 35.dp
+internal val MenuButtonHeight = 32.dp
 internal val MenuButtonContentPadding = 14.dp
 private val MenuShape = LostFilmShapes.ExtraLarge
 
@@ -104,7 +104,7 @@ fun HomeHeader(
         isUpdateDownloading -> stringResource(R.string.home_update_loading)
         else -> stringResource(R.string.home_update_available_short)
     }
-    Box(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxHeight()
             .then(
@@ -141,14 +141,17 @@ fun HomeHeader(
             )
             .padding(horizontal = if (showLabels) 10.dp else 9.dp, vertical = 8.dp),
     ) {
+        // Allow for the logo, two dividers and up to eleven buttons.
+        val buttonSpacing = if (maxHeight < 462.dp) 2.dp else 4.dp
         Column(
             modifier = Modifier.fillMaxHeight().verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(buttonSpacing),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             HomeMenuLogo(showLabels = showLabels)
             if (hasModeToggle) {
                 HomeHeaderModeSegmentedControl(
+                    buttonSpacing = buttonSpacing,
                     currentMode = selectedMode,
                     availableModes = visibleModes,
                     modeFocusRequesters = modeFocusRequesters,

@@ -86,7 +86,7 @@ internal fun MenuDivider() {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 10.dp, vertical = 4.dp)
+            .padding(horizontal = 10.dp, vertical = 2.dp)
             .height(1.dp)
             .background(HomePanelBorder.copy(alpha = 0.55f)),
     )
@@ -94,6 +94,7 @@ internal fun MenuDivider() {
 
 @Composable
 internal fun HomeHeaderModeSegmentedControl(
+    buttonSpacing: androidx.compose.ui.unit.Dp,
     currentMode: HomeFeedMode?,
     availableModes: List<HomeFeedMode>,
     modeFocusRequesters: Map<HomeFeedMode, FocusRequester>,
@@ -116,7 +117,7 @@ internal fun HomeHeaderModeSegmentedControl(
     Column(
         modifier = modifier
             .then(if (showLabels) Modifier.fillMaxWidth() else Modifier.width(46.dp)),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(buttonSpacing),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         availableModes.forEachIndexed { index, mode ->
