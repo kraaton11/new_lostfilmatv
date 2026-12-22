@@ -31,7 +31,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Минимальное время в плеере, после которого серию считаем просмотренной. */
-const val MIN_PLAYBACK_SESSION_MS = 60_000L
+const val MIN_PLAYBACK_SESSION_MS = 10 * 60_000L
 
 @HiltViewModel
 class DetailsViewModel @Inject constructor(

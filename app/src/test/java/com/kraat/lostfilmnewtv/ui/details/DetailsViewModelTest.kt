@@ -778,7 +778,7 @@ class DetailsViewModelTest {
             "https://www.lostfilm.today/series/example",
             "362009013",
         )
-        nowMs += 5_000L
+        nowMs += 599_999L
         viewModel.onReturnedFromPlayback()
         advanceUntilIdle()
 
@@ -806,7 +806,7 @@ class DetailsViewModelTest {
             "https://www.lostfilm.today/series/example",
             "362009013",
         )
-        nowMs += MIN_PLAYBACK_SESSION_MS
+        nowMs += 600_000L
         viewModel.onReturnedFromPlayback()
         advanceUntilIdle()
 

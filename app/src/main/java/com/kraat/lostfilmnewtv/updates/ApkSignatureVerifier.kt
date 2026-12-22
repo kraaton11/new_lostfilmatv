@@ -8,15 +8,18 @@ import java.io.File
 /**
  * Проверяет скачанный APK перед запуском системного установщика:
  * пакет должен совпадать с установленным приложением, а подпись — текущему
- * ключу релиза (с учётом ротации: прошлые сертификаты тоже допустимы).
+ * ключу релиза или его преемнику в цепочке ротации.
  */
 internal object ApkSignatureVerifier {
 
     fun verifyDownloadedApk(context: Context, apkFile: File): Boolean {
         val packageManager = context.packageManager
+
+        // На API 28–29 только GET_SIGNATURES запускает сбор сертификатов архива.
+        @Suppress("DEPRECATION")
         val archiveInfo = packageManager.getPackageArchiveInfo(
             apkFile.absolutePath,
-            PackageManager.GET_SIGNING_CERTIFICATES,
+            PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.GET_SIGNATURES,
         ) ?: return false
         if (archiveInfo.packageName != context.packageName) {
             return false
@@ -29,41 +32,15 @@ internal object ApkSignatureVerifier {
     }
 
     internal fun certificatesMatch(installed: PackageInfo, archive: PackageInfo): Boolean {
-        val installedCerts = installed.signaturesBytes()
-        val archiveCerts = archive.signaturesBytes()
-        val installedSigning = installed.signingInfo
-        val archiveSigning = archive.signingInfo
+        val installedCerts = installed.signingInfo?.apkContentsSigners?.toSet().orEmpty()
+        val archiveSigning = archive.signingInfo ?: return false
+        val archiveCerts = archiveSigning.apkContentsSigners?.toSet().orEmpty()
+        if (installedCerts.isNotEmpty() && installedCerts == archiveCerts) return true
 
-        // Ротация ключей: новый APK может быть подписан тем же ключом, что и
-        // установленное приложение, или одним из прошлых. Достаточно совпадения
-        // множества актуальных сертификатов либо любого прошлого.
-        if (installedCerts.isNotEmpty() && archiveCerts.matches(installedCerts)) {
-            return true
-        }
-        if (
-            installedSigning != null &&
-            archiveSigning != null &&
-            installedSigning.hasPastSigningCertificates()
-        ) {
-            val past = installedSigning.signingCertificateHistory
-                ?.map { it.toByteArray() }
-                ?.toSet()
-                .orEmpty()
-            if (past.isNotEmpty()) {
-                return archiveCerts.isNotEmpty() &&
-                    archiveCerts.all { candidate -> past.containsBytes(candidate) }
-            }
-        }
-        return false
+        // Только новый APK может подтвердить переход с установленного ключа.
+        return installedCerts.size == 1 &&
+            archiveCerts.size == 1 &&
+            archiveSigning.hasPastSigningCertificates() &&
+            archiveSigning.signingCertificateHistory?.contains(installedCerts.single()) == true
     }
-
-    private fun PackageInfo.signaturesBytes(): Set<ByteArray> =
-        signingInfo?.apkContentsSigners?.map { it.toByteArray() }?.toSet().orEmpty()
 }
-
-/** Сравнение сертификатов как байтовых множеств (ByteArray не равен по значению в Set). */
-private fun Set<ByteArray>.containsBytes(value: ByteArray): Boolean =
-    any { it.contentEquals(value) }
-
-private fun Set<ByteArray>.matches(other: Set<ByteArray>): Boolean =
-    size == other.size && all { candidate -> other.containsBytes(candidate) }
