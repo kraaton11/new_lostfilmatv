@@ -17,7 +17,11 @@ on:
       - reopened
       - base_ref_changed
 
-# Проверкам хватает чтения репозитория; без этого токен получает права по умолчанию.
+# Новый коммит отменяет устаревшую проверку только в том же PR.
+concurrency:
+  group: pull-request-checks-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 
@@ -27,9 +31,35 @@ env:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: ${{ github.event_name == 'push' && 2 || 1 }}
+
+      - name: Test PR verification rules
+        run: bash .github/scripts/test-verified-pr.sh
+
+      - name: Identify tested source tree
+        id: tree
+        run: echo "sha=$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_OUTPUT"
+
+      - name: Find matching successful PR checks
+        id: previous
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          if run=$(bash .github/scripts/verified-pr.sh); then
+            echo "Using PR checks from $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run"
+            echo "verified=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No verified PR with the same tree. Running all checks."
+          fi
 
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
@@ -57,21 +87,25 @@ jobs:
           test "$detekt_count" -le 274
 
       - name: Run unit tests and generate coverage
+        if: steps.previous.outputs.verified != 'true'
         run: ./gradlew --no-parallel testDebugUnitTest :app:koverHtmlReportDebug :app:koverXmlReportDebug :app:koverVerify
 
       - name: Upload unit test coverage
+        if: steps.previous.outputs.verified != 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: debug-unit-test-coverage
+          name: debug-unit-test-coverage-${{ steps.tree.outputs.sha }}
           path: |
             app/build/reports/kover/htmlDebug/
             app/build/reports/kover/reportDebug.xml
           if-no-files-found: error
 
       - name: Run ktlint and detekt
+        if: steps.previous.outputs.verified != 'true'
         run: ./gradlew --no-parallel :app:ktlintCheck :app:detekt
 
       - name: Run Android Lint
+        if: steps.previous.outputs.verified != 'true'
         run: ./gradlew --no-parallel lint
 
       - name: Build minified release APK
