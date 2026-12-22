@@ -12,7 +12,10 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
@@ -20,6 +23,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
+private const val UNDO_WINDOW_MS = 5_000L
 private const val REWIND_MS = 5000L
 
 internal fun releasePath(url: String): String =
@@ -53,7 +57,10 @@ internal data class ViewingPosition(
     val startFrom = (position - REWIND_MS).coerceAtLeast(0).toInt()
 }
 
-internal class ViewingList(entries: List<ViewingPosition> = emptyList()) {
+internal class ViewingList(
+    entries: List<ViewingPosition> = emptyList(),
+    val removedKey: String? = null,
+) {
     private val positions = entries.associateBy { it.key }
     val latest = entries.distinctBy { it.group }
     operator fun get(url: String): ViewingPosition? = positions[releasePath(url)]
@@ -67,11 +74,13 @@ internal class ViewingProgress @Inject constructor(
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val writes = Mutex()
+    private val removed = MutableStateFlow<ProgressEntity?>(null)
     val entries = combine(
         dao.observe(),
         preferences.rememberPosition,
         mirror.url,
-    ) { rows, enabled, base ->
+        removed,
+    ) { rows, enabled, base, deleted ->
         if (!enabled) return@combine ViewingList()
         ViewingList(
             rows.map {
@@ -87,6 +96,7 @@ internal class ViewingProgress @Inject constructor(
                     it.episodeTitle,
                 )
             },
+            deleted?.path?.takeUnless { path -> rows.any { it.path == path } },
         )
     }.catch { emit(ViewingList()) }
 
@@ -103,13 +113,35 @@ internal class ViewingProgress @Inject constructor(
         )
         write {
             if (preferences.readRememberPosition()) {
+                if (removed.value?.path == path) removed.value = null
                 if (position == 0L) dao.remove(path) else dao.save(row)
             }
         }
     }
 
-    fun remove(key: String) = write { dao.remove(key) }
-    fun clear() = write { dao.clear() }
+    private var expiry: Job? = null
+
+    fun remove(key: String) = write {
+        val row = dao.find(key) ?: return@write
+        dao.remove(key)
+        expiry?.cancel()
+        removed.value = row
+        expiry = scope.launch {
+            delay(UNDO_WINDOW_MS)
+            removed.value = null
+        }
+    }
+
+    fun undoRemoval(key: String) = write {
+        val row = removed.value?.takeIf { it.path == key } ?: return@write
+        if (dao.find(key) == null) dao.save(row)
+        removed.value = null
+    }
+
+    fun clear() = write {
+        removed.value = null
+        dao.clear()
+    }
 
     // Final results must outlive the details destination and follow earlier checkpoints.
     private fun write(block: suspend () -> Unit) {

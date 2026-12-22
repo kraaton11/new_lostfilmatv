@@ -2,6 +2,8 @@ package com.kraat.lostfilmnewtv.ui
 
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -16,17 +18,29 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.room.Room
+import com.kraat.lostfilmnewtv.data.db.ProgressDatabase
+import com.kraat.lostfilmnewtv.data.db.ProgressEntity
+import com.kraat.lostfilmnewtv.data.mirror.LostFilmBaseUrl
 import com.kraat.lostfilmnewtv.data.model.CatalogSort
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
 import com.kraat.lostfilmnewtv.data.model.ReleaseSummary
 import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
+import com.kraat.lostfilmnewtv.playback.PlaybackPreferencesStore
+import com.kraat.lostfilmnewtv.playback.ViewingList
+import com.kraat.lostfilmnewtv.playback.ViewingProgress
+import com.kraat.lostfilmnewtv.ui.components.LocalProgressActions
+import com.kraat.lostfilmnewtv.ui.components.LocalViewing
 import com.kraat.lostfilmnewtv.ui.home.HOME_RAIL_ALL_NEW
+import com.kraat.lostfilmnewtv.ui.home.HOME_RAIL_CONTINUE
 import com.kraat.lostfilmnewtv.ui.home.HOME_RAIL_FAVORITES
 import com.kraat.lostfilmnewtv.ui.home.HOME_RAIL_MOVIES
 import com.kraat.lostfilmnewtv.ui.home.HomeActions
@@ -42,6 +56,7 @@ import com.kraat.lostfilmnewtv.ui.theme.LostFilmTheme
 import com.kraat.lostfilmnewtv.updates.SavedAppUpdate
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -54,6 +69,83 @@ class HomeScreenTest {
 
     @get:Rule(order = 1)
     val composeRule = createAndroidComposeRule<ComponentActivity>()
+
+    @Test
+    fun longOkRemovesOnlyOneCardAndBackRestoresEvenTheLastCard() {
+        val context = composeRule.activity.applicationContext
+        val db = Room.inMemoryDatabaseBuilder(context, ProgressDatabase::class.java).build()
+        val mirror = LostFilmBaseUrl()
+        val prefs = PlaybackPreferencesStore(context, "undo-${System.nanoTime()}")
+        val progress = ViewingProgress(db.progress(), prefs, mirror)
+        val movie = ProgressEntity(
+            "/movies/Test/", "Test", null, null, null,
+            "MOVIE", "", 35000, 100000, 2,
+        )
+        val other = movie.copy(path = "/movies/Other/", title = "Other", updated = 1)
+        val first = posterTag(HOME_RAIL_CONTINUE, mirror.get() + movie.path)
+        val second = posterTag(HOME_RAIL_CONTINUE, mirror.get() + other.path)
+        var opened = ""
+        val active = mutableStateOf(true)
+        fun waitForTag(tag: String, visible: Boolean) {
+            composeRule.waitUntil(10000) {
+                composeRule.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() == visible
+            }
+        }
+        fun removeFocusedCard(tag: String) {
+            composeRule.onNodeWithTag(tag).assertIsFocused()
+            composeRule.runOnIdle {
+                composeRule.activity.dispatchKeyEvent(
+                    KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_CENTER),
+                )
+            }
+            waitForTag(tag, false)
+            composeRule.runOnIdle {
+                composeRule.activity.dispatchKeyEvent(
+                    KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DPAD_CENTER),
+                )
+            }
+            composeRule.onNodeWithTag("home-card-menu").assertDoesNotExist()
+            assertEquals("", opened)
+        }
+
+        try {
+            runBlocking {
+                db.progress().save(movie)
+                db.progress().save(other)
+            }
+            composeRule.setContent {
+                if (active.value) {
+                    val entries by remember { progress.entries }.collectAsState(ViewingList())
+                    CompositionLocalProvider(
+                        LocalViewing provides entries,
+                        LocalProgressActions provides progress,
+                    ) {
+                        LostFilmTheme {
+                            HomeScreen(
+                                state = seededState(),
+                                actions = HomeActions(onOpenDetails = { opened = it }),
+                            )
+                        }
+                    }
+                }
+            }
+            waitForTag("home-continue", true)
+            composeRule.onNodeWithTag("home-continue").performClick()
+            pressRemoteKey(KeyEvent.KEYCODE_DPAD_RIGHT)
+            removeFocusedCard(first)
+            removeFocusedCard(second)
+            waitForTag("home-continue", false)
+            pressRemoteKey(KeyEvent.KEYCODE_BACK)
+            waitForTag(second, true)
+            composeRule.onNodeWithTag(second).assertIsFocused()
+            assertEquals(other, runBlocking { db.progress().find(other.path) })
+            assertEquals(null, runBlocking { db.progress().find(movie.path) })
+        } finally {
+            composeRule.runOnIdle { active.value = false }
+            composeRule.waitForIdle()
+            db.close()
+        }
+    }
 
     @Test
     fun mouseClick_selectsReleaseFilter() {

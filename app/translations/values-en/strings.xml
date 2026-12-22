@@ -481,8 +481,13 @@
     <string name="resume_restart_hint">Hold OK to watch from the beginning</string>
     <string name="resume_time">%1$s of %2$s</string>
     <string name="resume_left">%1$s left</string>
-    <string name="resume_remove">Hold OK to open the card menu</string>
-    <string name="resume_remove_action">Remove from Continue Watching</string>
+    <string name="resume_hint_to_cards">Press → to see unfinished movies and episodes</string>
+    <string name="resume_hint_settings">Manage saved progress in playback settings</string>
+    <string name="resume_hint_open">Press OK to open details and continue watching</string>
+    <string name="resume_remove">Hold OK to remove a card from the list</string>
+    <string name="resume_hint_latest">Each series shows the last unfinished episode</string>
+    <string name="resume_hint_rewind">Playback resumes 5 seconds before where you left off</string>
+    <string name="resume_removed">Removed from Continue Watching · Press Back to undo</string>
     <string name="resume_setting">Remember playback position</string>
     <string name="resume_description">Save ViMu progress on this TV</string>
     <string name="resume_clear">Clear playback progress</string>

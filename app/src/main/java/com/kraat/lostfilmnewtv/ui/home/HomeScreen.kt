@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -44,6 +45,7 @@ import com.kraat.lostfilmnewtv.data.model.SeriesStatus
 import com.kraat.lostfilmnewtv.ui.components.LocalLostFilmBaseUrl
 import com.kraat.lostfilmnewtv.ui.components.LocalProgressActions
 import com.kraat.lostfilmnewtv.ui.components.LocalViewing
+import com.kraat.lostfilmnewtv.ui.components.isTvActivationKey
 import com.kraat.lostfilmnewtv.ui.theme.BackgroundPrimary
 import com.kraat.lostfilmnewtv.ui.theme.LocalLostFilmColors
 import com.kraat.lostfilmnewtv.updates.SavedAppUpdate
@@ -72,6 +74,9 @@ fun HomeScreen(
     val progressActions = LocalProgressActions.current
     var continueSelected by rememberSaveable { mutableStateOf(false) }
     var continueGroup by rememberSaveable { mutableStateOf<String?>(null) }
+    var removedCard by remember { mutableStateOf<ReleaseSummary?>(null) }
+    var restoringKey by remember { mutableStateOf<String?>(null) }
+    var ignoreActivationRelease by remember { mutableStateOf(false) }
     val continueRequester = remember { FocusRequester() }
     val continuing = continueSelected && entries.isNotEmpty()
     // Local progress is independent of the server feed and its filters.
@@ -245,12 +250,27 @@ fun HomeScreen(
     }
 
     val headerPrimaryRequester = mode?.let(modeFocusRequesters::getValue) ?: continueRequester
-    LaunchedEffect(entries) {
-        if (entries.isEmpty() && continueSelected) {
+    LaunchedEffect(entries, restoringKey) {
+        val restored = restoringKey?.let { key -> entries.firstOrNull { it.key == key } }
+        val previous = removedCard
+        if (restored != null) {
+            restoringKey = null
+            continueSelected = true
+            continueGroup = restored.group
+            focusedItemKey = restored.detailsUrl
+            focusRequest = HomeFocusRequest.Content()
+        } else if (entries.isEmpty() && continueSelected) {
             continueSelected = false
             continueGroup = null
-            cardMenuTarget = null
+            removedCard = null
             focusRequest = HomeFocusRequest.Direct(headerPrimaryRequester)
+        } else if (continuing && previous != null && previous.detailsUrl !in itemKeys) {
+            removedCard = null
+            val next = entries.firstOrNull { it.group == previous.id }
+                ?: entries[previous.positionInPage.coerceAtMost(entries.lastIndex)]
+            continueGroup = next.group
+            focusedItemKey = next.detailsUrl
+            focusRequest = HomeFocusRequest.Content()
         }
     }
     val loading = activeModeState == HomeModeContentState.Loading
@@ -351,6 +371,14 @@ fun HomeScreen(
 
     val canReturnToMenu = !showSeriesStatuses && cardMenuTarget == null
 
+    val undoKey = positions.removedKey?.takeIf { canReturnToMenu }
+
+    fun undoRemoval() {
+        val key = undoKey ?: return
+        restoringKey = key
+        progressActions?.undoRemoval(key)
+    }
+
     fun backToMenu() {
         focusRequest = HomeFocusRequest.Direct(headerPrimaryRequester)
     }
@@ -362,6 +390,17 @@ fun HomeScreen(
                 val keyEvent = event.nativeKeyEvent
                 val isInitialPress =
                     keyEvent.action == KeyEvent.ACTION_DOWN && keyEvent.repeatCount == 0
+                // The key-up may reach a different poster after the old one disappears.
+                if (ignoreActivationRelease && event.key.isTvActivationKey()) {
+                    if (isInitialPress || keyEvent.action == KeyEvent.ACTION_UP) {
+                        ignoreActivationRelease = false
+                    }
+                    if (!isInitialPress) return@onPreviewKeyEvent true
+                }
+                if (keyEvent.keyCode == KeyEvent.KEYCODE_BACK && undoKey != null) {
+                    if (keyEvent.action == KeyEvent.ACTION_UP) undoRemoval()
+                    return@onPreviewKeyEvent true
+                }
                 if (keyEvent.keyCode == KeyEvent.KEYCODE_BACK &&
                     focusRequest is HomeFocusRequest.Reload &&
                     canReturnToMenu
@@ -553,7 +592,17 @@ fun HomeScreen(
                         actions.onItemFocused(detailsUrl)
                     }
                 },
-                onItemLongClick = { item -> cardMenuTarget = item },
+                onItemLongClick = { item ->
+                    if (continuing) {
+                        positions[item.detailsUrl]?.let {
+                            ignoreActivationRelease = true
+                            removedCard = item
+                            progressActions?.remove(it.key)
+                        }
+                    } else {
+                        cardMenuTarget = item
+                    }
+                },
                 onRailFocusChanged = { isFocused ->
                     isContentRailFocused = isFocused
                     if (isFocused) {
@@ -579,7 +628,10 @@ fun HomeScreen(
                     .padding(top = 8.dp),
             )
         }
-        if ((isContentRailFocused || isHomeMenuFocused) && canReturnToMenu) {
+        if (undoKey != null) {
+            BackHandler(onBack = ::undoRemoval)
+            RemovalNotice(Modifier.align(Alignment.BottomCenter))
+        } else if ((isContentRailFocused || isHomeMenuFocused) && canReturnToMenu) {
             HomeHintLine(
                 hints = hints,
                 continuing = continuing,
@@ -618,19 +670,6 @@ fun HomeScreen(
             HomeCardMenu(
                 title = menuTarget.titleRu,
                 items = buildList {
-                    if (continuing) {
-                        add(
-                            HomeCardMenuItem(
-                                label = stringResource(R.string.resume_remove_action),
-                                onClick = {
-                                    closeCardMenu()
-                                    positions[menuTarget.detailsUrl]?.let {
-                                        progressActions?.remove(it.key)
-                                    }
-                                },
-                            ),
-                        )
-                    }
                     if (isCatalog || isFavoriteSeries) {
                         add(
                             HomeCardMenuItem(

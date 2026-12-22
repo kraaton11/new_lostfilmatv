@@ -1,6 +1,7 @@
 package com.kraat.lostfilmnewtv.ui.home
 
 import android.content.Context
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.core.app.ApplicationProvider
@@ -17,6 +18,41 @@ import org.robolectric.annotation.Config
 class HomeHintsTest {
     @get:Rule
     val compose = createComposeRule()
+
+    @Test
+    fun continueHintsRotateSeparatelyForMenuAndCards() {
+        val hints = HomeHints(ApplicationProvider.getApplicationContext())
+        val menu = mutableStateOf(true)
+        compose.setContent {
+            HomeHintLine(
+                hints,
+                HomeFeedMode.AllNew,
+                seriesView = false,
+                canSwitch = true,
+                inMenu = menu.value,
+                continuing = true,
+            )
+        }
+        fun expect(text: String) {
+            compose.onNodeWithText(text, substring = true).assertExists()
+        }
+
+        expect("перейти к недосмотренным")
+        compose.mainClock.advanceTimeBy(10_100)
+        expect("в настройках воспроизведения")
+        compose.runOnIdle { menu.value = false }
+        expect("открыть карточку и продолжить просмотр")
+        compose.mainClock.advanceTimeBy(10_100)
+        expect("убрать карточку из списка")
+        compose.mainClock.advanceTimeBy(10_100)
+        expect("последняя недосмотренная серия")
+        compose.mainClock.advanceTimeBy(10_100)
+        expect("на 5 секунд раньше")
+        compose.mainClock.advanceTimeBy(10_100)
+        expect("открыть карточку и продолжить просмотр")
+        compose.runOnIdle { menu.value = true }
+        expect("перейти к недосмотренным")
+    }
 
     @Test
     fun shortcutsMatchVisibleControls() {

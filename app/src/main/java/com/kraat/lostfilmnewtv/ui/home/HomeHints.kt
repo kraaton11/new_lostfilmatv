@@ -24,9 +24,6 @@ import javax.inject.Singleton
 import kotlinx.coroutines.delay
 
 internal enum class HomeHint {
-    ToCards,
-    Remove,
-    MenuNavigation,
     Menu,
     Sections,
     Back,
@@ -89,16 +86,23 @@ internal fun HomeHintLine(
     continuing: Boolean = false,
 ) {
     if (!hints.enabled) return
-    val options = if (inMenu) {
-        buildList {
-            if (hasCards) add(HomeHint.ToCards)
-            add(HomeHint.MenuNavigation)
-            add(HomeHint.Exit)
+    val options = when {
+        continuing && inMenu -> listOf(
+            R.string.resume_hint_to_cards,
+            R.string.resume_hint_settings,
+        )
+        continuing -> listOf(
+            R.string.resume_hint_open,
+            R.string.resume_remove,
+            R.string.resume_hint_latest,
+            R.string.resume_hint_rewind,
+        )
+        inMenu -> buildList {
+            if (hasCards) add(R.string.home_hint_to_cards)
+            add(R.string.home_hint_menu_navigation)
+            add(R.string.home_hint_exit)
         }
-    } else if (continuing) {
-        listOf(HomeHint.Remove, HomeHint.Sections, HomeHint.Back)
-    } else {
-        availableHints(mode, seriesView, canSwitch)
+        else -> availableHints(mode, seriesView, canSwitch).map { it.label(mode, seriesView) }
     }
     var index by remember(options) { mutableIntStateOf(0) }
     LaunchedEffect(options) {
@@ -107,8 +111,7 @@ internal fun HomeHintLine(
             index = (index + 1) % options.size
         }
     }
-    val label = options[index].label(mode, seriesView)
-    HintLine(stringResource(label), modifier)
+    HintLine(stringResource(options[index]), modifier)
 }
 
 @Composable
@@ -125,9 +128,6 @@ internal fun HintLine(label: String, modifier: Modifier = Modifier) {
 }
 
 private fun HomeHint.label(mode: HomeFeedMode, seriesView: Boolean): Int = when (this) {
-    HomeHint.ToCards -> R.string.home_hint_to_cards
-    HomeHint.Remove -> R.string.resume_remove
-    HomeHint.MenuNavigation -> R.string.home_hint_menu_navigation
     HomeHint.Menu -> menuHint(mode, seriesView)
     HomeHint.Sections -> R.string.home_hint_sections
     HomeHint.Back -> R.string.home_hint_back

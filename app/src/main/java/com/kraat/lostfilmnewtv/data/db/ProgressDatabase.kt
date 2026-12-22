@@ -28,6 +28,9 @@ interface ProgressDao {
     @Query("SELECT * FROM playback_progress ORDER BY updated DESC, path")
     fun observe(): Flow<List<ProgressEntity>>
 
+    @Query("SELECT * FROM playback_progress WHERE path = :path")
+    suspend fun find(path: String): ProgressEntity?
+
     @Upsert
     suspend fun save(row: ProgressEntity)
 
