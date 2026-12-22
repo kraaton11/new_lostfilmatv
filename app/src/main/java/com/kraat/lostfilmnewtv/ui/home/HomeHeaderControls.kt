@@ -94,7 +94,7 @@ internal fun MenuDivider() {
 
 @Composable
 internal fun HomeHeaderModeSegmentedControl(
-    currentMode: HomeFeedMode,
+    currentMode: HomeFeedMode?,
     availableModes: List<HomeFeedMode>,
     modeFocusRequesters: Map<HomeFeedMode, FocusRequester>,
     leftEdgeRequester: FocusRequester?,
@@ -285,6 +285,7 @@ internal fun HomeModeSegmentButton(
 }
 
 internal enum class HeaderActionIcon {
+    Resume,
     Search,
     Calendar,
     History,

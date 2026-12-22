@@ -22,6 +22,8 @@ import com.kraat.lostfilmnewtv.ui.theme.HomeAccentGold
 
 @Composable
 internal fun PlaybackSettingsSection(
+    rememberPosition: Boolean,
+    onToggleRememberPosition: () -> Unit,
     autoNext: Boolean,
     onToggleAutoNext: () -> Unit,
     selectedQuality: PlaybackQualityPreference,
@@ -34,6 +36,30 @@ internal fun PlaybackSettingsSection(
     onActionFocused: (SettingsFocusTarget) -> Unit,
 ) {
     var lastFocusedQuality by remember { mutableStateOf<PlaybackQualityPreference?>(null) }
+    val position = SettingsFocusTarget.RememberPosition
+    val clear = SettingsFocusTarget.ClearPosition
+    var confirm by remember { mutableStateOf(false) }
+    val progress = com.kraat.lostfilmnewtv.ui.components.LocalProgressActions.current
+    if (confirm) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { confirm = false },
+            title = { androidx.compose.material3.Text(stringResource(R.string.resume_clear)) },
+            text = { androidx.compose.material3.Text(stringResource(R.string.resume_confirm)) },
+            dismissButton = {
+                androidx.tv.material3.Button(onClick = { confirm = false }) {
+                    androidx.tv.material3.Text(stringResource(R.string.action_cancel))
+                }
+            },
+            confirmButton = {
+                androidx.tv.material3.Button(onClick = {
+                    confirm = false
+                    progress?.clear()
+                }) {
+                    androidx.tv.material3.Text(stringResource(R.string.resume_clear))
+                }
+            },
+        )
+    }
     val next = SettingsFocusTarget.AutoNext
     val nextRequester = contentRequesters.getValue(next.toTag())
     val watched = SettingsFocusTarget.WatchedMarking
@@ -117,6 +143,37 @@ internal fun PlaybackSettingsSection(
                 modifier = Modifier.focusRequester(nextRequester).focusProperties {
                     left = railRequester
                     up = watchedRequester
+                    down = contentRequesters.getValue(position.toTag())
+                },
+            )
+            SettingsRowButton(
+                title = stringResource(R.string.resume_setting),
+                description = stringResource(R.string.resume_description),
+                value = "",
+                toggle = true,
+                isSelected = rememberPosition,
+                onClick = onToggleRememberPosition,
+                tag = position.toTag(),
+                onFocused = { onActionFocused(position) },
+                modifier = Modifier.focusRequester(
+                    contentRequesters.getValue(position.toTag()),
+                ).focusProperties {
+                    left = railRequester
+                    up = nextRequester
+                    down = contentRequesters.getValue(clear.toTag())
+                },
+            )
+            SettingsRowButton(
+                title = stringResource(R.string.resume_clear),
+                value = "",
+                onClick = { confirm = true },
+                tag = clear.toTag(),
+                onFocused = { onActionFocused(clear) },
+                modifier = Modifier.focusRequester(
+                    contentRequesters.getValue(clear.toTag()),
+                ).focusProperties {
+                    left = railRequester
+                    up = contentRequesters.getValue(position.toTag())
                     down = contentRequesters.getValue(SettingsFocusTarget.SaveTorrents.toTag())
                 },
             )

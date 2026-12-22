@@ -25,6 +25,7 @@ import kotlinx.coroutines.delay
 
 internal enum class HomeHint {
     ToCards,
+    Remove,
     MenuNavigation,
     Menu,
     Sections,
@@ -85,6 +86,7 @@ internal fun HomeHintLine(
     modifier: Modifier = Modifier,
     inMenu: Boolean = false,
     hasCards: Boolean = true,
+    continuing: Boolean = false,
 ) {
     if (!hints.enabled) return
     val options = if (inMenu) {
@@ -93,6 +95,8 @@ internal fun HomeHintLine(
             add(HomeHint.MenuNavigation)
             add(HomeHint.Exit)
         }
+    } else if (continuing) {
+        listOf(HomeHint.Remove, HomeHint.Sections, HomeHint.Back)
     } else {
         availableHints(mode, seriesView, canSwitch)
     }
@@ -104,9 +108,14 @@ internal fun HomeHintLine(
         }
     }
     val label = options[index].label(mode, seriesView)
+    HintLine(stringResource(label), modifier)
+}
+
+@Composable
+internal fun HintLine(label: String, modifier: Modifier = Modifier) {
     key(label) {
         Text(
-            text = stringResource(R.string.home_hint_message, stringResource(label)),
+            text = stringResource(R.string.home_hint_message, label),
             modifier = modifier.clipToBounds().loopingTitle(),
             color = HomeTextSecondary.copy(alpha = 0.62f),
             fontSize = 13.sp,
@@ -117,6 +126,7 @@ internal fun HomeHintLine(
 
 private fun HomeHint.label(mode: HomeFeedMode, seriesView: Boolean): Int = when (this) {
     HomeHint.ToCards -> R.string.home_hint_to_cards
+    HomeHint.Remove -> R.string.resume_remove
     HomeHint.MenuNavigation -> R.string.home_hint_menu_navigation
     HomeHint.Menu -> menuHint(mode, seriesView)
     HomeHint.Sections -> R.string.home_hint_sections

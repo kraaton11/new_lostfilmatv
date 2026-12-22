@@ -52,8 +52,11 @@ import com.kraat.lostfilmnewtv.data.model.ReleaseDetails
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
 import com.kraat.lostfilmnewtv.data.network.EPISODE_POSTER_SEASON
 import com.kraat.lostfilmnewtv.data.network.PREFER_SERIES_PORTRAIT
+import com.kraat.lostfilmnewtv.playback.playbackTime
+import com.kraat.lostfilmnewtv.ui.components.LocalViewing
 import com.kraat.lostfilmnewtv.ui.components.PosterImage
 import com.kraat.lostfilmnewtv.ui.components.resolveArtworkForDisplay
+import com.kraat.lostfilmnewtv.ui.components.tvLongPressClickable
 import com.kraat.lostfilmnewtv.ui.theme.DetailsAccentGold
 import com.kraat.lostfilmnewtv.ui.theme.DetailsBorderDefault
 import com.kraat.lostfilmnewtv.ui.theme.DetailsSurfaceSoft
@@ -68,6 +71,7 @@ private val detailsWhitespaceRegex = Regex("""\s+""")
 
 @Composable
 internal fun DetailsHeroStage(
+    onRestart: () -> Unit = {},
     details: ReleaseDetails?,
     stageUi: DetailsStageUiModel,
     onWatchedClick: () -> Unit,
@@ -126,6 +130,13 @@ internal fun DetailsHeroStage(
     }
 
     val isMovie = details?.kind == ReleaseKind.MOVIE
+    val saved = details?.let { LocalViewing.current[it.detailsUrl] }
+        ?.takeIf { stageUi.primaryAction.rowId != null }
+    val play = primaryActionClickHandler(
+        action = stageUi.primaryAction,
+        onAuthClick = onAuthClick,
+        onOpenTorrServe = { stageUi.primaryAction.rowId?.let(onOpenTorrServe) },
+    )
     val actions: @Composable (Modifier) -> Unit = { modifier ->
         Row(
             modifier = modifier.fillMaxWidth(),
@@ -133,16 +144,27 @@ internal fun DetailsHeroStage(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             StageButton(
-                label = stageUi.primaryAction.label.resolve(),
-                subtitle = stageUi.primaryAction.subtitle.resolve(),
-                qualityLabel = stageUi.primaryAction.qualityLabel,
-                onClick = primaryActionClickHandler(
-                    action = stageUi.primaryAction,
-                    onAuthClick = onAuthClick,
-                    onOpenTorrServe = { stageUi.primaryAction.rowId?.let(onOpenTorrServe) },
-                ),
+                label = saved?.let { stringResource(R.string.resume_at, playbackTime(it.position)) }
+                    ?: stageUi.primaryAction.label.resolve(),
+                subtitle = saved?.let {
+                    stringResource(
+                        R.string.resume_time,
+                        playbackTime(it.position),
+                        playbackTime(it.duration),
+                    ) +
+                        "  " + stageUi.primaryAction.qualityLabel.orEmpty()
+                } ?: stageUi.primaryAction.subtitle.resolve(),
+                qualityLabel = stageUi.primaryAction.qualityLabel.takeIf { saved == null },
+                fraction = saved?.fraction,
+                onClick = play,
                 modifier = Modifier
                     .width(DetailsPosterWidth)
+                    .tvLongPressClickable(
+                        onLongClick = onRestart.takeIf {
+                            saved != null && stageUi.primaryAction.enabled
+                        },
+                        onClick = play,
+                    )
                     .focusRequester(primaryActionRequester)
                     .keepDetailsActionRowFocus()
                     .testTag(primaryActionTag(stageUi.primaryAction)),

@@ -29,7 +29,9 @@ import coil3.request.ImageRequest
 import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.data.model.ReleaseDetails
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
+import com.kraat.lostfilmnewtv.ui.components.LocalViewing
 import com.kraat.lostfilmnewtv.ui.components.resolveArtworkForDisplay
+import com.kraat.lostfilmnewtv.ui.home.HintLine
 import com.kraat.lostfilmnewtv.ui.theme.BackgroundPrimary
 import com.kraat.lostfilmnewtv.ui.theme.DetailsBackgroundMid
 import com.kraat.lostfilmnewtv.ui.theme.DetailsBackgroundTop
@@ -114,6 +116,7 @@ fun DetailsScreen(
     onAuthClick: () -> Unit = {},
     onOpenTorrServe: (String, String) -> Unit,
     torrentRows: List<DetailsTorrentRowUiModel> = emptyList(),
+    onRestart: () -> Unit = {},
 ) {
     when {
         state.errorMessage != null -> DetailsErrorState(
@@ -122,6 +125,7 @@ fun DetailsScreen(
         )
         state.isLoading && state.details == null -> DetailsLoadingState()
         else -> ContentState(
+            onRestart = onRestart,
             state = state,
             isAuthenticated = isAuthenticated,
             availableTorrentRowsCount = availableTorrentRowsCount,
@@ -143,6 +147,7 @@ fun DetailsScreen(
 
 @Composable
 private fun ContentState(
+    onRestart: () -> Unit,
     state: DetailsUiState,
     isAuthenticated: Boolean,
     availableTorrentRowsCount: Int,
@@ -203,6 +208,7 @@ private fun ContentState(
                 .padding(start = 44.dp, top = 44.dp, end = 48.dp, bottom = 40.dp),
         ) {
             DetailsHeroStage(
+                onRestart = onRestart,
                 details = details,
                 stageUi = stageUi,
                 onWatchedClick = onWatchedClick,
@@ -216,6 +222,14 @@ private fun ContentState(
                         ?: torrentRows.firstOrNull { it.rowId == rowId }
                     if (row != null) onOpenTorrServe(row.rowId, row.url)
                 },
+            )
+        }
+        if (stageUi.primaryAction.rowId != null &&
+            details?.let { LocalViewing.current[it.detailsUrl] } != null
+        ) {
+            HintLine(
+                label = stringResource(R.string.resume_restart_hint),
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 9.dp),
             )
         }
         Column(

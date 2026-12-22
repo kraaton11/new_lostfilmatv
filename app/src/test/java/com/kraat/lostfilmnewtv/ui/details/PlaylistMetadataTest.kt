@@ -6,7 +6,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class PlaylistMetadataTest {
-    private val guide = SeriesGuide("Сериал", "/Static/Images/42/Posters/icon.jpg", null, emptyList())
+    private val guide =
+        SeriesGuide("Сериал", "/Static/Images/42/Posters/icon.jpg", null, emptyList())
     private val episode = SeriesGuideEpisode("2/6", null, 2, 6, "Погоня", "", false)
     private val metadata = PlaylistMetadata(guide, episode)
 
@@ -14,7 +15,10 @@ class PlaylistMetadataTest {
     fun matrixKeepsTheTitleBeforeTheEpisodeCodeWhileVimuKeepsTheCodeFirst() {
         assertEquals("[LF] Сериал · Погоня S02E06", metadata.matrixTitle)
         assertEquals("S02E06 · Сериал · Погоня", metadata.vimuTitle)
-        assertEquals("[LF] Сериал S02E06", PlaylistMetadata(guide, episode.copy(episodeTitleRu = null)).matrixTitle)
+        assertEquals(
+            "[LF] Сериал S02E06",
+            PlaylistMetadata(guide, episode.copy(episodeTitleRu = null)).matrixTitle,
+        )
     }
 
     @Test
@@ -25,6 +29,9 @@ class PlaylistMetadataTest {
             metadata.poster("/Static/Images/1099/Posters/icon_s1.jpg", base),
         )
         assertEquals("$base/Static/Images/42/Posters/shmoster_s2.jpg", metadata.poster("", base))
-        assertEquals("", PlaylistMetadata(guide.copy(posterUrl = null), episode).poster("bad", base))
+        assertEquals(
+            "",
+            PlaylistMetadata(guide.copy(posterUrl = null), episode).poster("bad", base),
+        )
     }
 }

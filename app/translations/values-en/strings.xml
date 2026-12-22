@@ -475,4 +475,17 @@
     <string name="remote_help_quit">Exit the app</string>
     <string name="remote_help_shortcuts">Press the button matching the on-screen label color to filter or sort</string>
     <string name="remote_help_channels">Change the list view in Favorites or the status in Series</string>
+    <string name="resume_title">Continue watching</string>
+    <string name="resume_short">Continue</string>
+    <string name="resume_at">Resume at %1$s</string>
+    <string name="resume_restart_hint">Hold OK to watch from the beginning</string>
+    <string name="resume_time">%1$s of %2$s</string>
+    <string name="resume_left">%1$s left</string>
+    <string name="resume_remove">Hold OK to open the card menu</string>
+    <string name="resume_remove_action">Remove from Continue Watching</string>
+    <string name="resume_setting">Remember playback position</string>
+    <string name="resume_description">Save ViMu progress on this TV</string>
+    <string name="resume_clear">Clear playback progress</string>
+    <string name="resume_confirm">Delete all saved positions on this TV? LostFilm history and watched marks will stay unchanged.</string>
+    <string name="resume_access">Allow notification access for live progress. Saving on exit depends on the ViMu result.</string>
 </resources>

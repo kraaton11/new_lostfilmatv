@@ -121,6 +121,14 @@ fun PosterCard(
                     ),
             )
 
+            PlaybackIndicator(
+                item.detailsUrl,
+                Modifier.align(Alignment.BottomCenter).padding(
+                    start = 10.dp,
+                    end = 10.dp,
+                    bottom = 9.dp,
+                ),
+            )
             val releaseLabel = if (showReleaseLabel) {
                 if (item.kind ==
                     ReleaseKind.MOVIE

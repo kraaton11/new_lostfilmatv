@@ -34,6 +34,9 @@ import com.kraat.lostfilmnewtv.data.model.ReleaseSummary
 import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
 import com.kraat.lostfilmnewtv.data.model.SeriesOverview
 import com.kraat.lostfilmnewtv.data.model.SeriesStatus
+import com.kraat.lostfilmnewtv.playback.ViewingList
+import com.kraat.lostfilmnewtv.playback.ViewingPosition
+import com.kraat.lostfilmnewtv.ui.components.LocalViewing
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmTheme
 import com.kraat.lostfilmnewtv.updates.SavedAppUpdate
 import org.junit.Assert.assertEquals
@@ -50,6 +53,65 @@ import org.robolectric.annotation.Config
 class HomeScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
+
+    @Test
+    fun continueUsesHomeRailAndRestoresMenuFocus() {
+        val episode = ViewingPosition(
+            "/series/Test/season_1/episode_2/",
+            "Test",
+            "",
+            1,
+            2,
+            60_000,
+            180_000,
+            true,
+            "Episode",
+        )
+        val movie = ViewingPosition(
+            "/movies/Test/",
+            "Movie",
+            "",
+            null,
+            null,
+            90_000,
+            180_000,
+            false,
+        )
+        var progress by mutableStateOf(ViewingList(listOf(episode, movie)))
+        var opened = ""
+        var pages = 0
+        composeRule.setContent {
+            CompositionLocalProvider(LocalViewing provides progress) {
+                LostFilmTheme {
+                    HomeScreen(
+                        state = seededState(),
+                        actions = HomeActions(
+                            onOpenDetails = { opened = it },
+                            onEndReached = { pages++ },
+                        ),
+                    )
+                }
+            }
+        }
+        val menu = composeRule.onNodeWithTag("home-continue")
+        menu.performClick()
+        composeRule.onNodeWithTag("home-rail-section-header").assertExists()
+        composeRule.onNodeWithText("Осталось 02:00").assertExists()
+        menu.assertIsFocused().performKeyInput { pressKey(Key.DirectionRight) }
+        composeRule.onNodeWithTag(posterTag(HOME_RAIL_CONTINUE, episode.detailsUrl))
+            .assertIsFocused().performKeyInput { pressKey(Key.DirectionRight) }
+        val card = composeRule.onNodeWithTag(posterTag(HOME_RAIL_CONTINUE, movie.detailsUrl))
+        card.assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
+        composeRule.waitForIdle()
+        assertEquals(movie.detailsUrl, opened)
+        assertEquals(0, pages)
+        card.performKeyInput { pressKey(Key.Back) }
+        menu.assertIsFocused().performKeyInput { pressKey(Key.DirectionRight) }
+        card.assertIsFocused()
+        composeRule.runOnIdle { progress = ViewingList() }
+        menu.assertDoesNotExist()
+        composeRule.onNodeWithTag("home-mode-toggle").assertIsFocused()
+    }
 
     @Test
     fun selectionNeverShowsAnotherCardsPreviewAfterFocusMoves() {

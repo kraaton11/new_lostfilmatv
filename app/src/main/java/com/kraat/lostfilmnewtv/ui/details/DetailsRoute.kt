@@ -31,6 +31,7 @@ import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeOpenResult
 import com.kraat.lostfilmnewtv.playback.PlaybackQualityPreference
 import com.kraat.lostfilmnewtv.playback.WatchedMarkingMode
 import com.kraat.lostfilmnewtv.ui.components.LocalLostFilmBaseUrl
+import com.kraat.lostfilmnewtv.ui.components.LocalViewing
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
@@ -39,7 +40,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun DetailsRoute(
     detailsUrl: String,
-    autoNext: Boolean = false,
+    useVimuIntegration: Boolean = false,
     preferredPlaybackQuality: PlaybackQualityPreference = PlaybackQualityPreference.Q1080,
     watchedMarkingMode: WatchedMarkingMode = WatchedMarkingMode.AUTO,
     actionHandler: TorrServeActionHandler,
@@ -61,10 +62,11 @@ fun DetailsRoute(
     ) -> TorrServeOpenResult = actionHandler::open,
 ) {
     val detailsViewModel: DetailsViewModel = viewModel ?: hiltViewModel()
-    val playlist = if (autoNext) hiltViewModel<PlaylistViewModel>() else null
-    val player = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        playlist?.returned(it)
-    }
+    val playlist = if (useVimuIntegration) hiltViewModel<PlaylistViewModel>() else null
+    val player =
+        rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+            playlist?.returned(it)
+        }
     val state by detailsViewModel.uiState.collectAsStateWithLifecycle()
     val isAuthenticated = state.isAuthenticated
     val context = LocalContext.current
@@ -166,7 +168,12 @@ fun DetailsRoute(
     val connectFailedText = stringResource(R.string.details_torrserve_connect_failed)
     val bufferFailedText = stringResource(R.string.playback_buffer_error)
     val openFailedText = stringResource(R.string.details_torrserve_open_failed)
-    val handleOpenTorrServe: (String, String) -> Unit = handleOpenTorrServe@{ rowId, url ->
+    val saved = LocalViewing.current[state.details?.detailsUrl ?: detailsUrl]
+    val handleOpenTorrServe: (
+        String,
+        String,
+        Boolean,
+    ) -> Unit = handleOpenTorrServe@{ rowId, url, restart ->
         if (isTorrServeBusy) return@handleOpenTorrServe
         val currentDetails = state.details
         val token = requestToken + 1
@@ -191,9 +198,13 @@ fun DetailsRoute(
             try {
                 if (playlist != null && currentDetails != null) {
                     val launched = playlist.open(
-                        currentDetails,
-                        url,
-                        preferredPlaybackQuality,
+                        request = PlaybackRequest(
+                            currentDetails,
+                            url,
+                            preferredPlaybackQuality,
+                            startFrom = if (restart) 0 else saved?.startFrom ?: 0,
+                            restart = restart,
+                        ),
                         onProgress = onProgress,
                         mark = { episodeUrl, id ->
                             if (detailsViewModel.markEpisodeWatched(episodeUrl, id) &&
@@ -247,7 +258,11 @@ fun DetailsRoute(
                 }
                 if (requestToken == token) torrServeMessage = message
             } catch (_: StreamBufferException) {
-                if (requestToken == token) torrServeMessage = TorrServeMessage(rowId, bufferFailedText)
+                if (requestToken ==
+                    token
+                ) {
+                    torrServeMessage = TorrServeMessage(rowId, bufferFailedText)
+                }
             } finally {
                 if (requestToken == token) {
                     isTorrServeBusy = false
@@ -274,7 +289,8 @@ fun DetailsRoute(
         onSeriesOverviewClick = { onOpenSeriesOverview(state.details?.detailsUrl ?: detailsUrl) },
         onSeriesGuideClick = { onOpenSeriesGuide(state.details?.detailsUrl ?: detailsUrl) },
         onAuthClick = onAuthClick,
-        onOpenTorrServe = handleOpenTorrServe,
+        onOpenTorrServe = { id, url -> handleOpenTorrServe(id, url, false) },
+        onRestart = { playbackRow?.let { handleOpenTorrServe(it.rowId, it.url, true) } },
     )
 
     if (isTorrServeBusy) {

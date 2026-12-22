@@ -11,6 +11,8 @@ import com.kraat.lostfilmnewtv.R
 // Android requires an enabled listener to access MediaSessionManager. No notification callbacks.
 class VimuNotificationListener : NotificationListenerService()
 
+private const val PLAYLIST_NOTIFICATION = 731
+
 class PlaylistService : Service() {
     override fun onBind(intent: Intent) = null
 
@@ -23,7 +25,7 @@ class PlaylistService : Service() {
             .setSmallIcon(android.R.drawable.ic_media_play)
             .setOngoing(true)
             .build()
-        startForeground(731, notification)
+        startForeground(PLAYLIST_NOTIFICATION, notification)
         return START_NOT_STICKY
     }
 }

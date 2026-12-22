@@ -14,11 +14,13 @@ internal class PlaylistMetadata(guide: SeriesGuide, episode: SeriesGuideEpisode)
         .filter { it.isNotBlank() }.joinToString(" · ")
 
     val vimuTitle = "$number · $title"
+
     // The MatriX web interface treats the episode number as the end of the title.
     val matrixTitle = "[LF] $title $number"
 
     fun poster(raw: String, baseUrl: String): String =
         listOfNotNull(raw, guidePoster).firstNotNullOfOrNull {
-            lostFilmPortraitUrl(it, baseUrl, episodeSeason = season) ?: lostFilmArtworkUrl(it, baseUrl)
+            lostFilmPortraitUrl(it, baseUrl, episodeSeason = season)
+                ?: lostFilmArtworkUrl(it, baseUrl)
         }.orEmpty()
 }

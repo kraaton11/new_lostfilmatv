@@ -245,6 +245,7 @@ fun HomeRail(
                             modifier = cardModifier,
                             preferSeriesPortrait = preferSeriesPortrait,
                             showReleaseLabel = railId == HOME_RAIL_ALL_NEW ||
+                                railId == HOME_RAIL_CONTINUE ||
                                 (railId == HOME_RAIL_FAVORITES && !preferSeriesPortrait),
                         )
                     }

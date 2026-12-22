@@ -26,6 +26,8 @@ import com.kraat.lostfilmnewtv.data.model.CatalogSort
 import com.kraat.lostfilmnewtv.data.model.ReleaseSummary
 import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
 import com.kraat.lostfilmnewtv.data.model.SeriesStatus
+import com.kraat.lostfilmnewtv.playback.playbackTime
+import com.kraat.lostfilmnewtv.ui.components.LocalViewing
 import com.kraat.lostfilmnewtv.ui.theme.HomeTextSecondary
 
 // Nullable-колбэки режимов: null = переключение невозможно (один доступный режим),
@@ -183,15 +185,17 @@ internal fun RowScope.HomeContentColumn(
                     when (activeModeState) {
                         is HomeModeContentState.Content -> {
                             val showCatalogInfo = isCatalog || isFavoriteSeries
+                            val continuing = activeRailId == HOME_RAIL_CONTINUE
                             SelectionHeader(
                                 selection = selection,
                                 showCatalogInfo = showCatalogInfo,
                                 isSeries = isSeriesCatalog || isFavoriteSeries,
-                                compactMovieMetadata = isAllNewMode,
+                                compactMovieMetadata = isAllNewMode || continuing,
+                                continuing = continuing,
                             )
                             if (showCatalogInfo) Spacer(Modifier.weight(1f))
                             HomeRailSectionHeader(
-                                selectedMode = state.selectedMode,
+                                selectedMode = state.selectedMode.takeUnless { continuing },
                                 favoriteSeriesCount = state.favoriteSeriesCount,
                                 seriesStatus = seriesStatus,
                                 showFavoriteSeries = isFavoriteSeries,
@@ -223,7 +227,7 @@ internal fun RowScope.HomeContentColumn(
                                 },
                                 onMoveToPreviousMode = onMoveToPreviousMode,
                                 onMoveToNextMode = onMoveToNextMode,
-                                onEndReached = actions.onEndReached,
+                                onEndReached = if (continuing) ({}) else actions.onEndReached,
                                 preferSeriesPortrait = isFavoriteSeries,
                                 favoritePageToLoad = activeModeData.nextPage.takeIf {
                                     isFavorites &&
@@ -344,8 +348,24 @@ private fun SelectionHeader(
     showCatalogInfo: Boolean,
     isSeries: Boolean,
     compactMovieMetadata: Boolean,
+    continuing: Boolean,
 ) {
-    val item = selection.item
+    val selected = selection.item
+    val progress = if (continuing && selected != null) {
+        LocalViewing.current[selected.detailsUrl]
+    } else {
+        null
+    }
+    val item = if (progress != null) {
+        selected?.copy(
+            availabilityLabel = stringResource(
+                R.string.resume_left,
+                playbackTime(progress.duration - progress.position),
+            ),
+        )
+    } else {
+        selected
+    }
     val preview = selection.preview
     if (showCatalogInfo) {
         CatalogInfoPanel(item = item, preview = preview, isSeries = isSeries)

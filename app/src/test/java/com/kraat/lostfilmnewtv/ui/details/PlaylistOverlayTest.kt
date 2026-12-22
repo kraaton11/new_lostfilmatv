@@ -31,7 +31,9 @@ class PlaylistOverlayTest {
     @Test
     fun permissionProgressRemoteFocusAndDismissal() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val windows = Shadow.extract<ShadowWindowManagerImpl>(context.getSystemService(WindowManager::class.java))
+        val windows = Shadow.extract<ShadowWindowManagerImpl>(
+            context.getSystemService(WindowManager::class.java),
+        )
         fun panels() = windows.views.filterIsInstance<ComposeView>()
         val overlay = PlaylistOverlay(context, AppTheme.CLASSIC, "Сериал")
         val episode = SeriesGuideEpisode("1/4", null, 1, 4, "Эпизод", "", false)
@@ -39,7 +41,12 @@ class PlaylistOverlayTest {
             episode,
             quality = "720p",
             connecting = true,
-            stats = StreamProgress.Stats(12, seeds = 5, bytesPerSecond = 8808038, cachedBytes = 2097152),
+            stats = StreamProgress.Stats(
+                12,
+                seeds = 5,
+                bytesPerSecond = 8808038,
+                cachedBytes = 2097152,
+            ),
         )
         ShadowSettings.setCanDrawOverlays(false)
         overlay.render(state)

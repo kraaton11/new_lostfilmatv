@@ -45,6 +45,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.kraat.lostfilmnewtv.R
+import com.kraat.lostfilmnewtv.ui.components.PositionBar
 import com.kraat.lostfilmnewtv.ui.theme.DetailsAccentBlue
 import com.kraat.lostfilmnewtv.ui.theme.DetailsAccentGold
 import com.kraat.lostfilmnewtv.ui.theme.DetailsAccentGoldFocus
@@ -69,6 +70,7 @@ internal fun StageButton(
     isHighlighted: Boolean = false,
     actionType: DetailsStageActionType = DetailsStageActionType.NONE,
     qualityLabel: String? = null,
+    fraction: Float? = null,
     onFocusedChange: (Boolean) -> Unit = {},
 ) {
     var isFocused by remember { mutableStateOf(false) }
@@ -175,6 +177,7 @@ internal fun StageButton(
                         maxLines = if (isPrimary) 1 else 2,
                         overflow = TextOverflow.Ellipsis,
                     )
+                    if (fraction != null) PositionBar(fraction, color = textColor)
                     if (isPrimary && qualityLabel == null && subtitle.isNotBlank()) {
                         Text(
                             text = subtitle,

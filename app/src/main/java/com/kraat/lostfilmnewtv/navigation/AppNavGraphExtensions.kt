@@ -257,7 +257,7 @@ internal fun NavGraphBuilder.detailsGraph(
             }
         }
         DetailsRoute(
-            autoNext = appGraphEntryPoint.playbackPreferencesStore().readAutoNext(),
+            useVimuIntegration = true,
             viewModel = viewModel,
             detailsUrl = detailsUrl,
             preferredPlaybackQuality =

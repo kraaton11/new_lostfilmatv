@@ -10,7 +10,11 @@ import java.io.Closeable
 
 internal const val VIMU = "net.gtvbox.videoplayer"
 
-internal class VimuSessions(context: Context, private val onPlaying: (String) -> Unit) : Closeable {
+internal class VimuSessions(
+    context: Context,
+    private val onSample: (String, Long, Long, Long, Boolean) -> Unit,
+) : Closeable {
+    private var since = android.os.SystemClock.elapsedRealtime()
     private val manager = context.getSystemService(MediaSessionManager::class.java)
     private val component = ComponentName(context, VimuNotificationListener::class.java)
     private var current: MediaController? = null
@@ -26,10 +30,17 @@ internal class VimuSessions(context: Context, private val onPlaying: (String) ->
     }
 
     private fun report() {
-        val controller = current ?: return
-        val state = controller.playbackState ?: return
-        if (state.state != PlaybackState.STATE_PLAYING || state.position <= 0) return
-        controller.metadata?.getString(MediaMetadata.METADATA_KEY_TITLE)?.let(onPlaying)
+        val controller = current
+        val state = controller?.playbackState
+        val metadata = controller?.metadata
+        val title = metadata?.getString(MediaMetadata.METADATA_KEY_TITLE)
+        val duration = metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0
+        if (state == null || title == null || duration <= 0) return
+        val paused = state.state == PlaybackState.STATE_PAUSED
+        val active = paused || state.state == PlaybackState.STATE_PLAYING
+        if (!active || state.position <= 0 || state.lastPositionUpdateTime <= since) return
+        since = state.lastPositionUpdateTime
+        onSample(title, state.position, duration, since, paused)
     }
 
     fun start(): Boolean = try {
@@ -44,6 +55,10 @@ internal class VimuSessions(context: Context, private val onPlaying: (String) ->
     override fun close() {
         current?.unregisterCallback(callback)
         current = null
-        manager.removeOnActiveSessionsChangedListener(listener)
+        try {
+            manager.removeOnActiveSessionsChangedListener(listener)
+        } catch (_: SecurityException) {
+            // Notification access can be revoked while ViMu is open.
+        }
     }
 }

@@ -14,6 +14,13 @@ import okio.BufferedSource
 import okio.buffer
 import okio.sink
 
+private const val CONNECT_MS = 4000
+private const val READ_MS = 90000
+private const val RELAY_BUFFER_BYTES = 65536
+private val successful = 200..299
+private const val OK = 200
+private const val PARTIAL = 206
+
 internal class MatrixStream @Inject constructor(client: OkHttpClient) {
     private val https = client.newBuilder()
         .followRedirects(false)
@@ -23,10 +30,10 @@ internal class MatrixStream @Inject constructor(client: OkHttpClient) {
         .build()
 
     suspend fun prepare(stream: String, authorization: String?): StreamResponse {
-        if (authorization == null) return redirect(stream)
         val url = stream.toHttpUrl()
-        val status = request(url, null, "bytes=0-0", null, true)
-        if (status in 200..299) return redirect(stream)
+        if (authorization == null || request(url, null, "bytes=0-0", null, true) in successful) {
+            return redirect(stream)
+        }
         return { output, range, head ->
             request(url, authorization, range, output, head)
         }
@@ -40,16 +47,17 @@ internal class MatrixStream @Inject constructor(client: OkHttpClient) {
         head: Boolean,
     ): Int {
         if (!url.isHttps) {
-            return LanHttpClient(4000, 90000, https.dns, range)
+            return LanHttpClient(CONNECT_MS, READ_MS, https.dns, range)
                 .request(url, authorization = authorization) { status, source ->
                     if (output != null) {
                         val headers = mutableMapOf<String, String>()
-                        var remaining = 64
+                        var remaining = MAX_STREAM_HEADERS
                         while (true) {
                             if (--remaining == 0) throw IOException("Too many headers")
-                            val line = source.readUtf8LineStrict(8192)
+                            val line = source.readUtf8LineStrict(STREAM_HEADER_BYTES)
                             if (line.isEmpty()) break
-                            headers[line.substringBefore(':').lowercase()] = line.substringAfter(':').trim()
+                            headers[line.substringBefore(':').lowercase()] =
+                                line.substringAfter(':').trim()
                         }
                         source.timeout().clearDeadline()
                         relay(output, head, status, source, headers::get)
@@ -75,13 +83,18 @@ internal class MatrixStream @Inject constructor(client: OkHttpClient) {
         body: BufferedSource,
         header: (String) -> String?,
     ) {
-        if (status != 200 && status != 206) {
+        if (status != OK && status != PARTIAL) {
             output.write("HTTP/1.1 502 Error\r\nConnection: close\r\n\r\n".toByteArray())
             return
         }
         val headers = buildString {
             append("HTTP/1.1 $status OK\r\nConnection: close\r\n")
-            for (name in listOf("content-type", "content-length", "content-range", "accept-ranges")) {
+            for (name in listOf(
+                "content-type",
+                "content-length",
+                "content-range",
+                "accept-ranges",
+            )) {
                 val value = header(name) ?: continue
                 if ('\r' !in value && '\n' !in value) append("$name: $value\r\n")
             }
@@ -96,7 +109,7 @@ internal class MatrixStream @Inject constructor(client: OkHttpClient) {
                 flush()
             }
         } else {
-            body.inputStream().copyTo(output, 65536)
+            body.inputStream().copyTo(output, RELAY_BUFFER_BYTES)
         }
     }
 }

@@ -103,24 +103,22 @@ class TorrServeActionHandler(
         }
     }
 
-    internal suspend fun serverMagnet(builtUrl: String): String? {
-        return try {
-            withContext(ioDispatcher) {
-                if (builtUrl.startsWith("magnet:", ignoreCase = true)) {
-                    builtUrl
-                } else {
-                    torrentDownloader?.download(builtUrl)?.let(TorrentMagnetBuilder::buildMagnet)
-                }
+    internal suspend fun serverMagnet(builtUrl: String): String? = try {
+        withContext(ioDispatcher) {
+            if (builtUrl.startsWith("magnet:", ignoreCase = true)) {
+                builtUrl
+            } else {
+                torrentDownloader?.download(builtUrl)?.let(TorrentMagnetBuilder::buildMagnet)
             }
-        } catch (error: IOException) {
-            Log.w(TAG, "Could not build magnet for torrent server", error)
-            null
-        } catch (error: CancellationException) {
-            throw error
-        } catch (error: RuntimeException) {
-            Log.w(TAG, "Could not build magnet for torrent server", error)
-            null
         }
+    } catch (error: IOException) {
+        Log.w(TAG, "Could not build magnet for torrent server", error)
+        null
+    } catch (error: CancellationException) {
+        throw error
+    } catch (error: RuntimeException) {
+        Log.w(TAG, "Could not build magnet for torrent server", error)
+        null
     }
 
     private suspend fun resolveClients(): List<TorrServeClient> {

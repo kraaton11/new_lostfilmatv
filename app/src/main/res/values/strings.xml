@@ -477,4 +477,17 @@
     <string name="phone_login_failed">Не удалось войти</string>
     <string name="phone_login_request_failed">Ошибка сети или ссылка устарела</string>
     <string name="phone_login_qr_required">Отсканируйте QR-код на телевизоре.</string>
+    <string name="resume_title">Продолжить просмотр</string>
+    <string name="resume_short">Продолжить</string>
+    <string name="resume_at">Продолжить с %1$s</string>
+    <string name="resume_restart_hint">Удерживайте ОК, чтобы смотреть с начала</string>
+    <string name="resume_time">%1$s из %2$s</string>
+    <string name="resume_left">Осталось %1$s</string>
+    <string name="resume_remove">Удерживайте ОК, чтобы открыть меню карточки</string>
+    <string name="resume_remove_action">Убрать из «Продолжить просмотр»</string>
+    <string name="resume_setting">Запоминать позицию просмотра</string>
+    <string name="resume_description">Сохранять прогресс ViMu на этом телевизоре</string>
+    <string name="resume_clear">Очистить прогресс просмотра</string>
+    <string name="resume_confirm">Удалить все сохранённые позиции на этом телевизоре? История и отметки LostFilm сохранятся.</string>
+    <string name="resume_access">Для сохранения во время просмотра разрешите доступ к уведомлениям. Позиция при выходе зависит от ответа ViMu.</string>
 </resources>

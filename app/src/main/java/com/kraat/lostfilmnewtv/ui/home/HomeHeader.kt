@@ -42,7 +42,7 @@ private val MenuShape = LostFilmShapes.ExtraLarge
 
 @Composable
 fun HomeHeader(
-    selectedMode: HomeFeedMode,
+    selectedMode: HomeFeedMode?,
     availableModes: List<HomeFeedMode>,
     isAuthenticated: Boolean = true,
     onModeActivated: (HomeFeedMode) -> Unit,
@@ -72,7 +72,10 @@ fun HomeHeader(
     onHomeMenuLabelsVisibilitySelected: (Boolean) -> Unit,
     isVisualFocusEnabled: Boolean = true,
     modifier: Modifier = Modifier,
+    onContinue: (() -> Unit)? = null,
+    continueRequester: FocusRequester? = null,
 ) {
+    val resume = continueRequester.takeIf { onContinue != null }
     val visibleModes = remember(availableModes) {
         buildList {
             add(HomeFeedMode.AllNew)
@@ -151,7 +154,7 @@ fun HomeHeader(
                     modeFocusRequesters = modeFocusRequesters,
                     leftEdgeRequester = null,
                     rightEdgeRequester = downTarget,
-                    nextDownRequester = scheduleFocusRequester,
+                    nextDownRequester = resume ?: scheduleFocusRequester,
                     upEdgeRequester = menuLabelsFocusRequester,
                     onModeClick = { mode ->
                         onHeaderInteraction()
@@ -169,6 +172,33 @@ fun HomeHeader(
                 Spacer(modifier = Modifier.width(1.dp))
             }
 
+            if (resume != null && onContinue != null) {
+                HomeHeaderActionButton(
+                    label = stringResource(R.string.resume_short),
+                    subtitle = stringResource(R.string.resume_title),
+                    leadingIcon = HeaderActionIcon.Resume,
+                    onClick = onContinue,
+                    isPrimary = selectedMode == null,
+                    onInteraction = onHeaderInteraction,
+                    onBackClick = onBackToContent,
+                    isVisualFocusEnabled = isVisualFocusEnabled,
+                    minWidth = if (showLabels) {
+                        ExpandedMenuWidth - 36.dp
+                    } else {
+                        CollapsedMenuWidth -
+                            20.dp
+                    },
+                    hideSubtitle = true,
+                    showLabel = showLabels,
+                    modifier = Modifier.fillMaxWidth().testTag("home-continue")
+                        .focusRequester(resume).focusProperties {
+                            up = lastModeRequester ?: searchFocusRequester
+                            down = scheduleFocusRequester
+                            right = downTarget ?: FocusRequester.Default
+                            left = FocusRequester.Cancel
+                        },
+                )
+            }
             HomeHeaderActionButton(
                 label = stringResource(R.string.home_nav_schedule),
                 subtitle = stringResource(R.string.home_nav_schedule_subtitle),
@@ -202,7 +232,7 @@ fun HomeHeader(
                     .testTag("home-action-schedule")
                     .focusRequester(scheduleFocusRequester)
                     .focusProperties {
-                        up = lastModeRequester ?: searchFocusRequester
+                        up = resume ?: lastModeRequester ?: searchFocusRequester
                         down = if (isAuthenticated) historyFocusRequester else searchFocusRequester
                         right = downTarget ?: FocusRequester.Default
                         left = FocusRequester.Cancel
