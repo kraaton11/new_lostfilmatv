@@ -6,7 +6,6 @@
   "schedule": [
     "before 5am on monday"
   ],
-  "platform": "github",
   "gradle": {
     "enabled": true
   },
@@ -14,7 +13,9 @@
     "enabled": true
   },
   "automerge": false,
-  "dependencyDashboard": true,
+  "dependencyDashboard": {
+    "enabled": true
+  },
   "packageRules": [
     {
       "description": "Группа AndroidX: minor и patch обновления одной пачкой",
@@ -42,7 +43,7 @@
     },
     {
       "description": "AGP и Gradle wrapper обновлять вручную",
-      "matchPackageNames": [
+      "matchDepNames": [
         "com.android.application",
         "com.android.library",
         "/^org\\.gradle/",
