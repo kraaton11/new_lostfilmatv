@@ -182,7 +182,7 @@ class TorrentServerClientTest {
                     }
                 }
             }
-            val stream = client.addMagnetAndGetStreamUrl(endpoint, "magnet:test", "", "") {
+            val stream = client.addTorrentAndGetStreamUrl(endpoint, "magnet:test", "", "") {
                 events.add(it)
             }
             val ranges = requests.filter { it.getHeader("Range") != null }
@@ -258,7 +258,7 @@ class TorrentServerClientTest {
         val trace = TorrServeTrace()
         val result = runCatching {
             withContext(trace) {
-                client.addMagnetAndGetStreamUrl(endpoint, "magnet:test", "", "") {}
+                client.addTorrentAndGetStreamUrl(endpoint, "magnet:test", "", "") {}
             }
         }
         assertTrue(trace.snapshot().any { it.contains("Buffer: HTTP 503") })
@@ -274,7 +274,7 @@ class TorrentServerClientTest {
             for (save in listOf(true, false)) {
                 enabled = save
                 server.enqueue(MockResponse().setBody("""{"hash":"${"a".repeat(40)}"}"""))
-                api.addMagnetAndGetStreamUrl(endpoint, "magnet:test", "", "")
+                api.addTorrentAndGetStreamUrl(endpoint, "magnet:test", "", "")
                 val body = server.takeRequest().body.readUtf8()
                 assertTrue(body.contains("\"save_to_db\":$save"))
             }
@@ -313,7 +313,7 @@ class TorrentServerClientTest {
         val events = CopyOnWriteArrayList<StreamProgress>()
         val stream = withContext(trace) {
             val endpoint = requireNotNull(api.detect(base) { auth })
-            api.addMagnetAndGetStreamUrl(endpoint, "magnet:test", "", "") {
+            api.addTorrentAndGetStreamUrl(endpoint, "magnet:test", "", "") {
                 events.add(it)
             }
         }
@@ -345,7 +345,7 @@ class TorrentServerClientTest {
         }.build()
         val api = TorrentServerClient(transport, Dispatchers.Unconfined)
         val endpoint = requireNotNull(api.detect(server.url("/").toString()))
-        val stream = api.addMagnetAndGetStreamUrl(endpoint, "magnet:test", "", "")
+        val stream = api.addTorrentAndGetStreamUrl(endpoint, "magnet:test", "", "")
         assertEquals("$secureBase/stream?link=$hash&index=1&play", stream)
         assertEquals(listOf("GET $secureBase/echo", "POST $secureBase/torrents"), calls)
         assertEquals(1, server.requestCount)
@@ -404,7 +404,7 @@ class TorrentServerClientTest {
                 .setBody("""{"hash":"abc123","title":"[LF] Test"}"""),
         )
 
-        val url = client.addMagnetAndGetStreamUrl(
+        val url = client.addTorrentAndGetStreamUrl(
             ServerEndpoint(server.url("/").toString().trimEnd('/'), TorrServeClient.SILO),
             "magnet:?xt=urn:btih:abc123",
             "[LF] Test",
@@ -426,7 +426,7 @@ class TorrentServerClientTest {
         server.enqueue(MockResponse().setResponseCode(400).setBody("{\"error\":\"unsupported\"}"))
 
         val thrown = runCatching {
-            client.addMagnetAndGetStreamUrl(
+            client.addTorrentAndGetStreamUrl(
                 ServerEndpoint(server.url("/").toString().trimEnd('/'), TorrServeClient.SILO),
                 "magnet:?xt=urn:btih:abc123",
                 "t",

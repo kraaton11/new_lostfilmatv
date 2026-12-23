@@ -87,16 +87,16 @@ class TorrServeActionHandler(
         val taggedTitle = if (title.isNotBlank()) "[LF] $title" else ""
         val server = endpoint.client
         val trace = coroutineContext[TorrServeTrace]
-        val magnet = serverMagnet(builtUrl) ?: run {
+        val link = serverLink(server, builtUrl) ?: run {
             trace?.event("Torrent preparation failed")
             return null
         }
 
         return try {
             val streamUrl = withContext(ioDispatcher) {
-                serverClient?.addMagnetAndGetStreamUrl(
+                serverClient?.addTorrentAndGetStreamUrl(
                     endpoint,
-                    magnet,
+                    link,
                     taggedTitle,
                     poster,
                     onProgress,
@@ -127,7 +127,14 @@ class TorrServeActionHandler(
         }
     }
 
-    internal suspend fun serverMagnet(builtUrl: String): String? = try {
+    internal suspend fun serverLink(server: TorrServeClient, builtUrl: String): String? {
+        if (server == TorrServeClient.MATRIX && builtUrl.startsWith("https://", ignoreCase = true)) {
+            return builtUrl
+        }
+        return serverMagnet(builtUrl)
+    }
+
+    private suspend fun serverMagnet(builtUrl: String): String? = try {
         withContext(ioDispatcher) {
             if (builtUrl.startsWith("magnet:", ignoreCase = true)) {
                 builtUrl

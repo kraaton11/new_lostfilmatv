@@ -138,11 +138,11 @@ internal class PlaylistSources @Inject constructor(
         onConnecting: () -> Unit = {},
     ): StreamResponse? {
         val (details, url, metadata) = source
-        val magnet = links.build(url)?.let { handler.serverMagnet(it) } ?: return null
+        val link = links.build(url)?.let { handler.serverLink(endpoint.client, it) } ?: return null
         onConnecting()
-        val stream = matrix.addMagnetAndGetStreamUrl(
+        val stream = matrix.addTorrentAndGetStreamUrl(
             endpoint,
-            magnet,
+            link,
             metadata?.matrixTitle ?: "[LF] ${details.titleRu}",
             metadata?.poster(details.posterUrl, mirror.get()) ?: details.posterUrl,
             progress,

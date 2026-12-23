@@ -182,9 +182,9 @@ class TorrentServerClient(
             checkEcho(base, status) { readBody(input) }
         }
 
-    internal suspend fun addMagnetAndGetStreamUrl(
+    internal suspend fun addTorrentAndGetStreamUrl(
         endpoint: ServerEndpoint,
-        magnet: String,
+        link: String,
         title: String,
         poster: String,
         onProgress: ((StreamProgress) -> Unit)? = null,
@@ -193,7 +193,7 @@ class TorrentServerClient(
         val matrix = endpoint.client == TorrServeClient.MATRIX
         val payload = buildJsonObject {
             if (matrix) put("action", "add")
-            put("link", magnet)
+            put("link", link)
             put("title", title)
             put("poster", poster)
             put("category", "")

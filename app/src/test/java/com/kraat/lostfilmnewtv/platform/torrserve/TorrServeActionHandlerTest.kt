@@ -337,6 +337,8 @@ class TorrServeActionHandlerTest {
             assertEquals(expected, handler.open(context, "test", "Title", ""))
             assertNull(launcher.launchedClient)
             assertEquals(server.url("/api/stream/abc/0").toString(), launcher.videoUrl)
+            repeat(3) { server.takeRequest() }
+            check(server.takeRequest().body.readUtf8().contains("\"link\":\"magnet:?xt="))
         }
     }
 
@@ -347,19 +349,22 @@ class TorrServeActionHandlerTest {
             val hash = "a".repeat(40)
             server.enqueue(MockResponse().setBody("MatriX.152"))
             server.enqueue(MockResponse().setBody("""{"hash":"$hash"}"""))
+            val url = "https://example.org/test.torrent?a=1&b=x%2By"
+            val downloader = RecordingDownloader()
             val launcher = RecordingLauncher()
             val handler = TorrServeActionHandler(
-                builder = FakeBuilder("https://example.org/test.torrent"),
+                builder = FakeBuilder(url),
                 probe = FakeAvailabilityChecker(false),
                 launcher = launcher,
                 mainDispatcher = Dispatchers.Unconfined,
-                torrentDownloader = RecordingDownloader(SampleTorrent.bytes()),
+                torrentDownloader = downloader,
                 serverClient = TorrentServerClient(OkHttpClient()),
                 matrixAuthorization = { auth },
                 serverBaseUrl = { server.url("/").toString() },
             )
             val context = Robolectric.buildActivity(android.app.Activity::class.java).get()
             assertEquals(TorrServeOpenResult.Success, handler.open(context, "test", "Title", ""))
+            assertEquals(0, downloader.downloadCalls)
             assertNull(launcher.launchedClient)
             assertEquals(
                 server.url("/stream?link=$hash&index=1&play").toString(),
@@ -374,7 +379,7 @@ class TorrServeActionHandlerTest {
             assertEquals(auth, add.getHeader("Authorization"))
             assertEquals("POST", add.method)
             val body = add.body.readUtf8()
-            check(body.contains("\"action\":\"add\"") && body.contains("magnet:?xt="))
+            check(body.contains("\"action\":\"add\"") && body.contains("\"link\":\"$url\""))
         }
     }
 
