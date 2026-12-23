@@ -90,7 +90,7 @@ Android TV приложение (`com.kraat.lostfilmnewtv`) на Kotlin и Jetpa
 
 ## Сборка и проверки
 
-Используй только `./gradlew` из корня. Gradle 9.3.1 задан в `gradle/wrapper/gradle-wrapper.properties`, AGP 9.1.1 и Kotlin 2.4.20 (плагины Compose и serialization) — в `gradle/libs.versions.toml`. Сборка на JDK 17, задачи `Test` модуля приложения (включая Robolectric) используют toolchain JDK 21. В `app/build.gradle.kts` заданы compileSdk 37, targetSdk 36, minSdk 28.
+Используй только `./gradlew` из корня. Gradle 9.6.0 задан в `gradle/wrapper/gradle-wrapper.properties`, AGP 9.5.3 и Kotlin 2.4.20 (плагины Compose и serialization) — в `gradle/libs.versions.toml`. Сборка на JDK 17, задачи `Test` модуля приложения (включая Robolectric) используют toolchain JDK 21. В `app/build.gradle.kts` заданы compileSdk 37.1, targetSdk 36, minSdk 28.
 
 ### Минимальные локальные проверки
 

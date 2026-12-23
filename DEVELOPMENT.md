@@ -7,10 +7,10 @@
 | Зависимость | Версия |
 |---|---|
 | JDK | 17 для сборки и 21 для unit-тестов Robolectric |
-| Android SDK | compileSdk 37, targetSdk 36, minSdk 28 |
-| Android Gradle Plugin | 9.1.1 |
-| Kotlin (плагины Compose и serialization) / KSP | 2.4.20 / 2.3.15 |
-| Gradle | 9.3.1 (через `./gradlew`) |
+| Android SDK | compileSdk 37.1, targetSdk 36, minSdk 28 |
+| Android Gradle Plugin | 9.5.3 |
+| Kotlin (плагины Compose и serialization) / KSP | 2.4.20 / 2.3.16 |
+| Gradle | 9.6.0 (через `./gradlew`) |
 
 Версии плагинов заданы в `gradle/libs.versions.toml`, дистрибутив Gradle — в `gradle/wrapper/gradle-wrapper.properties`. Используйте только wrapper. Для сборки используется JDK 17, а для тестов Robolectric — JDK 21. При отсутствии локального JDK 21 Gradle при наличии сети может скачать его через Foojay при запуске тестов. Список обнаруженных JDK показывает `./gradlew -q javaToolchains`, а путь к локальной JDK можно указать в `~/.gradle/gradle.properties` через `org.gradle.java.installations.paths`.
 
