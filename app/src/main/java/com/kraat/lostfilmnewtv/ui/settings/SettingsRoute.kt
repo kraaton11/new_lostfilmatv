@@ -56,6 +56,7 @@ fun SettingsRoute(
             onQualitySelected = viewModel::onPlaybackQualitySelected,
             onToggleAutoNext = viewModel::onToggleAutoNext,
             onToggleRememberPosition = viewModel::onToggleRememberPosition,
+            onToggleSyncPosition = viewModel::onToggleSyncPosition,
             onToggleSaveTorrents = viewModel::onToggleSaveTorrents,
             onWatchedMarkingModeSelected = viewModel::onWatchedMarkingModeSelected,
             onTorrServeLoginChanged = viewModel::onTorrServeLoginChanged,

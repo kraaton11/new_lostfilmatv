@@ -503,10 +503,13 @@
     <string name="resume_hint_latest">Для каждого сериала отображается последняя недосмотренная серия</string>
     <string name="resume_hint_rewind">При продолжении воспроизведение начинается на 5 секунд раньше</string>
     <string name="resume_removed">Удалено из «Продолжить просмотр» · Нажмите «Назад», чтобы отменить</string>
+    <string name="sync_setting">Синхронизация с MatriX до перезапуска приложения</string>
+    <string name="sync_description">При запоминании позиции ViMu передавать её на общий сервер и продолжать с сервера, если на ТВ нет позиции. Требуется TrackTimecode.</string>
     <string name="resume_setting">Запоминать позицию просмотра</string>
     <string name="resume_description">Сохранять позицию на этом телевизоре при выходе из ViMu, если плеер её передал</string>
     <string name="resume_clear">Очистить прогресс просмотра</string>
     <string name="resume_confirm">Удалить все сохранённые позиции на этом телевизоре? История и отметки LostFilm сохранятся.</string>
+    <string name="matrix_slow">Скорость ниже битрейта видео. Попробуйте качество пониже.</string>
     <string name="matrix_speed">Скорость до MatriX (8 МБ)</string>
     <string name="matrix_result">%1$d мс · %2$.1f Мбит/с</string>
     <string name="matrix_preload">Предзагрузка MatriX · %1$d%% · %2$s из %3$s</string>

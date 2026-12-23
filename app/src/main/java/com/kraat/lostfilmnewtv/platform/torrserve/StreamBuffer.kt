@@ -29,6 +29,7 @@ sealed interface StreamProgress {
         val fileBytes: Long? = null,
         val gettingInfo: Boolean = false,
         val preload: MatrixPreload? = null,
+        val lowSpeed: Boolean = false,
     ) : StreamProgress
 
     data object WaitingForTail : StreamProgress

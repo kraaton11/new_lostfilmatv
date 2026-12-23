@@ -23,7 +23,9 @@ import com.kraat.lostfilmnewtv.ui.theme.HomeAccentGold
 @Composable
 internal fun PlaybackSettingsSection(
     rememberPosition: Boolean,
+    syncPosition: Boolean,
     onToggleRememberPosition: () -> Unit,
+    onToggleSyncPosition: () -> Unit,
     autoNext: Boolean,
     onToggleAutoNext: () -> Unit,
     selectedQuality: PlaybackQualityPreference,
@@ -37,6 +39,7 @@ internal fun PlaybackSettingsSection(
 ) {
     var lastFocusedQuality by remember { mutableStateOf<PlaybackQualityPreference?>(null) }
     val position = SettingsFocusTarget.RememberPosition
+    val sync = SettingsFocusTarget.SyncPosition
     val clear = SettingsFocusTarget.ClearPosition
     var confirm by remember { mutableStateOf(false) }
     val progress = com.kraat.lostfilmnewtv.ui.components.LocalProgressActions.current
@@ -160,6 +163,23 @@ internal fun PlaybackSettingsSection(
                 ).focusProperties {
                     left = railRequester
                     up = nextRequester
+                    down = contentRequesters.getValue(sync.toTag())
+                },
+            )
+            SettingsRowButton(
+                title = stringResource(R.string.sync_setting),
+                description = stringResource(R.string.sync_description),
+                value = "",
+                toggle = true,
+                isSelected = syncPosition,
+                onClick = onToggleSyncPosition,
+                tag = sync.toTag(),
+                onFocused = { onActionFocused(sync) },
+                modifier = Modifier.focusRequester(
+                    contentRequesters.getValue(sync.toTag()),
+                ).focusProperties {
+                    left = railRequester
+                    up = contentRequesters.getValue(position.toTag())
                     down = contentRequesters.getValue(clear.toTag())
                 },
             )
@@ -173,7 +193,7 @@ internal fun PlaybackSettingsSection(
                     contentRequesters.getValue(clear.toTag()),
                 ).focusProperties {
                     left = railRequester
-                    up = contentRequesters.getValue(position.toTag())
+                    up = contentRequesters.getValue(sync.toTag())
                     down = contentRequesters.getValue(SettingsFocusTarget.SaveTorrents.toTag())
                 },
             )

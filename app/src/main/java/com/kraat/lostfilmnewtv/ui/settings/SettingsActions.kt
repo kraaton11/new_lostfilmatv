@@ -20,6 +20,7 @@ class SettingsActions(
     val onQualitySelected: (PlaybackQualityPreference) -> Unit,
     val onToggleAutoNext: () -> Unit = {},
     val onToggleRememberPosition: () -> Unit = {},
+    val onToggleSyncPosition: () -> Unit = {},
     val onToggleSaveTorrents: () -> Unit = {},
     val onWatchedMarkingModeSelected: (WatchedMarkingMode) -> Unit = {},
     val onTorrServeLoginChanged: (String) -> Unit = {},

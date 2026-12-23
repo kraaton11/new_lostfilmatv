@@ -120,6 +120,7 @@ fun SettingsScreen(
             put(SettingsFocusTarget.TorrServeSave.toTag(), FocusRequester())
             put(SettingsFocusTarget.AutoNext.toTag(), FocusRequester())
             put(SettingsFocusTarget.RememberPosition.toTag(), FocusRequester())
+            put(SettingsFocusTarget.SyncPosition.toTag(), FocusRequester())
             put(SettingsFocusTarget.ClearPosition.toTag(), FocusRequester())
             put(SettingsFocusTarget.SaveTorrents.toTag(), FocusRequester())
             put(SettingsFocusTarget.MatrixSpeed.toTag(), FocusRequester())
@@ -315,8 +316,10 @@ fun SettingsScreen(
                             PlaybackSettingsSection(
                                 autoNext = state.autoNext,
                                 rememberPosition = state.rememberPosition,
+                                syncPosition = state.syncPosition,
                                 onToggleAutoNext = actions.onToggleAutoNext,
                                 onToggleRememberPosition = actions.onToggleRememberPosition,
+                                onToggleSyncPosition = actions.onToggleSyncPosition,
                                 selectedQuality = state.playbackQuality,
                                 onQualitySelected = actions.onQualitySelected,
                                 selectedWatchedMarkingMode = state.watchedMarkingMode,

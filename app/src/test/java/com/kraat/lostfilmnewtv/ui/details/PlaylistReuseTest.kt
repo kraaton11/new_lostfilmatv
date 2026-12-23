@@ -14,6 +14,9 @@ import com.kraat.lostfilmnewtv.playback.MatrixStream
 import com.kraat.lostfilmnewtv.playback.PlaybackQualityPreference
 import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -24,8 +27,41 @@ import org.junit.Test
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.verifyNoInteractions
+import org.mockito.Mockito.`when`
 
 class PlaylistReuseTest {
+    @Test
+    fun standalonePlaybackSendsAbsolutePosterToMatrix() = runBlocking {
+        val http = OkHttpClient()
+        val handler = mock(TorrServeActionHandler::class.java)
+        val links = mock(TorrServeLinkBuilder::class.java)
+        val url = "https://example.org/video.torrent"
+        `when`(links.build(url)).thenReturn(url)
+        `when`(handler.serverLink(TorrServeClient.MATRIX, url)).thenReturn(url)
+        val mirror = LostFilmBaseUrl().apply { set("https://mirror.example") }
+        val sources = PlaylistSources(
+            mock(LostFilmRepository::class.java),
+            handler,
+            links,
+            TorrentServerClient(http),
+            MatrixStream(http),
+            mirror,
+        )
+        val details = mock(ReleaseDetails::class.java)
+        val path = "/Static/Images/42/Posters/poster.jpg"
+        `when`(details.posterUrl).thenReturn(path)
+        MockWebServer().use { server ->
+            val base = server.url("/").toString().trimEnd('/')
+            val endpoint = ServerEndpoint(base, TorrServeClient.MATRIX)
+            val hash = "a".repeat(40)
+            server.enqueue(MockResponse().setBody("""{"hash":"$hash"}"""))
+            val source = PlaylistSource(details, url, null)
+            requireNotNull(sources.prepare(endpoint, source, null, {}))
+            val payload = Json.parseToJsonElement(server.takeRequest().body.readUtf8()).jsonObject
+            assertEquals("https://mirror.example$path", payload["poster"]?.jsonPrimitive?.content)
+        }
+    }
+
     @Test
     fun readyEpisodeSkipsRepositoryAndAddButMissingTorrentFallsBack() = runBlocking {
         val repository = mock(LostFilmRepository::class.java)

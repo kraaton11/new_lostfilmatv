@@ -501,10 +501,13 @@
     <string name="resume_hint_latest">Each series shows the last unfinished episode</string>
     <string name="resume_hint_rewind">Playback resumes 5 seconds before where you left off</string>
     <string name="resume_removed">Removed from Continue Watching · Press Back to undo</string>
+    <string name="sync_setting">Sync with MatriX until the app restarts</string>
+    <string name="sync_description">When resume is enabled, share ViMu positions with the server and resume from the server if this TV has no saved position. Requires TrackTimecode.</string>
     <string name="resume_setting">Remember playback position</string>
     <string name="resume_description">Save your position on this TV if ViMu returns it on exit</string>
     <string name="resume_clear">Clear playback progress</string>
     <string name="resume_confirm">Delete all saved positions on this TV? LostFilm history and watched marks will stay unchanged.</string>
+    <string name="matrix_slow">Download speed is below the video bitrate. Try a lower quality.</string>
     <string name="matrix_speed">Speed to MatriX (8 MB)</string>
     <string name="matrix_result">%1$d ms · %2$.1f Mbps</string>
     <string name="matrix_preload">MatriX preload · %1$d%% · %2$s of %3$s</string>

@@ -184,6 +184,7 @@ class SettingsViewModel @Inject constructor(
             autoNext = stored(SettingsPersistKey.AUTO_NEXT, autoNext) {
                 preferencesStore.readAutoNext()
             },
+            syncPosition = preferencesStore.syncPosition,
             rememberPosition = stored(SettingsPersistKey.REMEMBER_POSITION, rememberPosition) {
                 preferencesStore.readRememberPosition()
             },
@@ -451,6 +452,11 @@ class SettingsViewModel @Inject constructor(
                 _uiState.update { it.copy(autoNext = preferencesStore.readAutoNext()) }
             },
         )
+    }
+
+    fun onToggleSyncPosition() {
+        preferencesStore.syncPosition = !preferencesStore.syncPosition
+        _uiState.update { it.copy(syncPosition = preferencesStore.syncPosition) }
     }
 
     fun onToggleRememberPosition() {

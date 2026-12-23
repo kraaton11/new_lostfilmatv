@@ -1,6 +1,7 @@
 package com.kraat.lostfilmnewtv.platform.torrserve
 
 import java.io.IOException
+import java.net.HttpURLConnection
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonArray
@@ -17,11 +18,12 @@ internal class MatrixReaders {
     private var previous: Int? = null
 
     fun approachingEnd(cache: JsonObject): Boolean {
+        val last = previous
+        previous = null
         val total = (cache["PiecesCount"] as? JsonPrimitive)?.intOrNull ?: return false
         val only = (cache["Readers"] as? JsonArray)?.singleOrNull() as? JsonObject
         val piece = (only?.get("Reader") as? JsonPrimitive)?.intOrNull
             ?.takeIf { it in 0 until total }
-        val last = previous
         previous = piece
         return last != null &&
             piece != null &&
@@ -36,15 +38,28 @@ internal suspend fun TorrentServerClient.awaitLastPieces(endpoint: ServerEndpoin
     var idle = 0
     while (idle < MAX_IDLE_POLLS) {
         delay(POLL_MS)
-        val cache = requestJson(
-            "${endpoint.baseUrl}/cache",
-            """{"action":"get","hash":"$hash"}""",
-            endpoint.authorization,
-        ) ?: throw IOException("Missing MatriX cache status")
+        val cache = cacheSample(endpoint, hash) ?: JsonObject(emptyMap())
         if (readers.approachingEnd(cache)) return
         idle = if ((cache["Readers"] as? JsonArray).isNullOrEmpty()) idle + 1 else 0
     }
     throw java.io.IOException("No active MatriX reader")
+}
+
+private suspend fun TorrentServerClient.cacheSample(
+    endpoint: ServerEndpoint,
+    hash: String,
+): JsonObject? = try {
+    requestJson(
+        "${endpoint.baseUrl}/cache",
+        """{"action":"get","hash":"$hash"}""",
+        endpoint.authorization,
+    )
+} catch (error: TorrentHttpException) {
+    if (error.status < HttpURLConnection.HTTP_INTERNAL_ERROR) throw error
+    null
+} catch (_: IOException) {
+    // A transient failure counts as an idle poll.
+    null
 }
 
 private const val KEEP_POLLS = 18

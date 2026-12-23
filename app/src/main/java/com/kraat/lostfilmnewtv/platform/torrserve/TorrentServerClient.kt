@@ -13,7 +13,6 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -187,19 +186,21 @@ class TorrentServerClient(
             checkEcho(base, status) { readBody(input) }
         }
 
-    internal suspend fun addTorrentAndGetStreamUrl(
+    internal suspend fun prepareStream(
         endpoint: ServerEndpoint,
         link: String,
         title: String,
         poster: String,
-        onProgress: ((StreamProgress) -> Unit)? = null,
+        preparation: StreamPreparation,
     ): String? = withContext(ioDispatcher) {
+        val onProgress = preparation.onProgress
         val base = endpoint.baseUrl
         val matrix = endpoint.client == TorrServeClient.MATRIX
         val auth = if (matrix) endpoint.authorization else null
         val trace = coroutineContext[TorrServeTrace]
         val file = addFile(endpoint, link, title, poster, saveTorrents())
             ?: return@withContext null
+        preparation.onFile(file)
         val hash = file.hash
         val stream = base.toHttpUrl().newBuilder()
         if (matrix) {
@@ -249,22 +250,17 @@ class TorrentServerClient(
         file
     }
 
-    internal suspend fun requestJson(
+    internal suspend fun requestText(
         url: String,
         body: String?,
         auth: String?,
         upload: MultipartBody? = null,
-    ): JsonObject? {
+    ): String {
         val target = url.toHttpUrl()
-        val text = if (target.isHttps) {
+        return if (target.isHttps) {
             secureRequest(target, body, auth, upload = upload)
         } else {
             cleartextRequest(target, body, auth, upload = upload)
-        }
-        return try {
-            Json.parseToJsonElement(text) as? JsonObject
-        } catch (error: IllegalArgumentException) {
-            throw IOException("Invalid torrent server response", error)
         }
     }
 

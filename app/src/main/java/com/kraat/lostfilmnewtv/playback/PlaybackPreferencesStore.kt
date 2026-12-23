@@ -125,6 +125,9 @@ class PlaybackPreferencesStore internal constructor(
     suspend fun writeHomeMenuLabelsEnabled(value: Boolean): Result<Unit> =
         prefs.update { this[KEY_HOME_MENU_LABELS_ENABLED] = value }
 
+    @Volatile
+    internal var syncPosition = false
+
     internal val rememberPosition = prefs.data.map {
         it[KEY_POSITION] ?: true
     }.distinctUntilChanged()

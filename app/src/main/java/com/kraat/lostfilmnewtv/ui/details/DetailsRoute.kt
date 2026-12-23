@@ -22,8 +22,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kraat.lostfilmnewtv.BuildConfig
 import com.kraat.lostfilmnewtv.R
-import com.kraat.lostfilmnewtv.data.parser.lostFilmArtworkUrl
-import com.kraat.lostfilmnewtv.data.parser.lostFilmPortraitUrl
 import com.kraat.lostfilmnewtv.platform.torrserve.StreamBufferException
 import com.kraat.lostfilmnewtv.platform.torrserve.StreamProgress
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeActionHandler
@@ -207,7 +205,7 @@ fun DetailsRoute(
             try {
                 val title = currentDetails?.titleRu.orEmpty()
                 val poster = currentDetails?.posterUrl?.let {
-                    lostFilmPortraitUrl(it, baseUrl) ?: lostFilmArtworkUrl(it, baseUrl)
+                    matrixPoster(it, baseUrl)
                 }.orEmpty()
                 val viaClient = playlist?.needsMatrixAddress() == true &&
                     actionHandler.openMatrixForResult(context, url, title, poster) {

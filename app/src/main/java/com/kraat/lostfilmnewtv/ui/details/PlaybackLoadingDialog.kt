@@ -93,6 +93,9 @@ internal fun PlaybackLoadingPanel(
             VideoHeading(heading, stats?.fileBytes)
             LoadingStage(stage, percent, waitingForTail)
             TransferStats(stats)
+            if (stats?.lowSpeed == true) {
+                Text(stringResource(R.string.matrix_slow), color = colors.textSecondary)
+            }
             stats?.preload?.let {
                 Text(
                     stringResource(

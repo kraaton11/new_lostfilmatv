@@ -15,6 +15,7 @@ sealed class SettingsFocusTarget {
     data object TorrServeSave : SettingsFocusTarget()
     data object AutoNext : SettingsFocusTarget()
     data object RememberPosition : SettingsFocusTarget()
+    data object SyncPosition : SettingsFocusTarget()
     data object ClearPosition : SettingsFocusTarget()
     data object SaveTorrents : SettingsFocusTarget()
     data object MatrixSpeed : SettingsFocusTarget()
@@ -59,6 +60,7 @@ fun SettingsFocusTarget.toTag(): String = when (this) {
     SettingsFocusTarget.TorrServeSave -> "settings-torrserve-save"
     SettingsFocusTarget.AutoNext -> "settings-auto-next"
     SettingsFocusTarget.RememberPosition -> "settings-remember-position"
+    SettingsFocusTarget.SyncPosition -> "settings-sync-position"
     SettingsFocusTarget.ClearPosition -> "settings-clear-position"
     SettingsFocusTarget.SaveTorrents -> "settings-save-torrents"
     SettingsFocusTarget.MatrixSpeed -> "settings-matrix-speed"
