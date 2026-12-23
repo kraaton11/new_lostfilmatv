@@ -2,10 +2,12 @@ package com.kraat.lostfilmnewtv.playback
 
 import com.kraat.lostfilmnewtv.data.network.LanHttpClient
 import com.kraat.lostfilmnewtv.data.network.readCancellable
+import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeTrace
 import java.io.IOException
 import java.io.OutputStream
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
+import kotlin.coroutines.coroutineContext
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
@@ -35,7 +37,10 @@ internal class MatrixStream @Inject constructor(client: OkHttpClient) {
             return redirect(stream)
         }
         return { output, range, head ->
-            request(url, authorization, range, output, head)
+            val status = request(url, authorization, range, output, head)
+            if (status != OK && status != PARTIAL) {
+                coroutineContext[TorrServeTrace]?.event("Playlist proxy: HTTP $status, sent 502")
+            }
         }
     }
 
