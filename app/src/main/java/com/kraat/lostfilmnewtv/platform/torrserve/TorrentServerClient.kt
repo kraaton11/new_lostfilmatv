@@ -331,6 +331,13 @@ internal fun JsonObject.streamStats(matrix: Boolean): StreamProgress.Stats {
         bytesPerSecond = if (omitZero && "download_speed" !in this) 0L else speed,
         cachedBytes = counter("loaded_size"),
         fileBytes = file?.field("length")?.toLongOrNull()?.takeIf { it > 0 },
+        preload = if (matrix) {
+            counter("preload_size")?.takeIf { it > 0 }?.let { target ->
+                counter("preloaded_bytes")?.let { MatrixPreload(it.coerceAtMost(target), target) }
+            }
+        } else {
+            null
+        },
         gettingInfo = matrix && field("stat_string") == "Torrent getting info",
     )
 }

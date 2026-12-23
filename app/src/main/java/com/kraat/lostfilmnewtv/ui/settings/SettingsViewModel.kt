@@ -634,6 +634,10 @@ class SettingsViewModel @Inject constructor(
 
     fun onResetLostFilmHostClick() = torrServeController.onResetLostFilmHostClick()
 
+    suspend fun measureSpeed() = uiState.value.run {
+        torrServeEndpointChecker.speed(torrServeBaseUrl, torrServeLogin, torrServePassword)
+    }
+
     fun onCheckTorrServeClick() = torrServeController.onCheckTorrServeClick()
 
     fun onCheckForUpdatesClick() = updateController.onCheckForUpdatesClick()

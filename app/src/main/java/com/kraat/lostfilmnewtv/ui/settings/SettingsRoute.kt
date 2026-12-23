@@ -69,6 +69,7 @@ fun SettingsRoute(
             onTorrServeBaseUrlChanged = viewModel::onTorrServeBaseUrlChanged,
             onSaveTorrServeClick = viewModel::onSaveTorrServeBaseUrlClick,
             onResetTorrServeClick = viewModel::onResetTorrServeBaseUrlClick,
+            measureSpeed = viewModel::measureSpeed,
             onCheckTorrServeClick = viewModel::onCheckTorrServeClick,
             onAuthClick = onAuthClick,
             onUpdateModeSelected = viewModel::onUpdateModeSelected,

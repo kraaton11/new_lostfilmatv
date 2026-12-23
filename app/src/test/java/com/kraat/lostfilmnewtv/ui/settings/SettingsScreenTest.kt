@@ -28,6 +28,7 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.pressKey
 import androidx.test.core.app.ApplicationProvider
+import com.kraat.lostfilmnewtv.platform.torrserve.MatrixSpeed
 import com.kraat.lostfilmnewtv.playback.PlaybackQualityPreference
 import com.kraat.lostfilmnewtv.tvchannel.AndroidTvChannelMode
 import com.kraat.lostfilmnewtv.ui.settings.SettingsUiState
@@ -49,6 +50,40 @@ import org.robolectric.shadows.ShadowDialog
 class SettingsScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
+
+    @Test
+    fun speedTestOnlyRunsOnClickForConnectedMatrix() {
+        val state = mutableStateOf(SettingsUiState(isTorrServeConnected = true))
+        var attempts = 0
+        composeRule.setContent {
+            LostFilmTheme {
+                SettingsScreen(
+                    state = state.value,
+                    actions = SettingsActions(
+                        onQualitySelected = {},
+                        onUpdateModeSelected = {},
+                        onChannelModeSelected = {},
+                        onCheckForUpdatesClick = {},
+                        onInstallUpdateClick = {},
+                        measureSpeed = {
+                            attempts++
+                            MatrixSpeed(12, 94.0)
+                        },
+                    ),
+                )
+            }
+        }
+        val button = composeRule.onNodeWithTag("settings-matrix-speed")
+        button.assertDoesNotExist()
+        composeRule.runOnIdle { state.value = state.value.copy(showMatrixCredentials = true) }
+        button.assertExists()
+        assertEquals(0, attempts)
+        button.performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.onNodeWithText("12 мс", substring = true).assertExists()
+        assertEquals(1, attempts)
+        composeRule.runOnIdle { state.value = state.value.copy(isTorrServeConnected = false) }
+        button.assertDoesNotExist()
+    }
 
     @Test
     fun connectionStatusAndHttpWarningAreIndependent() {

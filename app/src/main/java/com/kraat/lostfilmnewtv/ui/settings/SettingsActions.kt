@@ -1,5 +1,6 @@
 package com.kraat.lostfilmnewtv.ui.settings
 
+import com.kraat.lostfilmnewtv.platform.torrserve.MatrixSpeed
 import com.kraat.lostfilmnewtv.playback.PlaybackQualityPreference
 import com.kraat.lostfilmnewtv.playback.WatchedMarkingMode
 import com.kraat.lostfilmnewtv.tvchannel.AndroidTvChannelMode
@@ -26,6 +27,7 @@ class SettingsActions(
     val onTorrServeBaseUrlChanged: (String) -> Unit = {},
     val onSaveTorrServeClick: () -> Unit = {},
     val onResetTorrServeClick: () -> Unit = {},
+    val measureSpeed: suspend () -> MatrixSpeed? = { null },
     val onCheckTorrServeClick: () -> Unit = {},
     val onCheckLostFilmHostClick: () -> Unit = {},
     val onSelectLostFilmMirror: (String) -> Unit = {},

@@ -507,4 +507,7 @@
     <string name="resume_description">Сохранять позицию на этом телевизоре при выходе из ViMu, если плеер её передал</string>
     <string name="resume_clear">Очистить прогресс просмотра</string>
     <string name="resume_confirm">Удалить все сохранённые позиции на этом телевизоре? История и отметки LostFilm сохранятся.</string>
+    <string name="matrix_speed">Скорость до MatriX (8 МБ)</string>
+    <string name="matrix_result">%1$d мс · %2$.1f Мбит/с</string>
+    <string name="matrix_preload">Предзагрузка MatriX · %1$d%% · %2$s из %3$s</string>
 </resources>

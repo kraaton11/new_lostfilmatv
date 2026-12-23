@@ -14,6 +14,10 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okio.BufferedSource
 
+data class MatrixPreload(val bytes: Long, val target: Long) {
+    val percent: Int get() = (bytes.toDouble() / target * PERCENT).toInt().coerceIn(0, PERCENT)
+}
+
 sealed interface StreamProgress {
     data class Stats(
         val peers: Int?,
@@ -22,6 +26,7 @@ sealed interface StreamProgress {
         val cachedBytes: Long? = null,
         val fileBytes: Long? = null,
         val gettingInfo: Boolean = false,
+        val preload: MatrixPreload? = null,
     ) : StreamProgress
 
     data object WaitingForTail : StreamProgress

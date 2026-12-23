@@ -26,6 +26,21 @@ import org.junit.Before
 import org.junit.Test
 
 class TorrentServerClientTest {
+    @Test
+    fun matrixPreloadIsDistinctFromTotalDownloaded() {
+        val data = Json.parseToJsonElement(
+            """{"hash":"abc","loaded_size":100,"preload_size":40,"preloaded_bytes":32}""",
+        ).jsonObject
+        val stats = data.streamStats(true)
+        assertEquals(100L, stats.cachedBytes)
+        assertEquals(MatrixPreload(32, 40), stats.preload)
+        assertEquals(80, stats.preload?.percent)
+        assertNull(data.streamStats(false).preload)
+        assertEquals(100, MatrixPreload(41, 40).percent)
+        val empty = Json.parseToJsonElement("""{"preload_size":0}""").jsonObject
+        assertNull(empty.streamStats(true).preload)
+    }
+
     private lateinit var server: MockWebServer
     private lateinit var client: TorrentServerClient
 

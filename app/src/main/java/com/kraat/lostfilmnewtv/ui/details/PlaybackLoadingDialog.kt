@@ -93,6 +93,18 @@ internal fun PlaybackLoadingPanel(
             VideoHeading(heading, stats?.fileBytes)
             LoadingStage(stage, percent, waitingForTail)
             TransferStats(stats)
+            stats?.preload?.let {
+                Text(
+                    stringResource(
+                        R.string.matrix_preload,
+                        it.percent,
+                        formatBytes(it.bytes),
+                        formatBytes(it.target),
+                    ),
+                    color = LocalLostFilmColors.current.textSecondary,
+                    fontSize = 16.sp,
+                )
+            }
         }
     }
 }

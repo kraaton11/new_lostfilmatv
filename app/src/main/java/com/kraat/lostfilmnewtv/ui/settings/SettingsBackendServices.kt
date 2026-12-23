@@ -1,12 +1,17 @@
 package com.kraat.lostfilmnewtv.ui.settings
 
+import com.kraat.lostfilmnewtv.platform.torrserve.MatrixSpeed
+import com.kraat.lostfilmnewtv.platform.torrserve.ServerEndpoint
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeAvailabilityChecker
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeClient
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeClientResolver
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeTrace
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrentServerClient
+import com.kraat.lostfilmnewtv.platform.torrserve.measureDownload
 import com.kraat.lostfilmnewtv.platform.torrserve.normalizeServerBaseUrl
 import com.kraat.lostfilmnewtv.platform.torrserve.probeServer
+import java.io.IOException
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -24,6 +29,7 @@ data class TorrServeEndpointCheck(
 )
 
 interface TorrServeEndpointChecker {
+    suspend fun speed(baseUrl: String, login: String, password: String): MatrixSpeed? = null
     suspend fun isClientAvailable(): Boolean
     suspend fun installedClients(): List<TorrServeClient> =
         if (isClientAvailable()) listOf(TorrServeClient.MATRIX) else emptyList()
@@ -35,7 +41,7 @@ interface TorrServeEndpointChecker {
 }
 
 class OkHttpTorrServeEndpointChecker(
-    okHttpClient: OkHttpClient,
+    private val okHttpClient: OkHttpClient,
     private val availabilityChecker: TorrServeAvailabilityChecker,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val server: TorrentServerClient = TorrentServerClient(okHttpClient),
@@ -45,6 +51,26 @@ class OkHttpTorrServeEndpointChecker(
     override suspend fun installedClients(): List<TorrServeClient> =
         (availabilityChecker as? TorrServeClientResolver)?.resolveClients()
             ?: super.installedClients()
+
+    override suspend fun speed(baseUrl: String, login: String, password: String): MatrixSpeed? =
+        withContext(ioDispatcher) {
+            val base = normalizeTorrServeBaseUrl(baseUrl) ?: return@withContext null
+            val auth = if (login.isEmpty() && password.isEmpty()) {
+                null
+            } else {
+                Credentials.basic(login, password)
+            }
+            val start = TimeSource.Monotonic.markNow()
+            val probe = server.probeMatrix(base, auth)
+            if (!probe.available) return@withContext null
+            val latency = start.elapsedNow().inWholeMilliseconds
+            val endpoint = ServerEndpoint(probe.baseUrl, TorrServeClient.MATRIX, auth)
+            try {
+                MatrixSpeed(latency, okHttpClient.measureDownload(endpoint))
+            } catch (_: IOException) {
+                null
+            }
+        }
 
     override suspend fun check(
         baseUrl: String,
