@@ -33,6 +33,7 @@ import com.kraat.lostfilmnewtv.playback.PositionTracker
 import com.kraat.lostfilmnewtv.playback.StreamResponse
 import com.kraat.lostfilmnewtv.playback.ViewingProgress
 import com.kraat.lostfilmnewtv.playback.WatchedMarkingMode
+import com.kraat.lostfilmnewtv.playback.learnMatrixAddress
 import com.kraat.lostfilmnewtv.playback.playlistFrom
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -175,6 +176,25 @@ internal class PlaylistViewModel @Inject constructor(
     private var overlayJob: Job? = null
     private var server: PlaylistServer? = null
     private var finish: ((ActivityResult) -> Unit)? = null
+
+    private var addressCheck: Job? = null
+
+    suspend fun needsMatrixAddress(): Boolean {
+        addressCheck?.join()
+        return preferences.needsMatrixAddress()
+    }
+
+    fun matrixReturned(result: ActivityResult) {
+        addressCheck = viewModelScope.launch {
+            val saved = learnMatrixAddress(result, preferences, matrix)
+            val message = when {
+                saved -> R.string.matrix_address_saved
+                preferences.needsMatrixAddress() -> R.string.matrix_address_retry
+                else -> return@launch
+            }
+            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+        }
+    }
 
     private suspend fun episodes(selected: ReleaseDetails): List<PlaylistEpisode> {
         val season = selected.seasonNumber

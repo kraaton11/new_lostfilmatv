@@ -1,5 +1,6 @@
 package com.kraat.lostfilmnewtv.ui.details
 
+import android.app.Activity
 import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -68,6 +69,11 @@ fun DetailsRoute(
     val player =
         rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
             playlist?.returned(it)
+        }
+    val matrixClient =
+        rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+            if (it.resultCode != Activity.RESULT_OK) detailsViewModel.clearPendingPlayback()
+            playlist?.matrixReturned(it)
         }
     val state by detailsViewModel.uiState.collectAsStateWithLifecycle()
     val isAuthenticated = state.isAuthenticated
@@ -199,7 +205,15 @@ fun DetailsRoute(
         val trace = TorrServeTrace.startPlayback()
         inFlightJob = scope.launch(trace, start = CoroutineStart.UNDISPATCHED) {
             try {
-                if (playlist != null && currentDetails != null) {
+                val title = currentDetails?.titleRu.orEmpty()
+                val poster = currentDetails?.posterUrl?.let {
+                    lostFilmPortraitUrl(it, baseUrl) ?: lostFilmArtworkUrl(it, baseUrl)
+                }.orEmpty()
+                val viaClient = playlist?.needsMatrixAddress() == true &&
+                    actionHandler.openMatrixForResult(context, url, title, poster) {
+                        matrixClient.launch(it)
+                    }
+                if (!viaClient && playlist != null && currentDetails != null) {
                     val launched = playlist.open(
                         request = PlaybackRequest(
                             currentDetails,
@@ -225,16 +239,11 @@ fun DetailsRoute(
                     }
                     trace.event("ViMu integration skipped or failed")
                 }
-                val result = openTorrServe(
-                    context,
-                    url,
-                    currentDetails?.titleRu.orEmpty(),
-                    currentDetails?.posterUrl?.let {
-                        lostFilmPortraitUrl(it, baseUrl)
-                            ?: lostFilmArtworkUrl(it, baseUrl)
-                    }.orEmpty(),
-                    onProgress,
-                )
+                val result = if (viaClient) {
+                    TorrServeOpenResult.Success
+                } else {
+                    openTorrServe(context, url, title, poster, onProgress)
+                }
                 trace.launchResult(result)
                 val message = when (result) {
                     TorrServeOpenResult.Success -> {

@@ -141,6 +141,8 @@
     <string name="playback_tail">Загрузка конца файла</string>
     <string name="playback_metadata">Получаем данные о файле</string>
     <string name="details_torrserve_connect_failed">Не удалось подключиться к TorrServe</string>
+    <string name="matrix_address_saved">Адрес MatriX сохранён. При следующем запуске подключимся напрямую.</string>
+    <string name="matrix_address_retry">Адрес не получен. Проверьте сервер в TorrServe и снова нажмите «Смотреть».</string>
     <string name="details_torrserve_open_failed">Не удалось открыть TorrServe</string>
     <string name="settings_title">Настройки</string>
     <string name="settings_section_playback">Воспроизведение</string>

@@ -154,6 +154,26 @@ class PlaybackPreferencesStore internal constructor(
     suspend fun writeWatchedMarkingMode(value: WatchedMarkingMode): Result<Unit> =
         prefs.update { this[KEY_WATCHED_MARKING_MODE] = value.storageValue }
 
+    private fun Preferences.canLearnMatrixAddress(): Boolean =
+        this[KEY_TORRSERVE_BASE_URL].isNullOrBlank() &&
+            this[KEY_SILO_SERVER_BASE_URL].isNullOrBlank() &&
+            this[KEY_TORRSERVE_LOGIN].isNullOrBlank() &&
+            !contains(ENCRYPTED_TORRSERVE_PASSWORD)
+
+    internal suspend fun needsMatrixAddress(): Boolean =
+        prefs.awaitSnapshot().canLearnMatrixAddress()
+
+    internal suspend fun saveMatrixAddressIfUnset(base: String): Boolean = withSettingsLock {
+        var saved = false
+        val result = prefs.update {
+            if (canLearnMatrixAddress()) {
+                this[KEY_TORRSERVE_BASE_URL] = base
+                saved = true
+            }
+        }
+        saved && result.isSuccess
+    }
+
     fun readTorrServeBaseUrl(): String = readSiloServerBaseUrl().takeIf { it.isNotBlank() }
         ?: (prefs.peekSnapshot() ?: emptyPreferences())[KEY_TORRSERVE_BASE_URL]
             ?.takeIf { it.isNotBlank() }

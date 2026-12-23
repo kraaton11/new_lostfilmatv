@@ -106,6 +106,8 @@
     <string name="details_next_episode_lowercase">next episode %1$s</string>
     <string name="details_quality_content_description">Quality selection</string>
     <string name="details_torrserve_connect_failed">Could not connect to TorrServe</string>
+    <string name="matrix_address_saved">MatriX address saved. The next playback will connect directly.</string>
+    <string name="matrix_address_retry">No server address received. Check your server in TorrServe and press Play again.</string>
     <string name="details_torrserve_open_failed">Could not open TorrServe</string>
     <string name="settings_title">Settings</string>
     <string name="settings_section_playback">Playback</string>

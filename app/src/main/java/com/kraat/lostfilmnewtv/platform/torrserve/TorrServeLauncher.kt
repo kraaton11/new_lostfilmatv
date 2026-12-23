@@ -56,6 +56,23 @@ class TorrServeLauncher(
         title: String,
         poster: String,
         client: TorrServeClient,
+    ): Boolean = launchClient(context, torrServeUrl, title, poster, client, null)
+
+    override suspend fun launchMatrixForResult(
+        context: Context,
+        torrServeUrl: String,
+        title: String,
+        poster: String,
+        start: (Intent) -> Unit,
+    ): Boolean = launchClient(context, torrServeUrl, title, poster, TorrServeClient.MATRIX, start)
+
+    private suspend fun launchClient(
+        context: Context,
+        torrServeUrl: String,
+        title: String,
+        poster: String,
+        client: TorrServeClient,
+        start: ((Intent) -> Unit)?,
     ): Boolean = withContext(mainDispatcher) {
         val uri = Uri.parse(torrServeUrl)
         val intent = Intent(Intent.ACTION_VIEW).apply {
@@ -82,12 +99,12 @@ class TorrServeLauncher(
                 putExtra(EXTRA_ACTION, ACTION_PLAY)
             }
         }
-        if (context !is android.app.Activity) {
+        if (start == null && context !is android.app.Activity) {
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         try {
             if (context.packageManager.queryIntentActivities(intent, 0).isNotEmpty()) {
-                context.startActivity(intent)
+                if (start != null) start(intent) else context.startActivity(intent)
                 true
             } else {
                 false

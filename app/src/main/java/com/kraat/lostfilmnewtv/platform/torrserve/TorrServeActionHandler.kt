@@ -22,6 +22,20 @@ class TorrServeActionHandler(
     private val serverClient: TorrentServerClient? = null,
     private val matrixAuthorization: (String) -> String? = { null },
 ) {
+    internal suspend fun openMatrixForResult(
+        context: Context,
+        rawUrl: String,
+        title: String,
+        poster: String,
+        start: (android.content.Intent) -> Unit,
+    ): Boolean {
+        val url = builder.build(rawUrl) ?: return false
+        if (clientResolver == null || TorrServeClient.MATRIX !in resolveClients()) return false
+        val prepared = prepareTorrentFile(context, url)
+        val tagged = if (title.isNotBlank()) "[LF] $title" else ""
+        return launcher.launchMatrixForResult(context, prepared, tagged, poster, start)
+    }
+
     suspend fun open(
         context: Context,
         rawUrl: String,
