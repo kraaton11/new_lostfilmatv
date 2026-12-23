@@ -823,6 +823,24 @@ class DetailsViewModelTest {
     }
 
     @Test
+    fun cancelledMatrixSetupDoesNotMarkEpisodeAfterLongWait() = runTest(dispatcher) {
+        val repository = FakeDetailsRepository(detailsResult = seriesDetailsResult())
+        var nowMs = 0L
+        val viewModel = playbackViewModel(
+            repository = repository,
+            dispatcher = dispatcher,
+            savedStateHandle = playbackSavedStateHandle(),
+            clock = { nowMs },
+        )
+        viewModel.onPlaybackLaunched("https://www.lostfilm.today/series/example", "362009013")
+        nowMs += 600_000L
+        viewModel.clearPendingPlayback()
+        viewModel.onReturnedFromPlayback()
+        advanceUntilIdle()
+        assertEquals(emptyList<Pair<String, String>>(), repository.markedEpisodes)
+    }
+
+    @Test
     fun onReturnedFromPlayback_withoutLaunch_doesNotMarkWatched() = runTest(dispatcher) {
         val repository = FakeDetailsRepository(detailsResult = seriesDetailsResult())
         val viewModel = playbackViewModel(

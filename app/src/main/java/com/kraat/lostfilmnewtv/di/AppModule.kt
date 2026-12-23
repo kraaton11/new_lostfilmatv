@@ -120,10 +120,14 @@ object AppModule {
     @Provides
     @Singleton
     fun provideTorrentServerClient(
+        downloader: TorrServeTorrentDownloader,
         okHttpClient: OkHttpClient,
         preferences: PlaybackPreferencesStore,
-    ): TorrentServerClient =
-        TorrentServerClient(okHttpClient, saveTorrents = preferences::awaitSaveTorrents)
+    ): TorrentServerClient = TorrentServerClient(
+        okHttpClient,
+        downloader = downloader,
+        saveTorrents = preferences::awaitSaveTorrents,
+    )
 
     @Provides
     @Singleton

@@ -79,6 +79,34 @@ class TorrServeLauncherTest {
     }
 
     @Test
+    fun firstMatrixLaunchRequestsResultAndPreservesReadGrant() = runBlocking {
+        val activity = Robolectric.buildActivity(android.app.Activity::class.java).get()
+        val manager = org.robolectric.Shadows.shadowOf(activity.packageManager)
+        val component = ComponentName(
+            TorrServeLauncher.TORRSERVE_PACKAGE,
+            TorrServeLauncher.TORRSERVE_PLAY_ACTIVITY,
+        )
+        manager.addActivityIfNotPresent(component)
+        manager.addIntentFilterForActivity(
+            component,
+            IntentFilter(Intent.ACTION_VIEW).apply {
+                addDataScheme("content")
+                addDataType(TorrServeLauncher.TORRENT_MIME_TYPE)
+            },
+        )
+        val uri = "content://com.kraat.lostfilmnewtv.fileprovider/torrents/test.torrent"
+        var request: Intent? = null
+        val launcher = TorrServeLauncher(Dispatchers.Unconfined)
+        assertTrue(launcher.launchMatrixForResult(activity, uri, "Title", "") { request = it })
+        assertEquals(component, request?.component)
+        val intent = requireNotNull(request)
+        assertEquals(Uri.parse(uri), intent.data)
+        assertTrue(intent.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
+        assertEquals(0, intent.flags and Intent.FLAG_ACTIVITY_NEW_TASK)
+        assertNull(org.robolectric.Shadows.shadowOf(activity).nextStartedActivity)
+    }
+
+    @Test
     fun matrixReadsHistoryPreferenceForEachLaunch() = runBlocking {
         val activity = Robolectric.buildActivity(android.app.Activity::class.java).get()
         val manager = org.robolectric.Shadows.shadowOf(activity.packageManager)

@@ -21,6 +21,7 @@ data class SettingsUiState(
     val isHomeMenuLabelsEnabled: Boolean = true,
     val autoNext: Boolean = false,
     val rememberPosition: Boolean = true,
+    val syncPosition: Boolean = false,
     val saveTorrents: Boolean = true,
     val watchedMarkingMode: WatchedMarkingMode = WatchedMarkingMode.AUTO,
     val torrServeBaseUrl: String = "",

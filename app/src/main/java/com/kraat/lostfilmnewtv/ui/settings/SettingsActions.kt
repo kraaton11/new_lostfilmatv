@@ -1,5 +1,6 @@
 package com.kraat.lostfilmnewtv.ui.settings
 
+import com.kraat.lostfilmnewtv.platform.torrserve.MatrixSpeed
 import com.kraat.lostfilmnewtv.playback.PlaybackQualityPreference
 import com.kraat.lostfilmnewtv.playback.WatchedMarkingMode
 import com.kraat.lostfilmnewtv.tvchannel.AndroidTvChannelMode
@@ -9,6 +10,7 @@ import com.kraat.lostfilmnewtv.updates.UpdateCheckMode
 @Suppress("LongParameterList")
 class SettingsActions(
     val onClearCache: () -> Unit = {},
+    val onClearAppData: () -> Boolean = { false },
     val onSendDiagnostics: () -> Unit = {},
     val onSectionSelected: (SettingsSection) -> Unit = {},
     val onStartPhoneAddressInput: () -> Unit = {},
@@ -18,6 +20,7 @@ class SettingsActions(
     val onQualitySelected: (PlaybackQualityPreference) -> Unit,
     val onToggleAutoNext: () -> Unit = {},
     val onToggleRememberPosition: () -> Unit = {},
+    val onToggleSyncPosition: () -> Unit = {},
     val onToggleSaveTorrents: () -> Unit = {},
     val onWatchedMarkingModeSelected: (WatchedMarkingMode) -> Unit = {},
     val onTorrServeLoginChanged: (String) -> Unit = {},
@@ -25,6 +28,7 @@ class SettingsActions(
     val onTorrServeBaseUrlChanged: (String) -> Unit = {},
     val onSaveTorrServeClick: () -> Unit = {},
     val onResetTorrServeClick: () -> Unit = {},
+    val measureSpeed: suspend () -> MatrixSpeed? = { null },
     val onCheckTorrServeClick: () -> Unit = {},
     val onCheckLostFilmHostClick: () -> Unit = {},
     val onSelectLostFilmMirror: (String) -> Unit = {},

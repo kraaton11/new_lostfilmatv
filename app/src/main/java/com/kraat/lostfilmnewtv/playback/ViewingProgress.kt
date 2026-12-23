@@ -5,6 +5,7 @@ import com.kraat.lostfilmnewtv.data.db.ProgressEntity
 import com.kraat.lostfilmnewtv.data.mirror.LostFilmBaseUrl
 import com.kraat.lostfilmnewtv.data.model.ReleaseDetails
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
+import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeTrace
 import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -53,7 +54,7 @@ internal data class ViewingPosition(
 ) {
     val key = releasePath(detailsUrl)
     val group = if (series) key.split('/').take(3).joinToString("/") else key
-    val fraction = position.toFloat() / duration
+    val fraction = if (duration > 0) position.toFloat() / duration else null
     val startFrom = (position - REWIND_MS).coerceAtLeast(0).toInt()
 }
 
@@ -100,7 +101,12 @@ internal class ViewingProgress @Inject constructor(
         )
     }.catch { emit(ViewingList()) }
 
-    fun save(details: ReleaseDetails, position: Long, duration: Long) {
+    fun save(
+        details: ReleaseDetails,
+        position: Long,
+        duration: Long,
+        trace: TorrServeTrace? = null,
+    ) {
         val path = releasePath(details.detailsUrl)
         val poster = details.posterUrl.toHttpUrlOrNull()?.newBuilder()
             ?.username("")?.password("")?.query(null)?.fragment(null)?.build()?.toString()
@@ -111,10 +117,13 @@ internal class ViewingProgress @Inject constructor(
             details.episodeNumber, details.kind.name, poster, position, duration,
             System.currentTimeMillis(),
         )
-        write {
+        write(trace) {
             if (preferences.readRememberPosition()) {
                 if (removed.value?.path == path) removed.value = null
                 if (position == 0L) dao.remove(path) else dao.save(row)
+                trace?.event(if (position == 0L) "Position: cleared" else "Position: saved")
+            } else {
+                trace?.event("Position: disabled")
             }
         }
     }
@@ -143,16 +152,18 @@ internal class ViewingProgress @Inject constructor(
         dao.clear()
     }
 
-    // Final results must outlive the details destination and follow earlier checkpoints.
-    private fun write(block: suspend () -> Unit) {
+    // Final results must outlive the details destination and stay ordered with other edits.
+    private fun write(trace: TorrServeTrace? = null, block: suspend () -> Unit) {
         scope.launch {
             try {
                 writes.withLock { block() }
             } catch (cancel: CancellationException) {
                 throw cancel
             } catch (failure: android.database.SQLException) {
+                trace?.event("Position: database write failed")
                 android.util.Log.w("ViewingProgress", "Cannot update playback progress", failure)
             } catch (failure: IllegalStateException) {
+                trace?.event("Position: database write failed")
                 android.util.Log.w("ViewingProgress", "Progress database unavailable", failure)
             }
         }

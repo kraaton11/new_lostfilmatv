@@ -13,6 +13,7 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -31,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.kraat.lostfilmnewtv.R
+import com.kraat.lostfilmnewtv.platform.torrserve.MatrixSpeed
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeClient
 import com.kraat.lostfilmnewtv.platform.torrserve.parseServerAddress
 import com.kraat.lostfilmnewtv.ui.home.requestFocusWhenReady
@@ -38,6 +40,15 @@ import com.kraat.lostfilmnewtv.ui.theme.HomeAccentGold
 import com.kraat.lostfilmnewtv.ui.theme.HomePanelSurface
 import com.kraat.lostfilmnewtv.ui.theme.LocalLostFilmColors
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmShapes
+
+private val SettingsUiState.needsCredentials: Boolean
+    get() = TorrServeClient.MATRIX in installedClients ||
+        showMatrixCredentials ||
+        torrServeLogin.isNotEmpty() ||
+        torrServePassword.isNotEmpty()
+
+private val SettingsUiState.showSpeedTest: Boolean
+    get() = isTorrServeConnected && showMatrixCredentials
 
 @Composable
 internal fun TorrServeSettingsSection(
@@ -52,10 +63,7 @@ internal fun TorrServeSettingsSection(
     val serverAddress =
         remember(state.torrServeBaseUrl) { parseServerAddress(state.torrServeBaseUrl) }
     val warnHttp = serverAddress?.externalHttp == true && !state.torrServeUpgradedToHttps
-    val showCredentials = TorrServeClient.MATRIX in state.installedClients ||
-        state.showMatrixCredentials ||
-        state.torrServeLogin.isNotEmpty() ||
-        state.torrServePassword.isNotEmpty()
+    val showCredentials = state.needsCredentials
     SettingsOptionsSection {
         SettingsGroupLabel("TorrServe · MatriX / SiLO", HomeAccentGold)
         val enterAddressText = stringResource(R.string.settings_torrserve_enter_address)
@@ -70,7 +78,10 @@ internal fun TorrServeSettingsSection(
                 warnHttp && !expanded,
             )
             val check = SettingsFocusTarget.TorrServeCheck
+            val matrix = state.showSpeedTest
+            val speed = SettingsFocusTarget.MatrixSpeed
             val history = SettingsFocusTarget.SaveTorrents
+            val afterHistory = if (matrix) speed else check
             val clearPosition = SettingsFocusTarget.ClearPosition
             SettingsRowButton(
                 title = stringResource(R.string.settings_save_torrents),
@@ -92,7 +103,7 @@ internal fun TorrServeSettingsSection(
                     .focusProperties {
                         left = railRequester
                         up = contentRequesters.getValue(clearPosition.toTag())
-                        down = contentRequesters.getValue(check.toTag())
+                        down = contentRequesters.getValue(afterHistory.toTag())
                     },
             )
             if (state.isTorrServeClientAvailable == false && !state.isTorrServeConnected) {
@@ -103,7 +114,22 @@ internal fun TorrServeSettingsSection(
             if (!expanded && state.hasUnsavedTorrServeChanges) {
                 SettingsOverviewValue(text = stringResource(R.string.settings_unsaved_changes))
             }
+            if (matrix) {
+                key(state.torrServeBaseUrl, state.torrServeLogin, state.torrServePassword) {
+                    SpeedButton(
+                        actions,
+                        { onActionFocused(speed) },
+                        Modifier.focusRequester(contentRequesters.getValue(speed.toTag()))
+                            .focusProperties {
+                                left = railRequester
+                                up = contentRequesters.getValue(history.toTag())
+                                down = contentRequesters.getValue(check.toTag())
+                            },
+                    )
+                }
+            }
             ServerButtons(
+                if (matrix) speed else history,
                 actions,
                 expanded,
                 onExpandedChange,
@@ -165,7 +191,36 @@ private fun ServerStatus(state: SettingsUiState, secure: Boolean, warnHttp: Bool
 }
 
 @Composable
+private fun SpeedButton(actions: SettingsActions, focused: () -> Unit, modifier: Modifier) {
+    var running by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
+    var speed by remember { mutableStateOf<MatrixSpeed?>(null) }
+    LaunchedEffect(running) {
+        if (running) {
+            speed = actions.measureSpeed()
+            failed = speed == null
+            running = false
+        }
+    }
+    SettingsRowButton(
+        title = stringResource(R.string.matrix_speed),
+        value = when {
+            running -> stringResource(R.string.torr_checking)
+            failed -> stringResource(R.string.torr_check_failed)
+            else -> speed?.let {
+                stringResource(R.string.matrix_result, it.latencyMs, it.megabitsPerSecond)
+            }.orEmpty()
+        },
+        onClick = { running = true },
+        tag = SettingsFocusTarget.MatrixSpeed.toTag(),
+        onFocused = focused,
+        modifier = modifier,
+    )
+}
+
+@Composable
 private fun ServerButtons(
+    history: SettingsFocusTarget,
     actions: SettingsActions,
     expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
@@ -179,7 +234,6 @@ private fun ServerButtons(
     val configure = SettingsFocusTarget.TorrServeConfigure
     val check = SettingsFocusTarget.TorrServeCheck
     val address = SettingsFocusTarget.TorrServeBaseUrl
-    val history = SettingsFocusTarget.SaveTorrents
 
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         SettingsRowButton(

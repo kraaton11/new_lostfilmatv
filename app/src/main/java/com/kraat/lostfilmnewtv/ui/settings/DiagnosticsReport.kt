@@ -12,15 +12,16 @@ import java.net.URISyntaxException
  *
  * Отчёт намеренно не содержит секретов: в него не передаются сессия, куки,
  * токены и пароли — только версия приложения, активное зеркало LostFilm,
- * адрес TorrServe без учётных данных, версия Android и последние строки лога
+ * адрес и этапы запуска TorrServe без учётных данных, версия Android и последние строки лога
  * самого процесса.
  */
 private const val DIAGNOSTICS_TAG = "DiagnosticsReport"
 
 internal object DiagnosticsReport {
 
-    const val MAX_LOG_LINES = 200
-    const val MAX_CONTENT_LENGTH = 60_000
+    const val MAX_LOG_LINES = 1_000
+    const val MAX_CONTENT_LENGTH = 500_000
+    private const val TRUNCATED = "…[truncated]"
 
     data class Input(
         val appVersionName: String,
@@ -33,6 +34,7 @@ internal object DiagnosticsReport {
         val deviceModel: String,
         val logLines: List<String>,
         val crashLines: List<String> = emptyList(),
+        val torrServeLines: List<String> = emptyList(),
     )
 
     fun build(input: Input): String {
@@ -44,27 +46,35 @@ internal object DiagnosticsReport {
         sb.appendLine("LostFilm mirror: ${input.lostFilmMirror}")
         sb.appendLine("TorrServe address: ${sanitizeTorrServeAddress(input.torrServeBaseUrl)}")
         sb.appendLine()
+        input.torrServeLines.forEach { sb.appendLine(redact(it)) }
         if (input.crashLines.isNotEmpty()) {
             sb.appendLine("--- Last uncaught exception ---")
             input.crashLines.forEach { sb.appendLine(redact(it)) }
         }
-        sb.appendLine("--- Log (last ${input.logLines.size} lines) ---")
-        input.logLines.forEach { line ->
-            sb.appendLine(redact(line))
+        // Keep the diagnostic sections and the newest complete log lines.
+        val log = ArrayDeque<String>()
+        var remaining = MAX_CONTENT_LENGTH - sb.length - logHeader(MAX_LOG_LINES).length -
+            TRUNCATED.length - 1
+        for (line in input.logLines.asReversed().take(MAX_LOG_LINES)) {
+            val safe = redact(line)
+            if (safe.length + 1 > remaining) break
+            log.addFirst(safe)
+            remaining -= safe.length + 1
         }
-        val text = sb.toString()
-        return if (text.length <= MAX_CONTENT_LENGTH) {
-            text
-        } else {
-            text.take(MAX_CONTENT_LENGTH) + "\n…[truncated]"
-        }
+        sb.appendLine(logHeader(log.size))
+        log.forEach { sb.appendLine(it) }
+        if (log.size < input.logLines.size) sb.append(TRUNCATED)
+        return sb.toString().take(MAX_CONTENT_LENGTH)
     }
+
+    private fun logHeader(count: Int) = "--- Log (last $count lines) ---"
 
     fun redact(line: String): String =
         if (sensitiveLog.containsMatchIn(line)) "[redacted]" else line
 
     private val sensitiveLog = Regex(
-        """(?i)@|authorization|cookie|password|passwd|token|session|api[_-]?key|secret|https?://\S+\?""",
+        """(?i)@|authorization|cookie|password|passwd|token|session|api[_-]?key|secret|""" +
+            """magnet:|/api/stream/|https?://\S+\?""",
     )
 
     /** Оставляет только схему, хост и порт: логин, пароль и путь отрезаются. */
@@ -101,7 +111,12 @@ internal object LogcatDiagnosticsLogSource : DiagnosticsLogSource {
                 maxLines.toString(),
             ).redirectErrorStream(true).start()
             val lines = BufferedReader(InputStreamReader(process.inputStream)).useLines { seq ->
-                seq.take(maxLines).toList()
+                val recent = ArrayDeque<String>()
+                seq.forEach { line ->
+                    recent.addLast(line)
+                    if (recent.size > maxLines) recent.removeFirst()
+                }
+                recent
             }
             process.waitFor()
             lines

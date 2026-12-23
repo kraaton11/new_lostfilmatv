@@ -15,8 +15,8 @@ internal class LastCrash(private val directory: File) {
         temp.bufferedWriter().use { writer ->
             val version = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"
             writer.appendLine("${Instant.now()} • $version")
-            var remaining = DiagnosticsReport.MAX_CONTENT_LENGTH / 2
-            for (line in traceLines(error).take(DiagnosticsReport.MAX_LOG_LINES)) {
+            var remaining = MAX_CRASH_CHARS
+            for (line in traceLines(error).take(MAX_CRASH_LINES)) {
                 val safe = DiagnosticsReport.redact(line).take(remaining)
                 writer.appendLine(safe)
                 remaining -= safe.length
@@ -48,10 +48,12 @@ internal class LastCrash(private val directory: File) {
     }
 
     fun read(): List<String> = runCatching {
-        file.useLines { lines -> lines.take(DiagnosticsReport.MAX_LOG_LINES + 1).toList() }
+        file.useLines { lines -> lines.take(MAX_CRASH_LINES + 1).toList() }
     }.getOrDefault(emptyList())
 
     companion object {
+        private const val MAX_CRASH_CHARS = 30_000
+        private const val MAX_CRASH_LINES = 200
         private const val MAX_CAUSES = 8
         private const val MAX_FRAMES = 32
         private const val MAX_MESSAGE = 1024

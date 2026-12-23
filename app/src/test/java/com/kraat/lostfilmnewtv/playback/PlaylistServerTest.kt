@@ -1,14 +1,18 @@
 package com.kraat.lostfilmnewtv.playback
 
+import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeTrace
 import java.io.ByteArrayOutputStream
 import java.net.Socket
 import java.net.URI
 import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -26,6 +30,32 @@ class PlaylistServerTest {
                 "$method ${uri.path} HTTP/1.1\r\nRange: bytes=5-\r\n\r\n".toByteArray(),
             )
             socket.getInputStream().bufferedReader().readText()
+        }
+    }
+
+    @Test
+    fun onlyFirstGetStartsMonitorAndNextEpisodeCancelsIt() = runBlocking {
+        val started = CompletableDeferred<Int>()
+        val stopped = CompletableDeferred<Unit>()
+        val attempts = AtomicInteger()
+        PlaylistServer(2, redirect("http://matrix/first"), monitor = { index ->
+            attempts.incrementAndGet()
+            started.complete(index)
+            try {
+                awaitCancellation()
+            } finally {
+                stopped.complete(Unit)
+            }
+        }) { redirect("http://matrix/next") }.use { server ->
+            server.start()
+            request(server.urls.first(), "HEAD")
+            assertFalse(started.isCompleted)
+            request(server.urls.first())
+            assertEquals(0, withTimeout(4000) { started.await() })
+            request(server.urls.first())
+            request(server.urls.last())
+            withTimeout(4000) { stopped.await() }
+            assertEquals(1, attempts.get())
         }
     }
 
@@ -71,13 +101,52 @@ class PlaylistServerTest {
     @Test
     fun preparationFailureCanBeRetried() {
         var tries = 0
-        PlaylistServer(1) {
-            if (++tries == 1) error("Unavailable")
+        val trace = TorrServeTrace()
+        PlaylistServer(2, trace = trace) {
+            if (++tries == 1) error("private-url")
             redirect("http://matrix/stream")
         }.use {
             it.start()
-            assertTrue(request(it.urls.first()).contains("503"))
-            assertTrue(request(it.urls.first()).contains("302"))
+            assertTrue(request(it.urls.last()).contains("503"))
+            assertTrue(request(it.urls.last()).contains("302"))
+            val log = trace.snapshot().joinToString()
+            assertTrue("Playlist item 2: preparation failed" in log)
+            assertTrue("Playlist server: HTTP 503" in log)
+            assertFalse("private-url" in log || "http://" in log)
+        }
+    }
+
+    @Test
+    fun resumeRangeRedirectsOpenStreamWithoutReadingVideo() = runBlocking {
+        MockWebServer().use { matrix ->
+            matrix.enqueue(MockResponse().setResponseCode(503))
+            val url = matrix.url("/stream").toString()
+            val stream = MatrixStream(OkHttpClient()).prepare(url, null)
+            val output = ByteArrayOutputStream()
+            stream(output, "bytes=155189248-", false)
+            assertEquals(0, matrix.requestCount)
+            assertTrue(output.toString().startsWith("HTTP/1.1 302"))
+            assertTrue(output.toString().contains("Location: $url\r\n"))
+        }
+    }
+
+    @Test
+    fun proxyFailureReportsStatusWithoutStreamOrCredentials() = runBlocking {
+        MockWebServer().use { matrix ->
+            matrix.enqueue(MockResponse().setResponseCode(401))
+            matrix.enqueue(MockResponse().setResponseCode(403))
+            val stream = MatrixStream(OkHttpClient()).prepare(
+                matrix.url("/stream?private").toString(),
+                "Basic secret",
+            )
+            val trace = TorrServeTrace()
+            PlaylistServer(1, stream, trace = trace) { null }.use {
+                it.start()
+                assertTrue(request(it.urls.first()).contains("502"))
+                val log = trace.snapshot().joinToString()
+                assertTrue("Playlist proxy: HTTP 403, sent 502" in log)
+                assertFalse("secret" in log || "private" in log || "http://" in log)
+            }
         }
     }
 

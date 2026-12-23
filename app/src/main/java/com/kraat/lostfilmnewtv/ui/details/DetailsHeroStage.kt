@@ -146,7 +146,7 @@ internal fun DetailsHeroStage(
             StageButton(
                 label = saved?.let { stringResource(R.string.resume_at, playbackTime(it.position)) }
                     ?: stageUi.primaryAction.label.resolve(),
-                subtitle = saved?.let {
+                subtitle = saved?.takeIf { it.duration > 0 }?.let {
                     stringResource(
                         R.string.resume_time,
                         playbackTime(it.position),
@@ -154,7 +154,8 @@ internal fun DetailsHeroStage(
                     ) +
                         "  " + stageUi.primaryAction.qualityLabel.orEmpty()
                 } ?: stageUi.primaryAction.subtitle.resolve(),
-                qualityLabel = stageUi.primaryAction.qualityLabel.takeIf { saved == null },
+                qualityLabel = stageUi.primaryAction.qualityLabel
+                    .takeIf { saved?.fraction == null },
                 fraction = saved?.fraction,
                 onClick = play,
                 modifier = Modifier

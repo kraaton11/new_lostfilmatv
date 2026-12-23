@@ -61,16 +61,6 @@
             android:exported="false"
             android:foregroundServiceType="mediaPlayback"
             android:stopWithTask="true" />
-        <service
-            android:name=".playback.VimuNotificationListener"
-            android:label="@string/vimu_playlist"
-            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.service.notification.NotificationListenerService" />
-            </intent-filter>
-        </service>
-
         <activity
             android:name=".MainActivity"
             android:theme="@style/Theme.LostFilmNewTv.Launch"

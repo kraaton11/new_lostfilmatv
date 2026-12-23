@@ -11,6 +11,7 @@ import com.kraat.lostfilmnewtv.data.mirror.LostFilmMirrorChecker
 import com.kraat.lostfilmnewtv.data.repository.AppCacheCleaner
 import com.kraat.lostfilmnewtv.data.settings.PhoneAddressServer
 import com.kraat.lostfilmnewtv.di.IoDispatcher
+import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeTrace
 import com.kraat.lostfilmnewtv.playback.DEFAULT_TORRSERVE_BASE_URL
 import com.kraat.lostfilmnewtv.playback.PlaybackPreferencesStore
 import com.kraat.lostfilmnewtv.playback.PlaybackQualityPreference
@@ -183,6 +184,7 @@ class SettingsViewModel @Inject constructor(
             autoNext = stored(SettingsPersistKey.AUTO_NEXT, autoNext) {
                 preferencesStore.readAutoNext()
             },
+            syncPosition = preferencesStore.syncPosition,
             rememberPosition = stored(SettingsPersistKey.REMEMBER_POSITION, rememberPosition) {
                 preferencesStore.readRememberPosition()
             },
@@ -452,6 +454,11 @@ class SettingsViewModel @Inject constructor(
         )
     }
 
+    fun onToggleSyncPosition() {
+        preferencesStore.syncPosition = !preferencesStore.syncPosition
+        _uiState.update { it.copy(syncPosition = preferencesStore.syncPosition) }
+    }
+
     fun onToggleRememberPosition() {
         val enabled = !_uiState.value.rememberPosition
         persist(
@@ -569,6 +576,7 @@ class SettingsViewModel @Inject constructor(
                             deviceManufacturer = android.os.Build.MANUFACTURER.orEmpty(),
                             deviceModel = android.os.Build.MODEL.orEmpty(),
                             crashLines = LastCrash.previous(),
+                            torrServeLines = TorrServeTrace.report(),
                             logLines = LogcatDiagnosticsLogSource.readLastLines(
                                 DiagnosticsReport.MAX_LOG_LINES,
                             ),
@@ -631,6 +639,10 @@ class SettingsViewModel @Inject constructor(
     fun onSaveLostFilmHostClick() = torrServeController.onSaveLostFilmHostClick()
 
     fun onResetLostFilmHostClick() = torrServeController.onResetLostFilmHostClick()
+
+    suspend fun measureSpeed() = uiState.value.run {
+        torrServeEndpointChecker.speed(torrServeBaseUrl, torrServeLogin, torrServePassword)
+    }
 
     fun onCheckTorrServeClick() = torrServeController.onCheckTorrServeClick()
 

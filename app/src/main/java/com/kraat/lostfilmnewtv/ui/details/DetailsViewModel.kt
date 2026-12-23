@@ -156,6 +156,11 @@ class DetailsViewModel @Inject constructor(
         persistPendingPlaybackReturn()
     }
 
+    fun clearPendingPlayback() {
+        pendingPlaybackReturn = null
+        persistPendingPlaybackReturn()
+    }
+
     /**
      * Экран снова активен. Если ожидали возврата именно из плеера и пробыли в нём не
      * меньше [MIN_PLAYBACK_SESSION_MS] — запускает отметку телесерии как просмотренной.
@@ -163,8 +168,7 @@ class DetailsViewModel @Inject constructor(
      */
     fun onReturnedFromPlayback() {
         val pending = pendingPlaybackReturn ?: return
-        pendingPlaybackReturn = null
-        persistPendingPlaybackReturn()
+        clearPendingPlayback()
 
         // Фокус — на watched-кнопку при любом подтверждённом возврате из плеера,
         // в том числе при слишком короткой сессии (там отметка не ставится, но

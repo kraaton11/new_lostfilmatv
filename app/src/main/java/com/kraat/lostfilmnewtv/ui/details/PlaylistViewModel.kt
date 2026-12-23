@@ -18,34 +18,42 @@ import com.kraat.lostfilmnewtv.data.repository.LostFilmRepository
 import com.kraat.lostfilmnewtv.data.repository.SeriesGuideResult
 import com.kraat.lostfilmnewtv.platform.torrserve.ServerEndpoint
 import com.kraat.lostfilmnewtv.platform.torrserve.StreamBufferException
+import com.kraat.lostfilmnewtv.platform.torrserve.StreamPreparation
 import com.kraat.lostfilmnewtv.platform.torrserve.StreamProgress
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeActionHandler
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeClient
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeLinkBuilder
+import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeTrace
+import com.kraat.lostfilmnewtv.platform.torrserve.TorrentFile
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrentServerClient
+import com.kraat.lostfilmnewtv.platform.torrserve.awaitLastPieces
+import com.kraat.lostfilmnewtv.platform.torrserve.keepPreload
+import com.kraat.lostfilmnewtv.platform.torrserve.preloadedStream
 import com.kraat.lostfilmnewtv.playback.MatrixStream
 import com.kraat.lostfilmnewtv.playback.PlaybackPreferencesStore
 import com.kraat.lostfilmnewtv.playback.PlaybackQualityPreference
-import com.kraat.lostfilmnewtv.playback.PlaylistProgress
 import com.kraat.lostfilmnewtv.playback.PlaylistServer
 import com.kraat.lostfilmnewtv.playback.PlaylistService
 import com.kraat.lostfilmnewtv.playback.PositionTracker
 import com.kraat.lostfilmnewtv.playback.StreamResponse
-import com.kraat.lostfilmnewtv.playback.VIMU
 import com.kraat.lostfilmnewtv.playback.ViewingProgress
-import com.kraat.lostfilmnewtv.playback.VimuSessions
 import com.kraat.lostfilmnewtv.playback.WatchedMarkingMode
+import com.kraat.lostfilmnewtv.playback.learnMatrixAddress
 import com.kraat.lostfilmnewtv.playback.playlistFrom
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
+import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import okhttp3.HttpUrl.Companion.toHttpUrl
 
+private const val VIMU = "net.gtvbox.videoplayer"
 private const val VIMU_ERROR = 4
 
 internal data class PlaybackRequest(
@@ -61,9 +69,17 @@ internal data class PlaylistSource(
     val url: String,
     val metadata: PlaylistMetadata?,
     val label: String? = null,
+    val media: PlaylistMedia.Item? = null,
 )
 
-internal data class PlaylistEpisode(val item: SeriesGuideEpisode, val metadata: PlaylistMetadata)
+internal class PlaylistEpisode(val item: SeriesGuideEpisode, val metadata: PlaylistMetadata) {
+    var media: PlaylistMedia.Item? = null
+
+    @Volatile
+    var preloaded: PreloadedEpisode? = null
+}
+
+internal class PreloadedEpisode(val details: ReleaseDetails, val hash: String, val index: Int = 1)
 
 internal class PlaylistSources @Inject constructor(
     private val repository: LostFilmRepository,
@@ -79,7 +95,19 @@ internal class PlaylistSources @Inject constructor(
     ): PlaylistSource? {
         val details = load(episode.item) ?: return null
         return select(details, quality)?.let {
-            PlaylistSource(details, it.url, episode.metadata, it.label)
+            PlaylistSource(details, it.url, episode.metadata, it.label, episode.media)
+        }
+    }
+
+    private suspend fun reuse(
+        endpoint: ServerEndpoint,
+        candidate: PreloadedEpisode,
+    ): StreamResponse? {
+        val url = matrix.preloadedStream(endpoint, candidate.hash, candidate.index) ?: return null
+        return try {
+            streams.prepare(url, endpoint.authorization)
+        } catch (_: IOException) {
+            null
         }
     }
 
@@ -88,7 +116,28 @@ internal class PlaylistSources @Inject constructor(
         quality: PlaybackQualityPreference,
         endpoint: ServerEndpoint,
         loading: PlaylistLoading?,
-        ready: (ReleaseDetails) -> Unit,
+        ready: (ReleaseDetails, String) -> Unit,
+    ): StreamResponse? {
+        val candidate = episode.preloaded
+        if (candidate != null) {
+            val response = reuse(endpoint, candidate)
+            if (response != null) {
+                coroutineContext[TorrServeTrace]?.event("Playlist: reused preload")
+                episode.media?.select(TorrentFile(candidate.hash, candidate.index))
+                ready(candidate.details, candidate.hash)
+                return response
+            }
+            coroutineContext[TorrServeTrace]?.event("Playlist: regular preparation")
+        }
+        return prepareRegular(episode, quality, endpoint, loading, ready)
+    }
+
+    private suspend fun prepareRegular(
+        episode: PlaylistEpisode,
+        quality: PlaybackQualityPreference,
+        endpoint: ServerEndpoint,
+        loading: PlaylistLoading?,
+        ready: (ReleaseDetails, String) -> Unit,
     ): StreamResponse? {
         val item = episode.item
         loading?.begin(item)
@@ -98,9 +147,9 @@ internal class PlaylistSources @Inject constructor(
             val progress: ((StreamProgress) -> Unit)? = loading?.let { tracker ->
                 { event -> tracker.change(item) { it.progress(event) } }
             }
-            return prepare(endpoint, source, progress) {
+            return prepare(endpoint, source, progress, { ready(source.details, it) }) {
                 loading?.change(item) { it.copy(connecting = true) }
-            }?.also { ready(source.details) }
+            }
         } finally {
             loading?.change(item) { null }
         }
@@ -130,23 +179,66 @@ internal class PlaylistSources @Inject constructor(
         return resolvePreferredTorrentRow(quality, rows)
     }
 
+    suspend fun preload(
+        endpoint: ServerEndpoint,
+        hash: String,
+        episode: PlaylistEpisode,
+        quality: PlaybackQualityPreference,
+    ) {
+        try {
+            matrix.awaitLastPieces(endpoint, hash)
+            coroutineContext[TorrServeTrace]?.event("Playlist: preload started")
+            val source = nextSource(episode, quality) ?: return
+            val link = links.build(source.url)
+                ?.let { handler.serverLink(endpoint.client, it) } ?: return
+            val file = matrix.preloadNext(
+                endpoint,
+                link,
+                episode.metadata.matrixTitle,
+                episode.metadata.poster(source.details.posterUrl, mirror.get()),
+            )
+            if (file != null) {
+                coroutineContext[TorrServeTrace]?.event("Playlist: preload ready")
+                episode.preloaded = PreloadedEpisode(source.details, file.hash, file.index)
+                matrix.keepPreload(endpoint, file.hash)
+            }
+        } catch (cancel: CancellationException) {
+            throw cancel
+        } catch (_: Exception) {
+            coroutineContext[TorrServeTrace]?.event("Playlist: optional preload failed")
+        } finally {
+            episode.preloaded = null
+        }
+    }
+
     suspend fun prepare(
         endpoint: ServerEndpoint,
         source: PlaylistSource,
         progress: ((StreamProgress) -> Unit)?,
+        ready: (String) -> Unit,
         onConnecting: () -> Unit = {},
     ): StreamResponse? {
         val (details, url, metadata) = source
-        val magnet = links.build(url)?.let { handler.serverMagnet(it) } ?: return null
+        val link = links.build(url)?.let { handler.serverLink(endpoint.client, it) } ?: return null
         onConnecting()
-        val stream = matrix.addMagnetAndGetStreamUrl(
+        val baseUrl = mirror.get()
+        val media = source.media
+        val report: ((StreamProgress) -> Unit)? = progress?.let { emit ->
+            { event -> emit(media?.report(event) ?: event) }
+        }
+        val stream = matrix.prepareStream(
             endpoint,
-            magnet,
+            link,
             metadata?.matrixTitle ?: "[LF] ${details.titleRu}",
-            metadata?.poster(details.posterUrl, mirror.get()) ?: details.posterUrl,
-            progress,
+            metadata?.poster(details.posterUrl, baseUrl)
+                ?: matrixPoster(details.posterUrl, baseUrl).orEmpty(),
+            StreamPreparation(report) { media?.select(it) },
         )
-        return stream?.let { streams.prepare(it, endpoint.authorization) }
+        return stream?.let {
+            val response = streams.prepare(it, endpoint.authorization)
+            it.toHttpUrl().queryParameter("link")?.let(ready)
+            response
+        }
     }
 }
 
@@ -161,6 +253,33 @@ private fun playerIntent(context: Context): Pair<Intent, Boolean>? {
         ?.let { it to (preferred == VIMU) }
 }
 
+private suspend fun LostFilmRepository.playlistEpisodes(
+    selected: ReleaseDetails,
+    preferences: PlaybackPreferencesStore,
+): List<PlaylistEpisode> {
+    val season = selected.seasonNumber
+    val number = selected.episodeNumber
+    val auto = selected.kind == ReleaseKind.SERIES && preferences.readAutoNext()
+    if (!auto || season == null || number == null) return emptyList()
+    val result = loadSeriesGuide(selected.detailsUrl)
+    val guide = (result as? SeriesGuideResult.Success)?.guide
+    return guide?.playlistFrom(season, number)?.map {
+        PlaylistEpisode(it, PlaylistMetadata(guide, it))
+    }.orEmpty()
+}
+
+private suspend fun TorrentServerClient.endpointFor(
+    preferences: PlaybackPreferencesStore,
+    items: List<PlaylistEpisode>,
+    preferred: Boolean,
+): ServerEndpoint? {
+    if (!preferred && items.size < 2) return null
+    return detect(
+        preferences.readTorrServeBaseUrl(),
+        preferences::readMatrixAuthorization,
+    )?.takeIf { it.client == TorrServeClient.MATRIX }
+}
+
 @HiltViewModel
 internal class PlaylistViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -173,20 +292,27 @@ internal class PlaylistViewModel @Inject constructor(
     private val service = Intent(context, PlaylistService::class.java)
     private var overlay: PlaylistOverlay? = null
     private var overlayJob: Job? = null
+    private var media: PlaylistMedia? = null
     private var server: PlaylistServer? = null
-    private var sessions: VimuSessions? = null
     private var finish: ((ActivityResult) -> Unit)? = null
 
-    private suspend fun episodes(selected: ReleaseDetails): List<PlaylistEpisode> {
-        val season = selected.seasonNumber
-        val number = selected.episodeNumber
-        val auto = selected.kind == ReleaseKind.SERIES && preferences.readAutoNext()
-        if (!auto || season == null || number == null) return emptyList()
-        val result = repository.loadSeriesGuide(selected.detailsUrl)
-        val guide = (result as? SeriesGuideResult.Success)?.guide
-        return guide?.playlistFrom(season, number)?.map {
-            PlaylistEpisode(it, PlaylistMetadata(guide, it))
-        }.orEmpty()
+    private var addressCheck: Job? = null
+
+    suspend fun needsMatrixAddress(): Boolean {
+        addressCheck?.join()
+        return preferences.needsMatrixAddress()
+    }
+
+    fun matrixReturned(result: ActivityResult) {
+        addressCheck = viewModelScope.launch {
+            val saved = learnMatrixAddress(result, preferences, matrix)
+            val message = when {
+                saved -> R.string.matrix_address_saved
+                preferences.needsMatrixAddress() -> R.string.matrix_address_retry
+                else -> return@launch
+            }
+            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun loading(title: String): PlaylistLoading? {
@@ -198,48 +324,70 @@ internal class PlaylistViewModel @Inject constructor(
         }
     }
 
-    private suspend fun endpointFor(
-        items: List<PlaylistEpisode>,
-        preferred: Boolean,
-    ): ServerEndpoint? {
-        if (!preferred && items.size < 2) return null
-        return matrix.detect(
-            preferences.readTorrServeBaseUrl(),
-            preferences::readMatrixAuthorization,
-        )?.takeIf { it.client == TorrServeClient.MATRIX }
-    }
-
     private suspend fun prepare(
         request: PlaybackRequest,
         player: Pair<Intent, Boolean>,
         onProgress: (StreamProgress) -> Unit,
         mark: suspend (String, String) -> Unit,
     ): Boolean {
-        val (intent, preferred) = player
+        val trace = coroutineContext[TorrServeTrace]
+        trace?.event("Playlist: resolving episodes")
+        val items = repository.playlistEpisodes(request.selected, preferences)
+        trace?.event("Playlist: episodes resolved, count=${items.size}")
+        val endpoint = matrix.endpointFor(preferences, items, player.second) ?: return false
+        val session = PlaylistMedia(matrix, endpoint, preferences, request)
+        media = session
+        return startPlaylist(session, items, player.first, onProgress, mark)
+    }
+
+    private suspend fun startPlaylist(
+        session: PlaylistMedia,
+        items: List<PlaylistEpisode>,
+        intent: Intent,
+        onProgress: (StreamProgress) -> Unit,
+        mark: suspend (String, String) -> Unit,
+    ): Boolean {
+        val trace = coroutineContext[TorrServeTrace]
+        val endpoint = session.endpoint
+        val request = session.request
         val selected = request.selected
-        val items = episodes(selected)
-        val endpoint = endpointFor(items, preferred)
         val names =
             ArrayList(items.map { it.metadata.vimuTitle }.ifEmpty { listOf(selected.titleRu) })
-        val source = PlaylistSource(selected, request.url, items.firstOrNull()?.metadata)
-        val first = endpoint?.let {
-            withContext(Dispatchers.IO) { sources.prepare(it, source, onProgress) }
-        }
-        if (endpoint == null || first == null) return false
+        val hashes = ConcurrentHashMap<Int, String>()
+        val first = withContext(Dispatchers.IO) {
+            sources.prepare(
+                endpoint,
+                PlaylistSource(
+                    selected,
+                    request.url,
+                    items.firstOrNull()?.metadata,
+                    media = session.Item(0),
+                ),
+                onProgress,
+                { hashes[0] = it },
+            )
+        } ?: return false
+        items.forEachIndexed { index, item -> item.media = session.Item(index) }
         val loaded = ConcurrentHashMap<Int, ReleaseDetails>()
         loaded[0] = selected
         val loading = if (items.size > 1) loading(selected.titleRu) else null
         val local = withContext(Dispatchers.IO) {
-            PlaylistServer(names.size, first) { index ->
-                sources.prepareNext(items[index], request.quality, endpoint, loading) {
-                    loaded[index] = it
+            PlaylistServer(names.size, first, trace = trace, monitor = { index ->
+                hashes[index]?.let {
+                    sources.preload(endpoint, it, items[index + 1], request.quality)
+                }
+            }) { index ->
+                val item = items[index]
+                sources.prepareNext(item, request.quality, endpoint, loading) { details, hash ->
+                    loaded[index] = details
+                    hashes[index] = hash
                 }
             }.also { server = it }
         }
         local.start()
         context.startForegroundService(service)
-        observe(names, local, loaded, mark, request)
-        intent.putExtra("startfrom", request.startFrom)
+        prepareResultHandler(local.urls, loaded, mark, request.restart, session)
+        intent.putExtra("startfrom", session.startFrom())
         intent.putExtra("forceresume", false)
         intent.putStringArrayListExtra("asusfilelist", local.urls)
         intent.putStringArrayListExtra("asusnamelist", names)
@@ -253,9 +401,18 @@ internal class PlaylistViewModel @Inject constructor(
         launch: (Intent) -> Unit,
     ): Boolean {
         val player = playerIntent(context) ?: return false
+        val trace = coroutineContext[TorrServeTrace]
+        trace?.event("ViMu: preparing")
         return try {
             val ready = prepare(request, player, onProgress, mark)
-            if (ready) launch(player.first)
+            if (ready) {
+                trace?.event("ViMu: playlist ready")
+                trace?.vimuLaunching(player.first.getIntExtra("startfrom", 0))
+                launch(player.first)
+            } else {
+                media?.close()
+                media = null
+            }
             ready
         } catch (cancel: CancellationException) {
             close()
@@ -264,60 +421,43 @@ internal class PlaylistViewModel @Inject constructor(
             close()
             throw error
         } catch (_: Exception) {
+            trace?.event("ViMu: preparation or launch failed")
             close()
             false
         }
     }
 
-    private fun observe(
-        names: List<String>,
-        local: PlaylistServer,
+    private suspend fun prepareResultHandler(
+        urls: List<String>,
         loaded: Map<Int, ReleaseDetails>,
         mark: suspend (String, String) -> Unit,
-        request: PlaybackRequest,
+        restart: Boolean,
+        session: PlaylistMedia,
     ) {
-        val progress = PlaylistProgress(names.lastIndex)
-        fun confirm(index: Int?) {
-            val details = index?.let(loaded::get) ?: return
-            val id = details.playEpisodeId ?: return
-            if (preferences.readWatchedMarkingMode() == WatchedMarkingMode.AUTO) {
-                viewModelScope.launch { mark(details.detailsUrl, id) }
+        val trace = coroutineContext[TorrServeTrace]
+        val tracker = PositionTracker(urls.lastIndex, restart, trace) { index, position, duration ->
+            loaded[index]?.let {
+                val total = duration.takeIf { it > 0 } ?: session.duration(index, position)
+                viewing.save(it, position, total, trace)
+                viewModelScope.launch(Dispatchers.IO) { session.save(index, position) }
             }
         }
-        val tracker =
-            PositionTracker(names.lastIndex, request.startFrom, request.restart) {
-                    index,
-                    position,
-                    duration,
-                ->
-                loaded[index]?.let { viewing.save(it, position, duration) }
-            }
-        val watcher = VimuSessions(context) { title, position, duration, time, paused ->
-            val index = names.indexOf(title)
-            if (loaded.containsKey(index)) {
-                tracker.sample(index, position, duration, time, paused)
-                if (!paused) confirm(progress.started(index))
-            }
-        }
-        startWatcher(watcher)
-        finish = { result ->
+        finish = handle@{ result ->
             val data = result.data
             val url = data?.getStringExtra("url") ?: data?.dataString
-            val index = if (url == null && names.size == 1) 0 else local.urls.indexOf(url)
-            val position = data?.getIntExtra("position", 0) ?: 0
-            val duration = data?.getIntExtra("duration", 0) ?: 0
-            if (tracker.finish(result.resultCode, index, position, duration)) {
-                confirm(progress.started(index))
-                confirm(progress.finished(result.resultCode, index, position, duration))
+            val index = if (url == null && urls.size == 1) 0 else urls.indexOf(url)
+            val position = data?.takeIf { it.hasExtra("position") }?.getIntExtra("position", 0)
+            val duration = data?.takeIf { it.hasExtra("duration") }?.getIntExtra("duration", 0)
+            trace?.vimuReturned(result.resultCode, index, position, duration)
+            val details = loaded[index] ?: run {
+                trace?.event("Position: skipped, item not identified or not loaded")
+                return@handle
             }
-        }
-    }
-
-    private fun startWatcher(watcher: VimuSessions) {
-        if (watcher.start()) {
-            sessions = watcher
-        } else {
-            Toast.makeText(context, R.string.resume_access, Toast.LENGTH_LONG).show()
+            val completed = tracker.finish(result.resultCode, index, position ?: 0, duration ?: 0)
+            val id = details.playEpisodeId ?: return@handle
+            if (completed && preferences.readWatchedMarkingMode() == WatchedMarkingMode.AUTO) {
+                viewModelScope.launch { mark(details.detailsUrl, id) }
+            }
         }
     }
 
@@ -337,9 +477,9 @@ internal class PlaylistViewModel @Inject constructor(
         overlayJob = null
         overlay?.hide()
         overlay = null
+        media?.close()
+        media = null
         finish = null
-        sessions?.close()
-        sessions = null
         server?.close()
         server = null
         context.stopService(service)

@@ -15,8 +15,10 @@ sealed class SettingsFocusTarget {
     data object TorrServeSave : SettingsFocusTarget()
     data object AutoNext : SettingsFocusTarget()
     data object RememberPosition : SettingsFocusTarget()
+    data object SyncPosition : SettingsFocusTarget()
     data object ClearPosition : SettingsFocusTarget()
     data object SaveTorrents : SettingsFocusTarget()
+    data object MatrixSpeed : SettingsFocusTarget()
     data object TorrServeCheck : SettingsFocusTarget()
     data object TorrServeReset : SettingsFocusTarget()
     data object LostFilmPhoneAddress : SettingsFocusTarget()
@@ -41,6 +43,7 @@ sealed class SettingsFocusTarget {
     data object AccountAuth : SettingsFocusTarget()
     data object RemoteHelp : SettingsFocusTarget()
     data object ClearCache : SettingsFocusTarget()
+    data object ClearAppData : SettingsFocusTarget()
     data object Diagnostics : SettingsFocusTarget()
     data object AboutGitHubLink : SettingsFocusTarget()
     data object AboutTelegramLink : SettingsFocusTarget()
@@ -57,8 +60,10 @@ fun SettingsFocusTarget.toTag(): String = when (this) {
     SettingsFocusTarget.TorrServeSave -> "settings-torrserve-save"
     SettingsFocusTarget.AutoNext -> "settings-auto-next"
     SettingsFocusTarget.RememberPosition -> "settings-remember-position"
+    SettingsFocusTarget.SyncPosition -> "settings-sync-position"
     SettingsFocusTarget.ClearPosition -> "settings-clear-position"
     SettingsFocusTarget.SaveTorrents -> "settings-save-torrents"
+    SettingsFocusTarget.MatrixSpeed -> "settings-matrix-speed"
     SettingsFocusTarget.TorrServeCheck -> "settings-torrserve-check"
     SettingsFocusTarget.TorrServeReset -> "settings-torrserve-reset"
     SettingsFocusTarget.LostFilmPhoneAddress -> "settings-lostfilm-phone-address"
@@ -90,6 +95,7 @@ fun SettingsFocusTarget.toTag(): String = when (this) {
     SettingsFocusTarget.AccountAuth -> "settings-account-auth-action"
     SettingsFocusTarget.RemoteHelp -> "settings-remote-help"
     SettingsFocusTarget.ClearCache -> "settings-clear-cache"
+    SettingsFocusTarget.ClearAppData -> "settings-clear-app-data"
     SettingsFocusTarget.Diagnostics -> "settings-diagnostics"
     SettingsFocusTarget.AboutGitHubLink -> "settings-about-github-link"
     SettingsFocusTarget.AboutTelegramLink -> "settings-about-telegram-link"

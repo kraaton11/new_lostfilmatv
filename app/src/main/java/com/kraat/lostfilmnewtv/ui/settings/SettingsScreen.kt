@@ -120,8 +120,10 @@ fun SettingsScreen(
             put(SettingsFocusTarget.TorrServeSave.toTag(), FocusRequester())
             put(SettingsFocusTarget.AutoNext.toTag(), FocusRequester())
             put(SettingsFocusTarget.RememberPosition.toTag(), FocusRequester())
+            put(SettingsFocusTarget.SyncPosition.toTag(), FocusRequester())
             put(SettingsFocusTarget.ClearPosition.toTag(), FocusRequester())
             put(SettingsFocusTarget.SaveTorrents.toTag(), FocusRequester())
+            put(SettingsFocusTarget.MatrixSpeed.toTag(), FocusRequester())
             put(SettingsFocusTarget.TorrServeCheck.toTag(), FocusRequester())
             put(SettingsFocusTarget.TorrServeReset.toTag(), FocusRequester())
             put(SettingsFocusTarget.LostFilmPhoneAddress.toTag(), FocusRequester())
@@ -140,6 +142,7 @@ fun SettingsScreen(
             put(SettingsFocusTarget.AccountAuth.toTag(), FocusRequester())
             put(SettingsFocusTarget.RemoteHelp.toTag(), FocusRequester())
             put(SettingsFocusTarget.ClearCache.toTag(), FocusRequester())
+            put(SettingsFocusTarget.ClearAppData.toTag(), FocusRequester())
             put(SettingsFocusTarget.Diagnostics.toTag(), FocusRequester())
             put(SettingsFocusTarget.AboutGitHubLink.toTag(), FocusRequester())
             put(SettingsFocusTarget.AboutTelegramLink.toTag(), FocusRequester())
@@ -313,8 +316,10 @@ fun SettingsScreen(
                             PlaybackSettingsSection(
                                 autoNext = state.autoNext,
                                 rememberPosition = state.rememberPosition,
+                                syncPosition = state.syncPosition,
                                 onToggleAutoNext = actions.onToggleAutoNext,
                                 onToggleRememberPosition = actions.onToggleRememberPosition,
+                                onToggleSyncPosition = actions.onToggleSyncPosition,
                                 selectedQuality = state.playbackQuality,
                                 onQualitySelected = actions.onQualitySelected,
                                 selectedWatchedMarkingMode = state.watchedMarkingMode,
@@ -438,6 +443,7 @@ fun SettingsScreen(
                             cacheClearState = state.cacheClearState,
                             diagnosticsState = state.diagnosticsState,
                             onClearCache = actions.onClearCache,
+                            onClearAppData = actions.onClearAppData,
                             onSendDiagnostics = actions.onSendDiagnostics,
                             railRequester = railRequesters.getValue(SettingsSection.ABOUT),
                             contentRequesters = contentRequesters,

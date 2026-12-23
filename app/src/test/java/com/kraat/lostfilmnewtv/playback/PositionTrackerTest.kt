@@ -1,5 +1,6 @@
 package com.kraat.lostfilmnewtv.playback
 
+import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeTrace
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -8,13 +9,41 @@ import org.junit.Test
 class PositionTrackerTest {
     private val writes = mutableListOf<Pair<Int, Long>>()
 
-    private fun tracker(start: Int = 0, restart: Boolean = false) =
-        PositionTracker(1, start, restart) { index, position, _ -> writes += index to position }
+    @Test
+    fun returnDiagnosticsKeepMissingExtrasDistinctFromZeroAndIsolateAttempts() {
+        val trace = TorrServeTrace.startPlayback()
+        trace.vimuLaunching(5000)
+        trace.vimuReturned(4, -1, null, null)
+        val failed = trace.snapshot().last()
+        assertTrue("code=4, item=unknown" in failed)
+        assertTrue("positionMs=missing, durationMs=missing" in failed)
+        assertTrue(Regex("elapsedMs=[0-9]+").containsMatchIn(failed))
+        val next = TorrServeTrace.startPlayback()
+        trace.event("late callback")
+        next.vimuReturned(0, 1, 15000, 0)
+        PositionTracker(1, false, next) { _, _, _ -> error("unexpected save") }
+            .finish(0, 1, 15000, 0)
+        val report = TorrServeTrace.report().joinToString()
+        assertTrue("code=0, item=2" in report)
+        assertTrue("positionMs=15000, durationMs=0" in report)
+        assertTrue("below threshold" in report)
+        assertFalse("late callback" in report)
+    }
+
+    private fun tracker(restart: Boolean = false) =
+        PositionTracker(1, restart) { index, position, _ -> writes += index to position }
+
+    @Test
+    fun playlistExitWithoutDurationKeepsPositionWithoutGuessingCompletion() {
+        assertFalse(tracker().finish(0, 1, 42000, 0))
+        assertEquals(listOf(1 to 42000L), writes)
+    }
 
     @Test
     fun resumeOffsetAndClock() {
         val entry =
             ViewingPosition("/movies/test/", "Test", "", null, null, 1395000, 2700000, false)
+        assertEquals(null, entry.copy(duration = 0).fraction)
         assertEquals(1390000, entry.startFrom)
         assertEquals("23:15", playbackTime(entry.position))
         assertEquals("01:23:15", playbackTime(4995000))
@@ -22,56 +51,35 @@ class PositionTrackerTest {
     }
 
     @Test
-    fun thresholdPauseAndCheckpointsDoNotWriteEveryEvent() {
-        val tracker = tracker()
-        tracker.sample(0, 29999, 100000, 1, false)
+    fun thresholdAndCompletionRequireValidPosition() {
+        assertFalse(tracker().finish(0, 0, 29999, 100000))
+        assertFalse(tracker().finish(0, 0, 0, 0))
+        assertFalse(tracker().finish(0, 0, 52000, -1))
         assertTrue(writes.isEmpty())
-        tracker.sample(0, 30000, 100000, 2, false)
-        tracker.sample(0, 41000, 100000, 11002, false)
-        tracker.sample(0, 42000, 100000, 12002, false)
-        repeat(3) { tracker.sample(0, 31000, 100000, 13000, true) }
-        assertEquals(listOf(0 to 30000L, 0 to 42000L, 0 to 31000L), writes)
+        assertFalse(tracker().finish(0, 0, 30000, 100000))
+        assertFalse(tracker().finish(0, 1, 94999, 100000))
+        assertFalse(tracker().finish(0, 1, 95000, 100000))
+        assertEquals(listOf(0 to 30000L, 1 to 94999L, 1 to 0L), writes)
     }
 
     @Test
-    fun badStartupAndZeroExitDoNotOverwriteResume() {
-        val tracker = tracker(50000)
-        tracker.sample(0, 0, 100000, 1, false)
-        tracker.sample(0, 2000, 100000, 2, false)
-        tracker.sample(0, 52000, -1, 3, false)
-        assertFalse(tracker.finish(0, 0, 0, -1))
+    fun restartClearsOnlyOnConfirmedPlaybackOfFirstItem() {
+        tracker(restart = true).finish(0, 0, 0, 0)
+        tracker(restart = true).finish(0, 1, 500, 100000)
         assertTrue(writes.isEmpty())
+        tracker(restart = true).finish(0, 0, 500, 100000)
+        assertEquals(listOf(0 to 0L), writes)
     }
 
     @Test
-    fun restartClearsOnlyOnConfirmedPlayback() {
-        val tracker = tracker(restart = true)
-        tracker.sample(0, 0, 100000, 1, false)
+    fun onlyConfirmedLastEpisodeCanBeMarkedOnce() {
+        assertFalse(tracker().finish(1, 0, 0, 0))
+        assertFalse(tracker().finish(2, 1, 99900, 0))
         assertTrue(writes.isEmpty())
-        tracker.sample(0, 500, 100000, 2, false)
-        tracker.sample(0, 32000, 100000, 16000, false)
-        assertEquals(listOf(0 to 0L, 0 to 32000L), writes)
-    }
-
-    @Test
-    fun manualSwitchFlushesEachEpisodeAndExitCanSeekBack() {
         val tracker = tracker()
-        tracker.sample(0, 41000, 100000, 1, false)
-        tracker.sample(0, 44000, 100000, 3001, false)
-        tracker.sample(1, 50000, 100000, 3500, false)
-        assertFalse(tracker.finish(0, 1, 36000, 100000))
-        assertEquals(listOf(0 to 41000L, 0 to 44000L, 1 to 50000L, 1 to 36000L), writes)
-    }
-
-    @Test
-    fun automaticTransitionAndLastEofClearIndependently() {
-        val tracker = tracker()
-        tracker.sample(0, 94999, 100000, 1, false)
-        tracker.sample(0, 95000, 100000, 2, false)
-        tracker.sample(1, 1000, 100000, 3, false)
         assertTrue(tracker.finish(2, 1, 99900, 100000))
         assertFalse(tracker.finish(2, 1, 99900, 100000))
-        assertEquals(listOf(0 to 94999L, 0 to 0L, 1 to 0L), writes)
+        assertEquals(listOf(1 to 0L), writes)
     }
 
     @Test

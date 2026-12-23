@@ -41,6 +41,7 @@ import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeAvailabilityChecker
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeLinkBuilder
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeOpenResult
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeSourceBuilder
+import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeTrace
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeUrlLauncher
 import com.kraat.lostfilmnewtv.playback.PlaybackQualityPreference
 import java.util.concurrent.ConcurrentHashMap
@@ -56,6 +57,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -223,6 +225,7 @@ class DetailsRouteTest {
             listOf("https://www.lostfilm.today/Static/Images/362/Posters/shmoster_s9.jpg"),
             posters,
         )
+        assertTrue(TorrServeTrace.report().any { "Launch: unavailable" in it })
     }
 
     @Test

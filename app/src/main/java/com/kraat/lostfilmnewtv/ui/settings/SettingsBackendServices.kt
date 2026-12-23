@@ -1,10 +1,17 @@
 package com.kraat.lostfilmnewtv.ui.settings
 
+import com.kraat.lostfilmnewtv.platform.torrserve.MatrixSpeed
+import com.kraat.lostfilmnewtv.platform.torrserve.ServerEndpoint
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeAvailabilityChecker
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeClient
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeClientResolver
+import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeTrace
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrentServerClient
+import com.kraat.lostfilmnewtv.platform.torrserve.measureDownload
 import com.kraat.lostfilmnewtv.platform.torrserve.normalizeServerBaseUrl
+import com.kraat.lostfilmnewtv.platform.torrserve.probeServer
+import java.io.IOException
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -22,6 +29,7 @@ data class TorrServeEndpointCheck(
 )
 
 interface TorrServeEndpointChecker {
+    suspend fun speed(baseUrl: String, login: String, password: String): MatrixSpeed? = null
     suspend fun isClientAvailable(): Boolean
     suspend fun installedClients(): List<TorrServeClient> =
         if (isClientAvailable()) listOf(TorrServeClient.MATRIX) else emptyList()
@@ -33,7 +41,7 @@ interface TorrServeEndpointChecker {
 }
 
 class OkHttpTorrServeEndpointChecker(
-    okHttpClient: OkHttpClient,
+    private val okHttpClient: OkHttpClient,
     private val availabilityChecker: TorrServeAvailabilityChecker,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val server: TorrentServerClient = TorrentServerClient(okHttpClient),
@@ -44,23 +52,35 @@ class OkHttpTorrServeEndpointChecker(
         (availabilityChecker as? TorrServeClientResolver)?.resolveClients()
             ?: super.installedClients()
 
+    override suspend fun speed(baseUrl: String, login: String, password: String): MatrixSpeed? =
+        withContext(ioDispatcher) {
+            val base = normalizeTorrServeBaseUrl(baseUrl) ?: return@withContext null
+            val auth = if (login.isEmpty() && password.isEmpty()) {
+                null
+            } else {
+                Credentials.basic(login, password)
+            }
+            val start = TimeSource.Monotonic.markNow()
+            val probe = server.probeMatrix(base, auth)
+            if (!probe.available) return@withContext null
+            val latency = start.elapsedNow().inWholeMilliseconds
+            val endpoint = ServerEndpoint(probe.baseUrl, TorrServeClient.MATRIX, auth)
+            try {
+                MatrixSpeed(latency, okHttpClient.measureDownload(endpoint))
+            } catch (_: IOException) {
+                null
+            }
+        }
+
     override suspend fun check(
         baseUrl: String,
         login: String,
         password: String,
     ): TorrServeEndpointCheck = withContext(ioDispatcher) {
         val normalized = normalizeTorrServeBaseUrl(baseUrl)
+        if (normalized == null) coroutineContext[TorrServeTrace]?.event("Invalid address")
         val clients = installedClients()
         val appInstalled = clients.isNotEmpty()
-        val siloAvailable = normalized != null && server.isSiloAvailable(normalized)
-        if (siloAvailable) {
-            return@withContext TorrServeEndpointCheck(
-                normalized,
-                appInstalled,
-                siloAvailable,
-                client = TorrServeClient.SILO,
-            )
-        }
         val auth = if (login.isEmpty() &&
             password.isEmpty()
         ) {
@@ -68,15 +88,17 @@ class OkHttpTorrServeEndpointChecker(
         } else {
             Credentials.basic(login, password)
         }
-        val probe = normalized?.let { server.probeMatrix(it, auth) }
-        val status = probe?.status
+        val probe = normalized?.let { server.probeServer(it, auth) }
+        val matrix = probe?.matrix
+        val siloAvailable = probe?.siloAvailable == true
         TorrServeEndpointCheck(
             normalizedBaseUrl = normalized,
             isAppInstalled = appInstalled,
-            client = TorrServeClient.MATRIX,
-            isEndpointReachable = status in 200..299,
-            upgradedToHttps = status in 200..299 && probe?.baseUrl != normalized,
-            isAuthorizationRejected = status == 401 || status == 403,
+            client = if (siloAvailable) TorrServeClient.SILO else TorrServeClient.MATRIX,
+            isEndpointReachable = matrix?.available == true || siloAvailable,
+            upgradedToHttps = matrix?.available == true && matrix.baseUrl != normalized,
+            isAuthorizationRejected = !siloAvailable &&
+                (matrix?.status == 401 || matrix?.status == 403),
         )
     }
 }

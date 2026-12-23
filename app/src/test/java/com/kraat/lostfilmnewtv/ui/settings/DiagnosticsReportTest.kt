@@ -33,6 +33,8 @@ class DiagnosticsReportTest {
             "http://user:hidden@nas",
             "Authorization: Bearer hidden",
             "Cookie: id=hidden",
+            "magnet:?xt=urn:btih:hidden",
+            "http://nas/api/stream/hidden/0",
         )
         assertFalse(DiagnosticsReport.build(input(logLines = lines)).contains("hidden"))
     }
@@ -89,6 +91,24 @@ class DiagnosticsReportTest {
             "(invalid address)",
             DiagnosticsReport.sanitizeTorrServeAddress("http://:bad"),
         )
+    }
+
+    @Test
+    fun keepsLatestThousandLinesAndPlaybackWhenOlderMessagesOverflow() {
+        val log = List(1_001) { "event-$it " + "x".repeat(100) }
+        val report = DiagnosticsReport.build(input(logLines = log))
+        assertFalse(report.contains("event-0 "))
+        assertTrue(report.contains("event-1 "))
+        assertTrue(report.contains("event-1000 "))
+        assertTrue(report.contains("Log (last 1000 lines)"))
+
+        val large = List(1_000) { "line-$it " + "z".repeat(900) }
+        val data = input(logLines = large).copy(torrServeLines = listOf("Buffer: HTTP 503"))
+        val bounded = DiagnosticsReport.build(data)
+        assertTrue(bounded.contains("Buffer: HTTP 503"))
+        assertFalse(bounded.contains("line-0 "))
+        assertTrue(bounded.contains("line-999 "))
+        assertTrue(bounded.length <= 500_000)
     }
 
     @Test

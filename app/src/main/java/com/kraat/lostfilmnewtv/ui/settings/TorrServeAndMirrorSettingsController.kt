@@ -5,6 +5,7 @@ import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.data.mirror.LostFilmBaseUrl
 import com.kraat.lostfilmnewtv.data.mirror.LostFilmMirrorChecker
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeClient
+import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeTrace
 import com.kraat.lostfilmnewtv.playback.PlaybackPreferencesStore
 import com.kraat.lostfilmnewtv.tvchannel.AndroidTvChannelMode
 import kotlinx.coroutines.CancellationException
@@ -310,7 +311,8 @@ internal class TorrServeAndMirrorSettingsController(
                 torrServeStatusText = strings[R.string.torr_checking],
             )
         }
-        torrServeCheckJob = scope.launch {
+        val trace = TorrServeTrace.startCheck()
+        torrServeCheckJob = scope.launch(trace) {
             val result = runCatching {
                 withContext(ioDispatcher) {
                     torrServeEndpointChecker.check(
@@ -321,6 +323,7 @@ internal class TorrServeAndMirrorSettingsController(
                 }
             }.getOrElse {
                 if (it is kotlinx.coroutines.CancellationException) throw it
+                trace.event("Check failed")
                 null
             }
             uiState.update {

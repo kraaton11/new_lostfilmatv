@@ -18,7 +18,7 @@ internal val LocalProgressActions = compositionLocalOf<ViewingProgress?> { null 
 
 @Composable
 internal fun PlaybackIndicator(url: String, modifier: Modifier) {
-    LocalViewing.current[url]?.let { PositionBar(it.fraction, modifier) }
+    LocalViewing.current[url]?.fraction?.let { PositionBar(it, modifier) }
 }
 
 @Composable

@@ -3,6 +3,7 @@ package com.kraat.lostfilmnewtv.platform.torrserve
 import android.content.Context
 import android.util.Log
 import java.io.IOException
+import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -21,6 +22,22 @@ class TorrServeActionHandler(
     private val serverClient: TorrentServerClient? = null,
     private val matrixAuthorization: (String) -> String? = { null },
 ) {
+    internal suspend fun openMatrixForResult(
+        context: Context,
+        rawUrl: String,
+        title: String,
+        poster: String,
+        start: (android.content.Intent) -> Unit,
+    ): Boolean {
+        val url = builder.build(rawUrl)
+        if (url == null || clientResolver == null || TorrServeClient.MATRIX !in resolveClients()) {
+            return false
+        }
+        val prepared = prepareTorrentFile(context, url)
+        val tagged = if (title.isNotBlank()) "[LF] $title" else ""
+        return launcher.launchMatrixForResult(context, prepared, tagged, poster, start)
+    }
+
     suspend fun open(
         context: Context,
         rawUrl: String,
@@ -37,6 +54,8 @@ class TorrServeActionHandler(
         }
 
         val clients = resolveClients()
+        val trace = coroutineContext[TorrServeTrace]
+        if (clients.isEmpty()) trace?.event("Local clients: unavailable")
         if (clients.isEmpty()) {
             return if (server != null) {
                 TorrServeOpenResult.LaunchError
@@ -53,6 +72,7 @@ class TorrServeActionHandler(
                 withContext(mainDispatcher) {
                     launcher.launch(context, preparedUrl, taggedTitle, poster, client)
                 }
+            trace?.event("Local client $client: ${if (launched) "launched" else "failed"}")
             if (launched) return TorrServeOpenResult.Success
         }
         return TorrServeOpenResult.LaunchError
@@ -68,13 +88,17 @@ class TorrServeActionHandler(
     ): TorrServeOpenResult? {
         val taggedTitle = if (title.isNotBlank()) "[LF] $title" else ""
         val server = endpoint.client
-        val magnet = serverMagnet(builtUrl) ?: return null
+        val trace = coroutineContext[TorrServeTrace]
+        val link = serverLink(server, builtUrl) ?: run {
+            trace?.event("Torrent preparation failed")
+            return null
+        }
 
         return try {
             val streamUrl = withContext(ioDispatcher) {
-                serverClient?.addMagnetAndGetStreamUrl(
+                serverClient?.addTorrentAndGetStreamUrl(
                     endpoint,
-                    magnet,
+                    link,
                     taggedTitle,
                     poster,
                     onProgress,
@@ -83,7 +107,9 @@ class TorrServeActionHandler(
             // Сервер уже добавил торрент. Готовый поток открывает видеоплеер.
             streamUrl?.let { url ->
                 withContext(mainDispatcher) {
-                    if (launcher.launchVideo(context, url, taggedTitle)) {
+                    val launched = launcher.launchVideo(context, url, taggedTitle)
+                    trace?.event("External player: ${if (launched) "launched" else "failed"}")
+                    if (launched) {
                         TorrServeOpenResult.Success
                     } else {
                         TorrServeOpenResult.LaunchError
@@ -103,7 +129,16 @@ class TorrServeActionHandler(
         }
     }
 
-    internal suspend fun serverMagnet(builtUrl: String): String? = try {
+    internal suspend fun serverLink(server: TorrServeClient, builtUrl: String): String? {
+        if (server == TorrServeClient.MATRIX &&
+            builtUrl.startsWith("https://", ignoreCase = true)
+        ) {
+            return builtUrl
+        }
+        return serverMagnet(builtUrl)
+    }
+
+    private suspend fun serverMagnet(builtUrl: String): String? = try {
         withContext(ioDispatcher) {
             if (builtUrl.startsWith("magnet:", ignoreCase = true)) {
                 builtUrl

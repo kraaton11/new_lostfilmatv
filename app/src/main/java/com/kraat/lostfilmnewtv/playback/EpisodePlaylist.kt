@@ -39,20 +39,3 @@ private const val EOF_TOLERANCE_MS = 500
 // ViMu 12.50 can report 2 at EOF. A failure or early stop must not count as completion.
 internal fun vimuCompleted(code: Int, position: Int, duration: Int): Boolean = code == 1 ||
     (code == 2 && duration > 0 && position > 0 && position >= duration - EOF_TOLERANCE_MS)
-
-internal class PlaylistProgress(private val lastIndex: Int) {
-    private var playing: Int? = null
-    private val marked = mutableSetOf<Int>()
-
-    fun started(index: Int): Int? {
-        if (index !in 0..lastIndex) return null
-        val previous = playing
-        playing = index
-        return previous?.takeIf { index > it && marked.add(it) }
-    }
-
-    fun finished(code: Int, index: Int, position: Int, duration: Int): Int? {
-        val completed = vimuCompleted(code, position, duration)
-        return index.takeIf { completed && it == lastIndex && playing == it && marked.add(it) }
-    }
-}

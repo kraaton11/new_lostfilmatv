@@ -1,8 +1,11 @@
 package com.kraat.lostfilmnewtv.ui.settings
 
+import android.app.ActivityManager
+import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -19,17 +22,13 @@ fun SettingsRoute(
     onNavigateBack: () -> Unit = {},
 ) {
     val state = viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
 
     DisposableEffect(viewModel) {
         onDispose(viewModel::stopPhoneAddressInput)
     }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.stopPhoneAddressInput() }
-    val context = androidx.compose.ui.platform.LocalContext.current
-    LaunchedEffect(viewModel) {
-        viewModel.diagnosticsReports.collect { report ->
-            shareDiagnostics(context, report)
-        }
-    }
+    DiagnosticsExport(viewModel.diagnosticsReports)
     LaunchedEffect(Unit) { viewModel.onScreenShown() }
     LaunchedEffect(initialSection) {
         if (initialSection != null) viewModel.onDeepLinkSection(initialSection)
@@ -47,6 +46,7 @@ fun SettingsRoute(
         isAuthenticated = isAuthenticated,
         actions = SettingsActions(
             onClearCache = viewModel::clearCache,
+            onClearAppData = { requestAppDataReset(context) },
             onSendDiagnostics = viewModel::sendDiagnostics,
             onSectionSelected = viewModel::onSectionSelected,
             onStartPhoneAddressInput = viewModel::startPhoneAddressInput,
@@ -56,6 +56,7 @@ fun SettingsRoute(
             onQualitySelected = viewModel::onPlaybackQualitySelected,
             onToggleAutoNext = viewModel::onToggleAutoNext,
             onToggleRememberPosition = viewModel::onToggleRememberPosition,
+            onToggleSyncPosition = viewModel::onToggleSyncPosition,
             onToggleSaveTorrents = viewModel::onToggleSaveTorrents,
             onWatchedMarkingModeSelected = viewModel::onWatchedMarkingModeSelected,
             onTorrServeLoginChanged = viewModel::onTorrServeLoginChanged,
@@ -69,6 +70,7 @@ fun SettingsRoute(
             onTorrServeBaseUrlChanged = viewModel::onTorrServeBaseUrlChanged,
             onSaveTorrServeClick = viewModel::onSaveTorrServeBaseUrlClick,
             onResetTorrServeClick = viewModel::onResetTorrServeBaseUrlClick,
+            measureSpeed = viewModel::measureSpeed,
             onCheckTorrServeClick = viewModel::onCheckTorrServeClick,
             onAuthClick = onAuthClick,
             onUpdateModeSelected = viewModel::onUpdateModeSelected,
@@ -86,29 +88,8 @@ fun SettingsRoute(
     )
 }
 
-private fun shareDiagnostics(context: android.content.Context, report: String) {
-    val sendIntent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
-        type = "text/plain"
-        putExtra(android.content.Intent.EXTRA_TEXT, report)
-        putExtra(android.content.Intent.EXTRA_SUBJECT, "LostFilm New TV diagnostics")
-    }
-    val chooser = android.content.Intent.createChooser(
-        sendIntent,
-        context.getString(com.kraat.lostfilmnewtv.R.string.settings_send_diagnostics_chooser),
-    ).apply { addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK) }
-    try {
-        context.startActivity(chooser)
-    } catch (_: android.content.ActivityNotFoundException) {
-        // No handler on this TV: keep the report in a file the user can fetch via adb/USB.
-        try {
-            val dir = java.io.File(context.cacheDir, "diagnostics").apply { mkdirs() }
-            java.io.File(dir, "lostfilm-diagnostics.txt").writeText(report)
-        } catch (failure: java.io.IOException) {
-            android.util.Log.w(
-                "SettingsRoute",
-                "Could not write diagnostics report to cache",
-                failure,
-            )
-        }
-    }
+internal fun requestAppDataReset(context: Context): Boolean = try {
+    context.getSystemService(ActivityManager::class.java)?.clearApplicationUserData() == true
+} catch (_: SecurityException) {
+    false
 }
