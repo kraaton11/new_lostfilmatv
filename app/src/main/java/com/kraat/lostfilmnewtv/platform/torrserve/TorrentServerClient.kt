@@ -25,6 +25,7 @@ import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -67,6 +68,7 @@ internal suspend fun TorrentServerClient.probeServer(base: String, auth: String?
 class TorrentServerClient(
     okHttpClient: OkHttpClient,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    internal val downloader: TorrServeTorrentDownloader? = null,
     internal val saveTorrents: suspend () -> Boolean = { true },
 ) {
     private val https = okHttpClient.newBuilder()
@@ -196,12 +198,15 @@ class TorrentServerClient(
         val matrix = endpoint.client == TorrServeClient.MATRIX
         val auth = if (matrix) endpoint.authorization else null
         val trace = coroutineContext[TorrServeTrace]
-        val hash = addHash(endpoint, link, title, poster, saveTorrents()) ?: return@withContext null
+        val file = addFile(endpoint, link, title, poster, saveTorrents())
+            ?: return@withContext null
+        val hash = file.hash
         val stream = base.toHttpUrl().newBuilder()
         if (matrix) {
+            trace?.event("MatriX: file selected, index=${file.index}")
             stream.addPathSegment("stream")
                 .addQueryParameter("link", hash)
-                .addQueryParameter("index", "1")
+                .addQueryParameter("index", file.index.toString())
                 .addQueryParameter("play", null)
         } else {
             stream.addPathSegments("api/stream").addPathSegment(hash).addPathSegment("0")
@@ -209,10 +214,15 @@ class TorrentServerClient(
         val url = stream.build()
         if (onProgress != null) {
             trace?.event("Buffer: started")
+            var lastStats: StreamProgress.Stats? = null
             StreamBuffer(https, onProgress).prepare(url, auth, includeTail = matrix) {
-                observeStats(endpoint, hash, onProgress)
+                observeStats(endpoint, file) { stats ->
+                    lastStats = stats
+                    onProgress(stats)
+                }
             }
             trace?.event("Buffer: OK")
+            lastStats?.let { trace?.bufferStats(it) }
         }
         url.toString()
     }
@@ -222,10 +232,11 @@ class TorrentServerClient(
         link: String,
         title: String,
         poster: String,
-    ): String? = withContext(ioDispatcher) {
+    ): TorrentFile? = withContext(ioDispatcher) {
         require(endpoint.client == TorrServeClient.MATRIX)
-        val hash = addHash(endpoint, link, title, poster, save = false) ?: return@withContext null
-        val url = "${endpoint.baseUrl}/stream?link=$hash&index=1&preload".toHttpUrl()
+        val file = addFile(endpoint, link, title, poster, save = false) ?: return@withContext null
+        val path = "/stream?link=${file.hash}&index=${file.index}&preload"
+        val url = (endpoint.baseUrl + path).toHttpUrl()
         if (url.isHttps) {
             val client = https.newBuilder()
                 .readTimeout(PRELOAD_MS.toLong(), TimeUnit.MILLISECONDS)
@@ -235,15 +246,20 @@ class TorrentServerClient(
         } else {
             cleartextRequest(url, null, endpoint.authorization, PRELOAD_MS)
         }
-        hash
+        file
     }
 
-    internal suspend fun requestJson(url: String, body: String?, auth: String?): JsonObject? {
+    internal suspend fun requestJson(
+        url: String,
+        body: String?,
+        auth: String?,
+        upload: MultipartBody? = null,
+    ): JsonObject? {
         val target = url.toHttpUrl()
         val text = if (target.isHttps) {
-            secureRequest(target, body, auth)
+            secureRequest(target, body, auth, upload = upload)
         } else {
-            cleartextRequest(target, body, auth)
+            cleartextRequest(target, body, auth, upload = upload)
         }
         return try {
             Json.parseToJsonElement(text) as? JsonObject
@@ -257,9 +273,11 @@ class TorrentServerClient(
         body: String?,
         auth: String?,
         client: OkHttpClient = https,
+        upload: MultipartBody? = null,
     ): String {
         val request = Request.Builder().url(url)
         if (auth != null) request.header("Authorization", auth)
+        if (upload != null) request.post(upload)
         if (body != null) request.post(body.toRequestBody("application/json".toMediaType()))
         return client.newCall(request.build()).readCancellable { response ->
             if (!response.isSuccessful) throw TorrentHttpException(response.code)
@@ -272,23 +290,23 @@ class TorrentServerClient(
         body: String?,
         auth: String?,
         timeout: Int = READ_MS,
-    ): String =
-        LanHttpClient(CONNECT_MS, timeout, https.dns).request(url, body, auth) { status, input ->
-            if (status !in
-                MIN_SUCCESS..MAX_SUCCESS
-            ) {
-                throw TorrentHttpException(status)
-            }
+        upload: MultipartBody? = null,
+    ): String {
+        val client = LanHttpClient(CONNECT_MS, timeout, https.dns)
+        return client.request(url, body, auth, upload) { code, input ->
+            if (code !in MIN_SUCCESS..MAX_SUCCESS) throw TorrentHttpException(code)
             readBody(input)
         }
+    }
 }
 
 private suspend fun TorrentServerClient.observeStats(
     endpoint: ServerEndpoint,
-    hash: String,
+    file: TorrentFile,
     onProgress: (StreamProgress.Stats) -> Unit,
 ) {
     val matrix = endpoint.client == TorrServeClient.MATRIX
+    val hash = file.hash
     val url = if (matrix) {
         "${endpoint.baseUrl}/torrents"
     } else {
@@ -298,24 +316,28 @@ private suspend fun TorrentServerClient.observeStats(
     val body = if (matrix) """{"action":"get","hash":"$hash"}""" else null
     // Статистика необязательна. Поток уже можно передать плееру.
     val auth = if (matrix) endpoint.authorization else null
+    val milestones = BufferMilestones(coroutineContext[TorrServeTrace])
     while (true) {
         val stats = try {
-            requestJson(url, body, auth)?.streamStats(matrix)
+            requestJson(url, body, auth)?.streamStats(matrix, file.index)
         } catch (_: IOException) {
             null
         }
-        if (stats != null) onProgress(stats)
+        if (stats != null) {
+            milestones.observe(stats)
+            onProgress(stats)
+        }
         delay(PEER_REFRESH_MS)
     }
 }
 
-private suspend fun TorrentServerClient.addHash(
+private suspend fun TorrentServerClient.addFile(
     endpoint: ServerEndpoint,
     link: String,
     title: String,
     poster: String,
     save: Boolean,
-): String? {
+): TorrentFile? {
     val base = endpoint.baseUrl
     val matrix = endpoint.client == TorrServeClient.MATRIX
     val payload = buildJsonObject {
@@ -329,18 +351,30 @@ private suspend fun TorrentServerClient.addHash(
     val path = if (matrix) "torrents" else "api/torrents"
     val auth = if (matrix) endpoint.authorization else null
     val trace = coroutineContext[TorrServeTrace]
-    val hash = try {
-        requestJson("$base/$path", payload.toString(), auth)?.field("hash")
+    trace?.event("Add torrent: started")
+    val added = try {
+        requestJson("$base/$path", payload.toString(), auth)
+    } catch (error: TorrentHttpException) {
+        val directLink = matrix && link.startsWith("https://", ignoreCase = true)
+        val rejected = error.status == HttpURLConnection.HTTP_BAD_REQUEST
+        if (!directLink || !rejected || downloader == null) {
+            trace?.failure("Add torrent", error)
+            throw error
+        }
+        trace?.event("MatriX: link rejected, uploading torrent")
+        uploadTorrent(endpoint, link, title, poster, save)
     } catch (error: IOException) {
         trace?.failure("Add torrent", error)
         throw error
     }
+    val hash = added?.field("hash")
     if (hash.isNullOrBlank() || (matrix && !hash.matches(Regex("[0-9a-fA-F]{40}")))) {
         trace?.event("Add torrent: invalid response")
         return null
     }
     trace?.event("Add torrent: OK")
-    return hash
+    val index = if (matrix) resolveVideoIndex(endpoint, hash, added) else 1
+    return TorrentFile(hash, index)
 }
 
 private suspend fun OkHttpClient.secureEcho(base: String, auth: String?): MatrixProbe {
@@ -361,7 +395,7 @@ private fun JsonObject.isMatrixSettings(): Boolean =
 
 private fun JsonObject.field(name: String): String? = (this[name] as? JsonPrimitive)?.contentOrNull
 
-internal fun JsonObject.streamStats(matrix: Boolean): StreamProgress.Stats {
+internal fun JsonObject.streamStats(matrix: Boolean, index: Int? = null): StreamProgress.Stats {
     // MatriX omits zero counters. Missing SiLO fields are unknown.
     val omitZero = matrix && field("hash") != null
     fun counter(name: String): Long? = if (omitZero && name !in this) {
@@ -372,8 +406,9 @@ internal fun JsonObject.streamStats(matrix: Boolean): StreamProgress.Stats {
 
     val speed = field("download_speed")?.toDoubleOrNull()
         ?.takeIf { it.isFinite() && it >= 0 }?.toLong()
+    val selected = index ?: if (matrix) videoIndex() else 1
     val file = (this["file_stats"] as? JsonArray)?.filterIsInstance<JsonObject>()
-        ?.firstOrNull { it.field("id") == "1" }
+        ?.firstOrNull { it.field("id")?.toIntOrNull() == selected }
     return StreamProgress.Stats(
         peers = counter("active_peers")?.toIntExactOrNull(),
         seeds = counter("connected_seeders")?.toIntExactOrNull(),
@@ -387,7 +422,7 @@ internal fun JsonObject.streamStats(matrix: Boolean): StreamProgress.Stats {
         } else {
             null
         },
-        gettingInfo = matrix && field("stat_string") == "Torrent getting info",
+        gettingInfo = matrix && gettingInfo,
     )
 }
 

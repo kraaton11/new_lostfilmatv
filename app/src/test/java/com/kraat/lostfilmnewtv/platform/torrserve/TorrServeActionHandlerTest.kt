@@ -343,6 +343,54 @@ class TorrServeActionHandlerTest {
     }
 
     @Test
+    fun matrixRetriesRejectedLinkWithTorrentFile() = runBlocking {
+        MockWebServer().use { server ->
+            val bytes = SampleTorrent.bytes()
+            val hash = SampleTorrent.infoHash()
+            server.enqueue(MockResponse().setResponseCode(400))
+            server.enqueue(MockResponse().setBody("""{"hash":"$hash"}"""))
+            val downloader = RecordingDownloader(bytes)
+            val client = TorrentServerClient(OkHttpClient(), downloader = downloader)
+            val endpoint = ServerEndpoint(
+                server.url("/").toString().trimEnd('/'),
+                TorrServeClient.MATRIX,
+            )
+            val stream = client.addTorrentAndGetStreamUrl(
+                endpoint,
+                "https://example.org/test.torrent",
+                "Title",
+                "",
+            )
+            assertEquals(server.url("/stream?link=$hash&index=1&play").toString(), stream)
+            assertEquals("/torrents", server.takeRequest().path)
+            val upload = server.takeRequest()
+            assertEquals("/torrent/upload", upload.path)
+            assertTrue(upload.getHeader("Content-Type")!!.startsWith("multipart/form-data"))
+            assertTrue(upload.body.indexOf(okio.ByteString.of(*bytes)) >= 0)
+            assertTrue(upload.body.readUtf8().contains("name=\"save\""))
+        }
+    }
+
+    @Test
+    fun matrixPreloadUploadOmitsSaveAndRejectsUnrelatedHash() = runBlocking {
+        MockWebServer().use { server ->
+            server.enqueue(MockResponse().setResponseCode(400))
+            server.enqueue(MockResponse().setBody("""{"hash":"${"a".repeat(40)}"}"""))
+            val downloader = RecordingDownloader(SampleTorrent.bytes())
+            val client = TorrentServerClient(OkHttpClient(), downloader = downloader)
+            val endpoint = ServerEndpoint(
+                server.url("/").toString().trimEnd('/'),
+                TorrServeClient.MATRIX,
+            )
+            assertNull(client.preloadNext(endpoint, "https://example.org/test.torrent", "", ""))
+            assertEquals("/torrents", server.takeRequest().path)
+            val upload = server.takeRequest()
+            assertEquals("/torrent/upload", upload.path)
+            assertTrue(!upload.body.readUtf8().contains("name=\"save\""))
+        }
+    }
+
+    @Test
     fun matrixStreamsDirectlyWithoutInstalledClient() = runBlocking {
         val auth = okhttp3.Credentials.basic("viewer", "test-password")
         MockWebServer().use { server ->

@@ -122,3 +122,26 @@ internal class TorrServeTrace : AbstractCoroutineContextElement(Key) {
         }
     }
 }
+
+internal fun TorrServeTrace.bufferStats(stats: StreamProgress.Stats) {
+    event(
+        "Buffer: peers=${stats.peers}, seeds=${stats.seeds}, " +
+            "bytesPerSecond=${stats.bytesPerSecond}, cachedBytes=${stats.cachedBytes}",
+    )
+}
+
+internal class BufferMilestones(private val trace: TorrServeTrace?) {
+    private var connected = false
+    private var downloaded = false
+
+    fun observe(stats: StreamProgress.Stats) {
+        if (!connected && (stats.peers ?: 0) > 0) {
+            connected = true
+            trace?.event("Buffer: first active peer")
+        }
+        if (!downloaded && (stats.cachedBytes ?: 0) > 0) {
+            downloaded = true
+            trace?.event("Buffer: first cached bytes")
+        }
+    }
+}

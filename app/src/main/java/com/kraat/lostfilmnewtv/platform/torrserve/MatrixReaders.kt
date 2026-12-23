@@ -40,7 +40,7 @@ internal suspend fun TorrentServerClient.awaitLastPieces(endpoint: ServerEndpoin
             "${endpoint.baseUrl}/cache",
             """{"action":"get","hash":"$hash"}""",
             endpoint.authorization,
-        ) ?: break
+        ) ?: throw IOException("Missing MatriX cache status")
         if (readers.approachingEnd(cache)) return
         idle = if ((cache["Readers"] as? JsonArray).isNullOrEmpty()) idle + 1 else 0
     }
@@ -53,11 +53,11 @@ private const val KEEP_POLLS = 18
 internal suspend fun TorrentServerClient.keepPreload(endpoint: ServerEndpoint, hash: String) {
     repeat(KEEP_POLLS) {
         delay(POLL_MS)
-        if (preloadStatus(endpoint, hash) == null) return
+        if (torrentStatus(endpoint, hash) == null) return
     }
 }
 
-private suspend fun TorrentServerClient.preloadStatus(
+internal suspend fun TorrentServerClient.torrentStatus(
     endpoint: ServerEndpoint,
     hash: String,
 ): JsonObject? {
@@ -74,14 +74,15 @@ private const val CHECK_TIMEOUT_MS = 1500L
 internal suspend fun TorrentServerClient.preloadedStream(
     endpoint: ServerEndpoint,
     hash: String,
+    index: Int? = null,
 ): String? = try {
     withTimeoutOrNull(CHECK_TIMEOUT_MS) {
-        if (saveTorrents()) return@withTimeoutOrNull null
-        val status = preloadStatus(endpoint, hash) ?: return@withTimeoutOrNull null
-        val working = (status["stat_string"] as? JsonPrimitive)?.content == "Torrent working"
-        val preload = status.streamStats(matrix = true).preload
-        if (working && preload != null && preload.bytes >= preload.target) {
-            "${endpoint.baseUrl}/stream?link=$hash&index=1&play"
+        val status = torrentStatus(endpoint, hash) ?: return@withTimeoutOrNull null
+        val selected = index ?: status.videoIndex()
+        val preload = status.streamStats(matrix = true, index = selected).preload
+        if (status.working && preload != null && preload.bytes >= preload.target) {
+            val save = if (saveTorrents()) "&save" else ""
+            "${endpoint.baseUrl}/stream?link=$hash&index=$selected&play$save"
         } else {
             null
         }

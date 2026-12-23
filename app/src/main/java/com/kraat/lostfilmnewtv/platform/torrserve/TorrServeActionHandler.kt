@@ -29,8 +29,10 @@ class TorrServeActionHandler(
         poster: String,
         start: (android.content.Intent) -> Unit,
     ): Boolean {
-        val url = builder.build(rawUrl) ?: return false
-        if (clientResolver == null || TorrServeClient.MATRIX !in resolveClients()) return false
+        val url = builder.build(rawUrl)
+        if (url == null || clientResolver == null || TorrServeClient.MATRIX !in resolveClients()) {
+            return false
+        }
         val prepared = prepareTorrentFile(context, url)
         val tagged = if (title.isNotBlank()) "[LF] $title" else ""
         return launcher.launchMatrixForResult(context, prepared, tagged, poster, start)
@@ -128,7 +130,9 @@ class TorrServeActionHandler(
     }
 
     internal suspend fun serverLink(server: TorrServeClient, builtUrl: String): String? {
-        if (server == TorrServeClient.MATRIX && builtUrl.startsWith("https://", ignoreCase = true)) {
+        if (server == TorrServeClient.MATRIX &&
+            builtUrl.startsWith("https://", ignoreCase = true)
+        ) {
             return builtUrl
         }
         return serverMagnet(builtUrl)

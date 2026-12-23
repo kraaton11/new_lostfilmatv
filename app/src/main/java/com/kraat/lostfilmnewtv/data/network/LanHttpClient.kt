@@ -10,8 +10,10 @@ import java.net.UnknownHostException
 import java.util.concurrent.TimeUnit
 import okhttp3.Dns
 import okhttp3.HttpUrl
+import okhttp3.MultipartBody
 import okio.BufferedSource
 import okio.buffer
+import okio.sink
 import okio.source
 
 internal object LanAddressPolicy {
@@ -55,9 +57,11 @@ internal class LanHttpClient(
         url: HttpUrl,
         body: String? = null,
         authorization: String? = null,
+        upload: MultipartBody? = null,
         read: (Int, BufferedSource) -> T,
     ): T {
         require(!url.isHttps)
+        require(upload == null || (body == null && url.encodedPath == "/torrent/upload"))
         // Public HTTP is limited to the configured MatriX API without Basic credentials.
         val address = LanAddressPolicy.selectServer(
             dns.lookup(url.host),
@@ -69,8 +73,13 @@ internal class LanHttpClient(
             socket.connect(InetSocketAddress(address, url.port), connectMs)
             socket.soTimeout = readMs
             val output = socket.getOutputStream()
-            output.write(requestHeader(url, body, authorization).toByteArray())
+            output.write(requestHeader(url, body, authorization, upload).toByteArray())
             if (body != null) output.write(body.toByteArray())
+            if (upload != null) {
+                val sink = output.sink().buffer()
+                upload.writeTo(sink)
+                sink.flush()
+            }
             output.flush()
             val input = socket.source().buffer()
             input.timeout().deadline(readMs.toLong(), TimeUnit.MILLISECONDS)
@@ -82,8 +91,13 @@ internal class LanHttpClient(
         }
     }
 
-    private fun requestHeader(url: HttpUrl, body: String?, authorization: String?) = buildString {
-        val method = if (body == null) "GET" else "POST"
+    private fun requestHeader(
+        url: HttpUrl,
+        body: String?,
+        authorization: String?,
+        upload: MultipartBody?,
+    ) = buildString {
+        val method = if (body == null && upload == null) "GET" else "POST"
         val host = if (':' in url.host) "[${url.host}]" else url.host
         val query = url.encodedQuery?.let { "?$it" }.orEmpty()
         append("$method ${url.encodedPath}$query HTTP/1.0\r\n")
@@ -95,6 +109,10 @@ internal class LanHttpClient(
         if (authorization != null) {
             require('\r' !in authorization && '\n' !in authorization)
             append("Authorization: $authorization\r\n")
+        }
+        if (upload != null) {
+            append("Content-Type: ${upload.contentType()}\r\n")
+            append("Content-Length: ${upload.contentLength()}\r\n")
         }
         if (body != null) {
             append("Content-Type: application/json; charset=utf-8\r\n")

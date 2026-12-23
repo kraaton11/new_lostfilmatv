@@ -56,7 +56,7 @@ class TorrServeLauncher(
         title: String,
         poster: String,
         client: TorrServeClient,
-    ): Boolean = launchClient(context, torrServeUrl, title, poster, client, null)
+    ): Boolean = context.launchClient(torrServeUrl, title, poster, client, null)
 
     override suspend fun launchMatrixForResult(
         context: Context,
@@ -64,10 +64,9 @@ class TorrServeLauncher(
         title: String,
         poster: String,
         start: (Intent) -> Unit,
-    ): Boolean = launchClient(context, torrServeUrl, title, poster, TorrServeClient.MATRIX, start)
+    ): Boolean = context.launchClient(torrServeUrl, title, poster, TorrServeClient.MATRIX, start)
 
-    private suspend fun launchClient(
-        context: Context,
+    private suspend fun Context.launchClient(
         torrServeUrl: String,
         title: String,
         poster: String,
@@ -87,7 +86,7 @@ class TorrServeLauncher(
                 Log.d(TAG, "Launching TorrServe with torrent content uri")
                 setDataAndType(uri, TORRENT_MIME_TYPE)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                clipData = ClipData.newUri(context.contentResolver, "torrent", uri)
+                clipData = ClipData.newUri(contentResolver, "torrent", uri)
             } else {
                 Log.d(TAG, "Launching TorrServe with ${uri.scheme} uri")
                 data = uri
@@ -99,12 +98,12 @@ class TorrServeLauncher(
                 putExtra(EXTRA_ACTION, ACTION_PLAY)
             }
         }
-        if (start == null && context !is android.app.Activity) {
+        if (start == null && this@launchClient !is android.app.Activity) {
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         try {
-            if (context.packageManager.queryIntentActivities(intent, 0).isNotEmpty()) {
-                if (start != null) start(intent) else context.startActivity(intent)
+            if (packageManager.queryIntentActivities(intent, 0).isNotEmpty()) {
+                if (start != null) start(intent) else startActivity(intent)
                 true
             } else {
                 false

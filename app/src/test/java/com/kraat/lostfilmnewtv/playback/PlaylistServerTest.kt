@@ -117,6 +117,20 @@ class PlaylistServerTest {
     }
 
     @Test
+    fun resumeRangeRedirectsOpenStreamWithoutReadingVideo() = runBlocking {
+        MockWebServer().use { matrix ->
+            matrix.enqueue(MockResponse().setResponseCode(503))
+            val url = matrix.url("/stream").toString()
+            val stream = MatrixStream(OkHttpClient()).prepare(url, null)
+            val output = ByteArrayOutputStream()
+            stream(output, "bytes=155189248-", false)
+            assertEquals(0, matrix.requestCount)
+            assertTrue(output.toString().startsWith("HTTP/1.1 302"))
+            assertTrue(output.toString().contains("Location: $url\r\n"))
+        }
+    }
+
+    @Test
     fun proxyFailureReportsStatusWithoutStreamOrCredentials() = runBlocking {
         MockWebServer().use { matrix ->
             matrix.enqueue(MockResponse().setResponseCode(401))

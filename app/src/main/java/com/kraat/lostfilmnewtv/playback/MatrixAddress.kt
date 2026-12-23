@@ -15,8 +15,10 @@ private val torrentHash = Regex("[0-9a-fA-F]{40}")
 internal fun matrixStreamOrigin(result: ActivityResult): String? {
     val data = result.data
     val stream = data?.dataString?.toHttpUrlOrNull() ?: return null
-    val valid = result.resultCode == Activity.RESULT_OK && data.action == Intent.ACTION_VIEW &&
-        stream.username.isEmpty() && stream.password.isEmpty() &&
+    val valid = result.resultCode == Activity.RESULT_OK &&
+        data.action == Intent.ACTION_VIEW &&
+        stream.username.isEmpty() &&
+        stream.password.isEmpty() &&
         stream.encodedPath.startsWith("/stream/") &&
         torrentHash.matches(stream.queryParameter("link").orEmpty()) &&
         (stream.queryParameter("index")?.toIntOrNull() ?: 0) > 0
@@ -28,8 +30,8 @@ internal suspend fun learnMatrixAddress(
     preferences: PlaybackPreferencesStore,
     client: TorrentServerClient,
 ): Boolean {
-    val base = matrixStreamOrigin(result) ?: return false
-    if (!preferences.needsMatrixAddress()) return false
+    val base = matrixStreamOrigin(result)
+    if (base == null || !preferences.needsMatrixAddress()) return false
     val probe = withContext(Dispatchers.IO) {
         val echo = client.probeMatrix(base)
         if (echo.available) echo else client.probeMatrixSettings(echo, null)

@@ -10,8 +10,8 @@ import com.kraat.lostfilmnewtv.data.model.ReleaseDetails
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeTrace
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -34,7 +34,14 @@ class ViewingProgressTest {
         val prefs = PlaybackPreferencesStore(context, "diagnostics-${System.nanoTime()}")
         prefs.awaitInitialRead()
         val details = ReleaseDetails(
-            "/private/", ReleaseKind.MOVIE, "private", null, null, "", "", fetchedAt = 1,
+            "/private/",
+            ReleaseKind.MOVIE,
+            "private",
+            null,
+            null,
+            "",
+            "",
+            fetchedAt = 1,
         )
         val trace = TorrServeTrace()
         Dispatchers.setMain(UnconfinedTestDispatcher())

@@ -36,7 +36,7 @@ class MatrixPreloadTest {
                     "preload_size":32,"preloaded_bytes":34}"""
                 server.reply("POST /torrents", status, "get")
             }
-            val id = matrix.preloadNext(endpoint, "magnet:test", "test", "")
+            val id = matrix.preloadNext(endpoint, "magnet:test", "test", "")?.hash
             assertEquals(hash, id)
             PlaylistServer(2, redirect("http://127.0.0.1/first")) {
                 matrix.preloadedStream(endpoint, requireNotNull(id))?.let(::redirect)
