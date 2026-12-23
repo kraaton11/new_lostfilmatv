@@ -120,13 +120,12 @@
     <string name="settings_quality_economy">Economy</string>
     <string name="settings_marking_auto">Automatically mark as watched</string>
     <string name="settings_auto_next">Automatically play the next episode</string>
-    <string name="settings_auto_next_desc">ViMu and MatriX only. To see loading progress, allow LostFilm to display over other apps. For automatic watched marks, grant LostFilm notification access in Android settings.</string>
-    <string name="vimu_no_access">Automatic watched marks are unavailable. Grant LostFilm notification access in Android settings.</string>
+    <string name="settings_auto_next_desc">ViMu and MatriX only. To see loading progress, allow LostFilm to display over other apps.</string>
     <string name="vimu_playlist">ViMu playlist</string>
     <string name="playlist_torrent">Fetching torrent</string>
     <string name="playlist_connecting">Connecting to TorrServe</string>
     <string name="vimu_error">Could not play the episode in ViMu</string>
-    <string name="settings_marking_auto_desc">LostFilm will mark the episode as watched when you return from the player</string>
+    <string name="settings_marking_auto_desc">For ViMu playlists, mark the last episode when it finishes. For regular playback, mark the episode on return after at least 10 minutes.</string>
     <string name="settings_marking_disabled_desc">Mark watched manually from the details screen</string>
     <string name="settings_torrserve_title">TorrServe</string>
     <string name="settings_torrserve_address_label">Server address</string>
@@ -501,8 +500,7 @@
     <string name="resume_hint_rewind">Playback resumes 5 seconds before where you left off</string>
     <string name="resume_removed">Removed from Continue Watching · Press Back to undo</string>
     <string name="resume_setting">Remember playback position</string>
-    <string name="resume_description">Save ViMu progress on this TV</string>
+    <string name="resume_description">Save your position on this TV if ViMu returns it on exit</string>
     <string name="resume_clear">Clear playback progress</string>
     <string name="resume_confirm">Delete all saved positions on this TV? LostFilm history and watched marks will stay unchanged.</string>
-    <string name="resume_access">Allow notification access for live progress. Saving on exit depends on the ViMu result.</string>
 </resources>

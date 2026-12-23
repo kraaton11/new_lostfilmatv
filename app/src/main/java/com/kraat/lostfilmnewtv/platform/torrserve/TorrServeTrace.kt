@@ -25,7 +25,25 @@ internal class TorrServeTrace : AbstractCoroutineContextElement(Key) {
     // Only fixed descriptions, numeric counters and normalized endpoints belong here.
     @Synchronized
     fun event(description: String) {
+        // Keep launch context and recent events even if a player retries indefinitely.
+        if (lines.size >= MAX_LINES) lines.removeAt(KEEP_FIRST)
         lines.add("+${start.elapsedNow().inWholeMilliseconds} ms  $description")
+    }
+
+    private var playerStart: kotlin.time.TimeMark? = null
+
+    fun vimuLaunching(startFrom: Int) {
+        playerStart = TimeSource.Monotonic.markNow()
+        event("ViMu: launching, startFromMs=$startFrom")
+    }
+
+    fun vimuReturned(code: Int, index: Int, position: Int?, duration: Int?) {
+        val elapsed = playerStart?.elapsedNow()?.inWholeMilliseconds
+        val item = if (index >= 0) (index + 1).toString() else "unknown"
+        event(
+            "ViMu: returned, code=$code, item=$item, elapsedMs=${elapsed ?: "unknown"}, " +
+                "positionMs=${position ?: "missing"}, durationMs=${duration ?: "missing"}",
+        )
     }
 
     fun launchResult(result: TorrServeOpenResult) = event(
@@ -82,6 +100,8 @@ internal class TorrServeTrace : AbstractCoroutineContextElement(Key) {
     }
 
     companion object Key : CoroutineContext.Key<TorrServeTrace> {
+        private const val MAX_LINES = 256
+        private const val KEEP_FIRST = 16
         private val VERSION = Regex("""v?\d{1,6}(\.\d{1,6}){0,3}""")
 
         @Volatile

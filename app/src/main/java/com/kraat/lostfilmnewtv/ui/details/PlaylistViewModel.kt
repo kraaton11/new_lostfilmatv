@@ -27,26 +27,25 @@ import com.kraat.lostfilmnewtv.platform.torrserve.TorrentServerClient
 import com.kraat.lostfilmnewtv.playback.MatrixStream
 import com.kraat.lostfilmnewtv.playback.PlaybackPreferencesStore
 import com.kraat.lostfilmnewtv.playback.PlaybackQualityPreference
-import com.kraat.lostfilmnewtv.playback.PlaylistProgress
 import com.kraat.lostfilmnewtv.playback.PlaylistServer
 import com.kraat.lostfilmnewtv.playback.PlaylistService
 import com.kraat.lostfilmnewtv.playback.PositionTracker
 import com.kraat.lostfilmnewtv.playback.StreamResponse
-import com.kraat.lostfilmnewtv.playback.VIMU
 import com.kraat.lostfilmnewtv.playback.ViewingProgress
-import com.kraat.lostfilmnewtv.playback.VimuSessions
 import com.kraat.lostfilmnewtv.playback.WatchedMarkingMode
 import com.kraat.lostfilmnewtv.playback.playlistFrom
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
+import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+private const val VIMU = "net.gtvbox.videoplayer"
 private const val VIMU_ERROR = 4
 
 internal data class PlaybackRequest(
@@ -175,7 +174,6 @@ internal class PlaylistViewModel @Inject constructor(
     private var overlay: PlaylistOverlay? = null
     private var overlayJob: Job? = null
     private var server: PlaylistServer? = null
-    private var sessions: VimuSessions? = null
     private var finish: ((ActivityResult) -> Unit)? = null
 
     private suspend fun episodes(selected: ReleaseDetails): List<PlaylistEpisode> {
@@ -239,7 +237,7 @@ internal class PlaylistViewModel @Inject constructor(
         }
         local.start()
         context.startForegroundService(service)
-        observe(names, local, loaded, mark, request)
+        prepareResultHandler(local.urls, loaded, mark, request.restart)
         intent.putExtra("startfrom", request.startFrom)
         intent.putExtra("forceresume", false)
         intent.putStringArrayListExtra("asusfilelist", local.urls)
@@ -254,12 +252,13 @@ internal class PlaylistViewModel @Inject constructor(
         launch: (Intent) -> Unit,
     ): Boolean {
         val player = playerIntent(context) ?: return false
-        val trace = kotlin.coroutines.coroutineContext[TorrServeTrace]
+        val trace = coroutineContext[TorrServeTrace]
         trace?.event("ViMu: preparing")
         return try {
             val ready = prepare(request, player, onProgress, mark)
             if (ready) {
                 trace?.event("ViMu: playlist ready")
+                trace?.vimuLaunching(request.startFrom)
                 launch(player.first)
             }
             ready
@@ -276,55 +275,32 @@ internal class PlaylistViewModel @Inject constructor(
         }
     }
 
-    private fun observe(
-        names: List<String>,
-        local: PlaylistServer,
+    private suspend fun prepareResultHandler(
+        urls: List<String>,
         loaded: Map<Int, ReleaseDetails>,
         mark: suspend (String, String) -> Unit,
-        request: PlaybackRequest,
+        restart: Boolean,
     ) {
-        val progress = PlaylistProgress(names.lastIndex)
-        fun confirm(index: Int?) {
-            val details = index?.let(loaded::get) ?: return
-            val id = details.playEpisodeId ?: return
-            if (preferences.readWatchedMarkingMode() == WatchedMarkingMode.AUTO) {
-                viewModelScope.launch { mark(details.detailsUrl, id) }
-            }
+        val trace = coroutineContext[TorrServeTrace]
+        val tracker = PositionTracker(urls.lastIndex, restart, trace) { index, position, duration ->
+            loaded[index]?.let { viewing.save(it, position, duration, trace) }
         }
-        val tracker =
-            PositionTracker(names.lastIndex, request.startFrom, request.restart) {
-                    index,
-                    position,
-                    duration,
-                ->
-                loaded[index]?.let { viewing.save(it, position, duration) }
-            }
-        val watcher = VimuSessions(context) { title, position, duration, time, paused ->
-            val index = names.indexOf(title)
-            if (loaded.containsKey(index)) {
-                tracker.sample(index, position, duration, time, paused)
-                if (!paused) confirm(progress.started(index))
-            }
-        }
-        startWatcher(watcher)
-        finish = { result ->
+        finish = handle@{ result ->
             val data = result.data
             val url = data?.getStringExtra("url") ?: data?.dataString
-            val index = if (url == null && names.size == 1) 0 else local.urls.indexOf(url)
-            val position = data?.getIntExtra("position", 0) ?: 0
-            val duration = data?.getIntExtra("duration", 0) ?: 0
-            if (tracker.finish(result.resultCode, index, position, duration)) {
-                confirm(progress.started(index))
-                confirm(progress.finished(result.resultCode, index, position, duration))
+            val index = if (url == null && urls.size == 1) 0 else urls.indexOf(url)
+            val position = data?.takeIf { it.hasExtra("position") }?.getIntExtra("position", 0)
+            val duration = data?.takeIf { it.hasExtra("duration") }?.getIntExtra("duration", 0)
+            trace?.vimuReturned(result.resultCode, index, position, duration)
+            val details = loaded[index] ?: run {
+                trace?.event("Position: skipped, item not identified or not loaded")
+                return@handle
             }
-        }
-    }
-
-    private fun startWatcher(watcher: VimuSessions) {
-        if (watcher.start()) {
-            sessions = watcher
-        } else {
-            Toast.makeText(context, R.string.resume_access, Toast.LENGTH_LONG).show()
+            val completed = tracker.finish(result.resultCode, index, position ?: 0, duration ?: 0)
+            val id = details.playEpisodeId ?: return@handle
+            if (completed && preferences.readWatchedMarkingMode() == WatchedMarkingMode.AUTO) {
+                viewModelScope.launch { mark(details.detailsUrl, id) }
+            }
         }
     }
 
@@ -345,8 +321,6 @@ internal class PlaylistViewModel @Inject constructor(
         overlay?.hide()
         overlay = null
         finish = null
-        sessions?.close()
-        sessions = null
         server?.close()
         server = null
         context.stopService(service)

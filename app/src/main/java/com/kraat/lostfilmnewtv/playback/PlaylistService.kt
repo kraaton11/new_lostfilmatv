@@ -5,11 +5,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.Service
 import android.content.Intent
-import android.service.notification.NotificationListenerService
 import com.kraat.lostfilmnewtv.R
-
-// Android requires an enabled listener to access MediaSessionManager. No notification callbacks.
-class VimuNotificationListener : NotificationListenerService()
 
 private const val PLAYLIST_NOTIFICATION = 731
 

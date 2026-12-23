@@ -358,10 +358,12 @@ private fun SelectionHeader(
     }
     val item = if (progress != null) {
         selected?.copy(
-            availabilityLabel = stringResource(
-                R.string.resume_left,
-                playbackTime(progress.duration - progress.position),
-            ),
+            availabilityLabel = if (progress.duration > 0) {
+                val remaining = progress.duration - progress.position
+                stringResource(R.string.resume_left, playbackTime(remaining))
+            } else {
+                stringResource(R.string.resume_at, playbackTime(progress.position))
+            },
         )
     } else {
         selected

@@ -5,7 +5,8 @@ import com.kraat.lostfilmnewtv.data.model.SeriesGuideEpisode
 import com.kraat.lostfilmnewtv.data.model.SeriesGuideSeason
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class EpisodePlaylistTest {
@@ -41,28 +42,12 @@ class EpisodePlaylistTest {
     }
 
     @Test
-    fun onlyMarksPreviousPlayingEpisodeOnceOnForwardChange() {
-        val progress = PlaylistProgress(3)
-        assertNull(progress.started(0))
-        assertNull(progress.started(0))
-        assertNull(progress.started(-1))
-        assertEquals(0, progress.started(1))
-        assertNull(progress.started(0))
-        assertNull(progress.started(1))
-        assertEquals(1, progress.started(3))
-        assertNull(progress.finished(0, 3, 100, 100))
-        assertNull(progress.finished(4, 3, 100, 100))
-        assertNull(progress.finished(2, 3, 0, 14000))
-        assertNull(progress.finished(2, 2, 14007, 14000))
-        assertEquals(3, progress.finished(2, 3, 14007, 14000))
-        assertNull(progress.finished(1, 3, 0, 0))
-    }
-
-    @Test
-    fun completionWithoutPlayingIsIgnored() {
-        val progress = PlaylistProgress(1)
-        assertNull(progress.finished(1, 1, 0, 0))
-        progress.started(1)
-        assertEquals(1, progress.finished(1, 1, 0, 0))
+    fun completionRequiresEndCodeOrPositionWithinTolerance() {
+        assertTrue(vimuCompleted(1, 0, 0))
+        assertTrue(vimuCompleted(2, 13500, 14000))
+        assertFalse(vimuCompleted(2, 13499, 14000))
+        assertFalse(vimuCompleted(2, 0, 14000))
+        assertFalse(vimuCompleted(0, 100, 100))
+        assertFalse(vimuCompleted(4, 100, 100))
     }
 }

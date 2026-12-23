@@ -6,7 +6,11 @@ import androidx.test.core.app.ApplicationProvider
 import com.kraat.lostfilmnewtv.data.db.ProgressDatabase
 import com.kraat.lostfilmnewtv.data.db.ProgressEntity
 import com.kraat.lostfilmnewtv.data.mirror.LostFilmBaseUrl
+import com.kraat.lostfilmnewtv.data.model.ReleaseDetails
+import com.kraat.lostfilmnewtv.data.model.ReleaseKind
+import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeTrace
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -22,6 +26,40 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class ViewingProgressTest {
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun reportsCompletedWritesAndDisabledProgressWithoutReleaseData() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, ProgressDatabase::class.java).build()
+        val prefs = PlaybackPreferencesStore(context, "diagnostics-${System.nanoTime()}")
+        prefs.awaitInitialRead()
+        val details = ReleaseDetails(
+            "/private/", ReleaseKind.MOVIE, "private", null, null, "", "", fetchedAt = 1,
+        )
+        val trace = TorrServeTrace()
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+        try {
+            val progress = ViewingProgress(db.progress(), prefs, LostFilmBaseUrl())
+            suspend fun checkWrite(position: Long, expected: String) {
+                progress.save(details, position, 90000, trace)
+                withTimeout(5000) {
+                    while (!trace.snapshot().last().endsWith("Position: $expected")) delay(10)
+                }
+            }
+            checkWrite(35000, "saved")
+            assertEquals(35000L, db.progress().find("/private/")?.position)
+            checkWrite(0, "cleared")
+            assertEquals(null, db.progress().find("/private/"))
+            prefs.writeRememberPosition(false).getOrThrow()
+            checkWrite(40000, "disabled")
+            assertEquals(null, db.progress().find("/private/"))
+            assertTrue(trace.snapshot().none { "private" in it })
+        } finally {
+            Dispatchers.resetMain()
+            db.close()
+        }
+    }
+
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
     fun removalCanOnlyRestoreLatestRecordDuringFiveSeconds() = runBlocking {
