@@ -30,6 +30,8 @@ env:
 
 jobs:
   verify:
+    outputs:
+      scope: ${{ steps.scope.outputs.scope }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -38,10 +40,26 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: ${{ github.event_name == 'push' && 2 || 1 }}
+          fetch-depth: ${{ github.event_name == 'workflow_dispatch' && 1 || 2 }}
 
       - name: Test PR verification rules
-        run: bash .github/scripts/test-verified-pr.sh
+        run: |
+          bash .github/scripts/test-verified-pr.sh
+          bash .github/scripts/test-pr-scope.sh
+
+      - name: Select checks for the merge result
+        id: scope
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          scope=full
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            # При переименовании учитываем и старый, и новый путь.
+            scope=$(git diff --no-renames --name-only -z "$BASE_SHA" HEAD | bash .github/scripts/pr-scope.sh)
+          fi
+          echo "scope=$scope" >> "$GITHUB_OUTPUT"
+          echo "Checks: $scope"
 
       - name: Identify tested source tree
         id: tree
@@ -62,6 +80,7 @@ jobs:
           fi
 
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        if: steps.scope.outputs.scope != 'docs'
         with:
           distribution: temurin
           java-version: |
@@ -69,12 +88,15 @@ jobs:
             17
 
       - name: Install Android SDK 37.1
+        if: steps.scope.outputs.scope != 'docs'
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" "build-tools;36.0.0"
 
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        if: steps.scope.outputs.scope != 'docs'
 
       - name: Ensure Gradle wrapper is executable
+        if: steps.scope.outputs.scope != 'docs'
         run: chmod +x gradlew
 
       - name: Check baseline sizes did not grow
@@ -87,11 +109,11 @@ jobs:
           test "$detekt_count" -le 274
 
       - name: Run unit tests and generate coverage
-        if: steps.previous.outputs.verified != 'true'
+        if: steps.scope.outputs.scope != 'docs' && steps.previous.outputs.verified != 'true'
         run: ./gradlew --no-parallel testDebugUnitTest :app:koverHtmlReportDebug :app:koverXmlReportDebug :app:koverVerify
 
       - name: Upload unit test coverage
-        if: steps.previous.outputs.verified != 'true'
+        if: steps.scope.outputs.scope != 'docs' && steps.previous.outputs.verified != 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: debug-unit-test-coverage-${{ steps.tree.outputs.sha }}
@@ -101,17 +123,23 @@ jobs:
           if-no-files-found: error
 
       - name: Run ktlint and detekt
-        if: steps.previous.outputs.verified != 'true'
+        if: steps.scope.outputs.scope != 'docs' && steps.previous.outputs.verified != 'true'
         run: ./gradlew --no-parallel :app:ktlintCheck :app:detekt
 
       - name: Run Android Lint
-        if: steps.previous.outputs.verified != 'true'
+        if: steps.scope.outputs.scope != 'docs' && steps.previous.outputs.verified != 'true'
         run: ./gradlew --no-parallel lint
 
+      - name: Build instrumented tests without starting an emulator
+        if: steps.scope.outputs.scope == 'tests'
+        run: ./gradlew --no-parallel :app:assembleDebugAndroidTest
+
       - name: Build minified release APK
+        if: steps.scope.outputs.scope == 'full'
         run: ./gradlew --no-parallel assembleRelease
 
       - name: Upload release APK for smoke tests
+        if: steps.scope.outputs.scope == 'full'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-smoke-apk
@@ -122,6 +150,7 @@ jobs:
   # Двухуровневая схема без расписания: на PR — только быстрый smoke,
   # на push в main и при ручном запуске — полный instrumented-набор.
   android-tv-tests:
+    if: needs.verify.outputs.scope == 'full'
     needs: verify
     env:
       ANDROID_TV_API: ${{ github.event_name == 'pull_request' && '28' || github.event_name == 'workflow_dispatch' && '34' || '36' }}
