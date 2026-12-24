@@ -157,6 +157,8 @@ class SettingsScreenFocusTest {
         toggle.performSemanticsAction(SemanticsActions.RequestFocus)
         toggle.assertIsSelected().performKeyInput { pressKey(Key.DirectionCenter) }
         toggle.assertIsNotSelected().performKeyInput { pressKey(Key.DirectionDown) }
+        composeRule.onNodeWithTag("settings-sync-position").assertIsFocused()
+            .performKeyInput { pressKey(Key.DirectionDown) }
         composeRule.onNodeWithTag("settings-clear-position").assertIsFocused()
             .performKeyInput { pressKey(Key.DirectionCenter) }
         composeRule.onNodeWithText(
@@ -176,6 +178,8 @@ class SettingsScreenFocusTest {
         history.performKeyInput { pressKey(Key.DirectionUp) }
         composeRule.onNodeWithTag("settings-clear-position").assertIsFocused()
             .performKeyInput { pressKey(Key.DirectionUp) }
+        composeRule.onNodeWithTag("settings-sync-position").assertIsFocused()
+            .performKeyInput { pressKey(Key.DirectionUp) }
         composeRule.onNodeWithTag("settings-remember-position").assertIsFocused()
             .performKeyInput { pressKey(Key.DirectionUp) }
         val next = composeRule.onNodeWithTag("settings-auto-next")
@@ -192,6 +196,8 @@ class SettingsScreenFocusTest {
             .performKeyInput { pressKey(Key.DirectionDown) }
         next.assertIsFocused().performKeyInput { pressKey(Key.DirectionDown) }
         composeRule.onNodeWithTag("settings-remember-position").assertIsFocused()
+            .performKeyInput { pressKey(Key.DirectionDown) }
+        composeRule.onNodeWithTag("settings-sync-position").assertIsFocused()
             .performKeyInput { pressKey(Key.DirectionDown) }
         composeRule.onNodeWithTag("settings-clear-position").assertIsFocused()
             .performKeyInput { pressKey(Key.DirectionDown) }
@@ -260,6 +266,7 @@ class SettingsScreenFocusTest {
             "settings-watched-marking",
             "settings-auto-next",
             "settings-remember-position",
+            "settings-sync-position",
             "settings-clear-position",
             "settings-save-torrents",
         ).forEach { tag ->
