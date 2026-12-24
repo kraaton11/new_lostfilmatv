@@ -24,6 +24,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Border
@@ -34,6 +35,7 @@ import coil3.request.ImageRequest
 import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
 import com.kraat.lostfilmnewtv.data.model.ReleaseSummary
+import com.kraat.lostfilmnewtv.data.model.SPECIAL_EPISODES_SEASON_NUMBER
 import com.kraat.lostfilmnewtv.data.network.PREFER_SERIES_PORTRAIT
 import com.kraat.lostfilmnewtv.ui.theme.FocusBorder
 import com.kraat.lostfilmnewtv.ui.theme.HomeAccentGold
@@ -41,13 +43,13 @@ import com.kraat.lostfilmnewtv.ui.theme.HomeAccentGoldGlow
 import com.kraat.lostfilmnewtv.ui.theme.HomePanelBorder
 import com.kraat.lostfilmnewtv.ui.theme.HomePanelSurfaceStrong
 import com.kraat.lostfilmnewtv.ui.theme.LocalLostFilmColors
+import com.kraat.lostfilmnewtv.ui.theme.LostFilmFocus
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmShapes
 import com.kraat.lostfilmnewtv.ui.theme.PosterTextColor
 import com.kraat.lostfilmnewtv.ui.theme.PosterTextScrim
 import kotlin.math.roundToInt
 
-private val POSTER_CARD_WIDTH = 112.dp
-private val POSTER_CARD_HEIGHT = 172.dp
+internal val PosterCardSize = DpSize(112.dp, 172.dp)
 private const val POSTER_FOCUSED_SCALE = 1.065f
 
 @Composable
@@ -61,13 +63,6 @@ fun PosterCard(
     showReleaseLabel: Boolean = false,
 ) {
     val shape = LostFilmShapes.Medium
-    val borderColor = if (isFocused) FocusBorder else HomePanelBorder.copy(alpha = 0.14f)
-    val highlightWatchedBadge = showReleaseLabel || isFocused
-    val watchedBadgeColor = when {
-        showReleaseLabel -> HomeAccentGold
-        isFocused -> HomeAccentGoldGlow.copy(alpha = 0.86f)
-        else -> HomePanelSurfaceStrong.copy(alpha = 0.86f)
-    }
     val posterRequest = resolveArtworkForDisplay(item.posterUrl)?.let {
         rememberPosterImageRequest(it, preferSeriesPortrait)
     }
@@ -77,7 +72,7 @@ fun PosterCard(
         onLongClick = null,
         modifier = modifier
             .tvLongPressClickable(onLongClick = onLongClick, onClick = onClick)
-            .size(width = POSTER_CARD_WIDTH, height = POSTER_CARD_HEIGHT),
+            .size(PosterCardSize),
         shape = CardDefaults.shape(shape),
         scale = CardDefaults.scale(focusedScale = POSTER_FOCUSED_SCALE),
         glow = CardDefaults.glow(
@@ -92,7 +87,7 @@ fun PosterCard(
                 shape = shape,
             ),
             focusedBorder = Border(
-                border = BorderStroke(2.dp, FocusBorder),
+                border = BorderStroke(LostFilmFocus.Width, FocusBorder),
                 shape = shape,
             ),
         ),
@@ -129,17 +124,7 @@ fun PosterCard(
                     bottom = 9.dp,
                 ),
             )
-            val releaseLabel = if (showReleaseLabel) {
-                if (item.kind ==
-                    ReleaseKind.MOVIE
-                ) {
-                    stringResource(R.string.poster_movie_label)
-                } else {
-                    item.episodeNumber?.let { stringResource(R.string.poster_episode_label, it) }
-                }
-            } else {
-                null
-            }
+            val releaseLabel = if (showReleaseLabel) posterLabel(item) else null
             if (!showReleaseLabel && isFocused) {
                 seasonEpisodeLabel(item)?.let { label ->
                     Box(
@@ -162,8 +147,8 @@ fun PosterCard(
             }
 
             Column(
-                modifier = Modifier.align(Alignment.TopCenter).padding(top = 8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.align(Alignment.TopStart).padding(top = 8.dp, start = 8.dp),
+                horizontalAlignment = Alignment.Start,
             ) {
                 if (releaseLabel != null) {
                     Text(
@@ -175,9 +160,9 @@ fun PosterCard(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier
-                            .widthIn(max = POSTER_CARD_WIDTH - 44.dp)
+                            .widthIn(max = PosterCardSize.width - 34.dp)
                             .testTag("poster-meta:${item.detailsUrl}")
-                            .background(PosterTextScrim, LostFilmShapes.Pill)
+                            .background(PosterTextScrim, LostFilmShapes.Small)
                             .padding(horizontal = 6.dp, vertical = 3.dp),
                     )
                 }
@@ -196,7 +181,7 @@ fun PosterCard(
                         Box(
                             modifier = Modifier
                                 .align(Alignment.TopStart)
-                                .padding(horizontal = 8.dp)
+                                .padding(end = 8.dp)
                                 .background(
                                     HomeAccentGold.copy(alpha = 0.94f),
                                     LostFilmShapes.Pill,
@@ -227,16 +212,12 @@ fun PosterCard(
                         )
                         .then(badgeModifier)
                         .testTag("poster-watched:${item.detailsUrl}")
-                        .background(watchedBadgeColor, LostFilmShapes.Pill),
+                        .background(HomePanelSurfaceStrong.copy(alpha = 0.9f), LostFilmShapes.Pill),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
                         text = "✓",
-                        color = if (highlightWatchedBadge) {
-                            LocalLostFilmColors.current.onAccent
-                        } else {
-                            HomeAccentGoldGlow
-                        },
+                        color = HomeAccentGoldGlow,
                         fontSize = if (showReleaseLabel) 10.sp else 11.sp,
                         lineHeight = 11.sp,
                         fontWeight = FontWeight.Bold,
@@ -264,11 +245,11 @@ private fun rememberPosterImageRequest(
     val density = LocalDensity.current
     val targetWidthPx =
         with(density) {
-            (POSTER_CARD_WIDTH.toPx() * POSTER_FOCUSED_SCALE).roundToInt().coerceAtLeast(1)
+            (PosterCardSize.width.toPx() * POSTER_FOCUSED_SCALE).roundToInt().coerceAtLeast(1)
         }
     val targetHeightPx =
         with(density) {
-            (POSTER_CARD_HEIGHT.toPx() * POSTER_FOCUSED_SCALE).roundToInt().coerceAtLeast(1)
+            (PosterCardSize.height.toPx() * POSTER_FOCUSED_SCALE).roundToInt().coerceAtLeast(1)
         }
 
     return remember(context, posterUrl, targetWidthPx, targetHeightPx, preferSeriesPortrait) {
@@ -295,5 +276,19 @@ private fun seasonEpisodeLabel(item: ReleaseSummary): String? {
         stringResource(R.string.poster_season_episode, seasonNumber, episodeNumber)
     } else {
         null
+    }
+}
+
+@Composable
+private fun posterLabel(item: ReleaseSummary): String? {
+    val episode = item.episodeNumber
+    val season = item.seasonNumber
+    return when {
+        item.kind == ReleaseKind.MOVIE -> stringResource(R.string.poster_movie_label)
+        episode == null -> null
+        season == null -> stringResource(R.string.poster_episode_label, episode)
+        season == SPECIAL_EPISODES_SEASON_NUMBER ->
+            stringResource(R.string.poster_special_label, episode)
+        else -> stringResource(R.string.poster_episode_code, season, episode)
     }
 }

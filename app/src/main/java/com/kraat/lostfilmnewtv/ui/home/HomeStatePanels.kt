@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
 import com.kraat.lostfilmnewtv.data.model.SeriesStatus
+import com.kraat.lostfilmnewtv.ui.components.PosterCardSize
 import com.kraat.lostfilmnewtv.ui.components.ShimmerSkeletonBox
 import com.kraat.lostfilmnewtv.ui.components.TvStatePanel
 import com.kraat.lostfilmnewtv.ui.theme.HomeAccentBlue
@@ -60,7 +61,7 @@ internal fun HomeLoadingSkeleton(
         return
     }
 
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(7.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(HomeSectionSpacing)) {
         ReleaseHeroSkeleton(placeholder)
 
         HomeRailSectionHeader(
@@ -72,14 +73,14 @@ internal fun HomeLoadingSkeleton(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(218.dp)
-                .padding(start = 12.dp, top = 12.dp, end = 10.dp, bottom = 20.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                .height(HomeRailHeight)
+                .padding(HomeRailPadding),
+            horizontalArrangement = Arrangement.spacedBy(HomeRailSpacing),
         ) {
             repeat(8) {
                 ShimmerSkeletonBox(
                     brush = placeholder,
-                    modifier = Modifier.size(width = 112.dp, height = 172.dp),
+                    modifier = Modifier.size(PosterCardSize),
                     shape = LostFilmShapes.Medium,
                     baseColor = HomePanelSurfaceStrong,
                     borderColor = HomePanelBorder.copy(alpha = 0.14f),
@@ -114,13 +115,13 @@ private fun CatalogLoadingSkeleton(
     brush: Brush,
     modifier: Modifier,
 ) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(7.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(HomeSectionSpacing)) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(214.dp)
-                .padding(start = 12.dp, top = 4.dp, end = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+                .height(CatalogInfoHeight)
+                .padding(CatalogInfoPadding),
+            verticalArrangement = Arrangement.spacedBy(CatalogInfoSpacing),
         ) {
             ShimmerSkeletonBox(brush, Modifier.size(420.dp, 30.dp), LostFilmShapes.Medium)
             ShimmerSkeletonBox(brush, Modifier.size(250.dp, 18.dp), LostFilmShapes.Small)
@@ -139,20 +140,20 @@ private fun CatalogLoadingSkeleton(
             seriesStatus = seriesStatus,
         )
         BoxWithConstraints(
-            modifier = Modifier.fillMaxWidth().padding(bottom = 30.dp),
+            modifier = Modifier.fillMaxWidth().padding(bottom = CatalogRailBottom),
             contentAlignment = Alignment.CenterStart,
         ) {
-            val cardWidth = homeCarouselCardWidth(maxWidth, maxHeight)
+            val cardSize = homeCarouselCardSize(maxWidth, maxHeight)
             Row(
-                modifier = Modifier.padding(start = HOME_RAIL_HORIZONTAL_PADDING),
-                horizontalArrangement = Arrangement.spacedBy(cardWidth * -0.15f),
+                modifier = Modifier.padding(start = HomeRailStart),
+                horizontalArrangement = Arrangement.spacedBy(carouselSpacing(cardSize)),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 repeat(3) { index ->
                     ShimmerSkeletonBox(
                         brush = brush,
                         modifier = Modifier
-                            .size(cardWidth, cardWidth * (9f / 16f))
+                            .size(cardSize)
                             .graphicsLayer {
                                 scaleX = if (index == 0) 1f else 0.82f
                                 scaleY = scaleX

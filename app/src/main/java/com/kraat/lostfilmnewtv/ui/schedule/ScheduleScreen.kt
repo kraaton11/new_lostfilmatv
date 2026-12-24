@@ -1,9 +1,7 @@
 package com.kraat.lostfilmnewtv.ui.schedule
 
 import android.view.KeyEvent
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -25,6 +23,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -41,13 +40,15 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -62,22 +63,24 @@ import com.kraat.lostfilmnewtv.ui.components.PosterImage
 import com.kraat.lostfilmnewtv.ui.components.RemoteColorKey
 import com.kraat.lostfilmnewtv.ui.components.ShimmerSkeletonBox
 import com.kraat.lostfilmnewtv.ui.components.TvColorKeyLabel
-import com.kraat.lostfilmnewtv.ui.components.TvStatePanel
+import com.kraat.lostfilmnewtv.ui.components.TvListState
+import com.kraat.lostfilmnewtv.ui.components.TvRetryButton
+import com.kraat.lostfilmnewtv.ui.components.TvStateMessage
 import com.kraat.lostfilmnewtv.ui.components.rememberShimmerSkeletonBrush
 import com.kraat.lostfilmnewtv.ui.components.resolveArtworkForDisplay
+import com.kraat.lostfilmnewtv.ui.home.LostFilmWordmark
 import com.kraat.lostfilmnewtv.ui.home.requestFocusWhenReady
 import com.kraat.lostfilmnewtv.ui.theme.BackgroundPrimary
+import com.kraat.lostfilmnewtv.ui.theme.CompactScreenPadding
 import com.kraat.lostfilmnewtv.ui.theme.DetailsAccentGold
-import com.kraat.lostfilmnewtv.ui.theme.DetailsBackgroundMid
-import com.kraat.lostfilmnewtv.ui.theme.DetailsBackgroundTop
 import com.kraat.lostfilmnewtv.ui.theme.DetailsSurfaceReadable
 import com.kraat.lostfilmnewtv.ui.theme.DetailsTextSecondary
-import com.kraat.lostfilmnewtv.ui.theme.FocusBorder
 import com.kraat.lostfilmnewtv.ui.theme.HomePanelBorder
 import com.kraat.lostfilmnewtv.ui.theme.LocalLostFilmColors
+import com.kraat.lostfilmnewtv.ui.theme.LostFilmFocus
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmShapes
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmTypography
-import com.kraat.lostfilmnewtv.ui.theme.ScreenPadding
+import com.kraat.lostfilmnewtv.ui.theme.PanelBorderWidth
 import com.kraat.lostfilmnewtv.ui.theme.TextPrimary
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -86,9 +89,7 @@ private val fullDateFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("
 private val ScheduleRowShape = LostFilmShapes.Small
 private val ScheduleRowHeight = 74.dp
 private val ScheduleArtworkSize = 54.dp
-private val SchedulePreviewArtworkSize = 104.dp
 private val ScheduleColumnSpacing = 22.dp
-private val SchedulePreviewShape = LostFilmShapes.Large
 
 private data class ScheduleSelectionKey(val date: LocalDate, val targetUrl: String, val index: Int)
 
@@ -177,31 +178,28 @@ fun ScheduleScreen(
                 }
                 true
             }
-            .background(scheduleBackgroundBrush()),
+            .background(BackgroundPrimary),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(ScreenPadding),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                .padding(CompactScreenPadding),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(
-                text = stringResource(R.string.schedule_title),
-                color = TextPrimary,
-                style = LostFilmTypography.ScreenTitle,
-            )
-
             Row(
-                modifier = Modifier,
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                Box(Modifier.weight(1f)) { LostFilmWordmark() }
                 TvColorKeyLabel(
                     stringResource(R.string.schedule_filter_all),
                     RemoteColorKey.Red,
                     selected = !state.favoritesOnly,
-                    modifier = Modifier.focusRequester(allModeRequester),
+                    modifier = Modifier.focusRequester(allModeRequester)
+                        .semantics { selected = !state.favoritesOnly },
                     isFocusable = true,
+                    underlineSelection = true,
                 ) {
                     selectMode(false)
                 }
@@ -209,12 +207,21 @@ fun ScheduleScreen(
                     stringResource(R.string.schedule_filter_favorites),
                     RemoteColorKey.Green,
                     selected = state.favoritesOnly,
-                    modifier = Modifier.focusRequester(favoritesModeRequester),
+                    modifier = Modifier.focusRequester(favoritesModeRequester)
+                        .semantics { selected = state.favoritesOnly },
                     isFocusable = true,
+                    underlineSelection = true,
                 ) {
                     selectMode(true)
                 }
             }
+
+            Text(
+                text = stringResource(R.string.schedule_title),
+                color = TextPrimary,
+                fontSize = 34.sp,
+                fontWeight = FontWeight.Bold,
+            )
 
             when {
                 state.isLoading && state.schedule == null -> {
@@ -222,13 +229,9 @@ fun ScheduleScreen(
                 }
 
                 state.errorMessage != null && state.schedule == null -> {
-                    ScheduleCenteredStatePanel {
-                        Text(
-                            text = state.errorMessage,
-                            color = DetailsTextSecondary,
-                            style = LostFilmTypography.StateMessage,
-                        )
-                        Button(
+                    TvListState {
+                        TvStateMessage(state.errorMessage, DetailsTextSecondary)
+                        TvRetryButton(
                             onClick = {
                                 focusRequest = ScheduleFocusRequest.Retry
                                 onRetry()
@@ -236,28 +239,18 @@ fun ScheduleScreen(
                             modifier = Modifier
                                 .focusRequester(retryRequester)
                                 .testTag("schedule-retry"),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = DetailsAccentGold,
-                            ),
-                        ) {
-                            Text(
-                                stringResource(R.string.action_retry),
-                                color = LocalLostFilmColors.current.onAccent,
-                            )
-                        }
+                        )
                     }
                 }
 
                 !hasScheduleItems -> {
-                    ScheduleCenteredStatePanel {
-                        Text(
+                    TvListState {
+                        TvStateMessage(
                             text = if (state.favoritesOnly) {
                                 stringResource(R.string.schedule_empty_favorites)
                             } else {
                                 stringResource(R.string.schedule_empty_all)
                             },
-                            color = TextPrimary,
-                            style = LostFilmTypography.StateMessage,
                         )
                     }
                 }
@@ -322,9 +315,9 @@ fun ScheduleScreen(
                     ) {
                         LazyColumn(
                             state = listState,
-                            modifier = Modifier.weight(0.58f).fillMaxHeight(),
+                            modifier = Modifier.weight(0.54f).fillMaxHeight(),
                             contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
-                            verticalArrangement = Arrangement.spacedBy(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             itemsIndexed(days, key = { _, day ->
                                 day.date.toString()
@@ -350,7 +343,7 @@ fun ScheduleScreen(
                             val preview by produceState<SchedulePreview?>(null) {
                                 value = loadPreview(selection.item)
                             }
-                            ScheduleReleasePreview(selection, preview, Modifier.weight(0.42f))
+                            ScheduleReleasePreview(selection, preview, Modifier.weight(0.46f))
                         }
                     }
                 }
@@ -364,23 +357,17 @@ private fun ColumnScope.ScheduleLoadingSkeleton() {
     val brush = rememberShimmerSkeletonBrush(
         label = "schedule-loading",
         baseColor = DetailsSurfaceReadable,
-        highlightColor = LocalLostFilmColors.current.highlight,
-        baseAlpha = 0.72f,
-        highlightAlpha = 0.10f,
-        startOffset = -560f,
         endOffset = 1_360f,
-        shimmerWidth = 520f,
         verticalOffset = 180f,
-        durationMillis = 1_350,
     )
     Row(
         modifier = Modifier.fillMaxWidth().weight(1f).testTag("schedule-loading"),
         horizontalArrangement = Arrangement.spacedBy(ScheduleColumnSpacing),
     ) {
         LazyColumn(
-            modifier = Modifier.weight(0.58f).fillMaxHeight(),
+            modifier = Modifier.weight(0.54f).fillMaxHeight(),
             contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             items(4) { index ->
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -406,9 +393,9 @@ private fun ColumnScope.ScheduleLoadingSkeleton() {
                                 .height(ScheduleRowHeight)
                                 .clip(ScheduleRowShape)
                                 .background(DetailsSurfaceReadable)
-                                .border(1.dp, HomePanelBorder, ScheduleRowShape)
+                                .border(PanelBorderWidth, HomePanelBorder, ScheduleRowShape)
                                 .padding(horizontal = 10.dp, vertical = 6.dp),
-                            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             ShimmerSkeletonBox(
@@ -436,14 +423,13 @@ private fun ColumnScope.ScheduleLoadingSkeleton() {
         }
         Column(
             modifier = Modifier
-                .weight(0.42f)
-                .background(DetailsSurfaceReadable, SchedulePreviewShape)
-                .padding(20.dp),
+                .weight(0.46f)
+                .fillMaxHeight(),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             ShimmerSkeletonBox(
                 brush,
-                Modifier.width(SchedulePreviewArtworkSize).height(SchedulePreviewArtworkSize),
+                Modifier.fillMaxWidth().weight(1f),
                 LostFilmShapes.Small,
             )
             ShimmerSkeletonBox(
@@ -480,8 +466,7 @@ private fun ScheduleDaySection(
             Text(
                 text = day.relativeDayLabel(todayDate) ?: day.label,
                 color = TextPrimary,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.SemiBold,
+                style = LocalTextStyle.current.merge(LostFilmTypography.ListTitle),
             )
             Text(
                 text = groupDate,
@@ -492,7 +477,7 @@ private fun ScheduleDaySection(
 
         Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
             day.items.forEachIndexed { index, item ->
                 ScheduleItemRow(
@@ -522,6 +507,11 @@ private fun ScheduleDay.relativeDayLabel(todayDate: LocalDate): String? = when (
     else -> null
 }
 
+private fun ScheduleItem.episodeSummary(): String = listOfNotNull(
+    episodeLabel?.replace('х', '×')?.takeIf { it.isNotBlank() },
+    episodeTitle?.takeUnless { it.isBlank() || it == title },
+).joinToString(" · ")
+
 @Composable
 private fun ScheduleItemRow(
     item: ScheduleItem,
@@ -532,20 +522,13 @@ private fun ScheduleItemRow(
 ) {
     var isFocused by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(
-        targetValue = if (isFocused) 1.015f else 1f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMedium,
-        ),
+        targetValue = if (isFocused) LostFilmFocus.ROW_SCALE else 1f,
+        animationSpec = LostFilmFocus.Bouncy,
         label = "scheduleItemScale",
     )
-    val episodeLabel = item.episodeLabel?.takeIf { it.isNotBlank() }?.replace('х', '×')
-    val episodeTitle = item.episodeTitle?.takeIf { it.isNotBlank() && it != item.title }
-    val subtitle = listOfNotNull(episodeLabel, episodeTitle).joinToString(" · ").ifBlank {
+    val subtitle = item.episodeSummary().ifBlank {
         stringResource(
-            if (item.kind ==
-                ReleaseKind.MOVIE
-            ) {
+            if (item.kind == ReleaseKind.MOVIE) {
                 R.string.schedule_kind_movie
             } else {
                 R.string.schedule_kind_series
@@ -555,19 +538,13 @@ private fun ScheduleItemRow(
     val releaseDate = item.releaseDateLabel?.takeIf { it.isNotBlank() && !it.contains(groupDate) }
     val relativeDate = item.relativeDateLabel?.takeIf { it.isNotBlank() }
 
+    val focusedText = LocalLostFilmColors.current.onAccent
+    val secondary = if (isFocused) focusedText else DetailsTextSecondary
     Button(
         onClick = onClick,
         shape = ScheduleRowShape,
         colors = ButtonDefaults.buttonColors(
-            containerColor = if (isFocused) {
-                lerp(
-                    DetailsSurfaceReadable,
-                    LocalLostFilmColors.current.highlight,
-                    0.08f,
-                )
-            } else {
-                DetailsSurfaceReadable
-            },
+            containerColor = if (isFocused) DetailsAccentGold else Color.Transparent,
         ),
         contentPadding = PaddingValues(0.dp),
         modifier = modifier
@@ -577,11 +554,6 @@ private fun ScheduleItemRow(
                 scaleX = scale
                 scaleY = scale
             }
-            .border(
-                width = if (isFocused) 2.dp else 1.dp,
-                color = if (isFocused) FocusBorder else HomePanelBorder,
-                shape = ScheduleRowShape,
-            )
             .onFocusChanged {
                 if (it.isFocused && !isFocused) onFocused()
                 isFocused = it.isFocused
@@ -591,7 +563,7 @@ private fun ScheduleItemRow(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(start = 10.dp, end = 18.dp, top = 6.dp, bottom = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             ScheduleItemImage(
@@ -604,28 +576,23 @@ private fun ScheduleItemRow(
             ) {
                 Text(
                     text = item.title,
-                    color = TextPrimary,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    color = if (isFocused) focusedText else TextPrimary,
+                    style = LocalTextStyle.current.merge(LostFilmTypography.ListTitle),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = subtitle,
-                    color = DetailsTextSecondary,
-                    fontSize = 15.sp,
+                    color = secondary,
+                    style = LocalTextStyle.current.merge(LostFilmTypography.ListSubtitle),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
             if (releaseDate != null || relativeDate != null) {
                 Column(horizontalAlignment = Alignment.End) {
-                    releaseDate?.let {
-                        Text(it, color = DetailsTextSecondary, fontSize = 13.sp, maxLines = 1)
-                    }
-                    relativeDate?.let {
-                        Text(it, color = DetailsAccentGold, fontSize = 12.sp, maxLines = 1)
-                    }
+                    PreviewLine(releaseDate, 13, secondary)
+                    PreviewLine(relativeDate, 12, if (isFocused) focusedText else DetailsAccentGold)
                 }
             }
         }
@@ -641,45 +608,44 @@ private fun ScheduleReleasePreview(
     val item = selection.item
     val date = item.releaseDateLabel?.takeIf { it.isNotBlank() }
         ?: selection.date.format(fullDateFormatter)
-    val artwork = preview?.artwork?.takeIf { it.isNotBlank() }
-    Column(
-        modifier = modifier.fillMaxHeight()
-            .clip(SchedulePreviewShape)
-            .background(DetailsSurfaceReadable)
-            .border(1.dp, HomePanelBorder, SchedulePreviewShape),
-    ) {
-        Box(Modifier.fillMaxWidth().weight(1f)) {
-            if (artwork != null) {
-                ScheduleItemImage(item.copy(posterUrl = artwork), Modifier.fillMaxSize())
-            }
-            Box(
-                Modifier.fillMaxSize().background(
-                    Brush.verticalGradient(
-                        0.45f to DetailsSurfaceReadable.copy(alpha = 0f),
-                        1f to DetailsSurfaceReadable,
-                    ),
-                ),
+    Box(modifier.fillMaxHeight().background(BackgroundPrimary)) {
+        resolveArtworkForDisplay(preview?.artwork)?.let { url ->
+            PosterImage(
+                model = rememberScheduleImageRequest(url),
+                contentDescription = item.title,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxWidth().fillMaxHeight(0.68f),
             )
         }
+        Box(
+            Modifier.fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        0f to BackgroundPrimary,
+                        0.1f to Color.Transparent,
+                        0.38f to Color.Transparent,
+                        0.65f to BackgroundPrimary,
+                    ),
+                )
+                .background(
+                    Brush.horizontalGradient(
+                        0f to BackgroundPrimary,
+                        0.13f to Color.Transparent,
+                        0.9f to Color.Transparent,
+                        1f to BackgroundPrimary,
+                    ),
+                ),
+        )
         Column(
-            modifier = Modifier.padding(start = 18.dp, end = 18.dp, bottom = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier.align(Alignment.BottomStart)
+                .padding(start = 12.dp, end = 8.dp, bottom = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp),
         ) {
-            PreviewLine(item.title, 23, TextPrimary, FontWeight.Bold)
+            PreviewLine(item.title, 30, TextPrimary, FontWeight.Bold)
             PreviewLine(preview?.originalTitle?.takeUnless { it == item.title })
-            PreviewLine(preview?.facts, 14, TextPrimary, FontWeight.Medium)
-            PreviewLine(preview?.genres)
-            Box(
-                Modifier.padding(vertical = 4.dp).fillMaxWidth().height(1.dp)
-                    .background(HomePanelBorder),
-            )
-            PreviewLine(
-                item.episodeLabel?.replace('х', '×'),
-                17,
-                DetailsAccentGold,
-                FontWeight.Bold,
-            )
-            PreviewLine(item.episodeTitle?.takeUnless { it == item.title }, 16, TextPrimary)
+            PreviewLine(preview?.facts, 17, TextPrimary, FontWeight.SemiBold)
+            PreviewLine(preview?.genres, 16)
+            PreviewLine(item.episodeSummary(), 19, DetailsAccentGold, FontWeight.Bold)
             Row(
                 modifier = Modifier.fillMaxWidth().padding(top = 5.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -704,7 +670,7 @@ private fun ScheduleReleasePreview(
 private fun PreviewLine(
     value: String?,
     size: Int = 14,
-    color: androidx.compose.ui.graphics.Color = DetailsTextSecondary,
+    color: Color = DetailsTextSecondary,
     weight: FontWeight = FontWeight.Normal,
 ) {
     if (value.isNullOrBlank()) return
@@ -765,23 +731,3 @@ private fun rememberScheduleImageRequest(posterUrl: String): ImageRequest {
             .build()
     }
 }
-
-@Composable
-private fun ColumnScope.ScheduleCenteredStatePanel(content: @Composable ColumnScope.() -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .weight(1f),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        TvStatePanel(horizontalAlignment = Alignment.CenterHorizontally, content = content)
-    }
-}
-
-@Composable
-private fun scheduleBackgroundBrush(): Brush = Brush.verticalGradient(
-    0f to DetailsBackgroundTop,
-    0.32f to DetailsBackgroundMid,
-    1f to BackgroundPrimary,
-)

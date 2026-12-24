@@ -76,6 +76,7 @@
     <string name="auth_sign_out">Выйти</string>
     <string name="action_get_new_code">Получить новый код</string>
     <string name="action_back">Назад</string>
+    <string name="overview_scroll_hint">↑ ↓   Прокрутка      ↩   %1$s</string>
     <string name="auth_phone_title">Вход с телефона</string>
     <string name="auth_phone_network">Подключите телефон к той же сети Wi-Fi, что и телевизор.</string>
     <string name="auth_phone_scan">Наведите камеру на QR-код и войдите в аккаунт LostFilm.</string>
@@ -106,6 +107,8 @@
     <string name="auth_link_expired">Ссылка устарела. Получите новый QR-код.</string>
     <string name="poster_movie_label">Фильм</string>
     <string name="poster_episode_label">Серия %1$d</string>
+    <string name="poster_episode_code">S%1$02dE%2$02d</string>
+    <string name="poster_special_label">Спец. %1$d</string>
     <string name="poster_season_episode">Сезон %1$d, серия %2$d</string>
     <string name="details_sign_in_to_lostfilm">Войти в LostFilm</string>
     <string name="details_sign_in_required">Войдите в LostFilm</string>
@@ -341,7 +344,9 @@
     <string name="guide_retry_subtitle">Повторить загрузку</string>
     <string name="guide_episodes_unavailable">Список серий пока недоступен</string>
     <string name="guide_season_watched_summary">%1$s · просмотрено %2$d из %3$d</string>
-    <string name="guide_episode_count">%1$d / %2$d серий</string>
+    <string name="guide_episode_count">%1$d/%2$d</string>
+    <string name="guide_remote_hint">ОК   Карточка серии      ↩   Назад</string>
+    <string name="guide_season_hint">ОК   К сериям      ↩   Назад</string>
     <string name="guide_special_episode">Спецэпизод %1$d</string>
     <string name="guide_episode_number">Серия %1$d</string>
     <string name="guide_special_episodes">Спецэпизоды</string>

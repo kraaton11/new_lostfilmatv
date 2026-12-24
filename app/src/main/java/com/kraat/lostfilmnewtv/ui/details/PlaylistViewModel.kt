@@ -28,6 +28,7 @@ import com.kraat.lostfilmnewtv.platform.torrserve.TorrentFile
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrentServerClient
 import com.kraat.lostfilmnewtv.platform.torrserve.awaitLastPieces
 import com.kraat.lostfilmnewtv.platform.torrserve.keepPreload
+import com.kraat.lostfilmnewtv.platform.torrserve.observePlayback
 import com.kraat.lostfilmnewtv.platform.torrserve.preloadedStream
 import com.kraat.lostfilmnewtv.playback.MatrixStream
 import com.kraat.lostfilmnewtv.playback.PlaybackPreferencesStore
@@ -372,7 +373,9 @@ internal class PlaylistViewModel @Inject constructor(
         loaded[0] = selected
         val loading = if (items.size > 1) loading(selected.titleRu) else null
         val local = withContext(Dispatchers.IO) {
-            PlaylistServer(names.size, first, trace = trace, monitor = { index ->
+            PlaylistServer(names.size, first, trace = trace, diagnostics = { index ->
+                hashes[index]?.let { matrix.observePlayback(endpoint, it, index) }
+            }, monitor = { index ->
                 hashes[index]?.let {
                     sources.preload(endpoint, it, items[index + 1], request.quality)
                 }
@@ -449,6 +452,7 @@ internal class PlaylistViewModel @Inject constructor(
             val position = data?.takeIf { it.hasExtra("position") }?.getIntExtra("position", 0)
             val duration = data?.takeIf { it.hasExtra("duration") }?.getIntExtra("duration", 0)
             trace?.vimuReturned(result.resultCode, index, position, duration)
+            if (data == null) trace?.event("ViMu: no result intent")
             val details = loaded[index] ?: run {
                 trace?.event("Position: skipped, item not identified or not loaded")
                 return@handle

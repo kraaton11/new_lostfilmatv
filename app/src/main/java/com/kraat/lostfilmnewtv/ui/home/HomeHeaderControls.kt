@@ -2,9 +2,7 @@
 
 package com.kraat.lostfilmnewtv.ui.home
 
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -30,11 +28,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -45,20 +44,40 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.ui.theme.FocusBackground
+import com.kraat.lostfilmnewtv.ui.theme.FocusBorder
 import com.kraat.lostfilmnewtv.ui.theme.HomeAccentGold
-import com.kraat.lostfilmnewtv.ui.theme.HomeAccentGoldGlow
 import com.kraat.lostfilmnewtv.ui.theme.HomePanelBorder
-import com.kraat.lostfilmnewtv.ui.theme.HomePanelSurfaceStrong
 import com.kraat.lostfilmnewtv.ui.theme.HomeTextMuted
+import com.kraat.lostfilmnewtv.ui.theme.LocalLostFilmColors
+import com.kraat.lostfilmnewtv.ui.theme.LostFilmFocus
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmShapes
 
-private val MenuButtonShape = LostFilmShapes.Medium
+@Composable
+private fun menuForeground(expanded: Boolean, focused: Boolean, active: Boolean): Color {
+    val colors = LocalLostFilmColors.current
+    return when {
+        !expanded -> if (active || focused) colors.accentGlow else colors.textMuted
+        focused -> colors.onAccent
+        active -> colors.accent
+        else -> colors.textPrimary.copy(alpha = 0.90f)
+    }
+}
+
+@Composable
+private fun Modifier.menuFocus(focused: Boolean, expanded: Boolean): Modifier = when {
+    !focused -> this
+    expanded -> background(HomeAccentGold, LostFilmShapes.Small)
+    else -> background(FocusBackground, LostFilmShapes.Medium)
+        .border(LostFilmFocus.Width, FocusBorder, LostFilmShapes.Medium)
+}
 
 @Composable
 internal fun HomeMenuLogo(showLabels: Boolean) {
@@ -66,11 +85,11 @@ internal fun HomeMenuLogo(showLabels: Boolean) {
         modifier = Modifier
             .fillMaxWidth()
             .height(44.dp)
-            .padding(horizontal = if (showLabels) 12.dp else 0.dp),
-        contentAlignment = Alignment.Center,
+            .padding(start = if (showLabels) MenuButtonContentPadding else 0.dp),
+        contentAlignment = if (showLabels) Alignment.CenterStart else Alignment.Center,
     ) {
         if (showLabels) {
-            LostFilmWordmark()
+            Box(Modifier.width(96.dp)) { LostFilmWordmark() }
         } else {
             Image(
                 painter = painterResource(id = R.drawable.ic_lf_logo),
@@ -82,7 +101,11 @@ internal fun HomeMenuLogo(showLabels: Boolean) {
 }
 
 @Composable
-internal fun MenuDivider() {
+internal fun MenuDivider(expanded: Boolean) {
+    if (expanded) {
+        Box(Modifier.height(10.dp))
+        return
+    }
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -110,8 +133,6 @@ internal fun HomeHeaderModeSegmentedControl(
     isVisualFocusEnabled: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
-    val shape = MenuButtonShape
-
     var focusedMode by remember { mutableStateOf<HomeFeedMode?>(null) }
 
     Column(
@@ -191,19 +212,15 @@ internal fun HomeModeSegmentButton(
 ) {
     val showFocusedStyle = isFocused && isVisualFocusEnabled
     val scale by animateFloatAsState(
-        targetValue = if (showFocusedStyle) 1.04f else 1f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMedium,
-        ),
+        targetValue = if (showFocusedStyle) LostFilmFocus.ACTION_SCALE else 1f,
+        animationSpec = LostFilmFocus.Bouncy,
         label = "homeModeSegmentScale",
     )
-    val shape = MenuButtonShape
-    val active = selected || showFocusedStyle
-    val contentColor = if (active) HomeAccentGoldGlow else HomeTextMuted
+    val contentColor = menuForeground(showLabel, showFocusedStyle, selected)
     Box(
         modifier = modifier
             .height(MenuButtonHeight)
+            .semantics { this.selected = selected }
             .testTag(if (selected) "home-mode-toggle" else "home-mode-${mode.storageValue}")
             .focusRequester(focusRequester)
             .focusProperties {
@@ -234,24 +251,7 @@ internal fun HomeModeSegmentButton(
             .graphicsLayer {
                 scaleY = scale
             }
-            .background(
-                brush = Brush.verticalGradient(
-                    0f to FocusBackground.copy(alpha = if (active) 0.78f else 0.28f),
-                    1f to HomePanelSurfaceStrong.copy(alpha = if (active) 0.92f else 0.48f),
-                ),
-                shape = shape,
-            )
-            .border(
-                width = 1.dp,
-                color = if (active) {
-                    HomeAccentGold.copy(
-                        alpha = 0.84f,
-                    )
-                } else {
-                    HomePanelBorder.copy(alpha = 0.10f)
-                },
-                shape = shape,
-            )
+            .menuFocus(showFocusedStyle, showLabel)
             .onFocusChanged {
                 onFocusChange(it.isFocused)
                 if (it.isFocused) onInteraction()
@@ -270,13 +270,15 @@ internal fun HomeModeSegmentButton(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            HeaderModeIcon(mode = mode, color = contentColor)
+            Box(Modifier.scale(if (showLabel) 1.15f else 1f)) {
+                HeaderModeIcon(mode = mode, color = contentColor)
+            }
             if (showLabel) {
                 Text(
                     text = label,
                     color = contentColor,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Medium,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -318,19 +320,12 @@ internal fun HomeHeaderActionButton(
     var isFocused by remember { mutableStateOf(false) }
     val showFocusedStyle = isFocused && isVisualFocusEnabled
     val scale by animateFloatAsState(
-        targetValue = if (showFocusedStyle) 1.04f else 1f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMedium,
-        ),
+        targetValue = if (showFocusedStyle) LostFilmFocus.ACTION_SCALE else 1f,
+        animationSpec = LostFilmFocus.Bouncy,
         label = "homeActionScale",
     )
 
-    val borderColor = when {
-        isPrimary || showFocusedStyle -> HomeAccentGold.copy(alpha = 0.86f)
-        else -> HomePanelBorder.copy(alpha = 0.10f)
-    }
-    val textColor = if (isPrimary || showFocusedStyle) HomeAccentGoldGlow else HomeTextMuted
+    val textColor = menuForeground(showLabel, showFocusedStyle, isPrimary)
     val subtitleColor = if (isPrimary ||
         showFocusedStyle
     ) {
@@ -338,7 +333,6 @@ internal fun HomeHeaderActionButton(
     } else {
         HomeTextMuted
     }
-    val shape = MenuButtonShape
 
     Box(
         modifier = modifier
@@ -372,32 +366,7 @@ internal fun HomeHeaderActionButton(
             .graphicsLayer {
                 scaleY = scale
             }
-            .background(
-                brush = Brush.verticalGradient(
-                    0f to
-                        FocusBackground.copy(
-                            alpha = if (isPrimary ||
-                                showFocusedStyle
-                            ) {
-                                0.76f
-                            } else {
-                                0.24f
-                            },
-                        ),
-                    1f to
-                        HomePanelSurfaceStrong.copy(
-                            alpha = if (isPrimary ||
-                                showFocusedStyle
-                            ) {
-                                0.90f
-                            } else {
-                                0.46f
-                            },
-                        ),
-                ),
-                shape = shape,
-            )
-            .border(1.dp, borderColor, shape)
+            .menuFocus(showFocusedStyle, showLabel)
             .onFocusChanged {
                 isFocused = it.isFocused
                 if (it.isFocused) {
@@ -423,14 +392,16 @@ internal fun HomeHeaderActionButton(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             leadingIcon?.let { icon ->
-                HeaderVectorIcon(icon = icon, color = textColor)
+                Box(Modifier.scale(if (showLabel) 1.15f else 1f)) {
+                    HeaderVectorIcon(icon = icon, color = textColor)
+                }
             }
             if (showLabel) {
                 Text(
                     text = label,
                     color = textColor,
-                    fontSize = if (compact) 14.sp else 15.sp,
-                    fontWeight = FontWeight.Medium,
+                    fontSize = if (compact) 14.sp else 16.sp,
+                    fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )

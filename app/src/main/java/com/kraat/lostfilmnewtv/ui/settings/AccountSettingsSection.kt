@@ -1,15 +1,11 @@
 package com.kraat.lostfilmnewtv.ui.settings
 
-import androidx.compose.foundation.focusGroup
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.kraat.lostfilmnewtv.R
 
 @Composable
@@ -30,7 +26,7 @@ internal fun AccountSettingsSection(
                 text = stringResource(R.string.settings_account_status_prefix, accountSummary),
             )
         }
-        Column(modifier = Modifier.focusGroup(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        SettingsOptionGroup {
             SettingsRowButton(
                 title = stringResource(R.string.settings_account_row_title),
                 description = stringResource(

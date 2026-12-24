@@ -7,6 +7,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -28,12 +30,14 @@ import com.kraat.lostfilmnewtv.data.model.PageState
 import com.kraat.lostfilmnewtv.data.model.ReleaseDetails
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
 import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
+import com.kraat.lostfilmnewtv.data.model.SeriesOverview
 import com.kraat.lostfilmnewtv.data.model.TorrentLink
 import com.kraat.lostfilmnewtv.data.repository.DetailsResult
 import com.kraat.lostfilmnewtv.data.repository.EpisodeWatchedChange
 import com.kraat.lostfilmnewtv.data.repository.FavoritesRepository
 import com.kraat.lostfilmnewtv.data.repository.LostFilmRepository
 import com.kraat.lostfilmnewtv.data.repository.RepositoryFake
+import com.kraat.lostfilmnewtv.data.repository.SeriesOverviewResult
 import com.kraat.lostfilmnewtv.navigation.AppDestination
 import com.kraat.lostfilmnewtv.platform.torrserve.StreamProgress
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeActionHandler
@@ -515,7 +519,7 @@ class DetailsRouteTest {
         }
 
         composeRule.waitForNodeWithTag("details-watched-action")
-        composeRule.onNodeWithText("Отметить просмотренным").assertExists()
+        composeRule.onNodeWithTag("details-watched-action").assertIsNotSelected()
         composeRule.waitForNodeWithTag(torrServeButtonTag(routeRowId(detailsUrl, 0)))
         composeRule.onNodeWithTag(torrServeButtonTag(routeRowId(detailsUrl, 0)))
             .performSemanticsAction(SemanticsActions.OnClick)
@@ -535,7 +539,7 @@ class DetailsRouteTest {
         assertEquals(listOf(detailsUrl to "362009013"), repository.markedEpisodes)
         assertEquals(listOf(detailsUrl), watchedDetailsUrls)
         assertEquals(1, channelSyncCalls.get())
-        composeRule.onNodeWithText("Просмотрено").assertExists()
+        composeRule.onNodeWithTag("details-watched-action").assertIsSelected()
         // Фокус после возврата из плеера — на кнопке «Просмотрено».
         composeRule.waitUntil(timeoutMillis = 5_000) {
             runCatching {
@@ -835,6 +839,23 @@ class DetailsRouteTest {
     }
 
     @Test
+    fun route_showsSeriesDescriptionWhenEpisodeHasNoOverview() {
+        val url = "https://www.lostfilm.today/series/example/season_1/episode_2/"
+        val repository = RouteFakeDetailsRepository.success(url)
+        composeRule.setContent {
+            DetailsRoute(
+                detailsUrl = url,
+                viewModel = routeViewModel(url, repository),
+                actionHandler = succeedingActionHandler(),
+                linkBuilder = TorrServeLinkBuilder(),
+            )
+        }
+
+        composeRule.waitForNodeWithTag("details-series-guide-action")
+        composeRule.onNodeWithText("О сериале · Описание сериала").assertExists()
+    }
+
+    @Test
     fun route_callsOnOpenSeriesGuide_whenGuideActionIsClicked() {
         val detailsUrl = "https://www.lostfilm.today/series/guide"
         var openedGuideUrl: String? = null
@@ -945,6 +966,10 @@ private class RouteFakeDetailsRepository(
         return scriptedResults[detailsUrl]?.removeAt(0)
             ?: error("No scripted details result for $detailsUrl")
     }
+
+    override suspend fun loadSeriesOverview(detailsUrl: String) = SeriesOverviewResult.Success(
+        SeriesOverview(detailsUrl, "Title", descriptionRu = "Описание сериала"),
+    )
 
     override suspend fun loadSeriesGuide(
         detailsUrl: String,

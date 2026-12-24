@@ -9,51 +9,41 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil3.compose.AsyncImage
-import coil3.request.ImageRequest
 import com.kraat.lostfilmnewtv.R
-import com.kraat.lostfilmnewtv.data.model.ReleaseDetails
-import com.kraat.lostfilmnewtv.data.model.ReleaseKind
 import com.kraat.lostfilmnewtv.ui.components.LocalViewing
-import com.kraat.lostfilmnewtv.ui.components.resolveArtworkForDisplay
 import com.kraat.lostfilmnewtv.ui.home.HintLine
+import com.kraat.lostfilmnewtv.ui.home.HomeBackdrop
 import com.kraat.lostfilmnewtv.ui.theme.BackgroundPrimary
 import com.kraat.lostfilmnewtv.ui.theme.DetailsBackgroundMid
 import com.kraat.lostfilmnewtv.ui.theme.DetailsBackgroundTop
-import com.kraat.lostfilmnewtv.ui.theme.LocalLostFilmColors
 
-internal val DetailsPosterWidth = 242.dp
+internal val DetailsWatchWidth = 196.dp
+internal val DetailsActionHeight = 60.dp
 
 internal object DetailsTypography {
-    val title = 30.sp
-    val titleLine = 35.sp
-    val episodeTitle = 22.sp
-    val episodeTitleLine = 25.sp
-    val description = 15.sp
-    val descriptionLine = 22.sp
-    val chip = 14.sp
-    val chipLine = 17.sp
+    val title = 36.sp
+    val titleLine = 42.sp
+    val episodeTitle = 25.sp
+    val episodeTitleLine = 30.sp
+    val description = 17.sp
+    val descriptionLine = 24.sp
+    val chip = 17.sp
+    val chipLine = 22.sp
     val status = 15.sp
     val statusLine = 19.sp
-    val action = 13.sp
-    val primaryAction = 14.sp
-    val actionLine = 17.sp
-    val panelTitle = 16.sp
+    val action = 15.sp
+    val primaryAction = 19.sp
+    val actionLine = 22.sp
     val error = 18.sp
 }
 
@@ -201,11 +191,14 @@ private fun ContentState(
             .fillMaxSize()
             .background(detailsBackgroundBrush()),
     ) {
-        BackgroundPoster(details = details)
+        HomeBackdrop(
+            backdropPath = details?.backdropUrl ?: details?.posterUrl,
+            expandedMenu = false,
+        )
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(start = 44.dp, top = 44.dp, end = 48.dp, bottom = 40.dp),
+                .padding(start = 44.dp, top = 26.dp, end = 48.dp, bottom = 40.dp),
         ) {
             DetailsHeroStage(
                 onRestart = onRestart,
@@ -252,70 +245,6 @@ private fun ContentState(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun BackgroundPoster(details: ReleaseDetails?) {
-    val context = LocalContext.current
-    Box(modifier = Modifier.fillMaxSize()) {
-        val isMovie = details?.kind == ReleaseKind.MOVIE
-        val backgroundImage = resolveArtworkForDisplay(details?.backdropUrl)
-            ?: resolveArtworkForDisplay(details?.posterUrl.takeIf { isMovie })
-        if (backgroundImage != null) {
-            val request = remember(context, backgroundImage) {
-                ImageRequest.Builder(context)
-                    .data(backgroundImage)
-                    .size(1280, 720)
-                    .build()
-            }
-            AsyncImage(
-                model = request,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-                alpha = if (isMovie) 0.68f else 0.40f,
-            )
-        }
-
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    if (isMovie) {
-                        Brush.verticalGradient(
-                            0.43f to Color.Transparent,
-                            1f to BackgroundPrimary.copy(alpha = 0.82f),
-                        )
-                    } else {
-                        Brush.verticalGradient(
-                            0f to Color.Transparent,
-                            0.36f to DetailsBackgroundMid.copy(alpha = 0.7f),
-                            1f to BackgroundPrimary,
-                        )
-                    },
-                ),
-        )
-
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    if (isMovie) {
-                        Brush.horizontalGradient(
-                            0f to LocalLostFilmColors.current.scrim.copy(alpha = 0.949f),
-                            0.48f to LocalLostFilmColors.current.scrim.copy(alpha = 0.8039f),
-                            1f to LocalLostFilmColors.current.scrim.copy(alpha = 0.149f),
-                        )
-                    } else {
-                        Brush.horizontalGradient(
-                            0f to LocalLostFilmColors.current.scrim.copy(alpha = 0.82f),
-                            0.57f to LocalLostFilmColors.current.scrim.copy(alpha = 0.52f),
-                            1f to LocalLostFilmColors.current.scrim.copy(alpha = 0.22f),
-                        )
-                    },
-                ),
-        )
     }
 }
 

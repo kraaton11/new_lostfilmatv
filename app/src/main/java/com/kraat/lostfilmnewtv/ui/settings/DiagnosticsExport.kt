@@ -1,11 +1,7 @@
 package com.kraat.lostfilmnewtv.ui.settings
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -20,7 +16,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LifecycleStartEffect
@@ -29,9 +24,9 @@ import com.kraat.lostfilmnewtv.data.settings.saveDiagnostics
 import com.kraat.lostfilmnewtv.data.settings.serveDiagnostics
 import com.kraat.lostfilmnewtv.ui.auth.QrCodeGenerator
 import com.kraat.lostfilmnewtv.ui.components.TvDialog
-import com.kraat.lostfilmnewtv.ui.components.tvPanelSurface
+import com.kraat.lostfilmnewtv.ui.components.TvDialogPanel
 import com.kraat.lostfilmnewtv.ui.home.requestFocusWhenReady
-import com.kraat.lostfilmnewtv.ui.theme.LostFilmTypography
+import com.kraat.lostfilmnewtv.ui.theme.DialogQrSize
 import com.kraat.lostfilmnewtv.ui.theme.TextPrimary
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
@@ -61,16 +56,10 @@ private fun DiagnosticsContent(report: String, onClose: () -> Unit) {
     var step by remember { mutableStateOf(ExportStep.CHOOSE) }
     val focus = remember(step) { FocusRequester() }
     LaunchedEffect(focus) { requestFocusWhenReady(focus) }
-    Column(
-        modifier = Modifier.width(400.dp).tvPanelSurface(gradient = true).padding(18.dp),
+    TvDialogPanel(
+        title = stringResource(R.string.settings_send_diagnostics_title),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(
-            stringResource(R.string.settings_send_diagnostics_title),
-            color = TextPrimary,
-            style = LostFilmTypography.PanelTitle,
-        )
         when (step) {
             ExportStep.CHOOSE -> {
                 SettingsRowButton(
@@ -123,7 +112,7 @@ private fun PhoneDownload(report: String) {
         Image(
             bitmap = remember(link) { QrCodeGenerator.generateImageBitmap(link, 320) },
             contentDescription = stringResource(R.string.diagnostics_phone),
-            modifier = Modifier.size(172.dp),
+            modifier = Modifier.size(DialogQrSize),
         )
     }
 }

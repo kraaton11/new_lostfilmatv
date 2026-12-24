@@ -7,10 +7,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
@@ -31,6 +31,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import coil3.compose.AsyncImagePainter
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.kraat.lostfilmnewtv.R
@@ -39,13 +40,13 @@ import com.kraat.lostfilmnewtv.data.model.ReleaseSummary
 import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
 import com.kraat.lostfilmnewtv.data.model.SeriesStatus
 import com.kraat.lostfilmnewtv.ui.components.resolveArtworkForDisplay
-import com.kraat.lostfilmnewtv.ui.theme.BackgroundPrimary
 import com.kraat.lostfilmnewtv.ui.theme.HomeAccentGold
 import com.kraat.lostfilmnewtv.ui.theme.HomePanelBorder
 import com.kraat.lostfilmnewtv.ui.theme.HomePanelSurface
 import com.kraat.lostfilmnewtv.ui.theme.HomeTextSecondary
 import com.kraat.lostfilmnewtv.ui.theme.LocalLostFilmColors
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmShapes
+import com.kraat.lostfilmnewtv.ui.theme.LostFilmTypography
 import com.kraat.lostfilmnewtv.ui.theme.TextPrimary
 
 internal val ReleaseHeroHeight = 212.dp
@@ -66,30 +67,24 @@ internal fun HomeHeroStage(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(
-                    Brush.horizontalGradient(
-                        0f to BackgroundPrimary.copy(alpha = 0.68f),
-                        0.54f to BackgroundPrimary.copy(alpha = 0.22f),
-                        1f to Color.Transparent,
-                    ),
-                )
                 .padding(start = 2.dp, top = 4.dp, bottom = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(9.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp),
         ) {
-            val headerPadding = Modifier.padding(end = 280.dp)
-            val textWidth = Modifier.padding(end = 24.dp).width(680.dp)
+            val headerPadding = Modifier.fillMaxWidth(0.72f)
+            val textWidth = Modifier.fillMaxWidth(0.54f)
             key(item?.detailsUrl) {
                 Text(
-                    modifier = textWidth.loopingTitle(),
+                    modifier = Modifier.fillMaxWidth(0.64f).loopingTitle(),
                     text = listOfNotNull(
                         item?.titleRu,
                         movieYear?.toString(),
                     ).joinToString("  ·  "),
                     color = TextPrimary,
-                    fontSize = 30.sp,
-                    lineHeight = 40.sp,
+                    fontSize = 32.sp,
+                    lineHeight = 36.sp,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
+                    softWrap = false,
                     overflow = TextOverflow.Clip,
                 )
             }
@@ -123,7 +118,7 @@ internal fun HomeHeroStage(
                     color = HomeTextSecondary,
                     fontSize = 16.sp,
                     lineHeight = 22.sp,
-                    maxLines = 3,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     modifier = textWidth,
                 )
@@ -253,8 +248,7 @@ internal fun HomeRailSectionHeader(
         Text(
             text = title,
             color = TextPrimary,
-            fontSize = 20.sp,
-            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+            style = LocalTextStyle.current.merge(LostFilmTypography.ListTitle),
         )
         if (countLabel != null) {
             Text(
@@ -276,7 +270,7 @@ private fun Int.formatFavoriteSeriesCount(): String = androidx.compose.ui.res.pl
 )
 
 @Composable
-internal fun HomeBackdrop(backdropPath: String?) {
+internal fun HomeBackdrop(backdropPath: String?, expandedMenu: Boolean) {
     val scrim = LocalLostFilmColors.current.scrim
     val context = LocalContext.current
     val backdropUrl = resolveArtworkForDisplay(backdropPath)
@@ -286,11 +280,20 @@ internal fun HomeBackdrop(backdropPath: String?) {
             ImageRequest.Builder(context)
                 .data(backdropUrl)
                 .size(1280, 720)
-                .crossfade(true)
+                .crossfade(400)
                 .build()
         }
         AsyncImage(
             model = request,
+            transform = { state ->
+                if (state is AsyncImagePainter.State.Success &&
+                    !isWideBackdrop(state.result.image.width, state.result.image.height)
+                ) {
+                    AsyncImagePainter.State.Empty
+                } else {
+                    state
+                }
+            },
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize().testTag("home-backdrop"),
@@ -301,28 +304,36 @@ internal fun HomeBackdrop(backdropPath: String?) {
         modifier = Modifier
             .fillMaxSize()
             .drawWithCache {
-                val horizontal = Brush.horizontalGradient(
-                    0f to scrim.copy(alpha = 1f),
-                    0.34f to scrim.copy(alpha = 0.88f),
-                    0.62f to scrim.copy(alpha = 0.18f),
-                    1f to scrim.copy(alpha = 0.28f),
-                )
-                val bottom = Brush.verticalGradient(
-                    0f to scrim.copy(alpha = 0.2f),
-                    0.38f to Color.Transparent,
+                val horizontal = if (expandedMenu) {
+                    Brush.horizontalGradient(
+                        0f to scrim,
+                        0.22f to scrim.copy(alpha = 0.98f),
+                        0.54f to scrim.copy(alpha = 0.86f),
+                        0.69f to scrim.copy(alpha = 0.70f),
+                        0.86f to Color.Transparent,
+                    )
+                } else {
+                    Brush.horizontalGradient(
+                        0f to scrim,
+                        0.36f to scrim.copy(alpha = 0.89f),
+                        0.58f to scrim.copy(alpha = 0.70f),
+                        0.76f to Color.Transparent,
+                    )
+                }
+                val vertical = Brush.verticalGradient(
+                    0f to scrim.copy(alpha = 0.78f),
+                    0.12f to scrim.copy(alpha = 0.54f),
+                    0.28f to Color.Transparent,
+                    0.46f to Color.Transparent,
+                    0.69f to scrim.copy(alpha = 0.90f),
                     1f to scrim.copy(alpha = 0.96f),
                 )
-                val top = Brush.verticalGradient(
-                    0f to scrim.copy(alpha = 0.74f),
-                    0.18f to scrim.copy(alpha = 0.48f),
-                    0.34f to Color.Transparent,
-                )
                 onDrawBehind {
-                    drawRect(scrim.copy(alpha = 0.5412f))
                     drawRect(horizontal)
-                    drawRect(bottom)
-                    drawRect(top)
+                    drawRect(vertical)
                 }
             },
     )
 }
+
+internal fun isWideBackdrop(width: Int, height: Int): Boolean = height > 0 && width > height

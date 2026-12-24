@@ -538,7 +538,7 @@ class HomeScreenTest {
         composeRule.waitForIdle()
 
         composeRule.onNodeWithTag(posterTag(SECOND_DETAILS_URL)).assertIsFocused()
-        composeRule.onNodeWithText("Серия 13", useUnmergedTree = true).assertExists()
+        composeRule.onNodeWithText("S09E13", useUnmergedTree = true).assertExists()
         composeRule.onNode(inHeroStage and hasText("Необратимость")).assertExists()
     }
 
@@ -636,7 +636,7 @@ class HomeScreenTest {
         favoritePoster.assertIsFocused()
         allNewPoster.assertDoesNotExist()
         composeRule.onNodeWithText("Любимчики").assertExists()
-        composeRule.onNodeWithText("Серия 7").assertExists()
+        composeRule.onNodeWithText("S04E07").assertExists()
     }
 
     @Test

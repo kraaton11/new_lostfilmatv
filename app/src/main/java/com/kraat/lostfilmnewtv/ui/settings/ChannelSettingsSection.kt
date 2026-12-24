@@ -1,15 +1,11 @@
 package com.kraat.lostfilmnewtv.ui.settings
 
-import androidx.compose.foundation.focusGroup
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.tvchannel.AndroidTvChannelMode
 
@@ -24,7 +20,6 @@ internal fun ChannelSettingsSection(
 ) {
     SettingsOptionsSection {
         SettingsOverviewCard(
-            title = "Android TV",
             subtitle = stringResource(R.string.settings_channel_subtitle),
         ) {
             SettingsOverviewValue(
@@ -34,7 +29,7 @@ internal fun ChannelSettingsSection(
                 ),
             )
         }
-        Column(modifier = Modifier.focusGroup(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        SettingsOptionGroup {
             channelModes.forEachIndexed { index, mode ->
                 SettingsRowButton(
                     title = mode.shortLabel(),

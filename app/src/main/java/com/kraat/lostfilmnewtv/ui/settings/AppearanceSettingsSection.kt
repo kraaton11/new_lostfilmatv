@@ -3,7 +3,6 @@ package com.kraat.lostfilmnewtv.ui.settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -20,13 +19,12 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.Text
 import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.ui.components.TvDialog
-import com.kraat.lostfilmnewtv.ui.components.tvPanelSurface
+import com.kraat.lostfilmnewtv.ui.components.TvDialogPanel
 import com.kraat.lostfilmnewtv.ui.home.requestFocusWhenReady
 import com.kraat.lostfilmnewtv.ui.theme.AppTheme
+import com.kraat.lostfilmnewtv.ui.theme.OptionSpacing
 
 @Composable
 internal fun AppearanceSettingsSection(
@@ -91,25 +89,18 @@ private fun ThemePickerDialog(
             requestFocusWhenReady(requesters.getValue(selectedTheme))
         }
 
-        Column(
-            modifier = Modifier
-                .width(420.dp)
-                .tvPanelSurface(gradient = true)
-                .testTag("settings-theme-dialog")
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+        TvDialogPanel(
+            title = stringResource(R.string.settings_theme_picker_title),
+            modifier = Modifier.testTag("settings-theme-dialog"),
+            width = 420.dp,
+            padding = 16.dp,
         ) {
-            Text(
-                stringResource(R.string.settings_theme_picker_title),
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
             Column(
                 modifier = Modifier
                     .weight(1f, fill = false)
                     .verticalScroll(rememberScrollState())
                     .padding(4.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(OptionSpacing),
             ) {
                 AppTheme.entries.forEachIndexed { index, theme ->
                     SettingsRowButton(

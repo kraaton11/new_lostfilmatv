@@ -2,9 +2,6 @@ package com.kraat.lostfilmnewtv.ui.settings
 
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.foundation.focusGroup
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,7 +14,6 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.kraat.lostfilmnewtv.BuildConfig
 import com.kraat.lostfilmnewtv.R
 
@@ -44,7 +40,6 @@ internal fun AboutSettingsSection(
     SettingsOptionsSection {
         val context = LocalContext.current
         SettingsOverviewCard(
-            title = stringResource(R.string.settings_about_title),
             subtitle = stringResource(R.string.settings_about_subtitle),
         ) {
             SettingsOverviewValue(
@@ -55,7 +50,7 @@ internal fun AboutSettingsSection(
                 ),
             )
         }
-        Column(modifier = Modifier.focusGroup(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        SettingsOptionGroup {
             val helpTag = SettingsFocusTarget.RemoteHelp.toTag()
             val clearCacheTag = SettingsFocusTarget.ClearCache.toTag()
             val resetTag = SettingsFocusTarget.ClearAppData.toTag()

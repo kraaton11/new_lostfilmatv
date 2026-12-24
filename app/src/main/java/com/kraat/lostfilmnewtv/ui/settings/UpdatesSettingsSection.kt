@@ -1,8 +1,5 @@
 package com.kraat.lostfilmnewtv.ui.settings
 
-import androidx.compose.foundation.focusGroup
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -12,7 +9,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.updates.UpdateCheckMode
 
@@ -56,7 +52,6 @@ internal fun UpdatesSectionContent(
         else -> statusText ?: modeSummaryText
     }
     SettingsOverviewCard(
-        title = stringResource(R.string.settings_updates_title),
         subtitle = stringResource(R.string.settings_updates_subtitle),
     ) {
         SettingsOverviewValue(
@@ -73,10 +68,7 @@ internal fun UpdatesSectionContent(
         )
         SettingsOverviewValue(text = updateStatus)
     }
-    Column(
-        modifier = Modifier.focusGroup(),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
+    SettingsOptionGroup {
         val orderedTags = buildList {
             updateModes.forEach { add(it.buttonTag()) }
             add(SettingsFocusTarget.CheckForUpdates.toTag())

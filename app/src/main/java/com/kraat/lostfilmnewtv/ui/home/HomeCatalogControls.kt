@@ -1,12 +1,11 @@
 package com.kraat.lostfilmnewtv.ui.home
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,7 +27,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -43,11 +41,10 @@ import com.kraat.lostfilmnewtv.data.model.SeriesStatus
 import com.kraat.lostfilmnewtv.data.parser.extractYear
 import com.kraat.lostfilmnewtv.ui.components.RemoteColorKey
 import com.kraat.lostfilmnewtv.ui.components.TvColorKeyLabel
-import com.kraat.lostfilmnewtv.ui.components.tvPanelSurface
+import com.kraat.lostfilmnewtv.ui.components.TvMenuTitle
 import com.kraat.lostfilmnewtv.ui.theme.HomeAccentGold
 import com.kraat.lostfilmnewtv.ui.theme.HomeTextSecondary
-import com.kraat.lostfilmnewtv.ui.theme.LocalLostFilmColors
-import com.kraat.lostfilmnewtv.ui.theme.LostFilmShapes
+import com.kraat.lostfilmnewtv.ui.theme.OptionSpacing
 import com.kraat.lostfilmnewtv.ui.theme.TextPrimary
 
 internal data class CatalogSortOption(
@@ -87,40 +84,32 @@ internal val SeriesStatus.labelRes: Int
         SeriesStatus.Favorites -> R.string.series_status_favorites
     }
 
+internal val CatalogInfoHeight = 214.dp
+internal val CatalogInfoPadding = PaddingValues(start = 12.dp, top = 4.dp, end = 24.dp)
+internal val CatalogInfoSpacing = 8.dp
+
 @Composable
 internal fun SeriesStatusPicker(selectedStatus: SeriesStatus, onSelected: (SeriesStatus) -> Unit) {
     val selectedRequester = remember { FocusRequester() }
     LaunchedEffect(selectedStatus) { requestFocusWhenReady(selectedRequester) }
     Box(
-        modifier = Modifier.fillMaxSize().background(
-            LocalLostFilmColors.current.scrim.copy(alpha = 0.7f),
-        ),
+        modifier = Modifier.fillMaxSize().menuScrim(),
         contentAlignment = Alignment.Center,
     ) {
         Column(
             modifier = Modifier
                 .width(300.dp)
-                .tvPanelSurface(gradient = true)
-                .padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+                .menuSurface(),
+            verticalArrangement = Arrangement.spacedBy(OptionSpacing),
         ) {
-            Text(
-                stringResource(R.string.series_status_picker_title),
-                color = TextPrimary,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.SemiBold,
-            )
+            TvMenuTitle(stringResource(R.string.series_status_picker_title))
             SeriesStatus.entries.forEach { status ->
                 var focused by remember { mutableStateOf(false) }
                 Button(
                     onClick = { onSelected(status) },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .border(
-                            2.dp,
-                            if (focused) TextPrimary else Color.Transparent,
-                            LostFilmShapes.ExtraLarge,
-                        )
+                        .menuItemBorder(focused)
                         .onFocusChanged { focused = it.isFocused }
                         .then(
                             if (status ==
@@ -263,20 +252,24 @@ internal fun CatalogInfoPanel(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .height(214.dp)
+            .height(CatalogInfoHeight)
             .testTag(if (isSeries) "home-series-info" else "home-movie-info")
-            .padding(start = 12.dp, top = 4.dp, end = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+            .padding(CatalogInfoPadding),
+        verticalArrangement = Arrangement.spacedBy(CatalogInfoSpacing),
     ) {
-        Text(
-            text = title,
-            color = TextPrimary,
-            fontSize = 27.sp,
-            lineHeight = 30.sp,
-            fontWeight = FontWeight.Bold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        key(item?.detailsUrl) {
+            Text(
+                text = title,
+                modifier = Modifier.fillMaxWidth(0.64f).loopingTitle(),
+                color = TextPrimary,
+                fontSize = 27.sp,
+                lineHeight = 30.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Clip,
+            )
+        }
         if (facts.isNotEmpty()) {
             Text(
                 text = facts,
@@ -294,7 +287,7 @@ internal fun CatalogInfoPanel(
                 lineHeight = 21.sp,
                 maxLines = 5,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.width(680.dp),
+                modifier = Modifier.fillMaxWidth(0.54f),
             )
         }
         val status = item?.availabilityLabel?.takeIf { it.isNotBlank() } ?: series?.statusRu

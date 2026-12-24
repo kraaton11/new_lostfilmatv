@@ -10,4 +10,13 @@ internal val ScreenPadding = PaddingValues(
     end = ScreenHorizontalPadding,
     bottom = 20.dp,
 )
+internal val CompactScreenPadding = PaddingValues(horizontal = 32.dp, vertical = 16.dp)
 internal val PanelPadding = PaddingValues(horizontal = 28.dp, vertical = 24.dp)
+internal val PanelBorderWidth = 1.dp
+internal val OptionSpacing = 6.dp
+internal val LabelSpacing = 2.dp
+internal val RemoteKeySpacing = 6.dp
+internal val ScreenSectionSpacing = 16.dp
+internal val DialogPadding = 18.dp
+internal val DialogSpacing = 12.dp
+internal val DialogQrSize = 172.dp

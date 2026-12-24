@@ -61,6 +61,7 @@ internal fun RowScope.HomeContentColumn(
     headerPrimaryRequester: FocusRequester,
     filterFocusRequester: FocusRequester,
     retryActionRequester: FocusRequester,
+    onRetryContent: () -> Unit,
     loginActionRequester: FocusRequester,
     onSelectReleaseFilter: (ReleaseWatchFilter) -> Unit,
     onSelectCatalogSort: (CatalogSort) -> Unit,
@@ -161,7 +162,7 @@ internal fun RowScope.HomeContentColumn(
                     message = state.fullScreenErrorMessage,
                     actionLabel = stringResource(R.string.action_retry),
                     actionFocusRequester = retryActionRequester,
-                    onAction = actions.onRetry,
+                    onAction = onRetryContent,
                     modifier = Modifier.fillMaxWidth().weight(1f).padding(vertical = 8.dp),
                 )
             }
@@ -170,7 +171,7 @@ internal fun RowScope.HomeContentColumn(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(7.dp),
+                    verticalArrangement = Arrangement.spacedBy(HomeSectionSpacing),
                 ) {
                     if (isFavorites &&
                         activeModeState !is HomeModeContentState.Content &&
@@ -205,9 +206,7 @@ internal fun RowScope.HomeContentColumn(
                                 railId = activeRailId,
                                 items = activeModeState.items,
                                 modifier = if (isCatalog) {
-                                    Modifier.padding(
-                                        bottom = 30.dp,
-                                    )
+                                    Modifier.padding(bottom = CatalogRailBottom)
                                 } else {
                                     Modifier
                                 },
@@ -298,7 +297,7 @@ internal fun RowScope.HomeContentColumn(
                                 ) {
                                     actions.onPagingRetry
                                 } else {
-                                    actions.onRetry
+                                    onRetryContent
                                 },
                                 modifier = Modifier.fillMaxWidth().weight(1f),
                             )

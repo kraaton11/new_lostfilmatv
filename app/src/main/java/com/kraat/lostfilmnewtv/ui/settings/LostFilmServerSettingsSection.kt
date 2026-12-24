@@ -1,8 +1,6 @@
 package com.kraat.lostfilmnewtv.ui.settings
 
-import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -63,7 +61,7 @@ internal fun LostFilmServerSettingsSection(
                 activeLostFilmHost.substringAfter("://"),
             ),
         )
-        Column(modifier = Modifier.focusGroup(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        SettingsOptionGroup {
             LostFilmBaseUrl.selectableMirrors.forEach { url ->
                 val target = SettingsFocusTarget.LostFilmMirror(url)
                 val mirrorStateText = stringResource(

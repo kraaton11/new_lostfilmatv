@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.kraat.lostfilmnewtv.data.model.ReleaseSummary
 import com.kraat.lostfilmnewtv.ui.components.PosterCard
+import com.kraat.lostfilmnewtv.ui.components.PosterCardSize
 import com.kraat.lostfilmnewtv.ui.components.ShimmerSkeletonBox
 import com.kraat.lostfilmnewtv.ui.components.rememberShimmerSkeletonBrush
 import com.kraat.lostfilmnewtv.ui.theme.HomePanelBorder
@@ -50,8 +51,19 @@ import com.kraat.lostfilmnewtv.ui.theme.LocalLostFilmColors
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmShapes
 
 private const val HOME_PAGING_SKELETON_COUNT = 4
-private val HOME_RAIL_CARD_SPACING = 8.dp
-internal val HOME_RAIL_HORIZONTAL_PADDING = 12.dp
+internal val HomeRailSpacing = 8.dp
+internal val HomeRailStart = 12.dp
+internal val HomeRailHeight = 218.dp
+internal val HomeRailPadding = PaddingValues(
+    start = HomeRailStart,
+    top = 12.dp,
+    end = 10.dp,
+    bottom = 20.dp,
+)
+internal val HomeSectionSpacing = 7.dp
+internal val CatalogRailBottom = 30.dp
+private const val CAROUSEL_ASPECT_RATIO = 16f / 9f
+private const val CAROUSEL_OVERLAP = 0.15f
 
 @OptIn(ExperimentalFoundationApi::class)
 private val carouselCentering = object : BringIntoViewSpec {
@@ -124,10 +136,9 @@ fun HomeRail(
         modifier = modifier.fillMaxWidth(),
         contentAlignment = if (isCarousel) Alignment.BottomCenter else Alignment.Center,
     ) {
-        val carouselCardWidth = homeCarouselCardWidth(maxWidth, maxHeight)
-        val carouselCardSize = DpSize(carouselCardWidth, carouselCardWidth * (9f / 16f))
-        val spacing = if (isCarousel) carouselCardWidth * -0.15f else HOME_RAIL_CARD_SPACING
-        val carouselEndPadding = (maxWidth - carouselCardWidth) / 2
+        val carouselCardSize = homeCarouselCardSize(maxWidth, maxHeight)
+        val spacing = if (isCarousel) carouselSpacing(carouselCardSize) else HomeRailSpacing
+        val carouselEndPadding = (maxWidth - carouselCardSize.width) / 2
         CompositionLocalProvider(
             LocalBringIntoViewSpec provides
                 if (isCarousel) carouselCentering else LocalBringIntoViewSpec.current,
@@ -151,22 +162,17 @@ fun HomeRail(
                     .onPreviewKeyEvent { event ->
                         event.type == KeyEventType.KeyDown && handleVerticalNavigation(event.key)
                     }
-                    .height(if (isCarousel) carouselCardSize.height else 218.dp)
+                    .height(if (isCarousel) carouselCardSize.height else HomeRailHeight)
                     .then(if (isCarousel) Modifier.testTag(carouselTag) else Modifier),
                 horizontalArrangement = Arrangement.spacedBy(spacing),
                 verticalAlignment = if (isCarousel) Alignment.CenterVertically else Alignment.Top,
                 contentPadding = if (isCarousel) {
                     PaddingValues(
-                        start = HOME_RAIL_HORIZONTAL_PADDING,
+                        start = HomeRailStart,
                         end = carouselEndPadding,
                     )
                 } else {
-                    PaddingValues(
-                        start = HOME_RAIL_HORIZONTAL_PADDING,
-                        top = 12.dp,
-                        end = 10.dp,
-                        bottom = 20.dp,
-                    )
+                    HomeRailPadding
                 },
             ) {
                 itemsIndexed(items = items, key = { _, item -> item.detailsUrl }) { index, item ->
@@ -265,10 +271,7 @@ fun HomeRail(
                                 size = if (isCarousel) {
                                     carouselCardSize * 0.82f
                                 } else {
-                                    DpSize(
-                                        112.dp,
-                                        172.dp,
-                                    )
+                                    PosterCardSize
                                 },
                                 modifier = Modifier
                                     .focusable(false)
@@ -284,8 +287,15 @@ fun HomeRail(
 
 internal fun posterTag(detailsUrl: String): String = posterTag(HOME_RAIL_ALL_NEW, detailsUrl)
 
+internal fun homeCarouselCardSize(maxWidth: Dp, maxHeight: Dp): DpSize {
+    val width = homeCarouselCardWidth(maxWidth, maxHeight)
+    return DpSize(width, width / CAROUSEL_ASPECT_RATIO)
+}
+
 internal fun homeCarouselCardWidth(maxWidth: Dp, maxHeight: Dp): Dp =
-    minOf(maxWidth * 0.32f, maxHeight * (16f / 9f), 360.dp)
+    minOf(maxWidth * 0.32f, maxHeight * CAROUSEL_ASPECT_RATIO, 360.dp)
+
+internal fun carouselSpacing(size: DpSize): Dp = size.width * -CAROUSEL_OVERLAP
 
 internal fun posterTag(railId: String, detailsUrl: String): String = "poster:$railId:$detailsUrl"
 

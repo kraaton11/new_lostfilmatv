@@ -49,6 +49,7 @@ internal class PlaylistServer(
     first: StreamResponse? = null,
     private val monitor: (suspend (Int) -> Unit)? = null,
     private val trace: TorrServeTrace? = null,
+    private val diagnostics: (suspend (Int) -> Unit)? = null,
     private val resolve: suspend (Int) -> StreamResponse?,
 ) : Closeable {
     private val scope = CoroutineScope(
@@ -64,6 +65,7 @@ internal class PlaylistServer(
 
     private var current = -1
     private var monitoring: Job? = null
+    private var sampling: Job? = null
 
     @Synchronized
     private fun onRead(index: Int) {
@@ -71,6 +73,8 @@ internal class PlaylistServer(
         current = index
         trace?.event("Playlist item ${index + 1}: first GET")
         monitoring?.cancel()
+        sampling?.cancel()
+        sampling = diagnostics?.let { observe -> scope.launch { observe(index) } }
         if (index < paths.lastIndex && monitor != null) {
             monitoring = scope.launch { monitor.invoke(index) }
         }

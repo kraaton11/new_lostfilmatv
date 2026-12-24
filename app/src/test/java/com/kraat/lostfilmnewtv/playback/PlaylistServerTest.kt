@@ -34,6 +34,30 @@ class PlaylistServerTest {
     }
 
     @Test
+    fun diagnosticsRunOnceForSingleItemAndStopOnClose() = runBlocking {
+        val started = CompletableDeferred<Int>()
+        val stopped = CompletableDeferred<Unit>()
+        val attempts = AtomicInteger()
+        PlaylistServer(1, redirect("http://matrix/only"), diagnostics = { index ->
+            attempts.incrementAndGet()
+            started.complete(index)
+            try {
+                awaitCancellation()
+            } finally {
+                stopped.complete(Unit)
+            }
+        }) { null }.use { server ->
+            server.start()
+            request(server.urls.single(), "HEAD")
+            assertFalse(started.isCompleted)
+            repeat(2) { request(server.urls.single()) }
+            assertEquals(0, withTimeout(4000) { started.await() })
+        }
+        withTimeout(4000) { stopped.await() }
+        assertEquals(1, attempts.get())
+    }
+
+    @Test
     fun onlyFirstGetStartsMonitorAndNextEpisodeCancelsIt() = runBlocking {
         val started = CompletableDeferred<Int>()
         val stopped = CompletableDeferred<Unit>()
@@ -127,6 +151,14 @@ class PlaylistServerTest {
             assertEquals(0, matrix.requestCount)
             assertTrue(output.toString().startsWith("HTTP/1.1 302"))
             assertTrue(output.toString().contains("Location: $url\r\n"))
+            val trace = TorrServeTrace()
+            PlaylistServer(1, stream, trace = trace) { null }.use { server ->
+                server.start()
+                request(server.urls.single())
+                val log = trace.snapshot().joinToString()
+                assertTrue("redirect 302, offset=5" in log)
+                assertFalse(url in log)
+            }
         }
     }
 
@@ -144,6 +176,7 @@ class PlaylistServerTest {
                 it.start()
                 assertTrue(request(it.urls.first()).contains("502"))
                 val log = trace.snapshot().joinToString()
+                assertTrue("proxy, offset=5" in log)
                 assertTrue("Playlist proxy: HTTP 403, sent 502" in log)
                 assertFalse("secret" in log || "private" in log || "http://" in log)
             }

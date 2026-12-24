@@ -1,9 +1,6 @@
 package com.kraat.lostfilmnewtv.ui.settings
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -13,15 +10,15 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
-import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.LocalTextStyle
 import androidx.tv.material3.Text
 import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.ui.components.TvDialog
-import com.kraat.lostfilmnewtv.ui.components.tvPanelSurface
+import com.kraat.lostfilmnewtv.ui.components.TvDialogPanel
 import com.kraat.lostfilmnewtv.ui.home.requestFocusWhenReady
 import com.kraat.lostfilmnewtv.ui.theme.HomeAccentGoldGlow
+import com.kraat.lostfilmnewtv.ui.theme.LostFilmTypography
 import com.kraat.lostfilmnewtv.ui.theme.TextPrimary
 
 @Composable
@@ -32,15 +29,11 @@ internal fun RemoteHelpDialog(onClose: () -> Unit) {
     ) {
         val close = remember { FocusRequester() }
         LaunchedEffect(Unit) { requestFocusWhenReady(close) }
-        Column(
-            modifier = Modifier.width(680.dp).tvPanelSurface(gradient = true).padding(22.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+        TvDialogPanel(
+            title = stringResource(R.string.remote_help_title),
+            width = 680.dp,
+            padding = 22.dp,
         ) {
-            Text(
-                stringResource(R.string.remote_help_title),
-                style = MaterialTheme.typography.titleLarge,
-                color = TextPrimary,
-            )
             val controls = listOf(
                 "↑ ↓" to R.string.remote_help_vertical,
                 "← →" to R.string.remote_help_horizontal,
@@ -51,15 +44,21 @@ internal fun RemoteHelpDialog(onClose: () -> Unit) {
                 stringResource(R.string.remote_help_colors) to R.string.remote_help_shortcuts,
                 "CH+ / CH−" to R.string.remote_help_channels,
             )
+            val instructionStyle =
+                LocalTextStyle.current.merge(LostFilmTypography.RemoteInstruction)
             controls.forEach { (button, action) ->
                 Row {
                     Text(
                         button,
                         modifier = Modifier.width(175.dp),
                         color = HomeAccentGoldGlow,
-                        fontSize = 15.sp,
+                        style = instructionStyle,
                     )
-                    Text(stringResource(action), color = TextPrimary, fontSize = 15.sp)
+                    Text(
+                        stringResource(action),
+                        color = TextPrimary,
+                        style = instructionStyle,
+                    )
                 }
             }
             SettingsRowButton(

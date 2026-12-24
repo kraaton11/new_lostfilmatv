@@ -35,15 +35,18 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kraat.lostfilmnewtv.ui.components.TvMenuTitle
 import com.kraat.lostfilmnewtv.ui.components.isTvActivationKey
 import com.kraat.lostfilmnewtv.ui.components.tvPanelSurface
+import com.kraat.lostfilmnewtv.ui.theme.DialogPadding
 import com.kraat.lostfilmnewtv.ui.theme.HomeTextSecondary
 import com.kraat.lostfilmnewtv.ui.theme.LocalLostFilmColors
+import com.kraat.lostfilmnewtv.ui.theme.LostFilmFocus
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmShapes
+import com.kraat.lostfilmnewtv.ui.theme.OptionSpacing
 import com.kraat.lostfilmnewtv.ui.theme.TextPrimary
 
 /** Пункт контекстного меню карточки. [isHeader] — нефокусируемый заголовок группы. */
@@ -83,7 +86,7 @@ internal fun HomeCardMenu(
                 }
                 isOpeningRelease
             }
-            .background(LocalLostFilmColors.current.scrim.copy(alpha = 0.7f)),
+            .menuScrim(),
         contentAlignment = Alignment.Center,
     ) {
         Column(
@@ -92,18 +95,11 @@ internal fun HomeCardMenu(
                 .width(IntrinsicSize.Max)
                 .heightIn(max = maxHeight * 0.9f)
                 .testTag("home-card-menu")
-                .tvPanelSurface(gradient = true)
-                .padding(18.dp)
+                .menuSurface()
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(OptionSpacing),
         ) {
-            Text(
-                text = title,
-                color = TextPrimary,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 2,
-            )
+            TvMenuTitle(title, maxLines = 2)
             items.forEachIndexed { index, item ->
                 if (item.isHeader) {
                     Text(
@@ -119,11 +115,7 @@ internal fun HomeCardMenu(
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("home-card-menu-item:$index")
-                            .border(
-                                2.dp,
-                                if (focused) TextPrimary else Color.Transparent,
-                                LostFilmShapes.ExtraLarge,
-                            )
+                            .menuItemBorder(focused)
                             .onFocusChanged { focused = it.isFocused }
                             .then(
                                 if (index == firstFocusableIndex) {
@@ -150,3 +142,18 @@ internal fun HomeCardMenu(
         }
     }
 }
+
+@Composable
+internal fun Modifier.menuItemBorder(focused: Boolean): Modifier = border(
+    LostFilmFocus.Width,
+    if (focused) TextPrimary else Color.Transparent,
+    LostFilmShapes.ExtraLarge,
+)
+
+@Composable
+internal fun Modifier.menuSurface(): Modifier =
+    tvPanelSurface(gradient = true).padding(DialogPadding)
+
+@Composable
+internal fun Modifier.menuScrim(): Modifier =
+    background(LocalLostFilmColors.current.scrim.copy(alpha = 0.7f))

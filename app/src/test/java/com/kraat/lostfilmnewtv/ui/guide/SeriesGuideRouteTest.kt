@@ -1,16 +1,20 @@
 package com.kraat.lostfilmnewtv.ui.guide
 
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.pressKey
 import androidx.lifecycle.SavedStateHandle
 import com.kraat.lostfilmnewtv.data.model.FavoriteMutationResult
 import com.kraat.lostfilmnewtv.data.model.FavoriteReleasesResult
@@ -25,6 +29,7 @@ import com.kraat.lostfilmnewtv.data.repository.LostFilmRepository
 import com.kraat.lostfilmnewtv.data.repository.RepositoryFake
 import com.kraat.lostfilmnewtv.data.repository.SeriesGuideResult
 import com.kraat.lostfilmnewtv.navigation.AppDestination
+import com.kraat.lostfilmnewtv.ui.theme.LostFilmTheme
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.Dispatchers
@@ -44,6 +49,114 @@ import org.robolectric.annotation.Config
 class SeriesGuideRouteTest {
     @get:Rule
     val composeRule = createComposeRule()
+
+    @Test
+    @Config(qualifiers = "ru-w960dp-h540dp-land")
+    fun verticalKeysStayInColumnAndScrollBeyondVisibleRows() {
+        val guide = longGuide()
+        val episodes = guide.seasons.last().episodes
+        val url = episodes.first().detailsUrl
+        val repository = FakeSeriesGuideRepository.success(
+            url,
+            guide.copy(selectedEpisodeDetailsUrl = "https://example.org$url?from=guide"),
+        )
+        val viewModel = routeViewModel(url, repository)
+        composeRule.setContent {
+            LostFilmTheme { SeriesGuideRoute(onOpenDetails = {}, viewModel = viewModel) }
+        }
+        val first = composeRule.onNodeWithTag("series-guide-row-$url")
+        first.assertIsFocused().performKeyInput { pressKey(Key.DirectionUp) }
+        first.assertIsFocused()
+        for (episode in episodes.dropLast(1)) {
+            composeRule.onNodeWithTag("series-guide-row-${episode.detailsUrl}").assertIsFocused()
+                .performKeyInput { pressKey(Key.DirectionDown) }
+        }
+        val last = composeRule.onNodeWithTag("series-guide-row-${episodes.last().detailsUrl}")
+        last.assertIsFocused().performKeyInput { pressKey(Key.DirectionDown) }
+        last.assertIsFocused().performKeyInput { pressKey(Key.DirectionLeft) }
+        val season = composeRule.onNodeWithTag("series-guide-season-1")
+        season.assertIsFocused().performKeyInput { pressKey(Key.DirectionDown) }
+        season.assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
+        last.assertIsFocused()
+    }
+
+    @Test
+    fun startsAtEarliestUnwatchedEpisodeUnlessCurrentEpisodeIsKnown() {
+        val season = longGuide().seasons.last()
+        val reverse = season.copy(episodes = season.episodes.reversed())
+        assertEquals(3, reverse.episodes[reverse.initialRow(null)].episodeNumber)
+        assertEquals(0, season.initialRow(season.episodes.first().detailsUrl))
+        val watched = season.copy(episodes = season.episodes.map { it.copy(isWatched = true) })
+        assertEquals(0, watched.initialRow(null))
+    }
+
+    @Test
+    @Config(qualifiers = "ru-w960dp-h540dp-land")
+    fun remembersRowAcrossSeasonChangesAndDetailsReturn() {
+        val guide = longGuide()
+        val url = requireNotNull(guide.selectedEpisodeDetailsUrl)
+        val viewModel = routeViewModel(url, FakeSeriesGuideRepository.success(url, guide))
+        val restoration = StateRestorationTester(composeRule)
+        var opened = ""
+        restoration.setContent {
+            LostFilmTheme {
+                SeriesGuideRoute(onOpenDetails = { opened = it }, viewModel = viewModel)
+            }
+        }
+        val next = guide.seasons.last().episodes[14].detailsUrl
+        val other = guide.seasons.first().episodes.first().detailsUrl
+        fun move(tag: String, key: Key) {
+            composeRule.onNodeWithTag("series-guide-$tag").assertIsFocused()
+                .performKeyInput { pressKey(key) }
+        }
+        move("row-$url", Key.DirectionDown)
+        move("row-$next", Key.DirectionLeft)
+        move("season-1", Key.DirectionUp)
+        move("season-2", Key.DirectionRight)
+        move("row-$other", Key.DirectionLeft)
+        move("season-2", Key.DirectionDown)
+        move("season-1", Key.DirectionRight)
+        move("row-$next", Key.DirectionCenter)
+        assertEquals(next, opened)
+        restoration.emulateSavedInstanceStateRestore()
+        composeRule.onNodeWithTag("series-guide-row-$next").assertIsFocused()
+    }
+
+    @Test
+    fun opensSeasonContainingCurrentEpisode() {
+        val guide = longGuide()
+        val url = requireNotNull(guide.selectedEpisodeDetailsUrl)
+        val viewModel = routeViewModel(url, FakeSeriesGuideRepository.success(url, guide))
+        viewModel.onStart()
+        assertEquals(1, viewModel.uiState.value.selectedSeasonIndex)
+    }
+
+    @Test
+    @Config(qualifiers = "ru-w960dp-h540dp-land")
+    fun focusesDistantEpisodeAndNavigatesSeasons() {
+        val guide = longGuide()
+        val url = requireNotNull(guide.selectedEpisodeDetailsUrl)
+        val season = guide.seasons.last()
+        composeRule.setContent {
+            LostFilmTheme {
+                SeriesGuideScreen(
+                    state = SeriesGuideUiState(
+                        title = guide.seriesTitleRu,
+                        seasons = listOf(season),
+                        selectedEpisodeDetailsUrl = url,
+                    ),
+                    onRetry = {},
+                    onSeasonSelected = {},
+                    onEpisodeClick = {},
+                )
+            }
+        }
+        val row = composeRule.onNodeWithTag("series-guide-row-$url")
+        row.assertIsFocused().performKeyInput { pressKey(Key.DirectionLeft) }
+        composeRule.onNodeWithText("Сезон 1").assertIsFocused()
+            .performKeyInput { pressKey(Key.DirectionRight) }
+        row.assertIsFocused()
+    }
 
     @Test
     fun route_showsGuideContent_andMarksCurrentEpisodeSelected() {
@@ -227,16 +340,18 @@ private class FakeSeriesGuideRepository(
     ): FavoriteMutationResult = FavoriteMutationResult.RequiresLogin
 
     companion object {
-        fun success(selectedEpisodeUrl: String): FakeSeriesGuideRepository =
-            FakeSeriesGuideRepository(
-                scriptedGuideResults = ConcurrentHashMap(
-                    mapOf(
-                        selectedEpisodeUrl to mutableListOf(
-                            SeriesGuideResult.Success(testGuide(selectedEpisodeUrl)),
-                        ),
+        fun success(
+            selectedEpisodeUrl: String,
+            guide: SeriesGuide = testGuide(selectedEpisodeUrl),
+        ): FakeSeriesGuideRepository = FakeSeriesGuideRepository(
+            scriptedGuideResults = ConcurrentHashMap(
+                mapOf(
+                    selectedEpisodeUrl to mutableListOf(
+                        SeriesGuideResult.Success(guide),
                     ),
                 ),
-            )
+            ),
+        )
 
         fun error(detailsUrl: String, message: String): FakeSeriesGuideRepository =
             FakeSeriesGuideRepository(
@@ -281,3 +396,19 @@ private fun testGuide(selectedEpisodeUrl: String): SeriesGuide = SeriesGuide(
         ),
     ),
 )
+
+private fun longGuide(): SeriesGuide {
+    val guide = testGuide("/series/Test/season_1/episode_14/")
+    val episodes = (1..16).map { number ->
+        SeriesGuideEpisode(
+            detailsUrl = "/series/Test/season_1/episode_$number/",
+            episodeId = null,
+            seasonNumber = 1,
+            episodeNumber = number,
+            episodeTitleRu = "Серия $number",
+            releaseDateRu = "24.03.2026",
+            isWatched = number < 3,
+        )
+    }
+    return guide.copy(seasons = guide.seasons + SeriesGuideSeason(1, episodes))
+}

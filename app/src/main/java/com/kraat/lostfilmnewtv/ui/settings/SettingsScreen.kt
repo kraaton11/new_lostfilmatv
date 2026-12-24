@@ -20,8 +20,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -31,6 +31,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
@@ -42,6 +43,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -52,14 +54,17 @@ import com.kraat.lostfilmnewtv.data.mirror.LostFilmBaseUrl
 import com.kraat.lostfilmnewtv.playback.PlaybackQualityPreference
 import com.kraat.lostfilmnewtv.playback.WatchedMarkingMode
 import com.kraat.lostfilmnewtv.tvchannel.AndroidTvChannelMode
+import com.kraat.lostfilmnewtv.ui.home.LostFilmWordmark
 import com.kraat.lostfilmnewtv.ui.home.requestFocusWhenReady
 import com.kraat.lostfilmnewtv.ui.theme.BackgroundPrimary
 import com.kraat.lostfilmnewtv.ui.theme.BackgroundSurface
+import com.kraat.lostfilmnewtv.ui.theme.CompactScreenPadding
+import com.kraat.lostfilmnewtv.ui.theme.HomeAccentGold
 import com.kraat.lostfilmnewtv.ui.theme.HomeStatusError
 import com.kraat.lostfilmnewtv.ui.theme.HomeTextMuted
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmShapes
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmTypography
-import com.kraat.lostfilmnewtv.ui.theme.ScreenHorizontalPadding
+import com.kraat.lostfilmnewtv.ui.theme.RemoteKeySpacing
 import com.kraat.lostfilmnewtv.ui.theme.TextPrimary
 import com.kraat.lostfilmnewtv.updates.UpdateCheckMode
 
@@ -236,14 +241,10 @@ fun SettingsScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(BackgroundPrimary)
-            .padding(horizontal = ScreenHorizontalPadding, vertical = 27.dp),
+            .padding(CompactScreenPadding),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Text(
-            text = stringResource(R.string.settings_title),
-            color = TextPrimary,
-            style = LostFilmTypography.ScreenTitle,
-        )
+        LostFilmWordmark()
         if (!state.settingsSaveErrorText.isNullOrBlank()) {
             Text(
                 text = state.settingsSaveErrorText,
@@ -251,7 +252,7 @@ fun SettingsScreen(
                 style = LostFilmTypography.StateMessage,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(HomeStatusError, RoundedCornerShape(8.dp))
+                    .background(HomeStatusError, LostFilmShapes.Small)
                     .padding(horizontal = 12.dp, vertical = 8.dp),
             )
         }
@@ -294,7 +295,7 @@ fun SettingsScreen(
                     }
                 },
                 modifier = Modifier
-                    .fillMaxWidth(0.37f)
+                    .fillMaxWidth(0.33f)
                     .fillMaxHeight(),
             )
             Box(
@@ -304,9 +305,10 @@ fun SettingsScreen(
                     .background(BackgroundSurface, LostFilmShapes.Large)
                     .onFocusChanged { contentHasFocus = it.hasFocus }
                     .focusGroup()
-                    .padding(16.dp),
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
             ) {
                 SettingsContentColumn(contentScrollState) {
+                    SettingsPanelTitle(selectedSection)
                     val rememberAction: (SettingsFocusTarget) -> Unit = { target ->
                         rememberedActionBySection =
                             rememberedActionBySection + (selectedSection.name to target)
@@ -509,17 +511,20 @@ private fun SettingsRemoteHints(contentHasFocus: Boolean, focusedAction: Setting
 
     Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         hints.forEach { (key, label) ->
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(RemoteKeySpacing)) {
                 Text(
                     text = key,
                     color = TextPrimary,
-                    fontSize = 14.sp,
-                    lineHeight = 18.sp,
+                    style = LocalTextStyle.current.merge(LostFilmTypography.RemoteHint),
                     modifier = Modifier
                         .background(BackgroundSurface, LostFilmShapes.ExtraSmall)
                         .padding(horizontal = 5.dp),
                 )
-                Text(text = label, color = HomeTextMuted, fontSize = 14.sp, lineHeight = 18.sp)
+                Text(
+                    text = label,
+                    color = HomeTextMuted,
+                    style = LocalTextStyle.current.merge(LostFilmTypography.RemoteHint),
+                )
             }
         }
     }
@@ -587,16 +592,18 @@ private fun SettingsSectionRail(
     contentRequesterForSection: (SettingsSection) -> FocusRequester,
     modifier: Modifier = Modifier,
 ) {
-    BoxWithConstraints(
-        modifier = modifier
-            .background(BackgroundSurface, LostFilmShapes.Large)
-            .padding(6.dp),
-    ) {
+    BoxWithConstraints(modifier) {
         val showGroupLabels = maxHeight >= 388.dp
+        val spacing = if (maxHeight >= 420.dp) 6.dp else 2.dp
         Column(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+            verticalArrangement = Arrangement.spacedBy(spacing),
         ) {
+            Text(
+                text = stringResource(R.string.settings_title),
+                color = TextPrimary,
+                style = LostFilmTypography.ScreenTitle,
+            )
             sections.forEachIndexed { index, section ->
                 if (section == SettingsSection.PLAYBACK && showGroupLabels) {
                     SettingsGroupLabel(stringResource(R.string.settings_group_app))
@@ -663,6 +670,29 @@ private fun SettingsSectionRail(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun SettingsPanelTitle(section: SettingsSection) {
+    val title = when (section) {
+        SettingsSection.ABOUT -> R.string.settings_about_title
+        SettingsSection.UPDATES -> R.string.settings_updates_title
+        else -> section.railTitleRes
+    }
+    Row(
+        modifier = Modifier.padding(vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        SettingsIcon(section.iconPath(), HomeAccentGold, 32.dp)
+        Text(
+            text = stringResource(title),
+            color = TextPrimary,
+            fontSize = 27.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.testTag("settings-panel-title"),
+        )
     }
 }
 

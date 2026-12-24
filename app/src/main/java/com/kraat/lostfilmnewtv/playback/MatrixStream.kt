@@ -34,14 +34,23 @@ internal class MatrixStream @Inject constructor(client: OkHttpClient) {
     suspend fun prepare(stream: String, authorization: String?): StreamResponse {
         val url = stream.toHttpUrl()
         if (authorization == null || request(url, null, "bytes=0-0", null, true) in successful) {
-            return redirect(stream)
+            return redirect(stream).traced("redirect 302")
         }
-        return { output, range, head ->
+        val proxy: StreamResponse = { output, range, head ->
             val status = request(url, authorization, range, output, head)
             if (status != OK && status != PARTIAL) {
                 coroutineContext[TorrServeTrace]?.event("Playlist proxy: HTTP $status, sent 502")
             }
         }
+        return proxy.traced("proxy")
+    }
+
+    private fun StreamResponse.traced(mode: String): StreamResponse = { output, range, head ->
+        val method = if (head) "HEAD" else "GET"
+        val offset = range?.substringAfter("=")?.substringBefore("-")?.toLongOrNull()
+        val trace = coroutineContext[TorrServeTrace]
+        trace?.event("Playlist $method: $mode, offset=${offset ?: "none"}")
+        invoke(output, range, head)
     }
 
     private suspend fun request(

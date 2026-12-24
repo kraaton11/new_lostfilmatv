@@ -2,7 +2,6 @@ package com.kraat.lostfilmnewtv.ui.settings
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -346,10 +345,7 @@ private fun ServerFields(
     LaunchedEffect(addressVisibility, warnHttp) {
         if (!focusSaveAfterPhoneInput) addressVisibility.bringIntoView()
     }
-    Column(
-        modifier = Modifier.focusGroup(),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
+    SettingsOptionGroup {
         Column(
             modifier = Modifier.bringIntoViewRequester(addressVisibility),
             verticalArrangement = Arrangement.spacedBy(4.dp),

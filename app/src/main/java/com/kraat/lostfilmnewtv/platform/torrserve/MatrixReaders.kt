@@ -2,6 +2,7 @@ package com.kraat.lostfilmnewtv.platform.torrserve
 
 import java.io.IOException
 import java.net.HttpURLConnection
+import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonArray
@@ -55,9 +56,11 @@ private suspend fun TorrentServerClient.cacheSample(
         endpoint.authorization,
     )
 } catch (error: TorrentHttpException) {
+    coroutineContext[TorrServeTrace]?.failure("MatriX cache", error)
     if (error.status < HttpURLConnection.HTTP_INTERNAL_ERROR) throw error
     null
-} catch (_: IOException) {
+} catch (error: IOException) {
+    coroutineContext[TorrServeTrace]?.failure("MatriX cache", error)
     // A transient failure counts as an idle poll.
     null
 }

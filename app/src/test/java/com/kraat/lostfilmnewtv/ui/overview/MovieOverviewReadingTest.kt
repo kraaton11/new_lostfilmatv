@@ -8,6 +8,12 @@ class MovieOverviewReadingTest {
         movieOverviewReadingBlocks(text, descriptionHeading = "Описание", plotHeading = "Сюжет")
 
     @Test
+    fun keepsLongSentenceTogether() {
+        val sentence = "На орбите " + "очень ".repeat(40) + "тихо."
+        assertEquals(listOf(sentence), readingBlocks(sentence).map { it.body })
+    }
+
+    @Test
     fun translatesHeadingsWhileReadingRussianContent() {
         val blocks = movieOverviewReadingBlocks("Фильм. Сюжет: Действие.", "Description", "Plot")
 

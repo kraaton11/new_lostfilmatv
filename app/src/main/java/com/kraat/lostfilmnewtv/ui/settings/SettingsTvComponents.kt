@@ -1,10 +1,9 @@
 package com.kraat.lostfilmnewtv.ui.settings
 
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.border
+import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
@@ -21,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,7 +31,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
@@ -55,21 +54,37 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kraat.lostfilmnewtv.ui.components.tvTextFieldColors
-import com.kraat.lostfilmnewtv.ui.theme.FocusBackground
 import com.kraat.lostfilmnewtv.ui.theme.HomeAccentGold
-import com.kraat.lostfilmnewtv.ui.theme.HomeAccentGoldGlow
-import com.kraat.lostfilmnewtv.ui.theme.HomePanelBorder
-import com.kraat.lostfilmnewtv.ui.theme.HomePanelBorderFocus
 import com.kraat.lostfilmnewtv.ui.theme.HomePanelSurface
-import com.kraat.lostfilmnewtv.ui.theme.HomePanelSurfaceStrong
 import com.kraat.lostfilmnewtv.ui.theme.HomeTextMuted
 import com.kraat.lostfilmnewtv.ui.theme.HomeTextSecondary
+import com.kraat.lostfilmnewtv.ui.theme.LabelSpacing
 import com.kraat.lostfilmnewtv.ui.theme.LocalLostFilmColors
+import com.kraat.lostfilmnewtv.ui.theme.LostFilmFocus
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmShapes
+import com.kraat.lostfilmnewtv.ui.theme.LostFilmTypography
+import com.kraat.lostfilmnewtv.ui.theme.OptionSpacing
 import com.kraat.lostfilmnewtv.ui.theme.TextPrimary
+import com.kraat.lostfilmnewtv.ui.theme.optionDescription
+import com.kraat.lostfilmnewtv.ui.theme.optionSurface
+
+private val OptionHorizontalPadding = 12.dp
+private val MenuButtonPadding = PaddingValues(horizontal = OptionHorizontalPadding, vertical = 3.dp)
+private val RowButtonPadding = PaddingValues(horizontal = OptionHorizontalPadding, vertical = 7.dp)
+
+@Composable
+internal fun SettingsIcon(iconPath: String, color: Color, iconSize: Dp) {
+    val path = remember(iconPath) { PathParser().parsePathString(iconPath).toPath() }
+    Canvas(Modifier.size(iconSize)) {
+        scale(size.width / 24f, size.height / 24f, pivot = Offset.Zero) {
+            drawPath(path, color, style = Stroke(1.8f))
+        }
+    }
+}
 
 @Composable
 fun SettingsTvButton(
@@ -86,54 +101,37 @@ fun SettingsTvButton(
 ) {
     var isFocused by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(
-        targetValue = if (isFocused && enabled) 1.03f else 1f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioNoBouncy,
-            stiffness = Spring.StiffnessMedium,
-        ),
+        targetValue = if (isFocused && enabled) 1.01f else 1f,
+        animationSpec = LostFilmFocus.Steady,
         label = "buttonScale",
     )
 
     val colors = LocalLostFilmColors.current
-    val backgroundColor = when {
-        !enabled -> HomePanelSurface
-        isSelected -> colors.accent
-        isFocused -> FocusBackground
-        else -> HomePanelSurface
-    }
-    val borderColor = if (isSelected) HomeAccentGoldGlow else HomePanelBorderFocus
     val textColor = when {
         !enabled -> HomeTextMuted
-        isSelected -> colors.onAccent
+        isFocused -> colors.onAccent
+        isSelected -> colors.accent
         else -> TextPrimary
     }
-    val iconColor = if (isSelected) colors.onAccent else HomeTextMuted
-    val summaryColor = if (isSelected) colors.onAccentMuted else HomeTextMuted
+    val summaryColor = colors.optionDescription(isFocused)
     val shape = LostFilmShapes.Medium
 
     Button(
         onClick = onClick,
         enabled = enabled,
         shape = shape,
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 1.dp),
+        contentPadding = MenuButtonPadding,
         colors = ButtonDefaults.buttonColors(
-            containerColor = Color.Transparent,
+            containerColor = colors.optionSurface(isFocused, Color.Transparent),
             disabledContainerColor = Color.Transparent,
             disabledContentColor = textColor,
         ),
         modifier = modifier
             .fillMaxWidth()
-            .drawBehind {
-                drawRoundRect(
-                    color = backgroundColor,
-                    cornerRadius = CornerRadius(12.dp.toPx()),
-                )
-            }
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
             }
-            .border(2.dp, if (isFocused) borderColor else Color.Transparent, shape)
             .onFocusChanged {
                 isFocused = it.isFocused
                 if (it.isFocused) onFocused?.invoke()
@@ -144,28 +142,23 @@ fun SettingsTvButton(
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val path = remember(iconPath) { PathParser().parsePathString(iconPath).toPath() }
-            Canvas(Modifier.size(22.dp)) {
-                scale(size.width / 24f, size.height / 24f, pivot = Offset.Zero) {
-                    drawPath(path, iconColor, style = Stroke(1.8f))
-                }
-            }
+            val marker = if (isSelected && !isFocused) colors.accent else Color.Transparent
+            Spacer(Modifier.size(4.dp, 34.dp).background(marker, LostFilmShapes.Pill))
+            SettingsIcon(iconPath, textColor, 22.dp)
             Column(
                 modifier = Modifier
                     .weight(1f)
                     .padding(horizontal = 2.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+                verticalArrangement = Arrangement.spacedBy(LabelSpacing),
                 horizontalAlignment = Alignment.Start,
             ) {
                 Text(
                     text = text,
                     color = textColor,
-                    fontSize = 15.sp,
-                    lineHeight = 18.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    style = LocalTextStyle.current.merge(LostFilmTypography.OptionTitle),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -173,8 +166,7 @@ fun SettingsTvButton(
                     Text(
                         text = summary,
                         color = summaryColor,
-                        fontSize = 14.sp,
-                        lineHeight = 17.sp,
+                        style = LocalTextStyle.current.merge(LostFilmTypography.MenuSummary),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = if (summaryTag !=
@@ -193,7 +185,7 @@ fun SettingsTvButton(
 
 @Composable
 fun SettingsOverviewCard(
-    title: String,
+    title: String? = null,
     subtitle: String? = null,
     tag: String = "settings-overview-card",
     modifier: Modifier = Modifier,
@@ -207,13 +199,15 @@ fun SettingsOverviewCard(
             .padding(horizontal = 2.dp, vertical = 4.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                text = title,
-                color = TextPrimary,
-                fontSize = 22.sp,
-                fontWeight = FontWeight.SemiBold,
-            )
+        Column(verticalArrangement = Arrangement.spacedBy(LabelSpacing)) {
+            if (title != null) {
+                Text(
+                    text = title,
+                    color = TextPrimary,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
             subtitle?.let {
                 Text(
                     text = it,
@@ -251,54 +245,32 @@ fun SettingsRowButton(
 ) {
     var isFocused by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(
-        targetValue = if (isFocused && enabled) 1.015f else 1f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioNoBouncy,
-            stiffness = Spring.StiffnessMedium,
-        ),
+        targetValue = if (isFocused && enabled) LostFilmFocus.ROW_SCALE else 1f,
+        animationSpec = LostFilmFocus.Steady,
         label = "settingsRowScale",
     )
     val shape = LostFilmShapes.Medium
-    val backgroundColor = when {
-        !enabled -> HomePanelSurface.copy(alpha = 0.58f)
-        isFocused -> FocusBackground
-        else -> HomePanelSurfaceStrong
-    }
-    val borderColor = when {
-        !enabled -> HomePanelBorder
-        isFocused -> HomeAccentGoldGlow
-        else -> Color.Transparent
-    }
-    val valueColor = when {
-        !enabled -> HomeTextMuted
-        isSelected -> HomeAccentGoldGlow
-        else -> HomeAccentGold
-    }
-    val textColor = if (enabled) TextPrimary else HomeTextMuted
+    val colors = LocalLostFilmColors.current
+    val textColor = if (isFocused) colors.onAccent else TextPrimary
+    val secondary = colors.optionDescription(isFocused)
+    val valueColor = if (isFocused) colors.onAccent else HomeAccentGold
 
     Button(
         onClick = onClick,
         enabled = enabled,
         shape = shape,
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
+        contentPadding = RowButtonPadding,
         colors = ButtonDefaults.buttonColors(
-            containerColor = Color.Transparent,
-            disabledContainerColor = Color.Transparent,
-            disabledContentColor = textColor,
+            containerColor = colors.optionSurface(isFocused, colors.panelSurfaceStrong),
+            disabledContainerColor = HomePanelSurface.copy(alpha = 0.58f),
+            disabledContentColor = HomeTextMuted,
         ),
         modifier = modifier
             .fillMaxWidth()
-            .drawBehind {
-                drawRoundRect(
-                    color = backgroundColor,
-                    cornerRadius = CornerRadius(12.dp.toPx()),
-                )
-            }
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
             }
-            .border(2.dp, borderColor, shape)
             .onFocusChanged {
                 isFocused = it.isFocused
                 if (it.isFocused) onFocused?.invoke()
@@ -313,7 +285,7 @@ fun SettingsRowButton(
                 .padding(horizontal = 2.dp, vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val optionAccent = if (isSelected) HomeAccentGold else HomeTextMuted
+            val optionAccent = if (isSelected) valueColor else secondary.copy(alpha = 0.65f)
             if (radio) {
                 Canvas(Modifier.size(20.dp)) {
                     drawCircle(
@@ -323,30 +295,30 @@ fun SettingsRowButton(
                     )
                     if (isSelected) drawCircle(optionAccent, radius = 4.5.dp.toPx())
                 }
-                Spacer(Modifier.width(14.dp))
+                Spacer(Modifier.width(10.dp))
             }
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+                verticalArrangement = Arrangement.spacedBy(LabelSpacing),
             ) {
                 Text(
                     text = title,
-                    color = textColor,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
+                    color = if (enabled) textColor else HomeTextMuted,
+                    style = LocalTextStyle.current.merge(LostFilmTypography.OptionTitle),
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (description != null) {
                     Text(
                         text = description,
-                        color = HomeTextMuted,
-                        fontSize = 14.sp,
+                        color = secondary,
+                        style = LocalTextStyle.current.merge(LostFilmTypography.OptionDescription),
                     )
                 }
             }
             if (toggle) {
-                val thumbColor = HomePanelSurface
+                Spacer(Modifier.width(16.dp))
+                val thumbColor = if (isFocused) colors.accent else HomePanelSurface
                 Canvas(Modifier.size(46.dp, 24.dp)) {
                     drawRoundRect(
                         color = optionAccent,
@@ -437,5 +409,14 @@ fun SettingsTextField(
                 }
             }
             .then(if (tag != null) Modifier.testTag(tag) else Modifier),
+    )
+}
+
+@Composable
+internal fun SettingsOptionGroup(content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier = Modifier.focusGroup(),
+        verticalArrangement = Arrangement.spacedBy(OptionSpacing),
+        content = content,
     )
 }

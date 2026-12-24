@@ -38,7 +38,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.ui.theme.LocalLostFilmColors
+import com.kraat.lostfilmnewtv.ui.theme.LostFilmShapes
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmTypography
+import com.kraat.lostfilmnewtv.ui.theme.PanelBorderWidth
+import com.kraat.lostfilmnewtv.ui.theme.optionSurface
 
 @Composable
 internal fun PhoneLoginPanel(
@@ -118,7 +121,7 @@ private fun LoginStep(number: String, instruction: String) {
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Box(
-            Modifier.size(34.dp).background(colors.accent, RoundedCornerShape(8.dp)),
+            Modifier.size(34.dp).background(colors.accent, LostFilmShapes.Small),
             contentAlignment = Alignment.Center,
         ) {
             Text(number, color = colors.onAccent, fontWeight = FontWeight.Bold)
@@ -136,10 +139,13 @@ private fun LoginAction(label: String, onClick: () -> Unit, modifier: Modifier =
         onClick = onClick,
         modifier = modifier.fillMaxWidth().heightIn(min = 50.dp),
         interactionSource = interactions,
-        shape = RoundedCornerShape(12.dp),
-        border = BorderStroke(1.dp, if (focused) colors.focusBorder else colors.panelBorderFocus),
+        shape = LostFilmShapes.Medium,
+        border = BorderStroke(
+            PanelBorderWidth,
+            if (focused) colors.focusBorder else colors.panelBorderFocus,
+        ),
         colors = ButtonDefaults.buttonColors(
-            containerColor = if (focused) colors.accent else colors.backgroundSurface,
+            containerColor = colors.optionSurface(focused, colors.backgroundSurface),
             contentColor = if (focused) colors.onAccent else colors.textPrimary,
         ),
     ) {

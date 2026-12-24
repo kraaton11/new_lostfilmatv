@@ -1,14 +1,13 @@
 package com.kraat.lostfilmnewtv.ui.guide
 
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,14 +18,18 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -36,28 +39,34 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil3.compose.AsyncImage
 import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.data.model.SPECIAL_EPISODES_SEASON_NUMBER
 import com.kraat.lostfilmnewtv.data.model.SeriesGuideEpisode
 import com.kraat.lostfilmnewtv.data.model.SeriesGuideSeason
-import com.kraat.lostfilmnewtv.ui.components.PlaybackIndicator
+import com.kraat.lostfilmnewtv.ui.components.FEATURE_SHIMMER_MILLIS
+import com.kraat.lostfilmnewtv.ui.components.LocalViewing
+import com.kraat.lostfilmnewtv.ui.components.PositionBar
 import com.kraat.lostfilmnewtv.ui.components.ShimmerSkeletonBox
+import com.kraat.lostfilmnewtv.ui.components.TvRemoteInstruction
+import com.kraat.lostfilmnewtv.ui.components.TvStateMessage
 import com.kraat.lostfilmnewtv.ui.components.TvStatePanel
 import com.kraat.lostfilmnewtv.ui.components.rememberShimmerSkeletonBrush
-import com.kraat.lostfilmnewtv.ui.components.resolveArtworkForDisplay
+import com.kraat.lostfilmnewtv.ui.home.HomeBackdrop
+import com.kraat.lostfilmnewtv.ui.home.LostFilmWordmark
+import com.kraat.lostfilmnewtv.ui.home.loopingTitle
 import com.kraat.lostfilmnewtv.ui.theme.BackgroundPrimary
 import com.kraat.lostfilmnewtv.ui.theme.DetailsAccentBlue
 import com.kraat.lostfilmnewtv.ui.theme.DetailsAccentGold
@@ -66,18 +75,15 @@ import com.kraat.lostfilmnewtv.ui.theme.DetailsBackgroundMid
 import com.kraat.lostfilmnewtv.ui.theme.DetailsBackgroundTop
 import com.kraat.lostfilmnewtv.ui.theme.DetailsBorderDefault
 import com.kraat.lostfilmnewtv.ui.theme.DetailsSurfaceFocused
-import com.kraat.lostfilmnewtv.ui.theme.DetailsSurfaceReadable
 import com.kraat.lostfilmnewtv.ui.theme.DetailsSurfaceSoft
 import com.kraat.lostfilmnewtv.ui.theme.DetailsTextMuted
 import com.kraat.lostfilmnewtv.ui.theme.DetailsTextSecondary
-import com.kraat.lostfilmnewtv.ui.theme.HomePanelBorder
-import com.kraat.lostfilmnewtv.ui.theme.HomePanelSurface
 import com.kraat.lostfilmnewtv.ui.theme.LocalLostFilmColors
+import com.kraat.lostfilmnewtv.ui.theme.LostFilmFocus
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmShapes
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmTypography
 import com.kraat.lostfilmnewtv.ui.theme.ScreenPadding
 import com.kraat.lostfilmnewtv.ui.theme.TextPrimary
-import kotlin.math.roundToInt
 
 @Composable
 fun SeriesGuideScreen(
@@ -91,24 +97,7 @@ fun SeriesGuideScreen(
             .fillMaxSize()
             .background(guideBackgroundBrush()),
     ) {
-        resolveArtworkForDisplay(state.posterUrl)?.let { artwork ->
-            AsyncImage(
-                model = artwork,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize().testTag("series-guide-background"),
-                alpha = 0.34f,
-            )
-            Box(
-                Modifier.fillMaxSize().background(
-                    Brush.horizontalGradient(
-                        0f to BackgroundPrimary.copy(alpha = 0.88f),
-                        0.45f to BackgroundPrimary.copy(alpha = 0.58f),
-                        1f to BackgroundPrimary.copy(alpha = 0.30f),
-                    ),
-                ),
-            )
-        }
+        HomeBackdrop(backdropPath = state.posterUrl, expandedMenu = true)
         when {
             state.isLoading && state.seasons.isEmpty() -> {
                 GuideLoadingState()
@@ -143,14 +132,11 @@ fun SeriesGuideScreen(
 private fun GuideLoadingState() {
     val shimmerBrush = rememberShimmerSkeletonBrush(
         label = "guideSkeleton",
-        baseColor = DetailsSurfaceSoft,
         baseAlpha = 0.56f,
         highlightAlpha = 0.66f,
-        startOffset = -560f,
         endOffset = 1_300f,
-        shimmerWidth = 520f,
         verticalOffset = 240f,
-        durationMillis = 1_400,
+        durationMillis = FEATURE_SHIMMER_MILLIS,
     )
 
     Column(
@@ -217,11 +203,7 @@ private fun GuideErrorState(message: String, onRetry: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         GuideCenteredStatePanel {
-            Text(
-                text = message,
-                color = DetailsTextSecondary,
-                style = LostFilmTypography.StateMessage,
-            )
+            TvStateMessage(message, DetailsTextSecondary)
             GuideActionButton(
                 label = stringResource(R.string.guide_retry_label),
                 subtitle = stringResource(R.string.guide_retry_subtitle),
@@ -247,11 +229,7 @@ private fun GuideEmptyState(onRetry: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         GuideCenteredStatePanel {
-            Text(
-                text = stringResource(R.string.guide_episodes_unavailable),
-                color = TextPrimary,
-                style = LostFilmTypography.StateMessage,
-            )
+            TvStateMessage(stringResource(R.string.guide_episodes_unavailable))
             GuideActionButton(
                 label = stringResource(R.string.guide_retry_label),
                 subtitle = stringResource(R.string.guide_retry_subtitle),
@@ -279,168 +257,134 @@ private fun GuideContent(
     onSeasonSelected: (Int) -> Unit,
     onEpisodeClick: (String) -> Unit,
 ) {
-    val activeSeasonIndex = selectedSeasonIndex.coerceIn(seasons.indices)
-    val activeSeason = seasons[activeSeasonIndex]
-    val activeEpisodeUrls = remember(activeSeason) {
-        activeSeason.episodes.map { episode -> episode.detailsUrl }.toSet()
+    val activeIndex = selectedSeasonIndex.coerceIn(seasons.indices)
+    val season = seasons[activeIndex]
+    val seasonFocus = remember(seasons.size) { List(seasons.size) { FocusRequester() } }
+    val seasonList = rememberLazyListState((activeIndex - 2).coerceAtLeast(0))
+    var sidebarFocused by remember { mutableStateOf(false) }
+    var positions by rememberSaveable { mutableStateOf(emptyMap<Int, Int>()) }
+    val rowIndex = positions[season.seasonNumber] ?: season.initialRow(selectedEpisodeDetailsUrl)
+    val rows = remember(season.seasonNumber, season.episodes.size) {
+        List(season.episodes.size) { FocusRequester() }
     }
-    val episodes = remember(seasons) {
-        seasons.flatMap { season -> season.episodes }
-    }
-    val episodeFocusRequesters = remember(episodes.map { it.detailsUrl }) {
-        episodes.associate { episode -> episode.detailsUrl to FocusRequester() }
-    }
-
-    LaunchedEffect(selectedEpisodeDetailsUrl, activeEpisodeUrls, episodeFocusRequesters.keys) {
-        val selectedUrl = selectedEpisodeDetailsUrl ?: return@LaunchedEffect
-        if (selectedUrl !in activeEpisodeUrls) return@LaunchedEffect
-        val selectedRequester = episodeFocusRequesters[selectedUrl] ?: return@LaunchedEffect
+    val target = rows.getOrNull(rowIndex)
+    LaunchedEffect(Unit) {
         withFrameNanos { }
-        runCatching { selectedRequester.requestFocus() }
+        (target ?: seasonFocus[activeIndex]).requestFocus()
     }
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(ScreenPadding),
+        modifier = Modifier.fillMaxSize().padding(horizontal = 36.dp, vertical = 23.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
+        LostFilmWordmark()
         Text(
             text = title,
             color = TextPrimary,
-            fontSize = 34.sp,
-            lineHeight = 38.sp,
-            fontWeight = FontWeight.Bold,
+            style = LocalTextStyle.current.merge(LostFilmTypography.FeatureTitle),
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.testTag("series-guide-title"),
+            softWrap = false,
+            modifier = Modifier.fillMaxWidth(0.79f).testTag("series-guide-title").loopingTitle(),
         )
-
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f),
-            horizontalArrangement = Arrangement.spacedBy(0.dp),
+            modifier = Modifier.fillMaxWidth(0.82f).weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(24.dp),
         ) {
             LazyColumn(
-                modifier = Modifier
-                    .width(130.dp)
-                    .fillMaxHeight()
-                    .background(DetailsBackgroundMid.copy(alpha = 0.72f), LostFilmShapes.Large)
-                    .padding(horizontal = 8.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                state = seasonList,
+                modifier = Modifier.width(190.dp).fillMaxHeight()
+                    .onFocusChanged { sidebarFocused = it.hasFocus },
             ) {
-                itemsIndexed(
-                    items = seasons,
-                    key = { _, season -> "season-sidebar-${season.seasonNumber}" },
-                ) { index, season ->
+                itemsIndexed(seasons, key = { _, item -> item.seasonNumber }) { index, item ->
                     SeasonSidebarItem(
-                        season = season,
-                        isSelected = index == activeSeasonIndex,
-                        onClick = { onSeasonSelected(index) },
+                        season = item,
+                        isSelected = index == activeIndex,
+                        modifier = Modifier.focusRequester(seasonFocus[index])
+                            .focusProperties {
+                                right = target ?: FocusRequester.Cancel
+                                if (index == 0) up = FocusRequester.Cancel
+                                if (index == seasons.lastIndex) down = FocusRequester.Cancel
+                            },
+                        onFocus = { onSeasonSelected(index) },
+                        onClick = {
+                            if (index == activeIndex) {
+                                target?.requestFocus()
+                            } else {
+                                onSeasonSelected(index)
+                            }
+                        },
                     )
                 }
             }
-
-            Box(
-                modifier = Modifier
-                    .width(1.dp)
-                    .fillMaxHeight()
-                    .background(DetailsBorderDefault),
-            )
-
             Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .padding(start = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                SeasonProgressHeader(season = activeSeason)
-
-                LazyColumn(
-                    modifier = Modifier.weight(1f).testTag("series-guide-episode-list"),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    itemsIndexed(
-                        items = activeSeason.episodes,
-                        key = { _, episode -> episode.detailsUrl },
-                    ) { index, episode ->
-                        val focusRequester = episodeFocusRequesters[episode.detailsUrl]
-                        val prevEpisode = if (index > 0) activeSeason.episodes[index - 1] else null
-                        val nextEpisode = if (index <
-                            activeSeason.episodes.lastIndex
-                        ) {
-                            activeSeason.episodes[index + 1]
-                        } else {
-                            null
+                SeasonProgressHeader(season)
+                key(season.seasonNumber) {
+                    LazyColumn(
+                        state = rememberLazyListState((rowIndex - 2).coerceAtLeast(0)),
+                        modifier = Modifier.weight(1f).testTag("series-guide-episode-list"),
+                    ) {
+                        itemsIndexed(
+                            items = season.episodes,
+                            key = { _, item -> item.detailsUrl },
+                        ) { index, episode ->
+                            EpisodeRow(
+                                episode = episode,
+                                isSelected = episode.detailsUrl == selectedEpisodeDetailsUrl,
+                                modifier = Modifier.fillParentMaxHeight(0.2f)
+                                    .focusRequester(rows[index])
+                                    .focusProperties {
+                                        left = seasonFocus[activeIndex]
+                                        if (index == 0) up = FocusRequester.Cancel
+                                        if (index == rows.lastIndex) down = FocusRequester.Cancel
+                                    },
+                                onFocus = {
+                                    positions = positions + (season.seasonNumber to index)
+                                },
+                                onClick = { onEpisodeClick(episode.detailsUrl) },
+                            )
                         }
-
-                        EpisodeRow(
-                            episode = episode,
-                            isSelected = episode.detailsUrl == selectedEpisodeDetailsUrl,
-                            focusRequester = focusRequester,
-                            prevEpisodeUrl = prevEpisode?.detailsUrl,
-                            nextEpisodeUrl = nextEpisode?.detailsUrl,
-                            focusRequesterForUrl = { url -> episodeFocusRequesters[url] },
-                            onClick = { onEpisodeClick(episode.detailsUrl) },
-                        )
                     }
                 }
             }
         }
+        val hint = if (sidebarFocused) R.string.guide_season_hint else R.string.guide_remote_hint
+        TvRemoteInstruction(stringResource(hint))
     }
+}
+
+internal fun SeriesGuideSeason.initialRow(currentUrl: String?): Int {
+    val current = episodes.indexOfFirst { it.detailsUrl == currentUrl }
+    if (current >= 0) return current
+    return episodes.indices.filterNot { episodes[it].isWatched }
+        .minByOrNull { episodes[it].episodeNumber } ?: 0
 }
 
 @Composable
 private fun SeasonProgressHeader(season: SeriesGuideSeason) {
-    val watchedCount = remember(season) { season.episodes.count { it.isWatched } }
-    val totalCount = season.episodes.size
-    val progress = if (totalCount == 0) 0f else watchedCount / totalCount.toFloat()
-    val percentage = (progress * 100).roundToInt()
-
+    val watched = season.episodes.count { it.isWatched }
+    val total = season.episodes.size
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(DetailsSurfaceReadable.copy(alpha = 0.74f), LostFilmShapes.Large)
-            .border(1.dp, DetailsBorderDefault.copy(alpha = 0.48f), LostFilmShapes.Large)
-            .padding(horizontal = 14.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(5.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringResource(
-                    R.string.guide_season_watched_summary,
-                    season.displayName(),
-                    watchedCount,
-                    totalCount,
-                ),
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(end = 12.dp),
-                color = TextPrimary,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = "$percentage%",
-                color = DetailsAccentGold,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
-            )
-        }
-
+        Text(
+            text = stringResource(
+                R.string.guide_season_watched_summary,
+                season.displayName(),
+                watched,
+                total,
+            ),
+            color = TextPrimary,
+            style = LocalTextStyle.current.merge(LostFilmTypography.ListTitle),
+            maxLines = 1,
+            modifier = Modifier.loopingTitle(),
+        )
         GuideProgressBar(
-            progress = progress,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(5.dp),
+            progress = watched / total.coerceAtLeast(1).toFloat(),
+            modifier = Modifier.fillMaxWidth().height(5.dp),
         )
     }
 }
@@ -449,71 +393,59 @@ private fun SeasonProgressHeader(season: SeriesGuideSeason) {
 private fun SeasonSidebarItem(
     season: SeriesGuideSeason,
     isSelected: Boolean,
+    modifier: Modifier,
+    onFocus: () -> Unit,
     onClick: () -> Unit,
 ) {
-    val accent = DetailsAccentGold
-    val watchedCount = remember(season) { season.episodes.count { it.isWatched } }
-    val totalCount = season.episodes.size
-    val progress = if (totalCount == 0) 0f else watchedCount / totalCount.toFloat()
-    val shape = LostFilmShapes.Medium
-    val textColor = if (isSelected) TextPrimary else DetailsTextSecondary
-
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(if (isSelected) DetailsSurfaceSoft else Color.Transparent, shape)
+    var focused by remember { mutableStateOf(false) }
+    val gold = DetailsAccentGold
+    val color = when {
+        focused -> LocalLostFilmColors.current.onAccent
+        isSelected -> gold
+        else -> TextPrimary
+    }
+    Button(
+        onClick = onClick,
+        shape = LostFilmShapes.Medium,
+        contentPadding = PaddingValues(horizontal = 10.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = if (focused) gold else Color.Transparent,
+            contentColor = color,
+        ),
+        modifier = modifier.fillMaxWidth().height(50.dp)
+            .onFocusChanged {
+                focused = it.isFocused
+                if (focused) onFocus()
+            }
             .drawBehind {
-                if (isSelected) {
-                    drawRect(
-                        color = accent,
-                        size = size.copy(width = 2.dp.toPx()),
+                if (isSelected && !focused) {
+                    drawLine(
+                        gold,
+                        Offset(0f, 12.dp.toPx()),
+                        Offset(0f, size.height - 12.dp.toPx()),
+                        strokeWidth = 6.dp.toPx(),
                     )
                 }
-            },
-    ) {
-        Button(
-            onClick = onClick,
-            shape = shape,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = Color.Transparent,
-                contentColor = textColor,
-            ),
-            modifier = Modifier
-                .fillMaxWidth()
-                .onFocusChanged { focusState ->
-                    if (focusState.isFocused) {
-                        onClick()
-                    }
-                },
-        ) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(5.dp),
-            ) {
-                Text(
-                    text = season.displayName(),
-                    color = if (isSelected) DetailsAccentGold else textColor,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = stringResource(R.string.guide_episode_count, watchedCount, totalCount),
-                    color = textColor,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                GuideProgressBar(
-                    progress = progress,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(4.dp),
-                )
             }
-        }
+            .semantics { selected = isSelected }
+            .testTag("series-guide-season-${season.seasonNumber}"),
+    ) {
+        Text(
+            text = season.displayName(),
+            modifier = Modifier.weight(1f).loopingTitle(),
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+        )
+        Text(
+            text = stringResource(
+                R.string.guide_episode_count,
+                season.episodes.count { it.isWatched },
+                season.episodes.size,
+            ),
+            fontSize = 15.sp,
+            color = if (focused) color else DetailsTextSecondary,
+        )
     }
 }
 
@@ -546,144 +478,107 @@ private fun GuideProgressBar(progress: Float, modifier: Modifier = Modifier) {
 private fun EpisodeRow(
     episode: SeriesGuideEpisode,
     isSelected: Boolean,
-    focusRequester: FocusRequester?,
-    prevEpisodeUrl: String?,
-    nextEpisodeUrl: String?,
-    focusRequesterForUrl: (String) -> FocusRequester?,
+    modifier: Modifier,
+    onFocus: () -> Unit,
     onClick: () -> Unit,
 ) {
-    var isFocused by remember { mutableStateOf(false) }
-
-    val shape = LostFilmShapes.Large
-    val isSpecialEpisode = episode.seasonNumber == SPECIAL_EPISODES_SEASON_NUMBER
-
-    val background = when {
-        isFocused -> DetailsSurfaceFocused
-        isSelected -> DetailsSurfaceSoft
-        else -> HomePanelSurface
-    }
-    val borderColor = when {
-        isSelected && isFocused -> DetailsAccentGoldFocus
-        isSelected -> DetailsAccentGold
-        isFocused -> DetailsAccentBlue
-        else -> HomePanelBorder
-    }
-
+    var focused by remember { mutableStateOf(false) }
+    val gold = DetailsAccentGold
+    val color = if (focused) LocalLostFilmColors.current.onAccent else TextPrimary
+    val divider = DetailsBorderDefault
+    val status = stringResource(
+        if (episode.isWatched) {
+            R.string.details_watched_done
+        } else {
+            R.string.details_not_watched_label
+        },
+    )
     Button(
         onClick = onClick,
-        shape = shape,
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(
-            horizontal = 14.dp,
-            vertical = 6.dp,
+        shape = LostFilmShapes.Medium,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = if (focused) gold else Color.Transparent,
+            contentColor = color,
         ),
-        colors = ButtonDefaults.buttonColors(containerColor = background),
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(if (isFocused || isSelected) 1.5.dp else 1.dp, borderColor, shape)
-            .onFocusChanged { isFocused = it.isFocused }
-            .then(
-                if (focusRequester != null) {
-                    Modifier
-                        .focusRequester(focusRequester)
-                        .focusProperties {
-                            if (prevEpisodeUrl != null) {
-                                up = focusRequesterForUrl(prevEpisodeUrl) ?: focusRequester
-                            }
-                            if (nextEpisodeUrl != null) {
-                                down = focusRequesterForUrl(nextEpisodeUrl) ?: focusRequester
-                            }
-                        }
-                } else {
-                    Modifier
-                },
-            )
-            .semantics { selected = isSelected }
+        contentPadding = PaddingValues(horizontal = 12.dp),
+        modifier = modifier.fillMaxWidth()
+            .onFocusChanged {
+                focused = it.isFocused
+                if (focused) onFocus()
+            }
+            .drawBehind {
+                if (!focused) {
+                    drawLine(divider, Offset(0f, size.height), Offset(size.width, size.height))
+                }
+            }
+            .semantics {
+                selected = isSelected
+                stateDescription = status
+            }
             .testTag("series-guide-row-${episode.detailsUrl}"),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
-                modifier = Modifier
-                    .size(width = if (isSpecialEpisode) 110.dp else 70.dp, height = 30.dp)
-                    .background(
-                        if (isSelected) {
-                            DetailsAccentGold.copy(
-                                alpha = 0.16f,
-                            )
-                        } else {
-                            DetailsSurfaceSoft.copy(alpha = 0.64f)
-                        },
-                        LostFilmShapes.Medium,
-                    )
-                    .border(
-                        1.dp,
-                        if (isSelected) {
-                            DetailsAccentGold.copy(
-                                alpha = 0.72f,
-                            )
-                        } else {
-                            DetailsBorderDefault.copy(alpha = 0.52f)
-                        },
-                        LostFilmShapes.Medium,
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                PlaybackIndicator(episode.detailsUrl, Modifier.align(Alignment.BottomCenter))
-                val specialLabel =
-                    stringResource(R.string.guide_special_episode, episode.episodeNumber)
-                Text(
-                    text = if (isSpecialEpisode) {
-                        specialLabel
-                    } else {
-                        "S${episode.seasonNumber.toString().padStart(
-                            2,
-                            '0',
-                        )}E${episode.episodeNumber.toString().padStart(2, '0')}"
-                    },
-                    color = if (isSelected) DetailsAccentGold else DetailsTextSecondary,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
-                )
-            }
+            EpisodeCode(episode, if (isSelected && !focused) gold else color)
             Text(
                 text = episode.episodeTitleRu?.takeIf { it.isNotBlank() }
                     ?: stringResource(R.string.guide_episode_number, episode.episodeNumber),
-                color = TextPrimary,
-                fontSize = 15.sp,
+                fontSize = 19.sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
+                softWrap = false,
+                modifier = Modifier.weight(1f)
+                    .then(if (focused) Modifier.loopingTitle() else Modifier),
             )
-            episode.releaseDateRu.takeIf { it.isNotBlank() }?.let { releaseDate ->
+            if (episode.releaseDateRu.isNotBlank()) {
                 Text(
-                    text = releaseDate,
-                    color = DetailsTextSecondary,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium,
+                    text = episode.releaseDateRu,
+                    color = if (focused) color else DetailsTextSecondary,
+                    fontSize = 15.sp,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.width(116.dp),
                 )
             }
             if (episode.isWatched) {
-                Box(
-                    modifier = Modifier
-                        .background(DetailsAccentGold.copy(alpha = 0.9f), LostFilmShapes.Pill)
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = "✓",
-                        color = LocalLostFilmColors.current.onAccent,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
+                Text(
+                    text = "✓",
+                    color = if (focused) color else gold,
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.width(24.dp),
+                )
+            } else {
+                Canvas(Modifier.size(24.dp)) {
+                    drawCircle(color, radius = 9.dp.toPx(), style = Stroke(2.dp.toPx()))
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun EpisodeCode(episode: SeriesGuideEpisode, color: Color) {
+    val special = episode.seasonNumber == SPECIAL_EPISODES_SEASON_NUMBER
+    val code = if (special) {
+        stringResource(R.string.guide_special_episode, episode.episodeNumber)
+    } else {
+        val season = episode.seasonNumber.toString().padStart(2, '0')
+        val number = episode.episodeNumber.toString().padStart(2, '0')
+        "S${season}E$number"
+    }
+    Box(Modifier.width(if (special) 132.dp else 76.dp).height(34.dp)) {
+        Text(
+            text = code,
+            color = color,
+            fontSize = 17.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            modifier = Modifier.align(Alignment.CenterStart),
+        )
+        LocalViewing.current[episode.detailsUrl]?.fraction?.let {
+            PositionBar(it, Modifier.align(Alignment.BottomCenter), color = color)
         }
     }
 }
@@ -699,10 +594,7 @@ private fun GuideActionButton(
     var isFocused by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(
         targetValue = if (isFocused) 1.03f else 1f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMedium,
-        ),
+        animationSpec = LostFilmFocus.Bouncy,
         label = "buttonScale",
     )
 

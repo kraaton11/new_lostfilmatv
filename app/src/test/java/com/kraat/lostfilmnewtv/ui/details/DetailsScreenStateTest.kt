@@ -1,18 +1,30 @@
 package com.kraat.lostfilmnewtv.ui.details
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
 import com.kraat.lostfilmnewtv.data.model.MovieMetadata
 import com.kraat.lostfilmnewtv.data.model.ReleaseDetails
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
 import com.kraat.lostfilmnewtv.data.model.TorrentLink
+import com.kraat.lostfilmnewtv.playback.ViewingList
+import com.kraat.lostfilmnewtv.playback.ViewingPosition
+import com.kraat.lostfilmnewtv.ui.components.LocalViewing
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -24,6 +36,170 @@ import org.robolectric.annotation.Config
 class DetailsScreenStateTest {
     @get:Rule
     val composeRule = createComposeRule()
+
+    @Test
+    fun movieOverviewReturnRestoresDescriptionFocus() {
+        checkOverviewReturn(movieDetails(), "details-movie-description-action")
+    }
+
+    @Test
+    fun seriesOverviewReturnRestoresDescriptionFocus() {
+        checkOverviewReturn(seriesDetails(), "details-series-overview-action")
+    }
+
+    private fun checkOverviewReturn(details: ReleaseDetails, tag: String) {
+        val restoration = StateRestorationTester(composeRule)
+        restoration.setContent {
+            LostFilmTheme {
+                DetailsScreen(
+                    state = DetailsUiState(details = details),
+                    isAuthenticated = true,
+                    availableTorrentRowsCount = 1,
+                    playbackRow = DetailsTorrentRowUiModel("film", "1080p", "test"),
+                    torrServeMessage = null,
+                    activeTorrServeRowId = null,
+                    isTorrServeBusy = false,
+                    onRetry = {},
+                    onOpenTorrServe = { _, _ -> },
+                )
+            }
+        }
+        composeRule.onNodeWithTag(tag).performClick()
+        restoration.emulateSavedInstanceStateRestore()
+        composeRule.onNodeWithTag(tag).assertIsFocused()
+    }
+
+    @Test
+    fun seriesGuideReturnRestoresSeriesButtonFocus() {
+        val restoration = StateRestorationTester(composeRule)
+        restoration.setContent {
+            LostFilmTheme {
+                DetailsScreen(
+                    state = DetailsUiState(details = seriesDetails()),
+                    isAuthenticated = true,
+                    availableTorrentRowsCount = 1,
+                    playbackRow = DetailsTorrentRowUiModel("film", "1080p", "test"),
+                    torrServeMessage = null,
+                    activeTorrServeRowId = null,
+                    isTorrServeBusy = false,
+                    onRetry = {},
+                    onOpenTorrServe = { _, _ -> },
+                )
+            }
+        }
+        composeRule.onNodeWithTag("details-series-guide-action").performClick()
+        restoration.emulateSavedInstanceStateRestore()
+        composeRule.onNodeWithTag("details-series-guide-action").assertIsFocused()
+    }
+
+    @Test
+    @Config(qualifiers = "ru-w960dp-h540dp-land")
+    fun resumeShowsTimesAndProgressAboveCompactActions() {
+        showSavedMovie(duration = 4_593_000)
+        val progress = composeRule.onNodeWithTag("details-progress").assertIsDisplayed()
+        val play = composeRule.onNodeWithTag("torrent-torrserve-film")
+        val buttonTop = play.fetchSemanticsNode().boundsInRoot.top
+        assertTrue(progress.fetchSemanticsNode().boundsInRoot.bottom < buttonTop)
+        composeRule.onNodeWithText("01:25").assertIsDisplayed()
+        composeRule.onNodeWithText("01:16:33").assertIsDisplayed()
+        composeRule.onNodeWithText("Продолжить").assertIsDisplayed()
+        composeRule.onNodeWithText("1080p").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "ru-w960dp-h540dp-land")
+    fun resumeWithoutDurationShowsOnlySavedTime() {
+        showSavedMovie(duration = 0)
+        composeRule.onNodeWithText("01:25").assertIsDisplayed()
+        composeRule.onNodeWithText("Продолжить").assertIsDisplayed()
+        composeRule.onNodeWithTag("details-progress").assertDoesNotExist()
+        composeRule.onNodeWithText("00:00").assertDoesNotExist()
+    }
+
+    private fun showSavedMovie(duration: Long) {
+        val movie = movieDetails()
+        val saved = ViewingPosition(
+            movie.detailsUrl,
+            movie.titleRu,
+            "",
+            null,
+            null,
+            85_000,
+            duration,
+            false,
+        )
+        composeRule.setContent {
+            LostFilmTheme {
+                CompositionLocalProvider(LocalViewing provides ViewingList(listOf(saved))) {
+                    DetailsScreen(
+                        state = DetailsUiState(details = movie),
+                        isAuthenticated = true,
+                        availableTorrentRowsCount = 1,
+                        playbackRow = DetailsTorrentRowUiModel("film", "1080p", "test"),
+                        torrServeMessage = null,
+                        activeTorrServeRowId = null,
+                        isTorrServeBusy = false,
+                        onRetry = {},
+                        onOpenTorrServe = { _, _ -> },
+                    )
+                }
+            }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "ru-w960dp-h540dp-land")
+    fun seriesDetailsKeepsLongDescriptionAboveAllRemoteActions() {
+        val details = seriesDetails().copy(
+            titleRu = "Третий лишний: Мультсериал",
+            episodeOverviewRu = "Длинное описание серии. ".repeat(40),
+            favoriteTargetId = 42,
+            playEpisodeId = "13",
+        )
+        val rows = listOf("1080p", "720p").map { quality ->
+            DetailsTorrentRowUiModel(quality, quality, "https://example.com/$quality", true)
+        }
+        composeRule.setContent {
+            LostFilmTheme {
+                DetailsScreen(
+                    state = DetailsUiState(
+                        details = details,
+                        isWatched = false,
+                        isWatchedActionEnabled = true,
+                        isFavoriteActionEnabled = true,
+                    ),
+                    isAuthenticated = true,
+                    availableTorrentRowsCount = rows.size,
+                    playbackRow = rows.first(),
+                    torrentRows = rows,
+                    torrServeMessage = null,
+                    activeTorrServeRowId = null,
+                    isTorrServeBusy = false,
+                    onRetry = {},
+                    onOpenTorrServe = { _, _ -> },
+                )
+            }
+        }
+
+        composeRule.onNodeWithContentDescription("LOSTFILM").assertIsDisplayed()
+        val description = composeRule.onNodeWithTag("details-description").fetchSemanticsNode()
+        val status = composeRule.onNodeWithTag("details-hero-status").fetchSemanticsNode()
+        assertTrue(description.boundsInRoot.bottom <= status.boundsInRoot.top)
+        val watch = composeRule.onNodeWithTag("torrent-torrserve-1080p")
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            watch.fetchSemanticsNode().config[SemanticsProperties.Focused]
+        }
+        watch.assertIsFocused()
+        assertTrue(status.boundsInRoot.bottom < watch.fetchSemanticsNode().boundsInRoot.top)
+        composeRule.onNodeWithText("Просмотрено").assertIsDisplayed()
+        composeRule.onNodeWithTag("details-progress").assertDoesNotExist()
+        var focused = watch
+        for (action in listOf("series-overview", "series-guide", "favorite", "watched", "more")) {
+            focused.performKeyInput { pressKey(Key.DirectionRight) }
+            focused = composeRule.onNodeWithTag("details-$action-action")
+                .assertIsDisplayed().assertIsFocused()
+        }
+    }
 
     @Test
     fun detailsScreen_showsLoadingState_whenLoadingWithoutDetails() {

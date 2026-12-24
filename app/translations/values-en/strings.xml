@@ -57,6 +57,7 @@
     <string name="auth_sign_out">Sign out</string>
     <string name="action_get_new_code">Get a new code</string>
     <string name="action_back">Back</string>
+    <string name="overview_scroll_hint">↑ ↓   Scroll      ↩   %1$s</string>
     <string name="auth_phone_title">Phone sign-in</string>
     <string name="auth_phone_instructions">Use a trusted network only. Your login and password are sent to the TV over unencrypted HTTP.</string>
     <string name="auth_link_valid_10_minutes">Link is valid for 10 minutes</string>
@@ -84,6 +85,8 @@
     <string name="auth_link_expired">Link expired. Get a new QR code.</string>
     <string name="poster_movie_label">Movie</string>
     <string name="poster_episode_label">Episode %1$d</string>
+    <string name="poster_episode_code">S%1$02dE%2$02d</string>
+    <string name="poster_special_label">Special %1$d</string>
     <string name="poster_season_episode">Season %1$d, episode %2$d</string>
     <string name="details_sign_in_to_lostfilm">Sign in to LostFilm</string>
     <string name="details_sign_in_required">Sign in to LostFilm</string>
@@ -305,7 +308,9 @@
     <string name="guide_retry_subtitle">Retry loading</string>
     <string name="guide_episodes_unavailable">Episode list is not available yet</string>
     <string name="guide_season_watched_summary">%1$s · %2$d of %3$d watched</string>
-    <string name="guide_episode_count">%1$d / %2$d episodes</string>
+    <string name="guide_episode_count">%1$d/%2$d</string>
+    <string name="guide_remote_hint">OK   Episode details      ↩   Back</string>
+    <string name="guide_season_hint">OK   Episodes      ↩   Back</string>
     <string name="guide_special_episode">Special episode %1$d</string>
     <string name="guide_episode_number">Episode %1$d</string>
     <string name="guide_special_episodes">Special episodes</string>

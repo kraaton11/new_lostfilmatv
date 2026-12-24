@@ -7,6 +7,7 @@ data class DetailsUiState(
     val isAuthenticated: Boolean = false,
     val isAuthPending: Boolean = false,
     val details: ReleaseDetails? = null,
+    val seriesDescription: String? = null,
     val isLoading: Boolean = false,
     val isPlaybackLoading: Boolean = false,
     val showStaleBanner: Boolean = false,

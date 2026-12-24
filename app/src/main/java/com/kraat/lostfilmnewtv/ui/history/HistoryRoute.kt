@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -37,7 +38,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -52,6 +52,7 @@ import com.kraat.lostfilmnewtv.data.model.WatchHistoryFilter
 import com.kraat.lostfilmnewtv.ui.components.PosterImage
 import com.kraat.lostfilmnewtv.ui.components.RemoteColorKey
 import com.kraat.lostfilmnewtv.ui.components.TvColorKeyLabel
+import com.kraat.lostfilmnewtv.ui.components.TvStateMessage
 import com.kraat.lostfilmnewtv.ui.components.TvStatePanel
 import com.kraat.lostfilmnewtv.ui.components.resolveArtworkForDisplay
 import com.kraat.lostfilmnewtv.ui.home.requestFocusWhenReady
@@ -65,9 +66,12 @@ import com.kraat.lostfilmnewtv.ui.theme.DetailsTextSecondary
 import com.kraat.lostfilmnewtv.ui.theme.FocusBorder
 import com.kraat.lostfilmnewtv.ui.theme.HomePanelBorder
 import com.kraat.lostfilmnewtv.ui.theme.LocalLostFilmColors
+import com.kraat.lostfilmnewtv.ui.theme.LostFilmFocus
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmShapes
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmTypography
+import com.kraat.lostfilmnewtv.ui.theme.PanelBorderWidth
 import com.kraat.lostfilmnewtv.ui.theme.ScreenPadding
+import com.kraat.lostfilmnewtv.ui.theme.ScreenSectionSpacing
 import com.kraat.lostfilmnewtv.ui.theme.TextPrimary
 
 private val HistoryRowShape = LostFilmShapes.Small
@@ -157,7 +161,7 @@ internal fun HistoryRoute(
                 ),
             )
             .padding(ScreenPadding),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(ScreenSectionSpacing),
     ) {
         Text(
             stringResource(R.string.details_history_title),
@@ -297,8 +301,14 @@ private fun HistoryRow(
         ),
         scale = ButtonDefaults.scale(focusedScale = 1f),
         border = ButtonDefaults.border(
-            border = Border(BorderStroke(1.dp, HomePanelBorder), shape = HistoryRowShape),
-            focusedBorder = Border(BorderStroke(2.dp, FocusBorder), shape = HistoryRowShape),
+            border = Border(
+                BorderStroke(PanelBorderWidth, HomePanelBorder),
+                shape = HistoryRowShape,
+            ),
+            focusedBorder = Border(
+                BorderStroke(LostFilmFocus.Width, FocusBorder),
+                shape = HistoryRowShape,
+            ),
         ),
         contentPadding = PaddingValues(start = 10.dp, end = 18.dp),
     ) {
@@ -316,8 +326,7 @@ private fun HistoryRow(
                 Text(
                     entry.titleRu,
                     color = TextPrimary,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    style = LocalTextStyle.current.merge(LostFilmTypography.ListTitle),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -325,7 +334,7 @@ private fun HistoryRow(
                     Text(
                         entry.titleEn,
                         color = DetailsTextSecondary,
-                        fontSize = 15.sp,
+                        style = LocalTextStyle.current.merge(LostFilmTypography.ListSubtitle),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -348,7 +357,7 @@ private fun ColumnScope.HistoryStatePanel(
 ) {
     Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
         TvStatePanel(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(message, color = DetailsTextSecondary, style = LostFilmTypography.StateMessage)
+            TvStateMessage(message, DetailsTextSecondary)
             action?.invoke()
         }
     }

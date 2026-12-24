@@ -157,8 +157,7 @@ fun HomeScreen(
     var focusRequest by remember { mutableStateOf<HomeFocusRequest?>(HomeFocusRequest.Content()) }
     val request = focusRequest
     val reload = request as? HomeFocusRequest.Reload
-    val pendingRailMode = (request as? HomeFocusRequest.Content)?.mode
-    val isSwitchingModeFromRail = pendingRailMode != null
+    val isSwitchingModeFromRail = request is HomeFocusRequest.SwitchMode
     var initialMenuFocusIgnored by remember { mutableStateOf(false) }
     var isContentRailFocused by remember(activeRailId) { mutableStateOf(false) }
     var showSeriesStatuses by remember(activeRailId) { mutableStateOf(false) }
@@ -244,7 +243,7 @@ fun HomeScreen(
         if (currentIndex < 0 || modeSwitchOrder.size < 2) return
         val nextIndex = (currentIndex + offset + modeSwitchOrder.size) % modeSwitchOrder.size
         val nextMode = modeSwitchOrder[nextIndex]
-        focusRequest = HomeFocusRequest.Content(nextMode)
+        focusRequest = HomeFocusRequest.SwitchMode(nextMode)
         continueSelected = nextMode == null
         if (nextMode != null) actions.onModeSelected(nextMode)
     }
@@ -278,7 +277,7 @@ fun HomeScreen(
     val target = when {
         request == null -> null
         request is HomeFocusRequest.Direct -> request.target
-        isSwitchingModeFromRail && pendingRailMode != state.selectedMode -> null
+        request is HomeFocusRequest.SwitchMode && request.mode != mode -> null
         reload?.matches?.invoke(state) == false -> null
         loading && reload != null -> filterFocusRequester
         activeModeState is HomeModeContentState.Content ->
@@ -289,7 +288,7 @@ fun HomeScreen(
     }
     LaunchedEffect(request, target, targetIndex, loading, listState) {
         if (request == null || target == null || focusRequest !== request) return@LaunchedEffect
-        // Выбор сортировки подтверждён. Дальше ждём результат этой загрузки.
+        // Загрузка началась. Ждём результат, даже если вернётся та же ошибка.
         if (loading && reload?.matches != null && reload.filter == null) {
             focusRequest = HomeFocusRequest.Reload(null, null)
             return@LaunchedEffect
@@ -454,6 +453,7 @@ fun HomeScreen(
             ),
     ) {
         HomeSelectionBackdrop(
+            expandedMenu = shouldShowHomeMenuLabels,
             selection = selection,
             actions = actions,
             prefetchSeries = (isSeriesCatalog || isFavoriteSeries) &&
@@ -578,6 +578,12 @@ fun HomeScreen(
                 headerPrimaryRequester = headerPrimaryRequester,
                 filterFocusRequester = filterFocusRequester,
                 retryActionRequester = retryActionRequester,
+                onRetryContent = {
+                    if (isCatalog) {
+                        beginReload { it.modeData(it.selectedMode).contentState != activeModeState }
+                    }
+                    actions.onRetry()
+                },
                 loginActionRequester = loginActionRequester,
                 onSelectReleaseFilter = { filter -> selectReleaseFilter(filter) },
                 onSelectCatalogSort = { sort -> selectCatalogSort(sort) },
@@ -785,6 +791,7 @@ internal class HomeSelection(
 
 @Composable
 private fun HomeSelectionBackdrop(
+    expandedMenu: Boolean,
     selection: HomeSelection,
     actions: HomeActions,
     prefetchSeries: Boolean,
@@ -803,5 +810,8 @@ private fun HomeSelectionBackdrop(
             selection.update(url, actions.loadReleasePreview(url))
         }
     }
-    HomeBackdrop(backdropPath = selection.preview.backdropUrl ?: selection.item?.backdropUrl)
+    HomeBackdrop(
+        backdropPath = selection.preview.backdropUrl ?: selection.item?.backdropUrl,
+        expandedMenu = expandedMenu,
+    )
 }

@@ -13,6 +13,7 @@ import com.kraat.lostfilmnewtv.data.model.ReleaseKind
 import com.kraat.lostfilmnewtv.data.repository.DetailsResult
 import com.kraat.lostfilmnewtv.data.repository.FavoritesRepository
 import com.kraat.lostfilmnewtv.data.repository.LostFilmRepository
+import com.kraat.lostfilmnewtv.data.repository.SeriesOverviewResult
 import com.kraat.lostfilmnewtv.di.IoDispatcher
 import com.kraat.lostfilmnewtv.navigation.AppDestination
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -466,6 +467,9 @@ class DetailsViewModel @Inject constructor(
                         refreshMetadata(details, requestToken)
                         startedAt.logStage("metadata")
                     }
+                    launch {
+                        loadSeriesDescription(details, requestToken)
+                    }
                     if (!result.isStale || refreshed != null) {
                         loadMovieMetadata(details, detailsUrl, requestToken)
                     }
@@ -547,6 +551,17 @@ class DetailsViewModel @Inject constructor(
         }
         if (details.playEpisodeId == null && playback.playEpisodeId != null) {
             refreshWatchedState(requestToken, details.detailsUrl, playback.playEpisodeId)
+        }
+    }
+
+    private suspend fun loadSeriesDescription(details: ReleaseDetails, requestToken: Int) {
+        if (details.kind != ReleaseKind.SERIES || !details.episodeOverviewRu.isNullOrBlank()) return
+        val result = repository.loadSeriesOverview(details.detailsUrl)
+        if (requestToken != loadRequestToken || result !is SeriesOverviewResult.Success) return
+        val description = result.overview.descriptionRu?.takeIf { it.isNotBlank() }
+            ?: result.overview.plotRu?.takeIf { it.isNotBlank() }
+        if (description != null) {
+            _uiState.update { it.copy(seriesDescription = description) }
         }
     }
 

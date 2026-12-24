@@ -1,14 +1,11 @@
 package com.kraat.lostfilmnewtv.ui.search
 
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,6 +18,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -60,7 +58,9 @@ import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.data.model.LostFilmSearchItem
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
 import com.kraat.lostfilmnewtv.ui.components.PosterImage
-import com.kraat.lostfilmnewtv.ui.components.TvStatePanel
+import com.kraat.lostfilmnewtv.ui.components.TvListState
+import com.kraat.lostfilmnewtv.ui.components.TvRetryButton
+import com.kraat.lostfilmnewtv.ui.components.TvStateMessage
 import com.kraat.lostfilmnewtv.ui.components.resolveArtworkForDisplay
 import com.kraat.lostfilmnewtv.ui.components.tvTextFieldColors
 import com.kraat.lostfilmnewtv.ui.theme.BackgroundPrimary
@@ -75,9 +75,12 @@ import com.kraat.lostfilmnewtv.ui.theme.DetailsTextSecondary
 import com.kraat.lostfilmnewtv.ui.theme.FocusBorder
 import com.kraat.lostfilmnewtv.ui.theme.HomePanelBorder
 import com.kraat.lostfilmnewtv.ui.theme.LocalLostFilmColors
+import com.kraat.lostfilmnewtv.ui.theme.LostFilmFocus
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmShapes
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmTypography
+import com.kraat.lostfilmnewtv.ui.theme.PanelBorderWidth
 import com.kraat.lostfilmnewtv.ui.theme.ScreenPadding
+import com.kraat.lostfilmnewtv.ui.theme.ScreenSectionSpacing
 import com.kraat.lostfilmnewtv.ui.theme.TextPrimary
 import kotlin.math.roundToInt
 
@@ -113,7 +116,7 @@ fun SearchScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(ScreenPadding),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(ScreenSectionSpacing),
         ) {
             Column(
                 verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -189,7 +192,7 @@ fun SearchScreen(
 
             when {
                 state.isLoading && state.items.isEmpty() -> {
-                    SearchCenteredStatePanel {
+                    TvListState {
                         CircularProgressIndicator(
                             modifier = Modifier.testTag("search-loading"),
                             color = DetailsAccentGold,
@@ -198,26 +201,14 @@ fun SearchScreen(
                 }
 
                 state.errorMessage != null -> {
-                    SearchCenteredStatePanel {
-                        Text(
-                            text = state.errorMessage,
-                            color = DetailsTextSecondary,
-                            style = LostFilmTypography.StateMessage,
-                        )
-                        Button(
+                    TvListState {
+                        TvStateMessage(state.errorMessage, DetailsTextSecondary)
+                        TvRetryButton(
                             onClick = onRetry,
                             modifier = Modifier
                                 .focusRequester(retryRequester)
                                 .testTag("search-retry"),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = DetailsAccentGold,
-                            ),
-                        ) {
-                            Text(
-                                stringResource(R.string.action_retry),
-                                color = LocalLostFilmColors.current.onAccent,
-                            )
-                        }
+                        )
                     }
                 }
 
@@ -232,12 +223,8 @@ fun SearchScreen(
                         )
                         else -> stringResource(R.string.search_hint_start)
                     }
-                    SearchCenteredStatePanel {
-                        Text(
-                            text = emptyMessage,
-                            color = TextPrimary,
-                            style = LostFilmTypography.StateMessage,
-                        )
+                    TvListState {
+                        TvStateMessage(emptyMessage)
                     }
                 }
 
@@ -305,10 +292,7 @@ private fun SearchResultCard(
     var isFocused by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(
         targetValue = if (isFocused) 1.02f else 1f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMedium,
-        ),
+        animationSpec = LostFilmFocus.Bouncy,
         label = "buttonScale",
     )
     val background = if (isFocused) DetailsSurfaceFocused else DetailsSurfaceReadable
@@ -329,7 +313,7 @@ private fun SearchResultCard(
                 scaleX = scale
                 scaleY = scale
             }
-            .border(if (isFocused) 2.dp else 1.dp, border, LostFilmShapes.ExtraLarge)
+            .border(LostFilmFocus.borderWidth(isFocused), border, LostFilmShapes.ExtraLarge)
             .onFocusChanged { isFocused = it.isFocused },
     ) {
         Row(
@@ -340,7 +324,7 @@ private fun SearchResultCard(
                 modifier = Modifier
                     .size(width = 86.dp, height = 124.dp)
                     .background(DetailsSurfaceSoft, LostFilmShapes.Large)
-                    .border(1.dp, DetailsBorderDefault, LostFilmShapes.Large),
+                    .border(PanelBorderWidth, DetailsBorderDefault, LostFilmShapes.Large),
             ) {
                 val posterUrl = resolveArtworkForDisplay(item.posterUrl)
                 if (posterUrl != null) {
@@ -372,8 +356,7 @@ private fun SearchResultCard(
                 Text(
                     text = item.titleRu,
                     color = TextPrimary,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    style = LocalTextStyle.current.merge(LostFilmTypography.ListTitle),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -381,7 +364,7 @@ private fun SearchResultCard(
                     Text(
                         text = titleEn,
                         color = DetailsTextSecondary,
-                        fontSize = 15.sp,
+                        style = LocalTextStyle.current.merge(LostFilmTypography.ListSubtitle),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -403,19 +386,6 @@ private fun SearchResultCard(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun ColumnScope.SearchCenteredStatePanel(content: @Composable ColumnScope.() -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .weight(1f),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        TvStatePanel(horizontalAlignment = Alignment.CenterHorizontally, content = content)
     }
 }
 

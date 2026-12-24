@@ -1,11 +1,7 @@
 package com.kraat.lostfilmnewtv.ui.settings
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -16,13 +12,12 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.ui.auth.QrCodeGenerator
 import com.kraat.lostfilmnewtv.ui.components.TvDialog
-import com.kraat.lostfilmnewtv.ui.components.tvPanelSurface
+import com.kraat.lostfilmnewtv.ui.components.TvDialogPanel
 import com.kraat.lostfilmnewtv.ui.home.requestFocusWhenReady
-import com.kraat.lostfilmnewtv.ui.theme.LostFilmTypography
+import com.kraat.lostfilmnewtv.ui.theme.DialogQrSize
 import com.kraat.lostfilmnewtv.ui.theme.TextPrimary
 
 @Composable
@@ -35,25 +30,16 @@ internal fun PhoneAddressDialog(
     TvDialog(onDismissRequest = onClose) {
         val closeRequester = remember { FocusRequester() }
         LaunchedEffect(closeRequester) { requestFocusWhenReady(closeRequester) }
-        Column(
-            modifier = Modifier
-                .width(400.dp)
-                .tvPanelSurface(gradient = true)
-                .padding(18.dp),
+        TvDialogPanel(
+            title = stringResource(
+                if (isMirror) {
+                    R.string.phone_mirror_input_title
+                } else {
+                    R.string.settings_torrserve_input_by_phone
+                },
+            ),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(
-                stringResource(
-                    if (isMirror) {
-                        R.string.phone_mirror_input_title
-                    } else {
-                        R.string.settings_torrserve_input_by_phone
-                    },
-                ),
-                color = TextPrimary,
-                style = LostFilmTypography.PanelTitle,
-            )
             PhoneAddressStateContent(state = state, isMirror = isMirror)
             SettingsRowButton(
                 title = stringResource(
@@ -94,7 +80,7 @@ private fun PhoneAddressStateContent(state: PhoneAddressInput, isMirror: Boolean
                 } else {
                     stringResource(R.string.phone_torrserve_qr_description)
                 },
-                modifier = Modifier.size(172.dp).testTag("settings-phone-address-qr"),
+                modifier = Modifier.size(DialogQrSize).testTag("settings-phone-address-qr"),
             )
         }
         else -> Unit

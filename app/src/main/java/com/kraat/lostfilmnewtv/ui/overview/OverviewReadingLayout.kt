@@ -1,52 +1,91 @@
 package com.kraat.lostfilmnewtv.ui.overview
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.kraat.lostfilmnewtv.ui.components.PosterImage
+import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.ui.components.ShimmerSkeletonBox
+import com.kraat.lostfilmnewtv.ui.components.TvRemoteInstruction
 import com.kraat.lostfilmnewtv.ui.components.rememberShimmerSkeletonBrush
-import com.kraat.lostfilmnewtv.ui.components.resolveArtworkForDisplay
+import com.kraat.lostfilmnewtv.ui.home.HomeBackdrop
+import com.kraat.lostfilmnewtv.ui.home.LostFilmWordmark
+import com.kraat.lostfilmnewtv.ui.home.loopingTitle
 import com.kraat.lostfilmnewtv.ui.theme.DetailsAccentGold
-import com.kraat.lostfilmnewtv.ui.theme.DetailsBorderDefault
-import com.kraat.lostfilmnewtv.ui.theme.DetailsSurfaceReadable
 import com.kraat.lostfilmnewtv.ui.theme.DetailsSurfaceSoft
 import com.kraat.lostfilmnewtv.ui.theme.DetailsTextSecondary
-import com.kraat.lostfilmnewtv.ui.theme.LostFilmShapes
-import com.kraat.lostfilmnewtv.ui.theme.ScreenHorizontalPadding
+import com.kraat.lostfilmnewtv.ui.theme.LostFilmTypography
 import com.kraat.lostfilmnewtv.ui.theme.TextPrimary
+import kotlinx.coroutines.launch
 
-private val overviewArtworkSize = DpSize(192.dp, 132.dp)
-private val overviewReadingWidth = 820.dp
+private const val TARGET_CHUNK_LENGTH = 210
+private val sentenceBoundary = Regex("""(?<=[.!?…])\s+""")
+
+internal fun String.readingChunks(): List<String> = buildList {
+    var chunk = ""
+    for (sentence in trim().split(sentenceBoundary)) {
+        if (chunk.isNotEmpty() && chunk.length + 1 + sentence.length > TARGET_CHUNK_LENGTH) {
+            add(chunk)
+            chunk = ""
+        }
+        chunk = if (chunk.isEmpty()) sentence else "$chunk $sentence"
+    }
+    if (chunk.isNotBlank()) add(chunk)
+}
+
+internal data class ReadingHeader(
+    val title: String,
+    val subtitle: String?,
+    val artwork: String?,
+    val tag: String,
+    val facts: List<String>,
+    val emptyMessage: String,
+)
+
+internal data class ReadingParagraph(
+    val key: String,
+    val title: String,
+    val body: String,
+    val tag: String,
+)
 
 @Composable
 internal fun OverviewLoadingLayout(tag: String, showSubtitle: Boolean) {
@@ -56,165 +95,153 @@ internal fun OverviewLoadingLayout(tag: String, showSubtitle: Boolean) {
         baseAlpha = 0.56f,
         highlightAlpha = 0.66f,
     )
-
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(
-                start = ScreenHorizontalPadding,
-                top = 22.dp,
-                end = ScreenHorizontalPadding,
-                bottom = 22.dp,
-            )
-            .testTag(tag),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        modifier = Modifier.fillMaxSize().padding(44.dp, 26.dp).testTag(tag),
+        verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(24.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            ShimmerSkeletonBox(brush, Modifier.size(overviewArtworkSize), LostFilmShapes.Large)
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                ShimmerSkeletonBox(brush, Modifier.size(420.dp, 36.dp))
-                if (showSubtitle) {
-                    ShimmerSkeletonBox(brush, Modifier.size(240.dp, 16.dp))
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    for (width in listOf(84.dp, 64.dp, 100.dp)) {
-                        ShimmerSkeletonBox(
-                            brush,
-                            Modifier.size(width, 26.dp),
-                            LostFilmShapes.ExtraLarge,
-                        )
-                    }
-                }
-            }
-        }
-        Column(
-            modifier = Modifier
-                .widthIn(max = overviewReadingWidth)
-                .fillMaxWidth()
-                .background(DetailsSurfaceReadable.copy(alpha = 0.86f), LostFilmShapes.Large)
-                .padding(horizontal = 18.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            ShimmerSkeletonBox(brush, Modifier.size(96.dp, 16.dp))
-            for (fraction in listOf(1f, 0.94f, 1f, 0.68f)) {
-                ShimmerSkeletonBox(brush, Modifier.fillMaxWidth(fraction).height(18.dp))
-            }
+        LostFilmWordmark()
+        ShimmerSkeletonBox(brush, Modifier.fillMaxWidth(0.5f).height(40.dp))
+        if (showSubtitle) ShimmerSkeletonBox(brush, Modifier.fillMaxWidth(0.3f).height(16.dp))
+        for (fraction in listOf(0.42f, 0.6f, 0.58f, 0.6f, 0.38f)) {
+            ShimmerSkeletonBox(brush, Modifier.fillMaxWidth(fraction).height(18.dp))
         }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun OverviewHeader(
-    title: String,
-    subtitle: String?,
-    artwork: String?,
-    facts: List<String>,
-    modifier: Modifier = Modifier,
-) {
-    val shape = LostFilmShapes.Large
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(24.dp),
-        verticalAlignment = Alignment.CenterVertically,
+internal fun OverviewReadingLayout(header: ReadingHeader, paragraphs: List<ReadingParagraph>) {
+    HomeBackdrop(backdropPath = header.artwork, expandedMenu = true)
+    val requester = remember { FocusRequester() }
+    val scroll = rememberScrollState()
+    val empty = paragraphs.isEmpty()
+    LaunchedEffect(header.title, empty) {
+        withFrameNanos { }
+        requester.requestFocus()
+    }
+    Column(
+        modifier = Modifier.fillMaxSize().padding(horizontal = 44.dp, vertical = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Box(
-            Modifier.size(overviewArtworkSize).clip(shape)
-                .background(DetailsSurfaceSoft)
-                .border(1.dp, DetailsBorderDefault, shape),
-        ) {
-            PosterImage(
-                model = resolveArtworkForDisplay(artwork),
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
         Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.weight(1f).verticalScroll(scroll),
+            verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
-            Text(
-                text = title,
-                color = TextPrimary,
-                fontSize = 38.sp,
-                lineHeight = 42.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            subtitle?.takeIf {
-                it.isNotBlank() && !it.trim().equals(title.trim(), ignoreCase = true)
-            }?.let {
+            OverviewHeader(header, Modifier.focusRequester(requester))
+            paragraphs.forEach { paragraph ->
+                key(paragraph.key) {
+                    OverviewReadingBlock(paragraph, scroll)
+                }
+            }
+            if (empty) {
                 Text(
-                    it,
+                    text = header.emptyMessage,
                     color = DetailsTextSecondary,
-                    fontSize = 16.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    fontSize = 18.sp,
+                    modifier = Modifier.testTag(
+                        header.tag.removeSuffix("hero") + "description-empty",
+                    ),
                 )
             }
-            if (facts.isNotEmpty()) {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    facts.forEach { fact ->
-                        Text(
-                            text = fact,
-                            color = DetailsAccentGold,
-                            fontSize = 13.sp,
-                            lineHeight = 16.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier
-                                .background(
-                                    DetailsSurfaceSoft.copy(alpha = 0.88f),
-                                    LostFilmShapes.ExtraLarge,
-                                )
-                                .padding(horizontal = 10.dp, vertical = 5.dp),
-                        )
-                    }
-                }
-            }
+        }
+        TvRemoteInstruction(
+            stringResource(R.string.overview_scroll_hint, stringResource(R.string.action_back)),
+        )
+    }
+}
+
+@Composable
+private fun OverviewHeader(header: ReadingHeader, modifier: Modifier) {
+    var focused by remember { mutableStateOf(false) }
+    Column(
+        modifier = modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused }
+            .focusable().testTag(header.tag),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        LostFilmWordmark()
+        Text(
+            text = header.title,
+            modifier = Modifier.padding(top = 10.dp).fillMaxWidth(0.76f).loopingTitle(),
+            color = if (focused) DetailsAccentGold else TextPrimary,
+            style = LocalTextStyle.current.merge(LostFilmTypography.FeatureTitle),
+            maxLines = 1,
+            softWrap = false,
+        )
+        header.subtitle?.takeIf {
+            it.isNotBlank() && !it.trim().equals(header.title.trim(), ignoreCase = true)
+        }?.let {
+            Text(
+                text = it,
+                modifier = Modifier.fillMaxWidth(0.64f).loopingTitle(),
+                color = DetailsTextSecondary,
+                fontSize = 16.sp,
+                maxLines = 1,
+                softWrap = false,
+            )
+        }
+        if (header.facts.isNotEmpty()) {
+            Text(
+                text = header.facts.joinToString("  ·  "),
+                modifier = Modifier.fillMaxWidth(0.68f),
+                color = DetailsTextSecondary,
+                fontSize = 17.sp,
+                lineHeight = 21.sp,
+            )
         }
     }
 }
 
 @Composable
-internal fun OverviewReadingBlock(title: String, body: String, tag: String) {
+private fun OverviewReadingBlock(paragraph: ReadingParagraph, scroll: ScrollState) {
     var focused by remember { mutableStateOf(false) }
-    val shape = LostFilmShapes.Large
+    val gold = DetailsAccentGold
     Column(
         modifier = Modifier
-            .widthIn(max = overviewReadingWidth)
-            .fillMaxWidth()
+            .fillMaxWidth(0.64f)
             .onFocusChanged { focused = it.isFocused }
+            .scrollLongParagraph(scroll)
             .focusable()
-            .testTag(tag)
-            .background(DetailsSurfaceReadable.copy(alpha = if (focused) 0.96f else 0.86f), shape)
-            .border(
-                1.dp,
-                if (focused) DetailsAccentGold.copy(alpha = 0.68f) else Color.Transparent,
-                shape,
-            )
-            .padding(horizontal = 18.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+            .testTag(paragraph.tag),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        if (title.isNotBlank()) {
+        if (paragraph.title.isNotBlank()) {
             Text(
-                title,
-                color = DetailsAccentGold,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.SemiBold,
+                paragraph.title,
+                color = gold,
+                fontSize = 23.sp,
+                fontWeight = FontWeight.Bold,
             )
         }
-        Text(body, color = TextPrimary, fontSize = 18.sp, lineHeight = 26.sp)
+        Text(
+            text = paragraph.body,
+            color = if (focused) TextPrimary else DetailsTextSecondary,
+            fontSize = 20.sp,
+            lineHeight = 26.sp,
+            modifier = Modifier.drawBehind {
+                if (focused) drawRect(gold, size = Size(4.dp.toPx(), size.height))
+            }.padding(start = 16.dp),
+        )
+    }
+}
+
+@Composable
+private fun Modifier.scrollLongParagraph(scroll: ScrollState): Modifier {
+    val scope = rememberCoroutineScope()
+    var layout by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    return onGloballyPositioned { layout = it }.onPreviewKeyEvent { event ->
+        val coordinates = layout ?: return@onPreviewKeyEvent false
+        if (event.type != KeyEventType.KeyDown || coordinates.size.height <= scroll.viewportSize) {
+            return@onPreviewKeyEvent false
+        }
+        val visible = coordinates.boundsInWindow()
+        val top = coordinates.positionInWindow().y
+        // Оставляем часть предыдущей страницы видимой при переходе.
+        val step = scroll.viewportSize * 0.75f
+        val delta = when (event.key) {
+            Key.DirectionDown -> (top + coordinates.size.height - visible.bottom).coerceIn(0f, step)
+            Key.DirectionUp -> (top - visible.top).coerceIn(-step, 0f)
+            else -> 0f
+        }
+        if (delta != 0f) scope.launch { scroll.animateScrollBy(delta) }
+        delta != 0f
     }
 }

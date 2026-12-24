@@ -16,17 +16,20 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.test.core.app.ApplicationProvider
 import com.kraat.lostfilmnewtv.platform.torrserve.MatrixSpeed
 import com.kraat.lostfilmnewtv.playback.PlaybackQualityPreference
@@ -34,7 +37,9 @@ import com.kraat.lostfilmnewtv.tvchannel.AndroidTvChannelMode
 import com.kraat.lostfilmnewtv.ui.settings.SettingsUiState
 import com.kraat.lostfilmnewtv.ui.theme.AppTheme
 import com.kraat.lostfilmnewtv.ui.theme.BackgroundPrimary
+import com.kraat.lostfilmnewtv.ui.theme.CompactScreenPadding
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmTheme
+import com.kraat.lostfilmnewtv.ui.theme.colors
 import com.kraat.lostfilmnewtv.updates.UpdateCheckMode
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -50,6 +55,35 @@ import org.robolectric.shadows.ShadowDialog
 class SettingsScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
+
+    @Test
+    @Config(qualifiers = "ru-w853dp-h480dp-land-hdpi")
+    fun remoteHelpFitsSmallScreen() {
+        composeRule.setContent { LostFilmTheme { RemoteHelpDialog(onClose = {}) } }
+        composeRule.onNodeWithText("↑ ↓").assertIsDisplayed()
+        composeRule.onNodeWithText("CH+ / CH−").assertIsDisplayed()
+        composeRule.onNodeWithTag("remote-help-close").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "ru-w960dp-h540dp-land-hdpi")
+    fun compactLayoutAt540() = checkCompactLayout()
+
+    @Test
+    @Config(qualifiers = "ru-w1366dp-h768dp-land-mdpi")
+    fun compactLayoutAt768() = checkCompactLayout()
+
+    private fun checkCompactLayout() {
+        showPlaybackSettings()
+        listOf("playback", "interface", "source", "channel", "updates", "about").forEach {
+            composeRule.onNodeWithTag("settings-section-$it").assertIsDisplayed()
+        }
+        composeRule.onNodeWithTag("settings-quality-1080").assertIsDisplayed()
+        val logo = composeRule.onNodeWithContentDescription("LOSTFILM")
+            .assertIsDisplayed().fetchSemanticsNode()
+        val left = CompactScreenPadding.calculateLeftPadding(LayoutDirection.Ltr)
+        assertEquals(with(composeRule.density) { left.roundToPx() }, logo.boundsInRoot.left.toInt())
+    }
 
     @Test
     fun speedTestOnlyRunsOnClickForConnectedMatrix() {
@@ -409,6 +443,17 @@ class SettingsScreenTest {
         composeRule.runOnIdle { assertEquals(Color(0xFFF6F4EF), renderedBackground) }
         picker.performKeyInput { pressKey(Key.DirectionCenter) }
         porcelain.assertIsFocused().assertIsSelected()
+        AppTheme.entries.forEach { palette ->
+            composeRule.onNodeWithTag("settings-theme-${palette.storageValue}")
+                .performSemanticsAction(SemanticsActions.OnClick)
+            picker.assertIsFocused()
+            composeRule.runOnIdle {
+                assertEquals(palette.colors().backgroundPrimary, renderedBackground)
+            }
+            picker.performKeyInput { pressKey(Key.DirectionCenter) }
+            composeRule.onNodeWithTag("settings-theme-${palette.storageValue}")
+                .assertIsFocused().assertIsSelected()
+        }
         composeRule.runOnIdle {
             val dialog = ShadowDialog.getLatestDialog() as ComponentDialog
             dialog.onBackPressedDispatcher.onBackPressed()
@@ -812,30 +857,7 @@ class SettingsScreenTest {
     @Test
     @Config(qualifiers = "ru-w853dp-h480dp-land-hdpi")
     fun settingsScreen_showsSixSectionsAt720p() {
-        composeRule.setContent {
-            LostFilmTheme {
-                SettingsScreen(
-                    state = SettingsUiState(
-                        playbackQuality = PlaybackQualityPreference.Q1080,
-                        updateMode = UpdateCheckMode.MANUAL,
-                        channelMode = AndroidTvChannelMode.ALL_NEW,
-                        isTorrServeClientAvailable = true,
-                        installedVersionText = "0.1.0",
-                        latestVersionText = null,
-                        statusText = null,
-                        isCheckingForUpdates = false,
-                        installUrl = null,
-                    ),
-                    actions = SettingsActions(
-                        onQualitySelected = {},
-                        onUpdateModeSelected = {},
-                        onChannelModeSelected = {},
-                        onCheckForUpdatesClick = {},
-                        onInstallUpdateClick = {},
-                    ),
-                )
-            }
-        }
+        showPlaybackSettings()
 
         composeRule.onNodeWithText("Открыть раздел").assertIsDisplayed()
         composeRule.onNodeWithText("Адрес ещё не проверен").assertExists()
@@ -861,6 +883,51 @@ class SettingsScreenTest {
             "settings-section-about-summary",
             useUnmergedTree = true,
         ).assertIsDisplayed()
+    }
+
+    private fun showPlaybackSettings() {
+        composeRule.setContent {
+            LostFilmTheme {
+                SettingsScreen(
+                    state = SettingsUiState(
+                        playbackQuality = PlaybackQualityPreference.Q1080,
+                        updateMode = UpdateCheckMode.MANUAL,
+                        channelMode = AndroidTvChannelMode.ALL_NEW,
+                        isTorrServeClientAvailable = true,
+                        installedVersionText = "0.1.0",
+                        latestVersionText = null,
+                        statusText = null,
+                        isCheckingForUpdates = false,
+                        installUrl = null,
+                    ),
+                    actions = SettingsActions(
+                        onQualitySelected = {},
+                        onUpdateModeSelected = {},
+                        onChannelModeSelected = {},
+                        onCheckForUpdatesClick = {},
+                        onInstallUpdateClick = {},
+                    ),
+                )
+            }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "ru-w853dp-h480dp-land-hdpi")
+    fun panelTitleTracksSectionWhileFocusMovesBetweenMenuAndOptions() {
+        showPlaybackSettings()
+        val heading = composeRule.onNodeWithTag("settings-panel-title")
+        heading.assertIsDisplayed().assertTextEquals("Воспроизведение")
+        val playback = composeRule.onNodeWithTag("settings-section-playback")
+        playback.assertIsFocused().performKeyInput { pressKey(Key.DirectionRight) }
+        composeRule.onNodeWithTag("settings-quality-1080")
+            .assertIsFocused().performKeyInput { pressKey(Key.DirectionDown) }
+        val marking = composeRule.onNodeWithTag("settings-watched-marking")
+        marking.assertIsDisplayed().assertIsFocused()
+        playback.assertIsSelected().assertIsNotFocused()
+        marking.performKeyInput { pressKey(Key.DirectionLeft) }
+        playback.assertIsFocused().performKeyInput { pressKey(Key.DirectionDown) }
+        heading.assertIsDisplayed().assertTextEquals("Интерфейс")
     }
 
     @Test

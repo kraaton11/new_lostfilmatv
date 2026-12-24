@@ -3,8 +3,6 @@
 package com.kraat.lostfilmnewtv.ui.home
 
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -19,26 +17,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.kraat.lostfilmnewtv.R
-import com.kraat.lostfilmnewtv.ui.theme.HomeAccentGold
-import com.kraat.lostfilmnewtv.ui.theme.HomePanelSurfaceStrong
-import com.kraat.lostfilmnewtv.ui.theme.LocalLostFilmColors
-import com.kraat.lostfilmnewtv.ui.theme.LostFilmShapes
 
 internal val ExpandedMenuWidth = 174.dp
 internal val CollapsedMenuWidth = 68.dp
 internal val MenuButtonHeight = 32.dp
 internal val MenuButtonContentPadding = 14.dp
-private val MenuShape = LostFilmShapes.ExtraLarge
 
 @Composable
 fun HomeHeader(
@@ -107,39 +97,8 @@ fun HomeHeader(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxHeight()
-            .then(
-                if (showLabels) {
-                    Modifier.width(
-                        ExpandedMenuWidth,
-                    )
-                } else {
-                    Modifier.width(CollapsedMenuWidth)
-                },
-            )
-            .shadow(
-                elevation = 22.dp,
-                shape = MenuShape,
-                spotColor = Color.Black.copy(alpha = 0.82f),
-                ambientColor = Color.Black.copy(alpha = 0.76f),
-            )
-            .background(
-                brush = Brush.verticalGradient(
-                    0f to LocalLostFilmColors.current.headerSurfaceTop.copy(alpha = 0.902f),
-                    0.52f to HomePanelSurfaceStrong.copy(alpha = 0.90f),
-                    1f to LocalLostFilmColors.current.headerSurfaceEnd.copy(alpha = 0.949f),
-                ),
-                shape = MenuShape,
-            )
-            .border(
-                width = 1.dp,
-                brush = Brush.verticalGradient(
-                    0f to LocalLostFilmColors.current.highlight.copy(alpha = 0.12f),
-                    0.58f to LocalLostFilmColors.current.highlight.copy(alpha = 0.04f),
-                    1f to HomeAccentGold.copy(alpha = 0.16f),
-                ),
-                shape = MenuShape,
-            )
-            .padding(horizontal = if (showLabels) 10.dp else 9.dp, vertical = 8.dp),
+            .width(if (showLabels) ExpandedMenuWidth else CollapsedMenuWidth)
+            .padding(horizontal = if (showLabels) 0.dp else 9.dp, vertical = 8.dp),
     ) {
         // Allow for the logo, two dividers and up to eleven buttons.
         val buttonSpacing = if (maxHeight < 462.dp) 2.dp else 4.dp
@@ -283,7 +242,7 @@ fun HomeHeader(
                         },
                 )
             }
-            MenuDivider()
+            MenuDivider(showLabels)
             HomeHeaderActionButton(
                 label = stringResource(R.string.home_nav_search),
                 subtitle = stringResource(R.string.home_nav_search_subtitle),
@@ -367,7 +326,7 @@ fun HomeHeader(
                 )
             }
             Spacer(modifier = Modifier.weight(1f))
-            MenuDivider()
+            MenuDivider(showLabels)
             HomeHeaderActionButton(
                 label = stringResource(R.string.home_nav_settings),
                 subtitle = stringResource(R.string.home_nav_settings_subtitle),
