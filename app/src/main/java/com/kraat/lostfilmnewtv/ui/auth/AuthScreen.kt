@@ -63,6 +63,11 @@ fun AuthScreen(viewModel: AuthViewModel, onAuthComplete: () -> Unit, onNavigateB
     }
 
     val colors = LocalLostFilmColors.current
+    val contentPadding = if (uiState is AuthUiState.WaitingForPhoneLan) {
+        Modifier
+    } else {
+        Modifier.padding(ScreenPadding)
+    }
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -71,7 +76,7 @@ fun AuthScreen(viewModel: AuthViewModel, onAuthComplete: () -> Unit, onNavigateB
                     listOf(colors.detailsBackgroundTop, colors.backgroundPrimary),
                 ),
             )
-            .padding(ScreenPadding),
+            .then(contentPadding),
         contentAlignment = Alignment.Center,
     ) {
         CompositionLocalProvider(LocalContentColor provides colors.textPrimary) {
