@@ -25,6 +25,7 @@ import com.kraat.lostfilmnewtv.data.settings.serveDiagnostics
 import com.kraat.lostfilmnewtv.ui.auth.QrCodeGenerator
 import com.kraat.lostfilmnewtv.ui.components.TvDialog
 import com.kraat.lostfilmnewtv.ui.components.TvDialogPanel
+import com.kraat.lostfilmnewtv.ui.components.TvErrorPanel
 import com.kraat.lostfilmnewtv.ui.home.requestFocusWhenReady
 import com.kraat.lostfilmnewtv.ui.theme.DialogQrSize
 import com.kraat.lostfilmnewtv.ui.theme.TextPrimary
@@ -107,7 +108,11 @@ private fun PhoneDownload(report: String) {
         }
         onStopOrDispose { download.cancel() }
     }
-    Text(stringResource(message), color = TextPrimary)
+    if (message == R.string.diagnostics_network_error) {
+        TvErrorPanel(stringResource(message))
+    } else {
+        Text(stringResource(message), color = TextPrimary)
+    }
     url?.let { link ->
         Image(
             bitmap = remember(link) { QrCodeGenerator.generateImageBitmap(link, 320) },
@@ -141,5 +146,5 @@ private fun FileExport(report: String) {
         path != null -> stringResource(R.string.diagnostics_saved, path.orEmpty())
         else -> stringResource(R.string.diagnostics_saving)
     }
-    Text(message, color = TextPrimary)
+    if (failed) TvErrorPanel(message) else Text(message, color = TextPrimary)
 }

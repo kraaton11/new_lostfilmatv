@@ -66,12 +66,12 @@ fun DetailsRoute(
     val playlist = if (useVimuIntegration) hiltViewModel<PlaylistViewModel>() else null
     val player =
         rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-            playlist?.returned(it)
+            playlist?.returned(it, detailsViewModel::showPlayerError)
         }
     val matrixClient =
         rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
             if (it.resultCode != Activity.RESULT_OK) detailsViewModel.clearPendingPlayback()
-            playlist?.matrixReturned(it)
+            playlist?.matrixReturned(it, detailsViewModel::showPlayerError)
         }
     val state by detailsViewModel.uiState.collectAsStateWithLifecycle()
     val isAuthenticated = state.isAuthenticated

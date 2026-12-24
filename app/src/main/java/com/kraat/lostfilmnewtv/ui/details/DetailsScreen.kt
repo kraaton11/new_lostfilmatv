@@ -11,6 +11,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -21,6 +26,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.ui.components.LocalViewing
+import com.kraat.lostfilmnewtv.ui.components.TvErrorEvent
+import com.kraat.lostfilmnewtv.ui.components.TvErrorPanel
+import com.kraat.lostfilmnewtv.ui.components.TvTransientError
 import com.kraat.lostfilmnewtv.ui.home.HintLine
 import com.kraat.lostfilmnewtv.ui.home.HomeBackdrop
 import com.kraat.lostfilmnewtv.ui.theme.BackgroundPrimary
@@ -44,7 +52,6 @@ internal object DetailsTypography {
     val action = 15.sp
     val primaryAction = 19.sp
     val actionLine = 22.sp
-    val error = 18.sp
 }
 
 @Composable
@@ -172,19 +179,7 @@ private fun ContentState(
         ),
     )
 
-    val context = LocalContext.current
-    val watchedStatusText = state.watchedStatusMessageRes?.let { stringResource(it) }
-    LaunchedEffect(watchedStatusText) {
-        watchedStatusText?.let {
-            Toast.makeText(context, it, Toast.LENGTH_SHORT).show()
-        }
-    }
-    val favoriteStatusText = state.favoriteStatusMessageRes?.let { stringResource(it) }
-    LaunchedEffect(favoriteStatusText) {
-        favoriteStatusText?.let {
-            Toast.makeText(context, it, Toast.LENGTH_SHORT).show()
-        }
-    }
+    DetailsStatusToasts(state)
 
     Box(
         modifier = Modifier
@@ -226,7 +221,7 @@ private fun ContentState(
             )
         }
         Column(
-            modifier = Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 16.dp),
+            modifier = Modifier.align(Alignment.TopEnd).padding(top = 24.dp, end = 48.dp),
             horizontalAlignment = Alignment.End,
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
@@ -236,16 +231,54 @@ private fun ContentState(
                     modifier = Modifier.testTag("details-stale-banner"),
                 )
             }
-            stageUi.playbackStatus?.let { DetailsStatusPanel(text = it, isError = true) }
+            DetailsTransientError(state)
+            stageUi.playbackStatus?.let { TvErrorPanel(it) }
             if (state.hasFailedWatchedMark) {
-                DetailsStatusPanel(
+                TvErrorPanel(
                     text = stringResource(R.string.details_watched_mark_failed),
                     modifier = Modifier.testTag("details-watched-mark-failed"),
-                    isError = true,
                 )
             }
         }
     }
+}
+
+@Composable
+private fun DetailsStatusToasts(state: DetailsUiState) {
+    val context = LocalContext.current
+    val watched = state.watchedStatusMessageRes
+    val favorite = state.favoriteStatusMessageRes
+    LaunchedEffect(watched) {
+        if (watched == R.string.details_marked_watched ||
+            watched == R.string.details_marked_unwatched
+        ) {
+            Toast.makeText(context, watched, Toast.LENGTH_SHORT).show()
+        }
+    }
+    LaunchedEffect(favorite) {
+        if (favorite == R.string.details_added_to_favorites ||
+            favorite == R.string.details_removed_from_favorites ||
+            favorite == R.string.details_sign_in_required_short
+        ) {
+            Toast.makeText(context, favorite, Toast.LENGTH_SHORT).show()
+        }
+    }
+}
+
+@Composable
+private fun DetailsTransientError(state: DetailsUiState) {
+    val message = state.transientErrorRes?.let { stringResource(it) }
+    var consumed by rememberSaveable { mutableStateOf<Long?>(null) }
+    var event by remember { mutableStateOf<TvErrorEvent?>(null) }
+    LaunchedEffect(state.errorVersion, state.transientErrorRes) {
+        if (message == null) {
+            event = null
+        } else if (consumed != state.errorVersion) {
+            consumed = state.errorVersion
+            event = TvErrorEvent(message)
+        }
+    }
+    TvTransientError(event) { event = null }
 }
 
 @Composable

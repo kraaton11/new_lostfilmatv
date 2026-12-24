@@ -258,7 +258,7 @@ class LostFilmRepositoryFeedTest : LostFilmRepositoryTestBase() {
 
         assertEquals(1, emissions.size)
         val error = emissions.single() as PageState.Error
-        assertEquals("offline", error.message)
+        assertEquals("Не удалось загрузить новинки", error.message)
     }
 
     @Test
@@ -311,7 +311,7 @@ class LostFilmRepositoryFeedTest : LostFilmRepositoryTestBase() {
             val fallback = repository.loadPage(2) as PageState.Content
             assertEquals(2, fallback.pageNumber)
             assertEquals(hasNext, fallback.hasNextPage)
-            assertEquals("offline", fallback.pagingErrorMessage)
+            assertEquals("Не удалось загрузить следующую страницу", fallback.pagingErrorMessage)
         }
     }
 
@@ -347,6 +347,6 @@ class LostFilmRepositoryFeedTest : LostFilmRepositoryTestBase() {
         val fallback = repository.loadPage(2) as PageState.Content
         assertEquals(2, fallback.pageNumber)
         assertFalse(fallback.hasNextPage)
-        assertEquals("offline", fallback.pagingErrorMessage)
+        assertEquals("Не удалось загрузить следующую страницу", fallback.pagingErrorMessage)
     }
 }

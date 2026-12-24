@@ -44,6 +44,7 @@ data class SettingsUiState(
     val installedVersionText: String = "",
     val savedAppUpdate: SavedAppUpdate? = null,
     val latestVersionText: String? = null,
+    val updateFailed: Boolean = false,
     val statusText: String? = null,
     val isCheckingForUpdates: Boolean = false,
     val isDownloadingUpdate: Boolean = false,

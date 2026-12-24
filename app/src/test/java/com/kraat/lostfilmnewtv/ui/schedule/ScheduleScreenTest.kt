@@ -17,6 +17,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollToNode
@@ -183,6 +184,28 @@ class ScheduleScreenTest {
     }
 
     @Test
+    fun refreshFailureKeepsScheduleVisible() {
+        var attempts = 0
+        composeRule.setContent {
+            LostFilmTheme {
+                ScheduleScreen(
+                    state = ScheduleUiState(
+                        schedule = testSchedule(),
+                        isLoading = false,
+                        errorMessage = "Ошибка обновления",
+                    ),
+                    onRetry = { attempts++ },
+                    onOpenItem = {},
+                )
+            }
+        }
+        item("Серия 1").assertIsFocused()
+        composeRule.onNodeWithText("Ошибка обновления").assertIsDisplayed()
+        composeRule.onNodeWithText("Повторить").performClick()
+        org.junit.Assert.assertEquals(1, attempts)
+    }
+
+    @Test
     fun scheduleScreen_retryFocusesFirstItemAfterRecovery() {
         var state by mutableStateOf(
             ScheduleUiState(
@@ -207,7 +230,10 @@ class ScheduleScreenTest {
         }
 
         composeRule.waitUntil(timeoutMillis = 5_000) { isFocused("Повторить") }
-        composeRule.onNodeWithTag("schedule-retry").performClick()
+        composeRule.onNodeWithTag("schedule-retry").assertIsFocused().performClick()
+        composeRule.onNodeWithTag("schedule-retry").assertDoesNotExist()
+        composeRule.runOnIdle { state = state.copy(isLoading = false, errorMessage = "Повтор") }
+        composeRule.onNodeWithTag("schedule-retry").assertIsFocused().performClick()
         composeRule.runOnIdle {
             state = state.copy(isLoading = false, schedule = testSchedule())
         }

@@ -140,9 +140,6 @@ internal class TorrServeAndMirrorSettingsController(
                 }
             },
             apply = {},
-            revert = {
-                uiState.update { it.copy(torrServeStatusText = strings[R.string.torr_save_failed]) }
-            },
             afterWrite = {
                 if (sameTorrServeDraft(settings)) {
                     editTorrServe { it.copy(torrServeBaseUrl = normalized) }

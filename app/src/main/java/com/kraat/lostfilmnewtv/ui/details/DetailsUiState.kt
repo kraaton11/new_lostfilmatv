@@ -27,5 +27,10 @@ data class DetailsUiState(
     @StringRes val favoriteStatusMessageRes: Int? = null,
     @StringRes val favoriteActionLabelRes: Int = 0,
     val isFavoriteActionEnabled: Boolean = false,
+    @StringRes val transientErrorRes: Int? = null,
+    val errorVersion: Long = 0,
     val favoriteContentVersion: Int = 0,
-)
+) {
+    internal fun withError(@StringRes message: Int): DetailsUiState =
+        copy(transientErrorRes = message, errorVersion = errorVersion + 1)
+}

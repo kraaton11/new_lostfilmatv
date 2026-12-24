@@ -54,13 +54,13 @@ import com.kraat.lostfilmnewtv.data.mirror.LostFilmBaseUrl
 import com.kraat.lostfilmnewtv.playback.PlaybackQualityPreference
 import com.kraat.lostfilmnewtv.playback.WatchedMarkingMode
 import com.kraat.lostfilmnewtv.tvchannel.AndroidTvChannelMode
+import com.kraat.lostfilmnewtv.ui.components.TvErrorPanel
 import com.kraat.lostfilmnewtv.ui.home.LostFilmWordmark
 import com.kraat.lostfilmnewtv.ui.home.requestFocusWhenReady
 import com.kraat.lostfilmnewtv.ui.theme.BackgroundPrimary
 import com.kraat.lostfilmnewtv.ui.theme.BackgroundSurface
 import com.kraat.lostfilmnewtv.ui.theme.CompactScreenPadding
 import com.kraat.lostfilmnewtv.ui.theme.HomeAccentGold
-import com.kraat.lostfilmnewtv.ui.theme.HomeStatusError
 import com.kraat.lostfilmnewtv.ui.theme.HomeTextMuted
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmShapes
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmTypography
@@ -219,7 +219,7 @@ fun SettingsScreen(
     val playbackSummary = "$qualitySummary · $watchedSummary"
     val updateSummary = updateSummary(
         updateMode = state.updateMode,
-        statusText = state.statusText,
+        statusText = state.statusText.takeUnless { state.updateFailed },
         isCheckingForUpdates = state.isCheckingForUpdates,
         isDownloadingUpdate = state.isDownloadingUpdate,
         installDownloadProgress = state.installDownloadProgress,
@@ -246,15 +246,7 @@ fun SettingsScreen(
     ) {
         LostFilmWordmark()
         if (!state.settingsSaveErrorText.isNullOrBlank()) {
-            Text(
-                text = state.settingsSaveErrorText,
-                color = TextPrimary,
-                style = LostFilmTypography.StateMessage,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(HomeStatusError, LostFilmShapes.Small)
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-            )
+            TvErrorPanel(state.settingsSaveErrorText, Modifier.fillMaxWidth())
         }
         Row(
             modifier = Modifier
@@ -419,11 +411,14 @@ fun SettingsScreen(
 
                         SettingsSection.UPDATES -> {
                             SettingsOptionsSection {
+                                if (state.updateFailed && state.statusText != null) {
+                                    TvErrorPanel(state.statusText)
+                                }
                                 UpdatesSectionContent(
                                     selectedUpdateMode = state.updateMode,
                                     installedVersionText = state.installedVersionText,
                                     latestVersionText = state.latestVersionText,
-                                    statusText = state.statusText,
+                                    statusText = state.statusText.takeUnless { state.updateFailed },
                                     isCheckingForUpdates = state.isCheckingForUpdates,
                                     isDownloadingUpdate = state.isDownloadingUpdate,
                                     installDownloadProgress = state.installDownloadProgress,

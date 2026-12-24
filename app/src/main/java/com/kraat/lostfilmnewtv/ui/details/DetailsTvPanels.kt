@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -28,41 +27,23 @@ import androidx.compose.ui.unit.dp
 import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.ui.components.TvDialog
 import com.kraat.lostfilmnewtv.ui.components.TvMenuTitle
-import com.kraat.lostfilmnewtv.ui.components.TvStatePanel
 import com.kraat.lostfilmnewtv.ui.components.tvPanelSurface
 import com.kraat.lostfilmnewtv.ui.theme.DetailsAccentBlue
-import com.kraat.lostfilmnewtv.ui.theme.DetailsStatusError
 import com.kraat.lostfilmnewtv.ui.theme.DetailsSurfaceReadable
 import com.kraat.lostfilmnewtv.ui.theme.DetailsTextSecondary
-import com.kraat.lostfilmnewtv.ui.theme.LocalLostFilmColors
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmShapes
 import com.kraat.lostfilmnewtv.ui.theme.OptionSpacing
 import com.kraat.lostfilmnewtv.ui.theme.PanelBorderWidth
-import com.kraat.lostfilmnewtv.ui.theme.TextPrimary
 
 @Composable
-internal fun DetailsStatusPanel(
-    text: String,
-    modifier: Modifier = Modifier,
-    isError: Boolean = false,
-) {
+internal fun DetailsStatusPanel(text: String, modifier: Modifier = Modifier) {
     val shape = LostFilmShapes.ExtraLarge
-    val background = if (isError) {
-        LocalLostFilmColors.current.errorSurface
-    } else {
-        DetailsSurfaceReadable
-    }
-    val borderColor = if (isError) {
-        DetailsStatusError.copy(
-            alpha = 0.42f,
-        )
-    } else {
-        DetailsAccentBlue.copy(alpha = 0.35f)
-    }
+    val background = DetailsSurfaceReadable
+    val borderColor = DetailsAccentBlue.copy(alpha = 0.35f)
 
     Text(
         text = text,
-        color = if (isError) TextPrimary else DetailsTextSecondary,
+        color = DetailsTextSecondary,
         fontSize = DetailsTypography.status,
         lineHeight = DetailsTypography.statusLine,
         maxLines = 2,
@@ -74,11 +55,6 @@ internal fun DetailsStatusPanel(
             .border(PanelBorderWidth, borderColor, shape)
             .padding(horizontal = 12.dp, vertical = 4.dp),
     )
-}
-
-@Composable
-internal fun DetailsCenteredStatePanel(content: @Composable ColumnScope.() -> Unit) {
-    TvStatePanel(content = content)
 }
 
 @Composable

@@ -63,8 +63,9 @@ import com.kraat.lostfilmnewtv.ui.components.PosterImage
 import com.kraat.lostfilmnewtv.ui.components.RemoteColorKey
 import com.kraat.lostfilmnewtv.ui.components.ShimmerSkeletonBox
 import com.kraat.lostfilmnewtv.ui.components.TvColorKeyLabel
+import com.kraat.lostfilmnewtv.ui.components.TvErrorPanel
 import com.kraat.lostfilmnewtv.ui.components.TvListState
-import com.kraat.lostfilmnewtv.ui.components.TvRetryButton
+import com.kraat.lostfilmnewtv.ui.components.TvLoadError
 import com.kraat.lostfilmnewtv.ui.components.TvStateMessage
 import com.kraat.lostfilmnewtv.ui.components.rememberShimmerSkeletonBrush
 import com.kraat.lostfilmnewtv.ui.components.resolveArtworkForDisplay
@@ -228,19 +229,17 @@ fun ScheduleScreen(
                     ScheduleLoadingSkeleton()
                 }
 
-                state.errorMessage != null && state.schedule == null -> {
-                    TvListState {
-                        TvStateMessage(state.errorMessage, DetailsTextSecondary)
-                        TvRetryButton(
-                            onClick = {
-                                focusRequest = ScheduleFocusRequest.Retry
-                                onRetry()
-                            },
-                            modifier = Modifier
-                                .focusRequester(retryRequester)
-                                .testTag("schedule-retry"),
-                        )
-                    }
+                state.errorMessage != null && !hasScheduleItems -> {
+                    TvLoadError(
+                        message = state.errorMessage,
+                        modifier = Modifier.fillMaxWidth().weight(1f),
+                        requester = retryRequester,
+                        buttonModifier = Modifier.testTag("schedule-retry"),
+                        onRetry = {
+                            focusRequest = ScheduleFocusRequest.Retry
+                            onRetry()
+                        },
+                    )
                 }
 
                 !hasScheduleItems -> {
@@ -279,6 +278,12 @@ fun ScheduleScreen(
                                 fontSize = 14.sp,
                             )
                         }
+                    }
+                    state.errorMessage?.let { message ->
+                        TvErrorPanel(
+                            message,
+                            onRetry = onRetry,
+                        )
                     }
                     val initialDay = days[initialDayIndex]
                     val initialKey = ScheduleSelectionKey(

@@ -5,6 +5,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotSelected
@@ -61,12 +63,14 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowToast
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "ru")
@@ -662,6 +666,7 @@ class DetailsRouteTest {
             }
         }
 
+        ShadowToast.reset()
         val playTag = torrServeButtonTag(routeRowId(detailsUrl, 0))
         composeRule.waitForNodeWithTag(playTag)
         composeRule.onNodeWithTag(playTag).performSemanticsAction(SemanticsActions.OnClick)
@@ -672,9 +677,12 @@ class DetailsRouteTest {
             owner.lifecycle.currentState = Lifecycle.State.STARTED
             owner.lifecycle.currentState = Lifecycle.State.RESUMED
         }
-        composeRule.waitForNodeWithText(
-            "Не удалось отметить как просмотренное. Проверьте соединение и попробуйте ещё раз",
-        )
+        val message =
+            "Не удалось отметить как просмотренное. Проверьте соединение и попробуйте ещё раз"
+        composeRule.waitForNodeWithText(message)
+        composeRule.onNodeWithTag("details-watched-mark-failed").assertIsDisplayed()
+        composeRule.onAllNodesWithText(message).assertCountEquals(1)
+        assertFalse(ShadowToast.showedToast(message))
         assertEquals(listOf(detailsUrl to "362009013"), repository.markedEpisodes)
     }
 

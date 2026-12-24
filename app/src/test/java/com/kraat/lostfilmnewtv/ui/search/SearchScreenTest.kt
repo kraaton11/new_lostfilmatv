@@ -47,8 +47,11 @@ class SearchScreenTest {
         }
 
         composeRule.onNodeWithText(message).assertIsDisplayed()
+        composeRule.onNodeWithTag("search-retry").assertIsFocused()
         composeRule.onNodeWithTag("search-submit")
             .performSemanticsAction(SemanticsActions.RequestFocus)
+        composeRule.runOnIdle { state.value = state.value.copy(query = "фильм") }
+        composeRule.onNodeWithTag("search-submit").assertIsFocused()
             .performKeyInput { pressKey(Key.DirectionDown) }
         composeRule.onNodeWithTag("search-retry").assertIsDisplayed().assertIsFocused()
             .performKeyInput { pressKey(Key.DirectionCenter) }
@@ -57,5 +60,6 @@ class SearchScreenTest {
 
         composeRule.runOnIdle { state.value = state.value.copy(isLoading = false) }
         composeRule.onNodeWithText("По запросу ничего не найдено").assertIsDisplayed()
+        composeRule.onNodeWithTag("search-query-input").assertIsFocused()
     }
 }

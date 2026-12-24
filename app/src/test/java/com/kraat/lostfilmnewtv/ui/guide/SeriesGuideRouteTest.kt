@@ -216,7 +216,10 @@ class SeriesGuideRouteTest {
         }
 
         composeRule.waitForText("offline")
-        composeRule.onNodeWithText("Повторить").assertExists()
+        composeRule.onNodeWithText("Повторить").assertIsFocused()
+            .performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.waitForTag("series-guide-row-$currentEpisodeUrl")
+        composeRule.onNodeWithText("offline").assertDoesNotExist()
     }
 
     @Test
@@ -359,6 +362,7 @@ private class FakeSeriesGuideRepository(
                     mapOf(
                         detailsUrl to mutableListOf(
                             SeriesGuideResult.Error(message),
+                            SeriesGuideResult.Success(testGuide(detailsUrl)),
                         ),
                     ),
                 ),

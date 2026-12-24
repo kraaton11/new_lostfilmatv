@@ -111,6 +111,11 @@ fun HomeScreen(
     }
     val activeModeState = if (isFilteredNewFeed && state.newFavoritesStatus != null) {
         state.newFavoritesStatus
+    } else if (mode == HomeFeedMode.AllNew &&
+        state.fullScreenErrorMessage != null &&
+        activeItems.isNotEmpty()
+    ) {
+        HomeModeContentState.Content(activeItems)
     } else if (isFilteredNewFeed && activeModeData.contentState is HomeModeContentState.Content) {
         when {
             activeItems.isNotEmpty() -> HomeModeContentState.Content(activeItems)

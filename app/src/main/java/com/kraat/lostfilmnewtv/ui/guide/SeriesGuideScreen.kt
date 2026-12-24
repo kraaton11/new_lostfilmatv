@@ -60,6 +60,7 @@ import com.kraat.lostfilmnewtv.ui.components.FEATURE_SHIMMER_MILLIS
 import com.kraat.lostfilmnewtv.ui.components.LocalViewing
 import com.kraat.lostfilmnewtv.ui.components.PositionBar
 import com.kraat.lostfilmnewtv.ui.components.ShimmerSkeletonBox
+import com.kraat.lostfilmnewtv.ui.components.TvLoadError
 import com.kraat.lostfilmnewtv.ui.components.TvRemoteInstruction
 import com.kraat.lostfilmnewtv.ui.components.TvStateMessage
 import com.kraat.lostfilmnewtv.ui.components.TvStatePanel
@@ -191,28 +192,13 @@ private fun GuideLoadingState() {
 
 @Composable
 private fun GuideErrorState(message: String, onRetry: () -> Unit) {
-    val retryRequester = remember { FocusRequester() }
-
-    LaunchedEffect(message) {
-        withFrameNanos { }
-        runCatching { retryRequester.requestFocus() }
-    }
-
-    Box(
+    TvLoadError(
+        message,
+        onRetry,
         modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center,
-    ) {
-        GuideCenteredStatePanel {
-            TvStateMessage(message, DetailsTextSecondary)
-            GuideActionButton(
-                label = stringResource(R.string.guide_retry_label),
-                subtitle = stringResource(R.string.guide_retry_subtitle),
-                onClick = onRetry,
-                modifier = Modifier.focusRequester(retryRequester),
-                isPrimary = true,
-            )
-        }
-    }
+        label = stringResource(R.string.guide_retry_label),
+        subtitle = stringResource(R.string.guide_retry_subtitle),
+    )
 }
 
 @Composable

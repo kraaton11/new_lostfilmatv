@@ -158,12 +158,12 @@ internal class ReleaseFeedLoader(
         } catch (exception: IOException) {
             PageState.Error(
                 pageNumber = pageNumber,
-                message = exception.message ?: "Unable to load movies",
+                message = strings.loadError(exception, R.string.movies_load_failed),
             )
         } catch (exception: IllegalStateException) {
             PageState.Error(
                 pageNumber = pageNumber,
-                message = exception.message ?: "Unable to load movies",
+                message = strings.loadError(exception, R.string.movies_load_failed),
             )
         }
     }
@@ -204,19 +204,19 @@ internal class ReleaseFeedLoader(
         } catch (exception: IOException) {
             PageState.Error(
                 pageNumber = pageNumber,
-                message = exception.message ?: "Unable to load series catalog",
+                message = strings.loadError(exception, R.string.series_catalog_load_failed),
             )
         } catch (exception: IllegalStateException) {
             PageState.Error(
                 pageNumber = pageNumber,
-                message = exception.message ?: "Unable to load series catalog",
+                message = strings.loadError(exception, R.string.series_catalog_load_failed),
             )
         } catch (_: RuntimeException) {
             // Парсинг JSON каталога кидает runtime-исключения на битой вёрстке:
             // это не сетевая ошибка, повтор бессмысленен.
             PageState.Error(
                 pageNumber = pageNumber,
-                message = "Unable to parse series catalog",
+                message = strings[R.string.series_catalog_load_failed],
                 retryable = false,
             )
         }
@@ -265,6 +265,14 @@ internal class ReleaseFeedLoader(
     private suspend fun fallbackPageState(pageNumber: Int, exception: Exception): PageState {
         val now = clock()
         val cachedMetadata = releaseDao.getPageMetadata(pageNumber)
+        val message = strings.loadError(
+            exception,
+            if (pageNumber > 1) {
+                R.string.next_page_load_failed
+            } else {
+                R.string.new_releases_load_failed
+            },
+        )
 
         if (cachedMetadata != null && now - cachedMetadata.fetchedAt < RETENTION_WINDOW_MS) {
             val cachedItems = releaseDao.getSummariesUpToPage(pageNumber).toSummaryModels()
@@ -273,11 +281,7 @@ internal class ReleaseFeedLoader(
                 items = cachedItems,
                 hasNextPage = cachedMetadata.hasNextPage,
                 isStale = now - cachedMetadata.fetchedAt >= NEW_RELEASES_ROOM_FRESH_MS,
-                pagingErrorMessage = if (pageNumber > 1) {
-                    exception.message ?: "Unable to load page $pageNumber"
-                } else {
-                    null
-                },
+                pagingErrorMessage = message.takeIf { pageNumber > 1 },
             )
         }
 
@@ -289,14 +293,14 @@ internal class ReleaseFeedLoader(
                     items = previousItems,
                     hasNextPage = true,
                     isStale = false,
-                    pagingErrorMessage = exception.message ?: "Unable to load page $pageNumber",
+                    pagingErrorMessage = message,
                 )
             }
         }
 
         return PageState.Error(
             pageNumber = pageNumber,
-            message = exception.message ?: "Unable to load page $pageNumber",
+            message = message,
         )
     }
 

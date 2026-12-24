@@ -35,9 +35,9 @@ internal class ScheduleLoader(
         } catch (exception: CancellationException) {
             throw exception
         } catch (exception: IOException) {
-            ScheduleResult.Error(exception.message ?: strings[R.string.schedule_failed])
+            ScheduleResult.Error(strings.loadError(exception, R.string.schedule_failed))
         } catch (exception: IllegalStateException) {
-            ScheduleResult.Error(exception.message ?: strings[R.string.schedule_failed])
+            ScheduleResult.Error(strings.loadError(exception, R.string.schedule_failed))
         }
     }
 }

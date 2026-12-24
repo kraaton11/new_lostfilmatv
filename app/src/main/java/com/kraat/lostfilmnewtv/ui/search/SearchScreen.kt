@@ -59,7 +59,7 @@ import com.kraat.lostfilmnewtv.data.model.LostFilmSearchItem
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
 import com.kraat.lostfilmnewtv.ui.components.PosterImage
 import com.kraat.lostfilmnewtv.ui.components.TvListState
-import com.kraat.lostfilmnewtv.ui.components.TvRetryButton
+import com.kraat.lostfilmnewtv.ui.components.TvLoadError
 import com.kraat.lostfilmnewtv.ui.components.TvStateMessage
 import com.kraat.lostfilmnewtv.ui.components.resolveArtworkForDisplay
 import com.kraat.lostfilmnewtv.ui.components.tvTextFieldColors
@@ -102,9 +102,22 @@ fun SearchScreen(
         else -> null
     }
 
+    val recovering = remember { mutableStateOf(false) }
+    LaunchedEffect(state.errorMessage, state.isLoading) {
+        if (state.errorMessage != null) {
+            recovering.value = true
+        } else if (!state.isLoading && recovering.value) {
+            recovering.value = false
+            withFrameNanos { }
+            val target = if (state.items.isEmpty()) queryRequester else firstResultRequester
+            target.requestFocus()
+        }
+    }
     LaunchedEffect(Unit) {
-        withFrameNanos { }
-        queryRequester.requestFocus()
+        if (state.errorMessage == null) {
+            withFrameNanos { }
+            queryRequester.requestFocus()
+        }
     }
 
     Box(
@@ -201,15 +214,13 @@ fun SearchScreen(
                 }
 
                 state.errorMessage != null -> {
-                    TvListState {
-                        TvStateMessage(state.errorMessage, DetailsTextSecondary)
-                        TvRetryButton(
-                            onClick = onRetry,
-                            modifier = Modifier
-                                .focusRequester(retryRequester)
-                                .testTag("search-retry"),
-                        )
-                    }
+                    TvLoadError(
+                        message = state.errorMessage,
+                        modifier = Modifier.fillMaxWidth().weight(1f),
+                        requester = retryRequester,
+                        buttonModifier = Modifier.testTag("search-retry"),
+                        onRetry = onRetry,
+                    )
                 }
 
                 state.items.isEmpty() -> {

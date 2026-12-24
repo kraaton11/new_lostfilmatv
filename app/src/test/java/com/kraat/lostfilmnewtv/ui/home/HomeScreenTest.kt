@@ -58,6 +58,45 @@ class HomeScreenTest {
     val composeRule = createComposeRule()
 
     @Test
+    @Config(qualifiers = "ru-w960dp-h540dp-land")
+    fun inlineErrorsRetryOnlyTheFailedRequest() {
+        val initial = seededState()
+        val failed = initial.updateMode(HomeFeedMode.AllNew) {
+            it.copy(contentState = HomeModeContentState.Error("Обновление"))
+        }
+        var state by mutableStateOf(failed.copy(fullScreenErrorMessage = "Обновление"))
+        val calls = mutableListOf<String>()
+        composeRule.setContent {
+            LostFilmTheme {
+                HomeScreen(
+                    state = state,
+                    actions = HomeActions(
+                        onRetry = { calls += "refresh" },
+                        onPagingRetry = { calls += "paging" },
+                    ),
+                )
+            }
+        }
+        composeRule.onNodeWithTag("home-error-status").assertIsDisplayed()
+        composeRule.onNodeWithTag(posterTag(FIRST_DETAILS_URL)).assertIsDisplayed()
+            .performSemanticsAction(SemanticsActions.RequestFocus)
+            .performKeyInput { pressKey(Key.DirectionUp) }
+        composeRule.onNodeWithText("Повторить").assertIsFocused()
+            .performKeyInput { pressKey(Key.DirectionCenter) }
+        assertEquals(listOf("refresh"), calls)
+        composeRule.runOnIdle {
+            state = initial.updateMode(HomeFeedMode.AllNew) { it.copy(pagingErrorMessage = "Ещё") }
+        }
+        composeRule.onNodeWithTag("home-paging-status").assertIsDisplayed()
+        composeRule.onNodeWithTag(posterTag(FIRST_DETAILS_URL)).assertIsDisplayed()
+            .performSemanticsAction(SemanticsActions.RequestFocus)
+            .performKeyInput { pressKey(Key.DirectionUp) }
+        composeRule.onNodeWithText("Повторить").assertIsFocused()
+            .performKeyInput { pressKey(Key.DirectionCenter) }
+        assertEquals(listOf("refresh", "paging"), calls)
+    }
+
+    @Test
     @Config(qualifiers = "ru-w960dp-h540dp-land-hdpi")
     fun railHeadingKeepsHeightWhenPostersLoad() {
         var state by mutableStateOf(

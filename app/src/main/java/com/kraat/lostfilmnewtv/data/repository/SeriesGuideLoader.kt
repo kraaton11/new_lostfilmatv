@@ -80,9 +80,9 @@ internal class SeriesGuideLoader(
         } catch (exception: CancellationException) {
             throw exception
         } catch (exception: IOException) {
-            SeriesGuideResult.Error(exception.message ?: strings[R.string.guide_failed])
+            SeriesGuideResult.Error(strings.loadError(exception, R.string.guide_failed))
         } catch (exception: IllegalStateException) {
-            SeriesGuideResult.Error(exception.message ?: strings[R.string.guide_failed])
+            SeriesGuideResult.Error(strings.loadError(exception, R.string.guide_failed))
         }
     }
 
@@ -142,9 +142,9 @@ internal class SeriesGuideLoader(
         } catch (exception: CancellationException) {
             throw exception
         } catch (exception: IOException) {
-            SeriesOverviewResult.Error(exception.message ?: strings[R.string.overview_failed])
+            SeriesOverviewResult.Error(strings.loadError(exception, R.string.overview_failed))
         } catch (exception: IllegalStateException) {
-            SeriesOverviewResult.Error(exception.message ?: strings[R.string.overview_failed])
+            SeriesOverviewResult.Error(strings.loadError(exception, R.string.overview_failed))
         }
     }
 

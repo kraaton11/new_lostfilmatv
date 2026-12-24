@@ -436,7 +436,6 @@
     <string name="update_checksum_failed">Не удалось подтвердить контрольную сумму APK.</string>
     <string name="update_package_rejected">Пакет или подпись APK не совпадают с установленным приложением.</string>
     <string name="torr_invalid">Неверный адрес TorrServe</string>
-    <string name="torr_save_failed">Не удалось сохранить настройки TorrServe</string>
     <string name="torr_checking">Проверяем TorrServe…</string>
     <string name="torr_check_failed">Не удалось проверить TorrServe</string>
     <string name="torr_silo_connected">SiLO подключён</string>
@@ -463,6 +462,12 @@
     <string name="history_login">История просмотра требует входа в LostFilm</string>
     <string name="favorites_login">Войдите в LostFilm, чтобы увидеть избранные сериалы</string>
     <string name="guide_unavailable">Гид по сериям недоступен</string>
+    <string name="lostfilm_connection_failed">Не удалось подключиться к LostFilm. Проверьте интернет-соединение или выберите другое зеркало.</string>
+    <string name="details_load_failed">Не удалось загрузить карточку</string>
+    <string name="new_releases_load_failed">Не удалось загрузить новинки</string>
+    <string name="next_page_load_failed">Не удалось загрузить следующую страницу</string>
+    <string name="movies_load_failed">Не удалось загрузить каталог фильмов</string>
+    <string name="series_catalog_load_failed">Не удалось загрузить каталог сериалов</string>
     <string name="guide_failed">Не удалось загрузить гид по сериям</string>
     <string name="overview_unavailable">Обзор недоступен</string>
     <string name="overview_failed">Не удалось загрузить обзор</string>

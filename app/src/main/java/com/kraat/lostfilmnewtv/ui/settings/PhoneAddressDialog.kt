@@ -16,6 +16,7 @@ import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.ui.auth.QrCodeGenerator
 import com.kraat.lostfilmnewtv.ui.components.TvDialog
 import com.kraat.lostfilmnewtv.ui.components.TvDialogPanel
+import com.kraat.lostfilmnewtv.ui.components.TvErrorPanel
 import com.kraat.lostfilmnewtv.ui.home.requestFocusWhenReady
 import com.kraat.lostfilmnewtv.ui.theme.DialogQrSize
 import com.kraat.lostfilmnewtv.ui.theme.TextPrimary
@@ -65,7 +66,7 @@ private fun PhoneAddressStateContent(state: PhoneAddressInput, isMirror: Boolean
             stringResource(R.string.phone_address_opening_form),
             color = TextPrimary,
         )
-        is PhoneAddressInput.Error -> Text(state.message, color = TextPrimary)
+        is PhoneAddressInput.Error -> TvErrorPanel(state.message)
         is PhoneAddressInput.Waiting -> {
             Text(
                 stringResource(R.string.phone_connect_same_network),

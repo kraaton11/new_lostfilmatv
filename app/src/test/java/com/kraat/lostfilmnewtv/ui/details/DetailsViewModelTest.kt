@@ -594,6 +594,14 @@ class DetailsViewModelTest {
         viewModel.onFavoriteClick()
         advanceUntilIdle()
 
+        assertEquals(1L, viewModel.uiState.value.errorVersion)
+        viewModel.onFavoriteClick()
+        advanceUntilIdle()
+        assertEquals(2L, viewModel.uiState.value.errorVersion)
+        assertEquals(
+            com.kraat.lostfilmnewtv.R.string.details_favorite_update_failed,
+            viewModel.uiState.value.transientErrorRes,
+        )
         assertEquals(true, viewModel.uiState.value.details?.isFavorite)
         assertEquals(
             com.kraat.lostfilmnewtv.R.string.details_remove_from_favorites,

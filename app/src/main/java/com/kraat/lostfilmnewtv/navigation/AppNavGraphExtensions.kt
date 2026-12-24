@@ -2,13 +2,17 @@ package com.kraat.lostfilmnewtv.navigation
 
 import android.content.Context
 import android.net.Uri
-import android.widget.Toast
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
@@ -19,6 +23,8 @@ import androidx.navigation.navArgument
 import com.kraat.lostfilmnewtv.di.AppGraphEntryPoint
 import com.kraat.lostfilmnewtv.ui.auth.AuthScreen
 import com.kraat.lostfilmnewtv.ui.auth.AuthViewModel
+import com.kraat.lostfilmnewtv.ui.components.TvErrorEvent
+import com.kraat.lostfilmnewtv.ui.components.TvTransientError
 import com.kraat.lostfilmnewtv.ui.details.DetailsRoute
 import com.kraat.lostfilmnewtv.ui.details.DetailsViewModel
 import com.kraat.lostfilmnewtv.ui.guide.SeriesGuideRoute
@@ -34,7 +40,7 @@ import com.kraat.lostfilmnewtv.ui.schedule.ScheduleRoute
 import com.kraat.lostfilmnewtv.ui.search.SearchRoute
 import com.kraat.lostfilmnewtv.ui.settings.SettingsRoute
 import com.kraat.lostfilmnewtv.ui.settings.SettingsViewModel
-import com.kraat.lostfilmnewtv.updates.ApkLaunchResult
+import com.kraat.lostfilmnewtv.ui.theme.ScreenPadding
 import com.kraat.lostfilmnewtv.updates.AppUpdateRefreshResult
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -56,6 +62,7 @@ internal fun NavGraphBuilder.homeGraph(
         val savedAppUpdate by homeViewModel.savedAppUpdate.collectAsStateWithLifecycle()
         val selectedNavItem by homeViewModel.selectedNavItem.collectAsStateWithLifecycle()
         val scope = rememberCoroutineScope()
+        var updateError by remember { mutableStateOf<TvErrorEvent?>(null) }
         var updateInstallJob by remember { mutableStateOf<Job?>(null) }
         var isUpdateDownloading by remember { mutableStateOf(false) }
         var updateDownloadProgress by remember { mutableStateOf<Int?>(null) }
@@ -160,32 +167,17 @@ internal fun NavGraphBuilder.homeGraph(
                 homeViewModel::onHomeMenuLabelsVisibilityChanged,
                 onUpdateClick = {
                     if (savedAppUpdate != null && updateInstallJob?.isActive != true) {
+                        updateError = null
                         updateInstallJob = scope.launch {
                             try {
                                 val result =
                                     appGraphEntryPoint.appUpdateCoordinator()
                                         .refreshSavedUpdateState()
-                                val apkUrl = when (result) {
-                                    is AppUpdateRefreshResult.UpdateSaved ->
-                                        result.savedUpdate.apkUrl
-                                    is AppUpdateRefreshResult.UpToDate -> return@launch
-                                    is AppUpdateRefreshResult.FailedKeptPrevious -> {
-                                        Toast.makeText(
-                                            context,
-                                            result.message,
-                                            Toast.LENGTH_LONG,
-                                        ).show()
-                                        return@launch
-                                    }
-                                    is AppUpdateRefreshResult.FailedEmpty -> {
-                                        Toast.makeText(
-                                            context,
-                                            result.message,
-                                            Toast.LENGTH_LONG,
-                                        ).show()
-                                        return@launch
-                                    }
+                                if (result !is AppUpdateRefreshResult.UpdateSaved) {
+                                    updateError = result.updateError()
+                                    return@launch
                                 }
+                                val apkUrl = result.savedUpdate.apkUrl
                                 val outcome = appGraphEntryPoint.releaseApkLauncher().launch(
                                     apkUrl = apkUrl,
                                     onDownloadingChange = { isDownloading ->
@@ -198,13 +190,7 @@ internal fun NavGraphBuilder.homeGraph(
                                         updateDownloadProgress = progress
                                     },
                                 )
-                                if (outcome != ApkLaunchResult.OPENED) {
-                                    Toast.makeText(
-                                        context,
-                                        outcome.message,
-                                        Toast.LENGTH_LONG,
-                                    ).show()
-                                }
+                                updateError = outcome.launchError(context)
                             } finally {
                                 isUpdateDownloading = false
                                 updateDownloadProgress = null
@@ -218,6 +204,9 @@ internal fun NavGraphBuilder.homeGraph(
             isUpdateDownloading = isUpdateDownloading,
             updateDownloadProgress = updateDownloadProgress,
         )
+        Box(Modifier.fillMaxSize().padding(ScreenPadding), contentAlignment = Alignment.TopEnd) {
+            TvTransientError(updateError) { updateError = null }
+        }
     }
 }
 

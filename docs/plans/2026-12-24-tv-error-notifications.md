@@ -32,9 +32,9 @@
 
 ### 1. Зафиксировать исходное поведение
 
-- [ ] Проверить `git status --short`, `git diff --stat` и текущие файлы, включая неотслеживаемые. Сохранить чужие изменения. Свериться с `docs/plans/tv-ui-styles.md`, если файл доступен.
-- [ ] Найти точки показа через `rg -n 'Toast.makeText|StatusPanel|StatePanel|TvListState|TvCenteredState|settingsSaveErrorText|PhoneAddressInput.Error' app/src/main/java`. Проверить назначение каждого сообщения по месту формирования. Не классифицировать ошибки по словам в переведённой строке.
-- [ ] Повторить контрольный прогон. При подготовке плана все четыре теста прошли. Они проверяют наличие сообщения и работу повтора, визуальное совпадение и отсутствие Toast ими не доказаны.
+- [x] Проверить `git status --short`, `git diff --stat` и текущие файлы, включая неотслеживаемые. Сохранить чужие изменения. Свериться с `docs/plans/tv-ui-styles.md`, если файл доступен.
+- [x] Найти точки показа через `rg -n 'Toast.makeText|StatusPanel|StatePanel|TvListState|TvCenteredState|settingsSaveErrorText|PhoneAddressInput.Error' app/src/main/java`. Проверить назначение каждого сообщения по месту формирования. Не классифицировать ошибки по словам в переведённой строке.
+- [x] Повторить контрольный прогон. При подготовке плана все четыре теста прошли. Они проверяют наличие сообщения и работу повтора, визуальное совпадение и отсутствие Toast ими не доказаны.
 
 ```bash
 ./gradlew :app:testDebugUnitTest \
@@ -46,7 +46,7 @@
 
 ### 2. Пробное внедрение в карточке
 
-- [ ] В `ui/details/DetailsRouteTest.kt` дополнить сценарий отказа сервера. В `DetailsViewModel.markEpisodeWatched` одновременно выставляются ресурс сообщения и флаг ошибки. В `DetailsScreen.ContentState` проверить оба пути вывода. После ожидания сообщения добавить проверку одной панели и отсутствия системного дубля. Перед действием вызвать `ShadowToast.reset()`. Импорты для проверки — `androidx.compose.ui.test.assertIsDisplayed`, `androidx.compose.ui.test.onAllNodesWithText`, `androidx.compose.ui.test.assertCountEquals`, `org.junit.Assert.assertFalse` и `org.robolectric.shadows.ShadowToast`. Пример после ожидания сообщения:
+- [x] В `ui/details/DetailsRouteTest.kt` дополнить сценарий отказа сервера. В `DetailsViewModel.markEpisodeWatched` одновременно выставляются ресурс сообщения и флаг ошибки. В `DetailsScreen.ContentState` проверить оба пути вывода. После ожидания сообщения добавить проверку одной панели и отсутствия системного дубля. Перед действием вызвать `ShadowToast.reset()`. Импорты для проверки — `androidx.compose.ui.test.assertIsDisplayed`, `androidx.compose.ui.test.onAllNodesWithText`, `androidx.compose.ui.test.assertCountEquals`, `org.junit.Assert.assertFalse` и `org.robolectric.shadows.ShadowToast`. Пример после ожидания сообщения:
 
 ```kotlin
 val message = "Не удалось отметить как просмотренное. Проверьте соединение и попробуйте ещё раз"
@@ -55,8 +55,8 @@ composeRule.onAllNodesWithText(message).assertCountEquals(1)
 assertFalse(org.robolectric.shadows.ShadowToast.showedToast(message))
 ```
 
-- [ ] Запустить первый тест из шага 1 отдельно. Ожидается падение проверки Toast при видимой панели. Если дубль не воспроизводится, проверить поддержку ShadowToast контрольным Toast и описать ограничение. Ошибка компиляции не считается воспроизведением.
-- [ ] В `ui/components/TvPanels.kt` или новом `ui/components/TvErrorPanel.kt` выделить общий модификатор поверхности и компонент сообщения. Использовать `ui/theme/Color.kt`, `AppTheme.kt`, `LostFilmShapes.kt`, `LostFilmLayout.kt`, `LostFilmTypography.kt`. Пример основы:
+- [x] Запустить первый тест из шага 1 отдельно. Ожидается падение проверки Toast при видимой панели. Если дубль не воспроизводится, проверить поддержку ShadowToast контрольным Toast и описать ограничение. Ошибка компиляции не считается воспроизведением.
+- [x] В `ui/components/TvPanels.kt` или новом `ui/components/TvErrorPanel.kt` выделить общий модификатор поверхности и компонент сообщения. Использовать `ui/theme/Color.kt`, `AppTheme.kt`, `LostFilmShapes.kt`, `LostFilmLayout.kt`, `LostFilmTypography.kt`. Пример основы:
 
 ```kotlin
 @Composable
@@ -68,30 +68,30 @@ internal fun Modifier.tvErrorSurface(): Modifier {
 }
 ```
 
-- [ ] В `ui/details/DetailsScreen.kt` и `DetailsTvPanels.kt` перевести ошибки на общую панель. Передавать существующие Modifier и testTag. У коротких сообщений оставить `liveRegion = LiveRegionMode.Polite`. Для автоотметки выводить только постоянную панель. Успешные сообщения и просьбу войти оставить без изменений.
-- [ ] Для `details_watched_update_failed` и `details_favorite_update_failed` показывать временную панель вместо Toast. Привязать исчезновение к событию на текущем экране. При повторе той же ошибки после новой попытки отсчёт начинается заново. Рекомпозиция его не продлевает. Для событий обновления можно увеличивать локальный счётчик попыток и привязать LaunchedEffect к нему. Для карточки проверить, что переход через null между попытками наблюдаем, иначе использовать идентификатор события. Не использовать один текст как идентификатор. Не скрывать постоянную ошибку таймером временной.
-- [ ] В `ui/details/DetailsScreenStateTest.kt` проверить фокус, повтор одинаковой ошибки, отсутствие дублей и успешный результат после сбоя. Прогнать `./gradlew :app:testDebugUnitTest --tests '*DetailsRouteTest' --tests '*DetailsScreenStateTest'`. Убедиться, что регрессионный тест стал зелёным.
+- [x] В `ui/details/DetailsScreen.kt` и `DetailsTvPanels.kt` перевести ошибки на общую панель. Передавать существующие Modifier и testTag. У коротких сообщений оставить `liveRegion = LiveRegionMode.Polite`. Для автоотметки выводить только постоянную панель. Успешные сообщения и просьбу войти оставить без изменений.
+- [x] Для `details_watched_update_failed` и `details_favorite_update_failed` показывать временную панель вместо Toast. Привязать исчезновение к событию на текущем экране. При повторе той же ошибки после новой попытки отсчёт начинается заново. Рекомпозиция его не продлевает. Для событий обновления можно увеличивать локальный счётчик попыток и привязать LaunchedEffect к нему. Для карточки проверить, что переход через null между попытками наблюдаем, иначе использовать идентификатор события. Не использовать один текст как идентификатор. Не скрывать постоянную ошибку таймером временной.
+- [x] В `ui/details/DetailsScreenStateTest.kt` проверить фокус, повтор одинаковой ошибки, отсутствие дублей и успешный результат после сбоя. Прогнать `./gradlew :app:testDebugUnitTest --tests '*DetailsRouteTest' --tests '*DetailsScreenStateTest'`. Убедиться, что регрессионный тест стал зелёным.
 
 ### 3. Короткие сообщения на остальных экранах
 
-- [ ] В `ui/home/HomeScreenContent.kt` и `HomeStatePanels.kt` подключить общую поверхность к `home-error-status` и `home-paging-status`. Проверить в `ui/home/HomeScreenTest.kt`, что кнопка вызывает только нужный обработчик обновления или догрузки.
-- [ ] В `navigation/AppNavGraphExtensions.kt` в `homeGraph` заменить три ошибочных Toast обновления на временное сообщение главного экрана. Покрыть `FailedKeptPrevious`, `FailedEmpty` и результат запуска, отличный от `OPENED`. Сохранить ранние выходы и очистку прогресса. Проверить повтор ошибки, уход со страницы и отсутствие сообщения после успеха без реального скачивания или установки.
-- [ ] В `ui/settings/SettingsScreen.kt` заменить фон ошибки сохранения. В `ui/settings/PhoneAddressDialog.kt` оформить ветку `PhoneAddressInput.Error` внутри окна без второй внешней панели. В `ui/settings/SettingsScreenTest.kt` проверить видимость сообщения, действие диалога и сохранение фокуса.
-- [ ] Запустить `./gradlew :app:testDebugUnitTest --tests '*HomeScreenTest' --tests '*SettingsScreenTest'` и добавленные тесты временных сообщений. Для каждого изменения логики показать падение до исправления и успех после.
+- [x] В `ui/home/HomeScreenContent.kt` и `HomeStatePanels.kt` подключить общую поверхность к `home-error-status` и `home-paging-status`. Проверить в `ui/home/HomeScreenTest.kt`, что кнопка вызывает только нужный обработчик обновления или догрузки.
+- [x] В `navigation/AppNavGraphExtensions.kt` в `homeGraph` заменить три ошибочных Toast обновления на временное сообщение главного экрана. Покрыть `FailedKeptPrevious`, `FailedEmpty` и результат запуска, отличный от `OPENED`. Сохранить ранние выходы и очистку прогресса. Проверить повтор ошибки, уход со страницы и отсутствие сообщения после успеха без реального скачивания или установки.
+- [x] В `ui/settings/SettingsScreen.kt` заменить фон ошибки сохранения. В `ui/settings/PhoneAddressDialog.kt` оформить ветку `PhoneAddressInput.Error` внутри окна без второй внешней панели. В `ui/settings/SettingsScreenTest.kt` проверить видимость сообщения, действие диалога и сохранение фокуса.
+- [x] Запустить `./gradlew :app:testDebugUnitTest --tests '*HomeScreenTest' --tests '*SettingsScreenTest'` и добавленные тесты временных сообщений. Для каждого изменения логики показать падение до исправления и успех после.
 
 ### 4. Ошибки загрузки и повтор
 
-- [ ] В `ui/components/TvPanels.kt` и `TvRetryButton.kt` переиспользовать центрирование и общую кнопку с опциональной подписью. Сохранить Modifier, обработчики, фокус и метки. Применять поверхность ошибки только к веткам сбоя, избегать двух вложенных рамок. Запрашивать фокус при входе в состояние ошибки, сохраняя существующий FocusRequester. Тестом Compose проверить, что после ручного перевода фокуса в шапку обычная рекомпозиция не возвращает его на кнопку.
-- [ ] Перевести ветки ошибок `ui/search/SearchScreen.kt` и `ui/schedule/ScheduleScreen.kt`. Проверить переход «ошибка → повтор → загрузка → результат» в `ui/search/SearchScreenTest.kt` и `ui/schedule/ScheduleScreenTest.kt`.
-- [ ] Перевести `ui/details/DetailsStatePanels.kt`, `ui/guide/SeriesGuideScreen.kt`, `ui/history/HistoryRoute.kt` и `ui/overview/OverviewStates.kt`. Сохранить подписи кнопок. Проверить `DetailsScreenStateTest`, `SeriesGuideRouteTest`, `HistoryRouteTest` и `MovieOverviewReadingTest`. Добавить недостающие проверки повтора и нейтральных состояний.
-- [ ] В `HomeActionPanel` отдельно обработать ошибки пустой ленты и каталога. Сохранить `home-centered-panel`, `home-mode-retry-action` и выбор между повтором загрузки и догрузки. Проверить через assertIsFocused() в movieRetryFocusesButtonAfterAnotherError и movieRetryFocusesPosterAfterSuccess, что при повторном сбое фокус возвращается на кнопку, при успехе — на карточку.
-- [ ] Запустить `./gradlew :app:testDebugUnitTest --tests '*SearchScreenTest' --tests '*ScheduleScreenTest' --tests '*DetailsScreenStateTest' --tests '*SeriesGuideRouteTest' --tests '*HistoryRouteTest' --tests '*MovieOverviewReadingTest' --tests '*HomeScreenTest'`. Ожидается успешный прогон без потери фокуса.
+- [x] В `ui/components/TvPanels.kt` и `TvRetryButton.kt` переиспользовать центрирование и общую кнопку с опциональной подписью. Сохранить Modifier, обработчики, фокус и метки. Применять поверхность ошибки только к веткам сбоя, избегать двух вложенных рамок. Запрашивать фокус при входе в состояние ошибки, сохраняя существующий FocusRequester. Тестом Compose проверить, что после ручного перевода фокуса в шапку обычная рекомпозиция не возвращает его на кнопку.
+- [x] Перевести ветки ошибок `ui/search/SearchScreen.kt` и `ui/schedule/ScheduleScreen.kt`. Проверить переход «ошибка → повтор → загрузка → результат» в `ui/search/SearchScreenTest.kt` и `ui/schedule/ScheduleScreenTest.kt`.
+- [x] Перевести `ui/details/DetailsStatePanels.kt`, `ui/guide/SeriesGuideScreen.kt`, `ui/history/HistoryRoute.kt` и `ui/overview/OverviewStates.kt`. Сохранить подписи кнопок. Проверить `DetailsScreenStateTest`, `SeriesGuideRouteTest`, `HistoryRouteTest` и `MovieOverviewReadingTest`. Добавить недостающие проверки повтора и нейтральных состояний.
+- [x] В `HomeActionPanel` отдельно обработать ошибки пустой ленты и каталога. Сохранить `home-centered-panel`, `home-mode-retry-action` и выбор между повтором загрузки и догрузки. Проверить через assertIsFocused() в movieRetryFocusesButtonAfterAnotherError и movieRetryFocusesPosterAfterSuccess, что при повторном сбое фокус возвращается на кнопку, при успехе — на карточку.
+- [x] Запустить `./gradlew :app:testDebugUnitTest --tests '*SearchScreenTest' --tests '*ScheduleScreenTest' --tests '*DetailsScreenStateTest' --tests '*SeriesGuideRouteTest' --tests '*HistoryRouteTest' --tests '*MovieOverviewReadingTest' --tests '*HomeScreenTest'`. Ожидается успешный прогон без потери фокуса.
 
 ### 5. Приёмка
 
-- [ ] Проверить светлую Porcelain и тёмную Classic, длинную ошибку, два разных сбоя подряд, повтор одинакового текста, возврат с экрана и нейтральные состояния. Длительность временного сообщения задать одной константой. Через управляемые часы Compose проверить, что сообщение видно до истечения срока и скрывается после него. Повторить событие на середине срока и убедиться, что первый таймер не убрал новое сообщение. При уходе с экрана остановить таймер и исключить повтор старого события при возврате. Проверить, что уведомление не перекрывает активные кнопки и не обрезает способ исправления.
-- [ ] Физический ТВ использовать только с отдельным разрешением владельца на конкретные действия по AGENTS.md. Без него описать непроверенные сценарии пульта и внешний вид на устройстве.
-- [ ] Запустить проверки ниже. При сбоях отделить исходные проблемы рабочей копии от регрессий. Не отключать проверку зависимостей и не менять baseline.
+- [x] Проверить светлую Porcelain и тёмную Classic, длинную ошибку, два разных сбоя подряд, повтор одинакового текста, возврат с экрана и нейтральные состояния. Длительность временного сообщения задать одной константой. Через управляемые часы Compose проверить, что сообщение видно до истечения срока и скрывается после него. Повторить событие на середине срока и убедиться, что первый таймер не убрал новое сообщение. При уходе с экрана остановить таймер и исключить повтор старого события при возврате. Проверить, что уведомление не перекрывает активные кнопки и не обрезает способ исправления.
+- [x] Физический ТВ использовать только с отдельным разрешением владельца на конкретные действия по AGENTS.md. Без него описать непроверенные сценарии пульта и внешний вид на устройстве.
+- [x] Запустить проверки ниже. При сбоях отделить исходные проблемы рабочей копии от регрессий. Не отключать проверку зависимостей и не менять baseline.
 
 ```bash
 ./gradlew :app:testDebugUnitTest
@@ -106,4 +106,4 @@ git diff --stat
 git status --short
 ```
 
-- [ ] Сверить новые файлы с git status, проверить только свои правки. Описать итог по экранам, результаты тестов до и после, делегирование и оставшиеся ограничения. Не публиковать сборки.
+- [x] Сверить новые файлы с git status, проверить только свои правки. Описать итог по экранам, результаты тестов до и после, делегирование и оставшиеся ограничения. Не публиковать сборки.

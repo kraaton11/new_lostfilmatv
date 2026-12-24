@@ -10,26 +10,20 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.ui.components.FEATURE_SHIMMER_MILLIS
 import com.kraat.lostfilmnewtv.ui.components.ShimmerSkeletonBox
+import com.kraat.lostfilmnewtv.ui.components.TvLoadError
 import com.kraat.lostfilmnewtv.ui.components.rememberShimmerSkeletonBrush
 import com.kraat.lostfilmnewtv.ui.home.LostFilmWordmark
 import com.kraat.lostfilmnewtv.ui.theme.DetailsAccentGold
 import com.kraat.lostfilmnewtv.ui.theme.DetailsBorderDefault
-import com.kraat.lostfilmnewtv.ui.theme.DetailsTextSecondary
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmShapes
 
 @Composable
@@ -102,29 +96,10 @@ internal fun DetailsLoadingState() {
 
 @Composable
 internal fun DetailsErrorState(message: String, onRetry: () -> Unit) {
-    val retryRequester = remember { FocusRequester() }
-
-    LaunchedEffect(message) {
-        withFrameNanos { }
-        runCatching { retryRequester.requestFocus() }
-    }
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(detailsBackgroundBrush()),
-        contentAlignment = Alignment.Center,
-    ) {
-        DetailsCenteredStatePanel {
-            Text(text = message, color = DetailsTextSecondary, fontSize = DetailsTypography.error)
-            StageButton(
-                label = stringResource(R.string.action_retry),
-                subtitle = stringResource(R.string.details_retry_description),
-                onClick = onRetry,
-                modifier = Modifier.focusRequester(retryRequester),
-                isPrimary = true,
-                actionType = DetailsStageActionType.NONE,
-            )
-        }
-    }
+    TvLoadError(
+        message,
+        onRetry,
+        modifier = Modifier.fillMaxSize().background(detailsBackgroundBrush()),
+        subtitle = stringResource(R.string.details_retry_description),
+    )
 }

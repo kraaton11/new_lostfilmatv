@@ -400,7 +400,6 @@
     <string name="update_checksum_failed">Could not verify the APK checksum.</string>
     <string name="update_package_rejected">The APK package or signature does not match the installed app.</string>
     <string name="torr_invalid">Invalid TorrServe address</string>
-    <string name="torr_save_failed">Failed to save TorrServe settings</string>
     <string name="torr_checking">Checking TorrServe…</string>
     <string name="torr_check_failed">Failed to check TorrServe</string>
     <string name="torr_silo_connected">SiLO connected</string>
@@ -427,6 +426,12 @@
     <string name="history_login">Watch history requires signing in to LostFilm</string>
     <string name="favorites_login">Sign in to LostFilm to see your favorite series</string>
     <string name="guide_unavailable">Episode guide unavailable</string>
+    <string name="lostfilm_connection_failed">Could not connect to LostFilm. Check your internet connection or choose another mirror.</string>
+    <string name="details_load_failed">Could not load release details</string>
+    <string name="new_releases_load_failed">Could not load new releases</string>
+    <string name="next_page_load_failed">Could not load the next page</string>
+    <string name="movies_load_failed">Could not load the movie catalog</string>
+    <string name="series_catalog_load_failed">Could not load the series catalog</string>
     <string name="guide_failed">Could not load the episode guide</string>
     <string name="overview_unavailable">Overview unavailable</string>
     <string name="overview_failed">Could not load the overview</string>

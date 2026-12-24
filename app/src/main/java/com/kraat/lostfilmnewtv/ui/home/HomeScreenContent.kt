@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -28,6 +29,8 @@ import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
 import com.kraat.lostfilmnewtv.data.model.SeriesStatus
 import com.kraat.lostfilmnewtv.playback.playbackTime
 import com.kraat.lostfilmnewtv.ui.components.LocalViewing
+import com.kraat.lostfilmnewtv.ui.components.TvErrorPanel
+import com.kraat.lostfilmnewtv.ui.components.TvLoadError
 import com.kraat.lostfilmnewtv.ui.theme.HomeTextSecondary
 
 // Nullable-колбэки режимов: null = переключение невозможно (один доступный режим),
@@ -132,16 +135,18 @@ internal fun RowScope.HomeContentColumn(
             )
         }
 
-        if (isAllNewMode &&
-            state.fullScreenErrorMessage != null &&
-            state.items.isNotEmpty()
-        ) {
-            HomeStatusPanel(
-                tag = "home-error-status",
-                text = state.fullScreenErrorMessage,
-                isError = true,
-                actionLabel = stringResource(R.string.action_retry),
-                onAction = actions.onRetry,
+        val focusRetry: () -> Unit = { retryActionRequester.requestFocus() }
+        val refreshError = state.fullScreenErrorMessage.takeIf { isAllNewMode }
+        val pagingError = activeModeData.pagingErrorMessage.takeIf { filteredPagingError == null }
+        val inlineError = (refreshError ?: pagingError)
+            ?.takeIf { activeModeState is HomeModeContentState.Content }
+        if (inlineError != null) {
+            val tag = if (refreshError != null) "home-error-status" else "home-paging-status"
+            TvErrorPanel(
+                text = inlineError,
+                modifier = Modifier.testTag(tag),
+                onRetry = if (refreshError != null) actions.onRetry else actions.onPagingRetry,
+                retryRequester = retryActionRequester,
             )
         }
 
@@ -157,12 +162,12 @@ internal fun RowScope.HomeContentColumn(
                         .weight(1f),
                 )
             }
-            isAllNewMode && state.items.isEmpty() && state.fullScreenErrorMessage != null -> {
-                HomeActionPanel(
-                    message = state.fullScreenErrorMessage,
-                    actionLabel = stringResource(R.string.action_retry),
-                    actionFocusRequester = retryActionRequester,
-                    onAction = onRetryContent,
+            refreshError != null && activeModeState !is HomeModeContentState.Content -> {
+                TvLoadError(
+                    message = refreshError,
+                    panelModifier = Modifier.testTag("home-centered-panel"),
+                    requester = retryActionRequester,
+                    onRetry = onRetryContent,
                     modifier = Modifier.fillMaxWidth().weight(1f).padding(vertical = 8.dp),
                 )
             }
@@ -224,7 +229,11 @@ internal fun RowScope.HomeContentColumn(
                                 } else {
                                     actions.onOpenDetails
                                 },
-                                onMoveToPreviousMode = onMoveToPreviousMode,
+                                onMoveToPreviousMode = if (inlineError != null) {
+                                    focusRetry
+                                } else {
+                                    onMoveToPreviousMode
+                                },
                                 onMoveToNextMode = onMoveToNextMode,
                                 onEndReached = if (continuing) ({}) else actions.onEndReached,
                                 preferSeriesPortrait = isFavoriteSeries,
@@ -287,14 +296,12 @@ internal fun RowScope.HomeContentColumn(
                             )
                         }
                         is HomeModeContentState.Error -> {
-                            HomeActionPanel(
+                            TvLoadError(
                                 message = activeModeState.message,
-                                actionLabel = stringResource(R.string.action_retry),
-                                actionFocusRequester = retryActionRequester,
-                                actionTestTag = "home-mode-retry-action",
-                                onAction = if (filteredPagingError !=
-                                    null
-                                ) {
+                                panelModifier = Modifier.testTag("home-centered-panel"),
+                                requester = retryActionRequester,
+                                buttonModifier = Modifier.testTag("home-mode-retry-action"),
+                                onRetry = if (filteredPagingError != null) {
                                     actions.onPagingRetry
                                 } else {
                                     onRetryContent
@@ -324,16 +331,6 @@ internal fun RowScope.HomeContentColumn(
                                 newReleaseFilter = state.newReleaseFilter,
                             )
                         }
-                    }
-                    val activePagingErrorMessage = activeModeData.pagingErrorMessage
-                    if (activePagingErrorMessage != null && filteredPagingError == null) {
-                        HomeStatusPanel(
-                            tag = "home-paging-status",
-                            text = activePagingErrorMessage,
-                            isError = true,
-                            actionLabel = stringResource(R.string.action_retry),
-                            onAction = actions.onPagingRetry,
-                        )
                     }
                 }
             }

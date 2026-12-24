@@ -1,6 +1,7 @@
 package com.kraat.lostfilmnewtv.ui.details
 
 import android.util.Log
+import androidx.annotation.StringRes
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -275,6 +276,7 @@ class DetailsViewModel @Inject constructor(
             it.copy(
                 isWatchedMutationInFlight = true,
                 watchedStatusMessageRes = null,
+                transientErrorRes = null,
                 hasFailedWatchedMark = false,
             ).withWatchedPresentation()
         }
@@ -293,7 +295,8 @@ class DetailsViewModel @Inject constructor(
                         state.copy(
                             isWatchedMutationInFlight = false,
                             watchedStatusMessageRes = R.string.details_watched_update_failed,
-                        ).withWatchedPresentation()
+                        ).withError(R.string.details_watched_update_failed)
+                            .withWatchedPresentation()
                     }
 
                     else -> {
@@ -329,6 +332,7 @@ class DetailsViewModel @Inject constructor(
             it.copy(
                 isFavoriteMutationInFlight = true,
                 favoriteStatusMessageRes = null,
+                transientErrorRes = null,
             ).withFavoritePresentation()
         }
 
@@ -373,10 +377,15 @@ class DetailsViewModel @Inject constructor(
                     state.copy(
                         isFavoriteMutationInFlight = false,
                         favoriteStatusMessageRes = R.string.details_favorite_update_failed,
-                    ).withFavoritePresentation()
+                    ).withError(R.string.details_favorite_update_failed)
+                        .withFavoritePresentation()
                 }
             }
         }
+    }
+
+    fun showPlayerError(@StringRes message: Int) {
+        _uiState.update { it.withError(message) }
     }
 
     private suspend fun resolveDetailsUrl(): String? {
@@ -417,6 +426,7 @@ class DetailsViewModel @Inject constructor(
                 isWatchedStateLoading = false,
                 isWatchedMutationInFlight = false,
                 watchedStatusMessageRes = null,
+                transientErrorRes = null,
             ).withWatchedPresentation()
         }
 
@@ -642,9 +652,7 @@ class DetailsViewModel @Inject constructor(
                 isFavoriteActionEnabled = false,
             )
         }
-        if (currentDetails.favoriteTargetId ==
-            null
-        ) {
+        if (currentDetails.favoriteTargetId == null) {
             return copy(
                 favoriteActionLabelRes = R.string.details_favorites_unavailable,
                 isFavoriteActionEnabled = false,
@@ -675,9 +683,7 @@ class DetailsViewModel @Inject constructor(
                 isWatchedActionEnabled = false,
             )
         }
-        if (currentDetails.playEpisodeId ==
-            null
-        ) {
+        if (currentDetails.playEpisodeId == null) {
             return copy(
                 watchedActionLabelRes = R.string.details_watched_status_unavailable,
                 isWatchedActionEnabled = false,

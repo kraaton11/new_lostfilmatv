@@ -57,6 +57,48 @@ class SettingsScreenTest {
     val composeRule = createComposeRule()
 
     @Test
+    @Config(qualifiers = "ru-w960dp-h540dp-land")
+    fun phoneErrorKeepsCloseActionFocused() {
+        var closed = false
+        composeRule.setContent {
+            LostFilmTheme(AppTheme.PORCELAIN) {
+                PhoneAddressDialog(PhoneAddressInput.Error("Нет сети"), SettingsSection.SOURCE) {
+                    closed = true
+                }
+            }
+        }
+        composeRule.onNodeWithText("Нет сети").assertIsDisplayed()
+        composeRule.onNodeWithTag("settings-phone-address-close").assertIsFocused()
+            .performSemanticsAction(SemanticsActions.OnClick)
+        assertEquals(true, closed)
+    }
+
+    @Test
+    @Config(qualifiers = "ru-w960dp-h540dp-land")
+    fun saveErrorPreservesSectionFocus() {
+        val state = mutableStateOf(SettingsUiState())
+        composeRule.setContent {
+            LostFilmTheme {
+                SettingsScreen(
+                    state.value,
+                    SettingsActions(
+                        onQualitySelected = {},
+                        onUpdateModeSelected = {},
+                        onChannelModeSelected = {},
+                        onCheckForUpdatesClick = {},
+                        onInstallUpdateClick = {},
+                    ),
+                )
+            }
+        }
+        val section = composeRule.onNodeWithTag("settings-section-playback")
+        section.performSemanticsAction(SemanticsActions.RequestFocus)
+        state.value = state.value.copy(settingsSaveErrorText = "Не удалось сохранить")
+        composeRule.onNodeWithText("Не удалось сохранить").assertIsDisplayed()
+        section.assertIsFocused()
+    }
+
+    @Test
     @Config(qualifiers = "ru-w853dp-h480dp-land-hdpi")
     fun remoteHelpFitsSmallScreen() {
         composeRule.setContent { LostFilmTheme { RemoteHelpDialog(onClose = {}) } }

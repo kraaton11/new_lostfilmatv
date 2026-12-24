@@ -1,8 +1,5 @@
 package com.kraat.lostfilmnewtv.ui.home
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -27,19 +24,14 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
 import com.kraat.lostfilmnewtv.data.model.SeriesStatus
 import com.kraat.lostfilmnewtv.ui.components.PosterCardSize
 import com.kraat.lostfilmnewtv.ui.components.ShimmerSkeletonBox
 import com.kraat.lostfilmnewtv.ui.components.TvStatePanel
-import com.kraat.lostfilmnewtv.ui.theme.HomeAccentBlue
 import com.kraat.lostfilmnewtv.ui.theme.HomeAccentGold
 import com.kraat.lostfilmnewtv.ui.theme.HomePanelBorder
-import com.kraat.lostfilmnewtv.ui.theme.HomePanelSurface
 import com.kraat.lostfilmnewtv.ui.theme.HomePanelSurfaceStrong
-import com.kraat.lostfilmnewtv.ui.theme.HomeStatusError
-import com.kraat.lostfilmnewtv.ui.theme.HomeTextSecondary
 import com.kraat.lostfilmnewtv.ui.theme.LocalLostFilmColors
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmShapes
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmTypography
@@ -161,65 +153,6 @@ private fun CatalogLoadingSkeleton(
                         shape = LostFilmShapes.Large,
                     )
                 }
-            }
-        }
-    }
-}
-
-@Composable
-internal fun HomeStatusPanel(
-    text: String,
-    isError: Boolean,
-    modifier: Modifier = Modifier,
-    tag: String? = null,
-    actionLabel: String? = null,
-    onAction: (() -> Unit)? = null,
-) {
-    val shape = LostFilmShapes.ExtraLarge
-    val background = if (isError) {
-        LocalLostFilmColors.current.errorSurface
-    } else {
-        HomePanelSurfaceStrong
-    }
-    val borderColor = if (isError) {
-        HomeStatusError.copy(
-            alpha = 0.42f,
-        )
-    } else {
-        HomeAccentBlue.copy(alpha = 0.35f)
-    }
-
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .then(if (tag != null) Modifier.testTag(tag) else Modifier)
-            .background(background, shape)
-            .border(BorderStroke(1.5.dp, borderColor), shape)
-            .padding(horizontal = 22.dp, vertical = 18.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = text,
-            color = if (isError) TextPrimary else HomeTextSecondary,
-            fontSize = 16.sp,
-            modifier = Modifier.weight(1f),
-        )
-        if (actionLabel != null && onAction != null) {
-            Button(
-                onClick = onAction,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = if (isError) HomeAccentGold else HomePanelSurface,
-                ),
-                border = BorderStroke(
-                    width = 1.dp,
-                    color = if (isError) HomeAccentGold else HomePanelBorder,
-                ),
-            ) {
-                Text(
-                    text = actionLabel,
-                    color = if (isError) LocalLostFilmColors.current.onAccent else TextPrimary,
-                )
             }
         }
     }

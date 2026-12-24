@@ -14,6 +14,7 @@ import androidx.compose.ui.res.stringResource
 import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.ui.components.TvDialog
 import com.kraat.lostfilmnewtv.ui.components.TvDialogPanel
+import com.kraat.lostfilmnewtv.ui.components.TvErrorPanel
 import com.kraat.lostfilmnewtv.ui.home.requestFocusWhenReady
 import com.kraat.lostfilmnewtv.ui.theme.TextPrimary
 
@@ -26,16 +27,11 @@ internal fun ClearAppDataDialog(onConfirm: () -> Boolean, onDismiss: () -> Unit)
         TvDialogPanel(
             title = stringResource(R.string.settings_clear_app_data_title),
         ) {
-            Text(
-                stringResource(
-                    if (failed) {
-                        R.string.settings_clear_app_data_failed
-                    } else {
-                        R.string.settings_clear_app_data_warning
-                    },
-                ),
-                color = TextPrimary,
-            )
+            if (failed) {
+                TvErrorPanel(stringResource(R.string.settings_clear_app_data_failed))
+            } else {
+                Text(stringResource(R.string.settings_clear_app_data_warning), color = TextPrimary)
+            }
             SettingsRowButton(
                 title = stringResource(
                     if (failed) R.string.action_close else R.string.action_cancel,

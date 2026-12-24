@@ -2,6 +2,7 @@ package com.kraat.lostfilmnewtv.ui.settings
 
 import android.content.Intent
 import android.net.Uri
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -16,6 +17,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.kraat.lostfilmnewtv.BuildConfig
 import com.kraat.lostfilmnewtv.R
+import com.kraat.lostfilmnewtv.ui.components.TvErrorPanel
 
 @Suppress("LongParameterList", "LongMethod")
 @Composable
@@ -72,6 +74,10 @@ internal fun AboutSettingsSection(
                         down = contentRequesters.getValue(clearCacheTag)
                     },
             )
+            ActionError(
+                cacheClearState == CacheClearState.FAILED,
+                R.string.settings_clear_cache_failed,
+            )
             SettingsRowButton(
                 title = stringResource(R.string.settings_clear_cache_title),
                 description = when (cacheClearState) {
@@ -80,7 +86,7 @@ internal fun AboutSettingsSection(
                         R.string.settings_clear_cache_running,
                     )
                     CacheClearState.CLEARED -> stringResource(R.string.settings_clear_cache_done)
-                    CacheClearState.FAILED -> stringResource(R.string.settings_clear_cache_failed)
+                    CacheClearState.FAILED -> null
                 },
                 value = "",
                 onClick = onClearCache,
@@ -109,6 +115,10 @@ internal fun AboutSettingsSection(
                         down = contentRequesters.getValue(diagnosticsTag)
                     },
             )
+            ActionError(
+                diagnosticsState == DiagnosticsState.FAILED,
+                R.string.settings_send_diagnostics_failed,
+            )
             SettingsRowButton(
                 title = stringResource(R.string.settings_send_diagnostics_title),
                 description = when (diagnosticsState) {
@@ -121,9 +131,7 @@ internal fun AboutSettingsSection(
                     DiagnosticsState.READY -> stringResource(
                         R.string.settings_send_diagnostics_ready_desc,
                     )
-                    DiagnosticsState.FAILED -> stringResource(
-                        R.string.settings_send_diagnostics_failed,
-                    )
+                    DiagnosticsState.FAILED -> null
                 },
                 value = stringResource(R.string.settings_send_diagnostics_action),
                 onClick = onSendDiagnostics,
@@ -187,4 +195,9 @@ internal fun AboutSettingsSection(
             )
         }
     }
+}
+
+@Composable
+private fun ActionError(failed: Boolean, @StringRes message: Int) {
+    if (failed) TvErrorPanel(stringResource(message))
 }

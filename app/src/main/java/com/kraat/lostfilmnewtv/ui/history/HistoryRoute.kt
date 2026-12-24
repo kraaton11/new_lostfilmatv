@@ -52,6 +52,7 @@ import com.kraat.lostfilmnewtv.data.model.WatchHistoryFilter
 import com.kraat.lostfilmnewtv.ui.components.PosterImage
 import com.kraat.lostfilmnewtv.ui.components.RemoteColorKey
 import com.kraat.lostfilmnewtv.ui.components.TvColorKeyLabel
+import com.kraat.lostfilmnewtv.ui.components.TvLoadError
 import com.kraat.lostfilmnewtv.ui.components.TvStateMessage
 import com.kraat.lostfilmnewtv.ui.components.TvStatePanel
 import com.kraat.lostfilmnewtv.ui.components.resolveArtworkForDisplay
@@ -134,7 +135,7 @@ internal fun HistoryRoute(
     LaunchedEffect(state) {
         if (state == HistoryState.SignIn || state == HistoryState.Error) {
             focusedSeriesUrl = null
-            requestFocusWhenReady(focusRequester)
+            if (state == HistoryState.SignIn) requestFocusWhenReady(focusRequester)
         } else if (focusFilters) {
             requestFocusWhenReady(filtersRequester)
         }
@@ -217,13 +218,12 @@ internal fun HistoryRoute(
             ) {
                 CircularProgressIndicator(color = DetailsAccentGold)
             }
-            HistoryState.Error -> HistoryStatePanel(stringResource(R.string.history_load_failed)) {
-                HistoryAction(
-                    stringResource(R.string.action_retry),
-                    routeViewModel::load,
-                    Modifier.focusRequester(focusRequester),
-                )
-            }
+            HistoryState.Error -> TvLoadError(
+                message = stringResource(R.string.history_load_failed),
+                onRetry = routeViewModel::load,
+                modifier = Modifier.fillMaxWidth().weight(1f),
+                requester = focusRequester,
+            )
             is HistoryState.Loaded -> {
                 val entries = state.entries
                 if (entries.isEmpty()) {

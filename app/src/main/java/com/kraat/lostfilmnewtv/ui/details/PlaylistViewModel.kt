@@ -304,15 +304,14 @@ internal class PlaylistViewModel @Inject constructor(
         return preferences.needsMatrixAddress()
     }
 
-    fun matrixReturned(result: ActivityResult) {
+    fun matrixReturned(result: ActivityResult, onError: (Int) -> Unit) {
         addressCheck = viewModelScope.launch {
             val saved = learnMatrixAddress(result, preferences, matrix)
-            val message = when {
-                saved -> R.string.matrix_address_saved
-                preferences.needsMatrixAddress() -> R.string.matrix_address_retry
-                else -> return@launch
+            if (saved) {
+                Toast.makeText(context, R.string.matrix_address_saved, Toast.LENGTH_LONG).show()
+            } else if (preferences.needsMatrixAddress()) {
+                onError(R.string.matrix_address_retry)
             }
-            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
         }
     }
 
@@ -465,14 +464,14 @@ internal class PlaylistViewModel @Inject constructor(
         }
     }
 
-    fun returned(result: ActivityResult) {
+    fun returned(result: ActivityResult, onError: (Int) -> Unit) {
         try {
             finish?.invoke(result)
         } finally {
             close()
         }
         if (result.resultCode == VIMU_ERROR) {
-            Toast.makeText(context, R.string.vimu_error, Toast.LENGTH_LONG).show()
+            onError(R.string.vimu_error)
         }
     }
 

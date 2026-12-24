@@ -10,12 +10,14 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.core.app.ApplicationProvider
 import com.kraat.lostfilmnewtv.data.repository.EpisodeWatchedChange
 import com.kraat.lostfilmnewtv.playback.PlaybackPreferencesStore
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmTheme
+import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -30,6 +32,31 @@ import org.robolectric.annotation.Config
 class HistoryRouteTest {
     @get:Rule
     val composeRule = createComposeRule()
+
+    @Test
+    fun retryReplacesLoadErrorWithEmptyHistory() {
+        var attempts = 0
+        val repository = FakeHistoryRepository {
+            if (++attempts == 1) throw IOException()
+            emptyList()
+        }
+        val model = HistoryViewModel(repository, createStore(), Dispatchers.Unconfined)
+        composeRule.setContent {
+            LostFilmTheme {
+                HistoryRoute(
+                    isAuthenticated = true,
+                    onSignIn = {},
+                    onOpenSeries = {},
+                    viewModel = model,
+                )
+            }
+        }
+        composeRule.onNodeWithText("Повторить").assertIsFocused()
+            .performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.onNodeWithText("История просмотра пока пуста").assertIsDisplayed()
+        composeRule.onNodeWithText("Повторить").assertDoesNotExist()
+        assertEquals(2, attempts)
+    }
 
     @Test
     fun silentRefresh_doesNotStealFocus() {

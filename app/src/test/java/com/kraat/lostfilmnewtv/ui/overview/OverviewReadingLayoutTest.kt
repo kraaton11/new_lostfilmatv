@@ -39,7 +39,7 @@ class OverviewReadingLayoutTest {
         }
         compose.onNodeWithText("Ошибка загрузки").assertIsDisplayed()
         compose.onNodeWithText("Повторить загрузку").assertDoesNotExist()
-        compose.onNodeWithText("Повторить").performClick()
+        compose.onNodeWithText("Повторить").assertIsFocused().performClick()
         compose.onNodeWithText("Описание фильма пока недоступно").assertIsDisplayed()
     }
 
@@ -53,7 +53,7 @@ class OverviewReadingLayoutTest {
         }
         compose.onNodeWithText("Ошибка загрузки").assertIsDisplayed()
         compose.onNodeWithText("Повторить загрузку").assertIsDisplayed()
-        compose.onNodeWithText("Повторить").performClick()
+        compose.onNodeWithText("Повторить").assertIsFocused().performClick()
         compose.onNodeWithText("Обзор сериала пока недоступно").assertIsDisplayed()
     }
 
