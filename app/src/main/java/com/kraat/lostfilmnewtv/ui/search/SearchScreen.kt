@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -24,8 +25,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -45,11 +48,13 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -63,6 +68,7 @@ import com.kraat.lostfilmnewtv.ui.components.TvLoadError
 import com.kraat.lostfilmnewtv.ui.components.TvStateMessage
 import com.kraat.lostfilmnewtv.ui.components.resolveArtworkForDisplay
 import com.kraat.lostfilmnewtv.ui.components.tvTextFieldColors
+import com.kraat.lostfilmnewtv.ui.home.requestFocusWhenReady
 import com.kraat.lostfilmnewtv.ui.theme.BackgroundPrimary
 import com.kraat.lostfilmnewtv.ui.theme.DetailsAccentGold
 import com.kraat.lostfilmnewtv.ui.theme.DetailsBackgroundMid
@@ -92,10 +98,34 @@ fun SearchScreen(
     onRetry: () -> Unit,
     onOpenItem: (LostFilmSearchItem) -> Unit,
 ) {
+    val keyboard = LocalSoftwareKeyboardController.current
+    var editor by remember { mutableStateOf(TextFieldValue(state.query)) }
+    val query = editor.copy(text = state.query)
     val queryRequester = remember { FocusRequester() }
     val searchButtonRequester = remember { FocusRequester() }
     val firstResultRequester = remember { FocusRequester() }
     val retryRequester = remember { FocusRequester() }
+    val listState = key(state.submittedQuery) { rememberLazyListState() }
+    val returnRequester = remember { FocusRequester() }
+    var selectedUrl by rememberSaveable(state.submittedQuery) { mutableStateOf<String?>(null) }
+    var focusedResult by remember { mutableStateOf<Pair<String, Int>?>(null) }
+    val replacement = remember(state.items) {
+        focusedResult?.takeIf { (url, _) -> state.items.none { it.targetUrl == url } }
+            ?.second?.coerceAtMost(state.items.lastIndex)
+    }
+    val replacementRequester = remember { FocusRequester() }
+    LaunchedEffect(state.items) {
+        if (replacement != null && state.errorMessage == null) {
+            if (replacement < 0) {
+                requestFocusWhenReady(queryRequester)
+            } else {
+                if (listState.layoutInfo.visibleItemsInfo.none { it.index == replacement }) {
+                    listState.scrollToItem(replacement)
+                }
+                requestFocusWhenReady(replacementRequester)
+            }
+        }
+    }
     val downTarget = when {
         state.items.isNotEmpty() -> firstResultRequester
         state.errorMessage != null -> retryRequester
@@ -104,9 +134,7 @@ fun SearchScreen(
 
     val recovering = remember { mutableStateOf(false) }
     LaunchedEffect(state.errorMessage, state.isLoading) {
-        if (state.errorMessage != null) {
-            recovering.value = true
-        } else if (!state.isLoading && recovering.value) {
+        if (state.errorMessage == null && !state.isLoading && recovering.value) {
             recovering.value = false
             withFrameNanos { }
             val target = if (state.items.isEmpty()) queryRequester else firstResultRequester
@@ -116,7 +144,15 @@ fun SearchScreen(
     LaunchedEffect(Unit) {
         if (state.errorMessage == null) {
             withFrameNanos { }
-            queryRequester.requestFocus()
+            val index = state.items.indexOfFirst { it.targetUrl == selectedUrl }
+            if (index >= 0) {
+                if (listState.layoutInfo.visibleItemsInfo.none { it.index == index }) {
+                    listState.scrollToItem(index)
+                }
+                requestFocusWhenReady(returnRequester)
+            } else {
+                queryRequester.requestFocus()
+            }
         }
     }
 
@@ -153,11 +189,18 @@ fun SearchScreen(
             ) {
                 OutlinedTextField(
                     colors = tvTextFieldColors(),
-                    value = state.query,
-                    onValueChange = onQueryChanged,
+                    value = query,
+                    onValueChange = {
+                        editor = it
+                        if (it.text != state.query) {
+                            recovering.value = false
+                            onQueryChanged(it.text)
+                        }
+                    },
                     modifier = Modifier
                         .weight(1f)
                         .focusRequester(queryRequester)
+                        .onFocusChanged { if (it.isFocused) selectedUrl = null }
                         .focusProperties {
                             right = searchButtonRequester
                             if (downTarget != null) {
@@ -165,9 +208,20 @@ fun SearchScreen(
                             }
                         }
                         .onPreviewKeyEvent { event ->
-                            event.type == KeyEventType.KeyDown &&
-                                event.key == Key.DirectionDown &&
-                                downTarget?.requestFocus(FocusDirection.Enter) == true
+                            if (event.key == Key.DirectionCenter && keyboard != null) {
+                                if (event.type == KeyEventType.KeyUp) keyboard.show()
+                                return@onPreviewKeyEvent true
+                            }
+                            if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                            when (event.key) {
+                                Key.DirectionDown ->
+                                    downTarget?.requestFocus(FocusDirection.Enter) == true
+                                Key.DirectionRight ->
+                                    query.selection.collapsed &&
+                                        query.selection.end == query.text.length &&
+                                        searchButtonRequester.requestFocus()
+                                else -> false
+                            }
                         }
                         .testTag("search-query-input"),
                     singleLine = true,
@@ -186,6 +240,7 @@ fun SearchScreen(
                     modifier = Modifier
                         .height(56.dp)
                         .focusRequester(searchButtonRequester)
+                        .onFocusChanged { if (it.isFocused) selectedUrl = null }
                         .focusProperties {
                             left = queryRequester
                             if (downTarget != null) {
@@ -219,7 +274,10 @@ fun SearchScreen(
                         modifier = Modifier.fillMaxWidth().weight(1f),
                         requester = retryRequester,
                         buttonModifier = Modifier.testTag("search-retry"),
-                        onRetry = onRetry,
+                        onRetry = {
+                            recovering.value = true
+                            onRetry()
+                        },
                     )
                 }
 
@@ -260,6 +318,7 @@ fun SearchScreen(
                     }
 
                     LazyColumn(
+                        state = listState,
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f),
@@ -271,7 +330,10 @@ fun SearchScreen(
                         ) { index, item ->
                             SearchResultCard(
                                 item = item,
-                                onClick = { onOpenItem(item) },
+                                onClick = {
+                                    selectedUrl = item.targetUrl
+                                    onOpenItem(item)
+                                },
                                 modifier = Modifier
                                     .then(
                                         if (index == 0) {
@@ -280,6 +342,28 @@ fun SearchScreen(
                                             Modifier
                                         },
                                     )
+                                    .then(
+                                        if (item.targetUrl == selectedUrl) {
+                                            Modifier.focusRequester(returnRequester)
+                                        } else {
+                                            Modifier
+                                        },
+                                    )
+                                    .then(
+                                        if (index == replacement) {
+                                            Modifier.focusRequester(replacementRequester)
+                                        } else {
+                                            Modifier
+                                        },
+                                    )
+                                    .onFocusChanged {
+                                        if (it.isFocused) {
+                                            selectedUrl = item.targetUrl
+                                            focusedResult = item.targetUrl to index
+                                        } else if (focusedResult?.first == item.targetUrl) {
+                                            focusedResult = null
+                                        }
+                                    }
                                     .testTag("search-result-$index"),
                             )
                         }
@@ -325,6 +409,7 @@ private fun SearchResultCard(
                 scaleY = scale
             }
             .border(LostFilmFocus.borderWidth(isFocused), border, LostFilmShapes.ExtraLarge)
+            .focusProperties { canFocus = true }
             .onFocusChanged { isFocused = it.isFocused },
     ) {
         Row(

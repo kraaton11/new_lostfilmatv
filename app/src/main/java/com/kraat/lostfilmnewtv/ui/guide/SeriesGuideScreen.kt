@@ -248,14 +248,24 @@ private fun GuideContent(
     val seasonFocus = remember(seasons.size) { List(seasons.size) { FocusRequester() } }
     val seasonList = rememberLazyListState((activeIndex - 2).coerceAtLeast(0))
     var sidebarFocused by remember { mutableStateOf(false) }
-    var positions by rememberSaveable { mutableStateOf(emptyMap<Int, Int>()) }
-    val rowIndex = positions[season.seasonNumber] ?: season.initialRow(selectedEpisodeDetailsUrl)
+    var positions by rememberSaveable { mutableStateOf(emptyMap<Int, Pair<String, Int>>()) }
+    val rowIndex = positions[season.seasonNumber]?.let { (url, index) ->
+        season.episodes.indexOfFirst { it.detailsUrl == url }.takeIf { it >= 0 }
+            ?: index.coerceAtMost(season.episodes.lastIndex)
+    } ?: season.initialRow(selectedEpisodeDetailsUrl)
+    val episodeList = key(season.seasonNumber) {
+        rememberLazyListState((rowIndex - 2).coerceAtLeast(0))
+    }
     val rows = remember(season.seasonNumber, season.episodes.size) {
         List(season.episodes.size) { FocusRequester() }
     }
     val target = rows.getOrNull(rowIndex)
     LaunchedEffect(Unit) {
         withFrameNanos { }
+        val visible = episodeList.layoutInfo.visibleItemsInfo.any { it.index == rowIndex }
+        if (target != null && !visible) {
+            episodeList.scrollToItem(rowIndex)
+        }
         (target ?: seasonFocus[activeIndex]).requestFocus()
     }
 
@@ -309,7 +319,7 @@ private fun GuideContent(
                 SeasonProgressHeader(season)
                 key(season.seasonNumber) {
                     LazyColumn(
-                        state = rememberLazyListState((rowIndex - 2).coerceAtLeast(0)),
+                        state = episodeList,
                         modifier = Modifier.weight(1f).testTag("series-guide-episode-list"),
                     ) {
                         itemsIndexed(
@@ -327,7 +337,8 @@ private fun GuideContent(
                                         if (index == rows.lastIndex) down = FocusRequester.Cancel
                                     },
                                 onFocus = {
-                                    positions = positions + (season.seasonNumber to index)
+                                    val position = episode.detailsUrl to index
+                                    positions = positions + (season.seasonNumber to position)
                                 },
                                 onClick = { onEpisodeClick(episode.detailsUrl) },
                             )

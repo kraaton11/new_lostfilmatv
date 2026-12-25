@@ -65,7 +65,7 @@ internal fun DetailsHeroStage(
     onAuthClick: () -> Unit,
     onOpenTorrServe: (String) -> Unit,
 ) {
-    val primaryActionRequester = remember(stageUi.primaryAction.actionId) { FocusRequester() }
+    val primaryActionRequester = remember { FocusRequester() }
     val overflowActions = stageUi.overflowActions
     val moreAction = remember(overflowActions.map { it.actionId }) {
         if (overflowActions.isNotEmpty()) {
@@ -81,7 +81,7 @@ internal fun DetailsHeroStage(
         }
     }
     val secondaryActions = stageUi.secondaryActions + listOfNotNull(moreAction)
-    var isPrimaryActionFocused by remember(stageUi.primaryAction.actionId, stageUi.title) {
+    var isPrimaryActionFocused by remember(stageUi.title) {
         mutableStateOf(false)
     }
     var isOverflowPanelVisible by remember(
@@ -90,46 +90,27 @@ internal fun DetailsHeroStage(
             it.actionId
         },
     ) { mutableStateOf(false) }
-    val moreActionRequester = remember { FocusRequester() }
-    val overviewRequester = remember { FocusRequester() }
-    val guideRequester = remember { FocusRequester() }
-    var guidePending by rememberSaveable(stageUi.title) { mutableStateOf(false) }
-    val returningFromGuide = remember(stageUi.title) { guidePending }
-    var guideFocused by remember { mutableStateOf(false) }
-    var overviewPending by rememberSaveable(stageUi.title) { mutableStateOf(false) }
-    val returningFromOverview = remember(stageUi.title) { overviewPending }
-    var overviewFocused by remember { mutableStateOf(false) }
-    val watchedActionRequester = remember { FocusRequester() }
-    var isWatchedActionFocused by remember(stageUi.title) { mutableStateOf(false) }
-
-    LaunchedEffect(stageUi.primaryAction.actionId, stageUi.title) {
-        if (guidePending) {
-            guidePending = false
-            requestDetailsFocusWhenReady(guideRequester) { guideFocused }
-            return@LaunchedEffect
-        }
-        if (overviewPending) {
-            overviewPending = false
-            requestDetailsFocusWhenReady(overviewRequester) { overviewFocused }
-            return@LaunchedEffect
-        }
-        requestDetailsFocusWhenReady(
-            requester = primaryActionRequester,
-            isFocused = { overviewFocused || isWatchedActionFocused || isPrimaryActionFocused },
-        )
+    val requesters = remember { DetailsStageActionType.entries.associateWith { FocusRequester() } }
+    val moreActionRequester = requesters.getValue(DetailsStageActionType.OPEN_MORE_ACTIONS)
+    var selected by rememberSaveable(stageUi.title) {
+        mutableStateOf<DetailsStageActionType?>(null)
     }
+    var focusedType by remember { mutableStateOf<DetailsStageActionType?>(null) }
+    var handledVersion by rememberSaveable(stageUi.title) { mutableStateOf(0) }
 
-    // Возврат из внешнего плеера: фокус — на watched-кнопку, чтобы сразу было видно
-    // результат отметки и можно было её снять/подтвердить одним нажатием.
-    val initialVersion = remember { stageUi.watchedFocusRequestVersion }
-    LaunchedEffect(stageUi.watchedFocusRequestVersion) {
-        val version = stageUi.watchedFocusRequestVersion
-        val returnedToContent = returningFromOverview || returningFromGuide
-        if (version > 0 && !(returnedToContent && version == initialVersion)) {
-            requestDetailsFocusWhenReady(
-                requester = watchedActionRequester,
-                isFocused = { isWatchedActionFocused },
-            )
+    // Только новый возврат из плеера имеет приоритет над сохранённой кнопкой.
+    val version = stageUi.watchedFocusRequestVersion
+    LaunchedEffect(stageUi.title, version) {
+        val target = if (version > 0 && version != handledVersion) {
+            DetailsStageActionType.TOGGLE_WATCHED
+        } else {
+            selected
+        }
+        handledVersion = version
+        if (target != null && secondaryActions.any { it.actionType == target && it.enabled }) {
+            requestDetailsFocusWhenReady(requesters.getValue(target)) { focusedType == target }
+        } else {
+            requestDetailsFocusWhenReady(primaryActionRequester) { isPrimaryActionFocused }
         }
     }
 
@@ -174,7 +155,10 @@ internal fun DetailsHeroStage(
                 isPrimary = true,
                 actionType = stageUi.primaryAction.actionType,
                 enabled = stageUi.primaryAction.enabled,
-                onFocusedChange = { isPrimaryActionFocused = it },
+                onFocusedChange = {
+                    isPrimaryActionFocused = it
+                    if (it) selected = null
+                },
             )
             Row(
                 modifier = Modifier
@@ -185,8 +169,6 @@ internal fun DetailsHeroStage(
             ) {
                 secondaryActions.forEach { action ->
                     val type = action.actionType
-                    val overview = type == DetailsStageActionType.OPEN_MOVIE_OVERVIEW ||
-                        type == DetailsStageActionType.OPEN_SERIES_OVERVIEW
                     StageButton(
                         label = action.label.resolve(),
                         subtitle = action.subtitle.resolve(),
@@ -195,15 +177,15 @@ internal fun DetailsHeroStage(
                             onWatchedClick = onWatchedClick,
                             onFavoriteClick = onFavoriteClick,
                             onMovieOverviewClick = {
-                                overviewPending = true
+                                selected = type
                                 onMovieOverviewClick()
                             },
                             onSeriesOverviewClick = {
-                                overviewPending = true
+                                selected = type
                                 onSeriesOverviewClick()
                             },
                             onSeriesGuideClick = {
-                                guidePending = true
+                                selected = type
                                 onSeriesGuideClick()
                             },
                             onMoreClick = { isOverflowPanelVisible = true },
@@ -220,27 +202,18 @@ internal fun DetailsHeroStage(
                                     DetailsStageActionType.TOGGLE_FAVORITE -> 1.16f
                                     else -> 1f
                                 }
-                                val button = Modifier.weight(width)
-                                when {
-                                    overview -> button.focusRequester(overviewRequester)
-                                    type == DetailsStageActionType.OPEN_SERIES_GUIDE ->
-                                        button.focusRequester(guideRequester)
-                                    action.actionType == DetailsStageActionType.TOGGLE_WATCHED ->
-                                        button.focusRequester(watchedActionRequester)
-                                    else -> button
-                                }
+                                Modifier.weight(width).focusRequester(requesters.getValue(type))
                             }
                             ).keepDetailsActionRowFocus().testTag(secondaryActionTag(action)),
                         enabled = action.enabled,
                         isHighlighted = action.isHighlighted,
                         actionType = action.actionType,
                         onFocusedChange = { focused ->
-                            if (overview) overviewFocused = focused
-                            if (type == DetailsStageActionType.OPEN_SERIES_GUIDE) {
-                                guideFocused = focused
-                            }
-                            if (action.actionType == DetailsStageActionType.TOGGLE_WATCHED) {
-                                isWatchedActionFocused = focused
+                            if (focused) {
+                                selected = type
+                                focusedType = type
+                            } else if (focusedType == type) {
+                                focusedType = null
                             }
                         },
                     )

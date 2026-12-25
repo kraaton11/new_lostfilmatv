@@ -20,6 +20,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
@@ -114,7 +115,15 @@ internal fun OverviewReadingLayout(header: ReadingHeader, paragraphs: List<Readi
     val requester = remember { FocusRequester() }
     val scroll = rememberScrollState()
     val empty = paragraphs.isEmpty()
-    LaunchedEffect(header.title, empty) {
+    var selected by rememberSaveable(header.tag) { mutableStateOf<String?>(null) }
+    val initial = remember(header.tag, empty) {
+        selected?.takeIf { id -> paragraphs.any { it.key == id } }
+    }
+    fun focusModifier(id: String?): Modifier {
+        val modifier = if (id == initial) Modifier.focusRequester(requester) else Modifier
+        return modifier.onFocusChanged { if (it.isFocused) selected = id }
+    }
+    LaunchedEffect(header.tag, empty) {
         withFrameNanos { }
         requester.requestFocus()
     }
@@ -126,10 +135,10 @@ internal fun OverviewReadingLayout(header: ReadingHeader, paragraphs: List<Readi
             modifier = Modifier.weight(1f).verticalScroll(scroll),
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
-            OverviewHeader(header, Modifier.focusRequester(requester))
+            OverviewHeader(header, focusModifier(null))
             paragraphs.forEach { paragraph ->
                 key(paragraph.key) {
-                    OverviewReadingBlock(paragraph, scroll)
+                    OverviewReadingBlock(paragraph, scroll, focusModifier(paragraph.key))
                 }
             }
             if (empty) {
@@ -191,11 +200,15 @@ private fun OverviewHeader(header: ReadingHeader, modifier: Modifier) {
 }
 
 @Composable
-private fun OverviewReadingBlock(paragraph: ReadingParagraph, scroll: ScrollState) {
+private fun OverviewReadingBlock(
+    paragraph: ReadingParagraph,
+    scroll: ScrollState,
+    modifier: Modifier,
+) {
     var focused by remember { mutableStateOf(false) }
     val gold = DetailsAccentGold
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth(0.64f)
             .onFocusChanged { focused = it.isFocused }
             .scrollLongParagraph(scroll)

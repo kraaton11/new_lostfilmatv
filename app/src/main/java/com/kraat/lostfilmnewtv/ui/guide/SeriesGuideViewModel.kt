@@ -26,7 +26,7 @@ class SeriesGuideViewModel @Inject constructor(
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(SeriesGuideUiState())
+    private val _uiState = MutableStateFlow(SeriesGuideUiState(isLoading = true))
     val uiState: StateFlow<SeriesGuideUiState> = _uiState.asStateFlow()
 
     private var started = false

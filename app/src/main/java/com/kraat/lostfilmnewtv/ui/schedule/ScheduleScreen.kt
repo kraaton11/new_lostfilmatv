@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -32,11 +31,14 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
@@ -92,7 +94,11 @@ private val ScheduleRowHeight = 74.dp
 private val ScheduleArtworkSize = 54.dp
 private val ScheduleColumnSpacing = 22.dp
 
-private data class ScheduleSelectionKey(val date: LocalDate, val targetUrl: String, val index: Int)
+private data class ScheduleSelectionKey(
+    val date: LocalDate,
+    val targetUrl: String,
+    val index: Int,
+) : java.io.Serializable
 
 private data class ScheduleSelection(
     val item: ScheduleItem,
@@ -115,7 +121,7 @@ fun ScheduleScreen(
     onModeSelected: (Boolean) -> Unit = {},
     loadPreview: suspend (ScheduleItem) -> SchedulePreview? = { null },
 ) {
-    val firstItemRequester = remember { FocusRequester() }
+    val itemRequester = remember { FocusRequester() }
     val retryRequester = remember { FocusRequester() }
     val modeRequester = remember { FocusRequester() }
     val alternateModeRequester = remember { FocusRequester() }
@@ -145,7 +151,7 @@ fun ScheduleScreen(
             ScheduleFocusRequest.Startup,
             ScheduleFocusRequest.Retry,
             -> when {
-                hasScheduleItems -> firstItemRequester
+                hasScheduleItems -> itemRequester
                 state.errorMessage != null -> retryRequester
                 else -> modeRequester
             }
@@ -291,7 +297,9 @@ fun ScheduleScreen(
                         targetUrl = initialDay.items.first().targetUrl,
                         index = 0,
                     )
-                    var selectedItemKey by remember { mutableStateOf(initialKey) }
+                    var selectedItemKey by rememberSaveable(state.favoritesOnly) {
+                        mutableStateOf(initialKey)
+                    }
                     val selection = remember(days, selectedItemKey) {
                         days.asSequence()
                             .flatMap { day ->
@@ -314,6 +322,20 @@ fun ScheduleScreen(
                                 key = initialKey,
                             )
                     }
+                    val focusKey = if (focusRequest == ScheduleFocusRequest.Startup) {
+                        selection.key
+                    } else {
+                        initialKey
+                    }
+                    LaunchedEffect(focusRequest, focusKey) {
+                        if (focusRequest == ScheduleFocusRequest.Startup) {
+                            withFrameNanos { }
+                            val index = days.indexOfFirst { it.date == focusKey.date }
+                            if (listState.layoutInfo.visibleItemsInfo.none { it.index == index }) {
+                                listState.scrollToItem(index)
+                            }
+                        }
+                    }
                     Row(
                         modifier = Modifier.fillMaxWidth().weight(1f),
                         horizontalArrangement = Arrangement.spacedBy(ScheduleColumnSpacing),
@@ -324,16 +346,15 @@ fun ScheduleScreen(
                             contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            itemsIndexed(days, key = { _, day ->
+                            items(days, key = { day ->
                                 day.date.toString()
-                            }) { index, day ->
+                            }) { day ->
                                 ScheduleDaySection(
                                     day = day,
                                     todayDate = todayDate,
-                                    firstItemRequester = if (index ==
-                                        initialDayIndex
-                                    ) {
-                                        firstItemRequester
+                                    focusIndex = focusKey.index,
+                                    itemRequester = if (day.date == focusKey.date) {
+                                        itemRequester
                                     } else {
                                         null
                                     },
@@ -456,7 +477,8 @@ private fun ColumnScope.ScheduleLoadingSkeleton() {
 private fun ScheduleDaySection(
     day: ScheduleDay,
     todayDate: LocalDate,
-    firstItemRequester: FocusRequester?,
+    focusIndex: Int,
+    itemRequester: FocusRequester?,
     onItemFocused: (ScheduleSelectionKey) -> Unit,
     onOpenItem: (ScheduleItem) -> Unit,
 ) {
@@ -492,8 +514,8 @@ private fun ScheduleDaySection(
                     onFocused = {
                         onItemFocused(ScheduleSelectionKey(day.date, item.targetUrl, index))
                     },
-                    modifier = if (index == 0 && firstItemRequester != null) {
-                        Modifier.focusRequester(firstItemRequester)
+                    modifier = if (index == focusIndex && itemRequester != null) {
+                        Modifier.focusRequester(itemRequester)
                     } else {
                         Modifier
                     },
@@ -555,6 +577,7 @@ private fun ScheduleItemRow(
         modifier = modifier
             .fillMaxWidth()
             .height(ScheduleRowHeight)
+            .focusProperties { canFocus = true }
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale

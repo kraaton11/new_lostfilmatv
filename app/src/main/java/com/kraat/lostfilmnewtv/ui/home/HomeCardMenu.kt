@@ -65,6 +65,7 @@ private const val OPENING_PRESS_WINDOW_MILLIS = 1500L
 internal fun HomeCardMenu(
     title: String,
     items: List<HomeCardMenuItem>,
+    openedByLongPress: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val firstRequester = remember { FocusRequester() }
@@ -77,7 +78,8 @@ internal fun HomeCardMenu(
         modifier = modifier
             .fillMaxSize()
             .onPreviewKeyEvent { event ->
-                val isOpeningRelease = !swallowedOpeningRelease &&
+                val isOpeningRelease = openedByLongPress &&
+                    !swallowedOpeningRelease &&
                     event.type == KeyEventType.KeyUp &&
                     event.key.isTvActivationKey() &&
                     SystemClock.uptimeMillis() - openedAt < OPENING_PRESS_WINDOW_MILLIS
@@ -125,6 +127,7 @@ internal fun HomeCardMenu(
                                 },
                             )
                             .focusProperties {
+                                canFocus = true
                                 left = FocusRequester.Cancel
                                 right = FocusRequester.Cancel
                                 if (index == firstFocusableIndex) up = FocusRequester.Cancel

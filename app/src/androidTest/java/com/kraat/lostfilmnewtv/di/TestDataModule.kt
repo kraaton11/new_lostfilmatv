@@ -91,14 +91,18 @@ class TestFakeRepository :
 
     override suspend fun refreshDetailsMetadata(details: ReleaseDetails): ReleaseDetails = details
 
-    override suspend fun loadSeriesOverview(detailsUrl: String): SeriesOverviewResult =
+    var scheduleResult: ScheduleResult? = null
+    var history: List<WatchHistoryEntry>? = null
+    var overviewResult: SeriesOverviewResult =
         SeriesOverviewResult.Error("No series overview configured")
 
+    override suspend fun loadSeriesOverview(detailsUrl: String) = overviewResult
+
     override suspend fun loadSchedule(favoritesOnly: Boolean): ScheduleResult =
-        error("Unexpected loadSchedule call")
+        scheduleResult ?: error("Unexpected loadSchedule call")
 
     override suspend fun loadWatchHistory(filter: WatchHistoryFilter): List<WatchHistoryEntry> =
-        error("Unexpected loadWatchHistory call")
+        history ?: error("Unexpected loadWatchHistory call")
 
     override val sessionRevision: Long = 0L
 

@@ -10,7 +10,10 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.pressKey
+import com.kraat.lostfilmnewtv.data.model.LostFilmSearchItem
+import com.kraat.lostfilmnewtv.data.model.ReleaseKind
 import com.kraat.lostfilmnewtv.ui.theme.AppTheme
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmTheme
 import org.junit.Rule
@@ -60,6 +63,41 @@ class SearchScreenTest {
 
         composeRule.runOnIdle { state.value = state.value.copy(isLoading = false) }
         composeRule.onNodeWithText("По запросу ничего не найдено").assertIsDisplayed()
+        composeRule.onNodeWithTag("search-query-input").assertIsFocused()
+    }
+
+    @Test
+    fun editingAfterErrorKeepsFocusOnQueryWhenResultsArrive() {
+        val state = mutableStateOf(
+            SearchUiState(query = "кино", submittedQuery = "кино", errorMessage = "Нет сети"),
+        )
+        composeRule.setContent {
+            LostFilmTheme(AppTheme.BLUE) {
+                SearchScreen(
+                    state = state.value,
+                    onQueryChanged = {
+                        state.value = state.value.copy(
+                            query = it,
+                            submittedQuery = it,
+                            isLoading = true,
+                            errorMessage = null,
+                        )
+                    },
+                    onSearchTriggered = {},
+                    onRetry = {},
+                    onOpenItem = {},
+                )
+            }
+        }
+        composeRule.onNodeWithTag("search-retry").assertIsFocused()
+            .performKeyInput { pressKey(Key.DirectionUp) }
+        composeRule.onNodeWithTag("search-query-input").assertIsFocused()
+            .performTextInput("а")
+        composeRule.runOnIdle {
+            check(state.value.isLoading)
+            val item = LostFilmSearchItem("Кино", targetUrl = "/film", kind = ReleaseKind.MOVIE)
+            state.value = state.value.copy(isLoading = false, items = listOf(item))
+        }
         composeRule.onNodeWithTag("search-query-input").assertIsFocused()
     }
 }

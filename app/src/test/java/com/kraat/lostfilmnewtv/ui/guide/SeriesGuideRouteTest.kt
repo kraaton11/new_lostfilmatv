@@ -61,6 +61,7 @@ class SeriesGuideRouteTest {
             guide.copy(selectedEpisodeDetailsUrl = "https://example.org$url?from=guide"),
         )
         val viewModel = routeViewModel(url, repository)
+        assertEquals(true, viewModel.uiState.value.isLoading)
         composeRule.setContent {
             LostFilmTheme { SeriesGuideRoute(onOpenDetails = {}, viewModel = viewModel) }
         }

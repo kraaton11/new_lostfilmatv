@@ -17,8 +17,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
@@ -160,8 +158,7 @@ internal fun HomeActionPanel(
     message: String,
     modifier: Modifier = Modifier,
     actionLabel: String? = null,
-    actionFocusRequester: FocusRequester? = null,
-    actionTestTag: String? = null,
+    actionModifier: Modifier = Modifier,
     onAction: (() -> Unit)? = null,
 ) {
     Box(
@@ -177,25 +174,7 @@ internal fun HomeActionPanel(
             if (actionLabel != null && onAction != null) {
                 Button(
                     onClick = onAction,
-                    modifier = Modifier
-                        .then(
-                            if (actionFocusRequester !=
-                                null
-                            ) {
-                                Modifier.focusRequester(actionFocusRequester)
-                            } else {
-                                Modifier
-                            },
-                        )
-                        .then(
-                            if (actionTestTag !=
-                                null
-                            ) {
-                                Modifier.testTag(actionTestTag)
-                            } else {
-                                Modifier
-                            },
-                        ),
+                    modifier = actionModifier,
                     colors = ButtonDefaults.buttonColors(containerColor = HomeAccentGold),
                 ) {
                     Text(actionLabel, color = LocalLostFilmColors.current.onAccent)

@@ -16,7 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LocalTextStyle
@@ -121,6 +121,7 @@ internal fun HistoryRoute(
         state == HistoryState.Loading || state is HistoryState.Loaded && state.entries.isEmpty()
     val listState = rememberLazyListState()
     var lastOpenedSeries by rememberSaveable { mutableStateOf<String?>(null) }
+    var focusedIndex by remember { mutableStateOf(0) }
     var focusedSeriesUrl by remember { mutableStateOf<String?>(null) }
 
     fun selectFilter(filter: WatchHistoryFilter) {
@@ -238,22 +239,33 @@ internal fun HistoryRoute(
                         }
                         requestFocusWhenReady(focusRequester)
                     }
+                    val missing = focusedSeriesUrl != null &&
+                        entries.none { it.seriesUrl == focusedSeriesUrl }
+                    val fallbackIndex = (focusedIndex - 1).coerceIn(0, entries.lastIndex)
+                    val focusUrl = when {
+                        missing -> entries[fallbackIndex].seriesUrl
+                        focusedSeriesUrl != null -> focusedSeriesUrl
+                        else -> lastOpenedSeries?.takeIf { url ->
+                            entries.any { it.seriesUrl == url }
+                        } ?: entries.first().seriesUrl
+                    }
                     LaunchedEffect(entries) {
-                        if (focusedSeriesUrl != null &&
-                            entries.none { it.seriesUrl == focusedSeriesUrl }
-                        ) {
+                        if (missing) {
+                            val visible = listState.layoutInfo.visibleItemsInfo
+                            if (visible.none { it.index == fallbackIndex }) {
+                                listState.scrollToItem(fallbackIndex)
+                            }
                             requestFocusWhenReady(focusRequester)
                         }
                     }
-                    val focusUrl = lastOpenedSeries
-                        ?.takeIf { url -> entries.any { it.seriesUrl == url } }
-                        ?: focusedSeriesUrl?.takeIf { url -> entries.any { it.seriesUrl == url } }
-                        ?: entries.first().seriesUrl
                     LazyColumn(
                         state = listState,
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        items(entries, key = { it.seriesUrl }) { entry ->
+                        itemsIndexed(
+                            entries,
+                            key = { _, entry -> entry.seriesUrl },
+                        ) { index, entry ->
                             HistoryRow(
                                 entry = entry,
                                 modifier = if (entry.seriesUrl == focusUrl) {
@@ -261,7 +273,10 @@ internal fun HistoryRoute(
                                 } else {
                                     Modifier
                                 },
-                                onFocused = { focusedSeriesUrl = entry.seriesUrl },
+                                onFocused = {
+                                    focusedSeriesUrl = entry.seriesUrl
+                                    focusedIndex = index
+                                },
                                 onClick = {
                                     lastOpenedSeries = entry.seriesUrl
                                     onOpenSeries(entry.seriesUrl)

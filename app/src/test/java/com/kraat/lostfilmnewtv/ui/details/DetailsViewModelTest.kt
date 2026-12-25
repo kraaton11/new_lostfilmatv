@@ -74,6 +74,7 @@ class DetailsViewModelTest {
             clock = { 0L },
         )
 
+        assertEquals(true, viewModel.uiState.value.isLoading)
         viewModel.onStart()
         advanceUntilIdle()
 

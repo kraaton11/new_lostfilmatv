@@ -65,6 +65,7 @@ class DetailsViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(
         DetailsUiState(
             isAuthPending = true,
+            isLoading = seriesPreview == null,
             details = seriesPreview,
             isPlaybackLoading = seriesPreview != null,
         ),
