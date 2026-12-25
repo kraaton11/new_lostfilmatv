@@ -2,6 +2,7 @@ package com.kraat.lostfilmnewtv.ui.home
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -147,8 +148,12 @@ internal fun CatalogSortLegend(
     options: List<CatalogSortOption>,
     selectedSort: CatalogSort,
     onSortSelected: (CatalogSort) -> Unit,
+    colorFocusRequesters: Map<RemoteColorKey, FocusRequester> = emptyMap(),
+    isColorFocusable: Boolean = false,
     modifier: Modifier = Modifier,
     onStatusClick: (() -> Unit)? = null,
+    statusFocusRequester: FocusRequester? = null,
+    isStatusFocusable: Boolean = false,
 ) {
     Row(
         modifier = modifier,
@@ -161,6 +166,9 @@ internal fun CatalogSortLegend(
                 option.key,
                 selected =
                 option.sort == selectedSort,
+                modifier = (colorFocusRequesters[option.key]?.let { Modifier.focusRequester(it) }
+                    ?: Modifier).testTag("home-color-key-${option.key.name.lowercase()}"),
+                isFocusable = isColorFocusable,
             ) {
                 onSortSelected(option.sort)
             }
@@ -169,7 +177,10 @@ internal fun CatalogSortLegend(
             Text(
                 text = stringResource(R.string.catalog_status_shortcut),
                 modifier = Modifier
-                    .focusProperties { canFocus = false }
+                    .then(statusFocusRequester?.let { Modifier.focusRequester(it) } ?: Modifier)
+                    .testTag("home-series-status-control")
+                    .focusProperties { canFocus = isStatusFocusable }
+                    .focusable()
                     .clickable(onClick = onStatusClick)
                     .padding(horizontal = 7.dp, vertical = 4.dp),
                 color = TextPrimary,
@@ -212,6 +223,8 @@ internal fun ReleaseWatchFilterLegend(
     selectedFilter: ReleaseWatchFilter,
     options: List<FavoriteFilterOption>,
     onFilterSelected: (ReleaseWatchFilter) -> Unit,
+    colorFocusRequesters: Map<RemoteColorKey, FocusRequester> = emptyMap(),
+    isColorFocusable: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -225,6 +238,9 @@ internal fun ReleaseWatchFilterLegend(
                 option.key,
                 selected =
                 option.filter == selectedFilter,
+                modifier = (colorFocusRequesters[option.key]?.let { Modifier.focusRequester(it) }
+                    ?: Modifier).testTag("home-color-key-${option.key.name.lowercase()}"),
+                isFocusable = isColorFocusable,
             ) {
                 onFilterSelected(option.filter)
             }

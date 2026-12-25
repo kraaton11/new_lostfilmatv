@@ -56,7 +56,6 @@ class HomeInteractionCoordinatorTest {
                 initialUiState = state.value,
                 savedStateHandle = SavedStateHandle(),
                 scope = backgroundScope,
-                dispatcher = dispatcher,
             ),
             focusedItemKey = { null },
             clock = { 0L },

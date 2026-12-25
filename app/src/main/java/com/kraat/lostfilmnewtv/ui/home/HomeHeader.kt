@@ -64,6 +64,7 @@ fun HomeHeader(
     modifier: Modifier = Modifier,
     onContinue: (() -> Unit)? = null,
     continueRequester: FocusRequester? = null,
+    modeSegmentsFocusable: Boolean = true,
 ) {
     val resume = continueRequester.takeIf { onContinue != null }
     val visibleModes = remember(availableModes) {
@@ -128,6 +129,7 @@ fun HomeHeader(
                     onBackClick = onBackToContent,
                     showLabels = showLabels,
                     isVisualFocusEnabled = isVisualFocusEnabled,
+                    modeSegmentsFocusable = modeSegmentsFocusable,
                     modifier = Modifier.testTag("home-mode-control"),
                 )
             } else {

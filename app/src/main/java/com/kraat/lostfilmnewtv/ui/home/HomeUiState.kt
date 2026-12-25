@@ -246,6 +246,7 @@ fun HomeUiState(
 data class HomeFocusState(
     val rememberedItemKeyByMode: Map<HomeFeedMode, String> = emptyMap(),
     val selectedItemKey: String? = null,
+    val selectedItemIndex: Int? = null,
 ) {
     companion object {
         fun from(uiState: HomeUiState): HomeFocusState = HomeFocusState(

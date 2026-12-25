@@ -131,6 +131,7 @@ internal fun HomeHeaderModeSegmentedControl(
     onBackClick: () -> Boolean,
     showLabels: Boolean,
     isVisualFocusEnabled: Boolean = true,
+    modeSegmentsFocusable: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     var focusedMode by remember { mutableStateOf<HomeFeedMode?>(null) }
@@ -178,6 +179,7 @@ internal fun HomeHeaderModeSegmentedControl(
                 onBackClick = onBackClick,
                 showLabel = showLabels,
                 isVisualFocusEnabled = isVisualFocusEnabled,
+                canTakeFocus = modeSegmentsFocusable,
                 modifier = if (showLabels) {
                     Modifier.fillMaxWidth()
                 } else {
@@ -208,6 +210,7 @@ internal fun HomeModeSegmentButton(
     onBackClick: () -> Boolean,
     showLabel: Boolean,
     isVisualFocusEnabled: Boolean = true,
+    canTakeFocus: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     val showFocusedStyle = isFocused && isVisualFocusEnabled
@@ -225,7 +228,7 @@ internal fun HomeModeSegmentButton(
             .focusRequester(focusRequester)
             .focusProperties {
                 // Возврат в меню по Back работает и после ввода мышью.
-                canFocus = true
+                canFocus = canTakeFocus
                 left = leftRequester ?: FocusRequester.Cancel
                 rightRequester?.let { right = it }
                 upTarget?.let { up = it }
@@ -237,7 +240,9 @@ internal fun HomeModeSegmentButton(
                     return@onPreviewKeyEvent onBackClick()
                 }
                 if (event.key.isHeaderActivationKey()) {
-                    if (event.type == KeyEventType.KeyDown) {
+                    if (event.type == KeyEventType.KeyDown &&
+                        event.nativeKeyEvent.repeatCount == 0
+                    ) {
                         onInteraction()
                         onClick()
                     }
@@ -344,7 +349,9 @@ internal fun HomeHeaderActionButton(
                             return@onPreviewKeyEvent onBackClick()
                         }
                         if (event.key.isHeaderActivationKey()) {
-                            if (event.type == KeyEventType.KeyDown) {
+                            if (event.type == KeyEventType.KeyDown &&
+                                event.nativeKeyEvent.repeatCount == 0
+                            ) {
                                 onInteraction()
                                 onClick()
                             }

@@ -160,7 +160,9 @@ fun HomeRail(
                         }
                     }
                     .onPreviewKeyEvent { event ->
-                        event.type == KeyEventType.KeyDown && handleVerticalNavigation(event.key)
+                        event.type == KeyEventType.KeyDown &&
+                            event.nativeKeyEvent.repeatCount == 0 &&
+                            handleVerticalNavigation(event.key)
                     }
                     .height(if (isCarousel) carouselCardSize.height else HomeRailHeight)
                     .then(if (isCarousel) Modifier.testTag(carouselTag) else Modifier),
@@ -223,7 +225,8 @@ fun HomeRail(
                                     leftTargetRequester.requestFocus()
                                     true
                                 }
-                                handleVerticalNavigation(event.key) -> true
+                                event.nativeKeyEvent.repeatCount == 0 &&
+                                    handleVerticalNavigation(event.key) -> true
                                 else -> false
                             }
                         }

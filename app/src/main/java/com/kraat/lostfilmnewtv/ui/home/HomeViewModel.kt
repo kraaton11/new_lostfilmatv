@@ -103,7 +103,7 @@ class HomeViewModel @Inject constructor(
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
 
     private val focusTracker =
-        HomeFocusTracker(initialUiState, savedStateHandle, viewModelScope, ioDispatcher)
+        HomeFocusTracker(initialUiState, savedStateHandle, viewModelScope)
     val focusState: StateFlow<HomeFocusState> = focusTracker.state
 
     private val _selectedNavItem = MutableStateFlow(NavItem.HOME)

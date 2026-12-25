@@ -13,11 +13,15 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -27,6 +31,7 @@ import com.kraat.lostfilmnewtv.data.model.CatalogSort
 import com.kraat.lostfilmnewtv.data.model.ReleaseSummary
 import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
 import com.kraat.lostfilmnewtv.data.model.SeriesStatus
+import com.kraat.lostfilmnewtv.ui.components.RemoteColorKey
 import com.kraat.lostfilmnewtv.playback.playbackTime
 import com.kraat.lostfilmnewtv.ui.components.LocalViewing
 import com.kraat.lostfilmnewtv.ui.components.TvErrorPanel
@@ -52,7 +57,9 @@ internal fun RowScope.HomeContentColumn(
     releaseFilterOptions: List<FavoriteFilterOption>,
     sortOptions: List<CatalogSortOption>,
     seriesStatus: SeriesStatus,
-    isEmptyRail: Boolean,
+    colorFocusRequesters: Map<RemoteColorKey, FocusRequester>,
+    statusFocusRequester: FocusRequester,
+    onEmptyOptions: () -> Unit,
     filteredPagingError: String?,
     selection: HomeSelection,
     activeRailId: String,
@@ -88,7 +95,7 @@ internal fun RowScope.HomeContentColumn(
                 modifier = Modifier
                     .focusRequester(filterFocusRequester)
                     .focusProperties {
-                        canFocus = isFilterFocusPending || isEmptyRail
+                        canFocus = isFilterFocusPending
                         left = headerPrimaryRequester
                     }
                     .focusable(),
@@ -99,12 +106,16 @@ internal fun RowScope.HomeContentColumn(
                     CatalogSortLegend(
                         options = sortOptions,
                         selectedSort = activeModeData.catalogSort,
+                        colorFocusRequesters = colorFocusRequesters,
+                        isColorFocusable = isFilterFocusPending,
                         onSortSelected = onSelectCatalogSort,
                     )
                 } else {
                     ReleaseWatchFilterLegend(
                         selectedFilter = releaseWatchFilter,
                         options = releaseFilterOptions,
+                        colorFocusRequesters = colorFocusRequesters,
+                        isColorFocusable = isFilterFocusPending,
                         onFilterSelected = onSelectReleaseFilter,
                     )
                 }
@@ -123,12 +134,16 @@ internal fun RowScope.HomeContentColumn(
             CatalogSortLegend(
                 options = sortOptions,
                 selectedSort = activeModeData.catalogSort,
+                colorFocusRequesters = colorFocusRequesters,
+                isColorFocusable = isFilterFocusPending,
                 onSortSelected = onSelectCatalogSort,
                 onStatusClick = if (isSeriesCatalog) onOpenSeriesStatuses else null,
+                statusFocusRequester = statusFocusRequester,
+                isStatusFocusable = isFilterFocusPending,
                 modifier = Modifier
                     .focusRequester(filterFocusRequester)
                     .focusProperties {
-                        canFocus = isFilterFocusPending || isEmptyRail
+                        canFocus = isFilterFocusPending
                         left = headerPrimaryRequester
                     }
                     .focusable(),
@@ -168,6 +183,7 @@ internal fun RowScope.HomeContentColumn(
                     panelModifier = Modifier.testTag("home-centered-panel"),
                     requester = retryActionRequester,
                     onRetry = onRetryContent,
+                    buttonModifier = Modifier.onFocusChanged { onRailFocusChanged(it.isFocused) },
                     modifier = Modifier.fillMaxWidth().weight(1f).padding(vertical = 8.dp),
                 )
             }
@@ -246,7 +262,22 @@ internal fun RowScope.HomeContentColumn(
                             )
                         }
                         HomeModeContentState.Empty -> {
+                            val focused = remember { mutableStateOf(false) }
                             HomeActionPanel(
+                                actionLabel = stringResource(R.string.home_list_options),
+                                actionModifier = Modifier
+                                    .focusRequester(filterFocusRequester)
+                                    .focusProperties {
+                                        canFocus = true
+                                        left = headerPrimaryRequester
+                                    }
+                                    .menuItemBorder(focused.value)
+                                    .onFocusChanged {
+                                        focused.value = it.isFocused
+                                        onRailFocusChanged(it.isFocused)
+                                    }
+                                    .testTag("home-empty-filters"),
+                                onAction = onEmptyOptions,
                                 message = when (state.selectedMode) {
                                     HomeFeedMode.Favorites -> if (isFavoriteSeries) {
                                         stringResource(R.string.home_empty_favorite_series)
@@ -300,7 +331,8 @@ internal fun RowScope.HomeContentColumn(
                                 message = activeModeState.message,
                                 panelModifier = Modifier.testTag("home-centered-panel"),
                                 requester = retryActionRequester,
-                                buttonModifier = Modifier.testTag("home-mode-retry-action"),
+                                buttonModifier = Modifier.testTag("home-mode-retry-action")
+                                    .onFocusChanged { onRailFocusChanged(it.isFocused) },
                                 onRetry = if (filteredPagingError != null) {
                                     actions.onPagingRetry
                                 } else {
@@ -313,8 +345,10 @@ internal fun RowScope.HomeContentColumn(
                             HomeActionPanel(
                                 message = activeModeState.message,
                                 actionLabel = stringResource(R.string.action_sign_in),
-                                actionFocusRequester = loginActionRequester,
-                                actionTestTag = "home-mode-login-action",
+                                actionModifier = Modifier
+                                    .focusRequester(loginActionRequester)
+                                    .testTag("home-mode-login-action")
+                                    .onFocusChanged { onRailFocusChanged(it.isFocused) },
                                 onAction = actions.onAuthClick,
                                 modifier = Modifier.fillMaxWidth().weight(1f),
                             )

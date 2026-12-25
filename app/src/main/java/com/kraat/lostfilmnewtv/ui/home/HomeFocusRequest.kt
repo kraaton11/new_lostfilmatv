@@ -10,7 +10,11 @@ internal sealed interface HomeFocusRequest {
     // При переходе между рядами null обозначает «Продолжить просмотр».
     class SwitchMode(val mode: HomeFeedMode?) : HomeFocusRequest
 
-    class Reload(val filter: ReleaseWatchFilter?, val matches: ((HomeUiState) -> Boolean)?) :
+    class Reload(
+        val filter: ReleaseWatchFilter?,
+        val matches: ((HomeUiState) -> Boolean)?,
+        val target: FocusRequester? = null,
+    ) :
         HomeFocusRequest
 
     class Direct(val target: FocusRequester) : HomeFocusRequest

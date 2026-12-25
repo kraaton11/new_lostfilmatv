@@ -1,6 +1,7 @@
 package com.kraat.lostfilmnewtv.ui.home
 
 import androidx.compose.runtime.CompositionLocalProvider
+import kotlinx.coroutines.flow.MutableStateFlow
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -19,6 +20,7 @@ import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -234,6 +236,82 @@ class HomeScreenTest {
             .assertIsFocused()
             .performKeyInput { pressKey(Key.Back) }
         composeRule.onNodeWithTag("home-mode-toggle").assertIsFocused()
+    }
+
+    @Test
+    fun restoredFocusKeyWaitsForLatePosterList() {
+        val first = seededState()
+        val second = release(
+            detailsUrl = SECOND_DETAILS_URL,
+            titleRu = "Фильм",
+            episodeTitleRu = null,
+            releaseDateRu = "14.03.2026",
+            seasonNumber = null,
+            episodeNumber = null,
+            kind = ReleaseKind.MOVIE,
+            positionInPage = 1,
+        )
+        val state = mutableStateOf(
+            first.updateMode(HomeFeedMode.AllNew) {
+                it.copy(items = emptyList(), contentState = HomeModeContentState.Loading)
+            }.copy(selectedItem = null, selectedItemKey = SECOND_DETAILS_URL),
+        )
+        val focus = MutableStateFlow(HomeFocusState(selectedItemKey = SECOND_DETAILS_URL))
+        composeRule.setContent {
+            LostFilmTheme {
+                HomeScreen(
+                    state = state.value,
+                    services = HomeScreenServices(focusStateFlow = focus),
+                )
+            }
+        }
+        composeRule.runOnIdle {
+            val items = listOf(first.items.first(), second)
+            state.value = first.updateMode(HomeFeedMode.AllNew) {
+                it.copy(items = items, contentState = HomeModeContentState.Content(items))
+            }.copy(selectedItemKey = SECOND_DETAILS_URL, selectedItem = second)
+        }
+        composeRule.onNodeWithTag(posterTag(SECOND_DETAILS_URL))
+            .assertIsDisplayed().assertIsFocused()
+    }
+
+    @Test
+    fun restoredSelectedPosterInLongRailIsFocusedAndVisible() {
+        val base = seededState()
+        val items = (0..10).map { index ->
+            release(
+                detailsUrl = "https://www.lostfilm.today/movies/$index/",
+                titleRu = "Фильм $index",
+                episodeTitleRu = null,
+                releaseDateRu = "14.03.2026",
+                seasonNumber = null,
+                episodeNumber = null,
+                kind = ReleaseKind.MOVIE,
+                positionInPage = index,
+            )
+        }
+        val selected = items.last()
+        val state = base.updateMode(HomeFeedMode.AllNew) {
+            it.copy(items = items, contentState = HomeModeContentState.Content(items))
+        }.copy(selectedItemKey = selected.detailsUrl, selectedItem = selected)
+        val focus = MutableStateFlow(
+            HomeFocusState(
+                selectedItemKey = "https://www.lostfilm.today/movies/removed/",
+                selectedItemIndex = items.lastIndex,
+            ),
+        )
+        val restoration = StateRestorationTester(composeRule)
+        restoration.setContent {
+            LostFilmTheme {
+                HomeScreen(state = state, services = HomeScreenServices(focusStateFlow = focus))
+            }
+        }
+
+        restoration.emulateSavedInstanceStateRestore()
+
+        composeRule.onNodeWithTag(posterTag(selected.detailsUrl))
+            .assertIsDisplayed()
+            .assertIsFocused()
     }
 
     @Test

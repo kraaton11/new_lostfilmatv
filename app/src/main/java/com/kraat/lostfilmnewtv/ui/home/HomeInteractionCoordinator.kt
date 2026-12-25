@@ -49,7 +49,8 @@ internal class HomeInteractionCoordinator(
     internal fun onItemFocused(itemKey: String) {
         val state = uiState.value
         val mode = itemMode(state, itemKey)
-        focusTracker.onItemFocused(mode, state.selectedMode, itemKey)
+        val index = state.itemsForMode(mode).indexOfFirst { it.detailsUrl == itemKey }
+        focusTracker.onItemFocused(mode, state.selectedMode, itemKey, index.coerceAtLeast(0))
         if (mode == HomeFeedMode.AllNew && state.newReleaseFilter == ReleaseWatchFilter.Favorites) {
             continueFilteredNewFeed()
         }

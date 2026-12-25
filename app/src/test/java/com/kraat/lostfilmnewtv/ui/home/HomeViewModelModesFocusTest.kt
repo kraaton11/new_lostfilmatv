@@ -302,6 +302,7 @@ class HomeViewModelModesFocusTest {
 
     @Test
     fun onItemFocused_updatesFocusStateWithoutEmittingUiState() = runTest(dispatcher) {
+        val savedStateHandle = SavedStateHandle()
         val first =
             homeSummary(detailsUrl = "https://www.lostfilm.today/series/main/season_1/episode_1/")
         val second = homeSummary(
@@ -320,7 +321,7 @@ class HomeViewModelModesFocusTest {
         )
         val viewModel = createHomeViewModel(
             repository = repository,
-            savedStateHandle = SavedStateHandle(),
+            savedStateHandle = savedStateHandle,
             ioDispatcher = dispatcher,
         )
 
@@ -337,6 +338,16 @@ class HomeViewModelModesFocusTest {
 
         assertEquals(0, uiStateEmissions)
         assertEquals(second.detailsUrl, viewModel.focusState.value.selectedItemKey)
+        assertEquals(second.detailsUrl, savedStateHandle.get<String>(FOCUS_KEY))
+        val recreated = createHomeViewModel(
+            repository = repository,
+            savedStateHandle = SavedStateHandle(mapOf(FOCUS_KEY to second.detailsUrl)),
+            ioDispatcher = dispatcher,
+        )
+        assertEquals(second.detailsUrl, recreated.focusState.value.selectedItemKey)
+        recreated.onStart()
+        advanceUntilIdle()
+        assertEquals(second.detailsUrl, recreated.uiState.value.selectedItemKey)
         uiStateJob.cancel()
     }
 

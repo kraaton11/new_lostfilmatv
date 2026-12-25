@@ -31,8 +31,9 @@ internal fun HomeUiState.withResolvedHomeSelection(
         ?: preferredDetailsUrl(focusState.selectedItemKey)
         ?: rememberedItemKeyByMode[normalizedSelectedMode]
         ?: preferredDetailsUrl(selectedItemKey)
-    val selectedItem =
-        activeItems.firstOrNull { it.detailsUrl == preferredKey } ?: activeItems.firstOrNull()
+    val selectedItem = activeItems.firstOrNull { it.detailsUrl == preferredKey }
+        ?: focusState.selectedItemIndex?.let(activeItems::getOrNull)
+        ?: activeItems.firstOrNull()
     return copy(
         selectedMode = normalizedSelectedMode,
         availableModes = availableModes(
@@ -44,6 +45,7 @@ internal fun HomeUiState.withResolvedHomeSelection(
         rememberedItemKeyByMode = focusState.rememberedItemKeyByMode
             .withDefaultRememberedKeys(this),
         selectedItem = selectedItem,
-        selectedItemKey = selectedItem?.detailsUrl,
+        selectedItemKey = selectedItem?.detailsUrl
+            ?: preferredKey.takeIf { activeItems.isEmpty() },
     )
 }
