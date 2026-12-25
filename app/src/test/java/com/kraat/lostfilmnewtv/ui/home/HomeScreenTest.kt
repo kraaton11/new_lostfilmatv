@@ -1,7 +1,6 @@
 package com.kraat.lostfilmnewtv.ui.home
 
 import androidx.compose.runtime.CompositionLocalProvider
-import kotlinx.coroutines.flow.MutableStateFlow
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,6 +44,7 @@ import com.kraat.lostfilmnewtv.playback.ViewingPosition
 import com.kraat.lostfilmnewtv.ui.components.LocalViewing
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmTheme
 import com.kraat.lostfilmnewtv.updates.SavedAppUpdate
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -76,7 +76,9 @@ class HomeScreenTest {
     fun newScreenDoesNotRenderFavoritesColorButtonForLegacyState() {
         composeRule.setContent {
             LostFilmTheme {
-                HomeScreen(state = seededState().copy(newReleaseFilter = ReleaseWatchFilter.Favorites))
+                HomeScreen(
+                    state = seededState().copy(newReleaseFilter = ReleaseWatchFilter.Favorites),
+                )
             }
         }
 

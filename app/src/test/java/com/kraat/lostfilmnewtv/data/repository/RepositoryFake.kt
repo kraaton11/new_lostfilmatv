@@ -56,6 +56,5 @@ internal abstract class RepositoryFake :
 
     override val sessionRevision: Long = 0L
 
-
     override suspend fun changeSession(change: suspend () -> Unit) = change()
 }

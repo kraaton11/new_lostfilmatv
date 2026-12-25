@@ -140,7 +140,10 @@ class HomeViewModelLifecycleTest {
         )
         val store = checkNotNull(lastHomePreferencesStore)
         store.writeReleaseFilter(HomeFeedMode.AllNew, ReleaseWatchFilter.Favorites)
-        awaitStoreValue { store.readReleaseFilter(HomeFeedMode.AllNew) == ReleaseWatchFilter.Favorites }
+        awaitStoreValue {
+            store.readReleaseFilter(HomeFeedMode.AllNew) ==
+                ReleaseWatchFilter.Favorites
+        }
 
         val recreated = createHomeViewModel(
             repository,
