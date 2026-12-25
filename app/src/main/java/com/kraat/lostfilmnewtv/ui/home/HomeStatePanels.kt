@@ -1,8 +1,5 @@
 package com.kraat.lostfilmnewtv.ui.home
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -20,25 +17,18 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
 import com.kraat.lostfilmnewtv.data.model.SeriesStatus
+import com.kraat.lostfilmnewtv.ui.components.PosterCardSize
 import com.kraat.lostfilmnewtv.ui.components.ShimmerSkeletonBox
 import com.kraat.lostfilmnewtv.ui.components.TvStatePanel
-import com.kraat.lostfilmnewtv.ui.theme.HomeAccentBlue
 import com.kraat.lostfilmnewtv.ui.theme.HomeAccentGold
 import com.kraat.lostfilmnewtv.ui.theme.HomePanelBorder
-import com.kraat.lostfilmnewtv.ui.theme.HomePanelSurface
 import com.kraat.lostfilmnewtv.ui.theme.HomePanelSurfaceStrong
-import com.kraat.lostfilmnewtv.ui.theme.HomeStatusError
-import com.kraat.lostfilmnewtv.ui.theme.HomeTextSecondary
 import com.kraat.lostfilmnewtv.ui.theme.LocalLostFilmColors
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmShapes
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmTypography
@@ -50,7 +40,6 @@ internal fun HomeLoadingSkeleton(
     selectedMode: HomeFeedMode = HomeFeedMode.AllNew,
     seriesStatus: SeriesStatus = SeriesStatus.All,
     favoriteSeriesCount: Int? = null,
-    newReleaseFilter: ReleaseWatchFilter = ReleaseWatchFilter.All,
     showFavoriteSeries: Boolean = false,
 ) {
     val placeholder = SolidColor(HomePanelSurfaceStrong.copy(alpha = 0.72f))
@@ -60,26 +49,25 @@ internal fun HomeLoadingSkeleton(
         return
     }
 
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(7.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(HomeSectionSpacing)) {
         ReleaseHeroSkeleton(placeholder)
 
         HomeRailSectionHeader(
             selectedMode,
             favoriteSeriesCount,
-            newReleaseFilter = newReleaseFilter,
             showFavoriteSeries = showFavoriteSeries,
         )
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(218.dp)
-                .padding(start = 12.dp, top = 12.dp, end = 10.dp, bottom = 20.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                .height(HomeRailHeight)
+                .padding(HomeRailPadding),
+            horizontalArrangement = Arrangement.spacedBy(HomeRailSpacing),
         ) {
             repeat(8) {
                 ShimmerSkeletonBox(
                     brush = placeholder,
-                    modifier = Modifier.size(width = 112.dp, height = 172.dp),
+                    modifier = Modifier.size(PosterCardSize),
                     shape = LostFilmShapes.Medium,
                     baseColor = HomePanelSurfaceStrong,
                     borderColor = HomePanelBorder.copy(alpha = 0.14f),
@@ -114,13 +102,13 @@ private fun CatalogLoadingSkeleton(
     brush: Brush,
     modifier: Modifier,
 ) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(7.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(HomeSectionSpacing)) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(214.dp)
-                .padding(start = 12.dp, top = 4.dp, end = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+                .height(CatalogInfoHeight)
+                .padding(CatalogInfoPadding),
+            verticalArrangement = Arrangement.spacedBy(CatalogInfoSpacing),
         ) {
             ShimmerSkeletonBox(brush, Modifier.size(420.dp, 30.dp), LostFilmShapes.Medium)
             ShimmerSkeletonBox(brush, Modifier.size(250.dp, 18.dp), LostFilmShapes.Small)
@@ -139,20 +127,20 @@ private fun CatalogLoadingSkeleton(
             seriesStatus = seriesStatus,
         )
         BoxWithConstraints(
-            modifier = Modifier.fillMaxWidth().padding(bottom = 30.dp),
+            modifier = Modifier.fillMaxWidth().padding(bottom = CatalogRailBottom),
             contentAlignment = Alignment.CenterStart,
         ) {
-            val cardWidth = homeCarouselCardWidth(maxWidth, maxHeight)
+            val cardSize = homeCarouselCardSize(maxWidth, maxHeight)
             Row(
-                modifier = Modifier.padding(start = HOME_RAIL_HORIZONTAL_PADDING),
-                horizontalArrangement = Arrangement.spacedBy(cardWidth * -0.15f),
+                modifier = Modifier.padding(start = HomeRailStart),
+                horizontalArrangement = Arrangement.spacedBy(carouselSpacing(cardSize)),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 repeat(3) { index ->
                     ShimmerSkeletonBox(
                         brush = brush,
                         modifier = Modifier
-                            .size(cardWidth, cardWidth * (9f / 16f))
+                            .size(cardSize)
                             .graphicsLayer {
                                 scaleX = if (index == 0) 1f else 0.82f
                                 scaleY = scaleX
@@ -166,71 +154,11 @@ private fun CatalogLoadingSkeleton(
 }
 
 @Composable
-internal fun HomeStatusPanel(
-    text: String,
-    isError: Boolean,
-    modifier: Modifier = Modifier,
-    tag: String? = null,
-    actionLabel: String? = null,
-    onAction: (() -> Unit)? = null,
-) {
-    val shape = LostFilmShapes.ExtraLarge
-    val background = if (isError) {
-        LocalLostFilmColors.current.errorSurface
-    } else {
-        HomePanelSurfaceStrong
-    }
-    val borderColor = if (isError) {
-        HomeStatusError.copy(
-            alpha = 0.42f,
-        )
-    } else {
-        HomeAccentBlue.copy(alpha = 0.35f)
-    }
-
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .then(if (tag != null) Modifier.testTag(tag) else Modifier)
-            .background(background, shape)
-            .border(BorderStroke(1.5.dp, borderColor), shape)
-            .padding(horizontal = 22.dp, vertical = 18.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = text,
-            color = if (isError) TextPrimary else HomeTextSecondary,
-            fontSize = 16.sp,
-            modifier = Modifier.weight(1f),
-        )
-        if (actionLabel != null && onAction != null) {
-            Button(
-                onClick = onAction,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = if (isError) HomeAccentGold else HomePanelSurface,
-                ),
-                border = BorderStroke(
-                    width = 1.dp,
-                    color = if (isError) HomeAccentGold else HomePanelBorder,
-                ),
-            ) {
-                Text(
-                    text = actionLabel,
-                    color = if (isError) LocalLostFilmColors.current.onAccent else TextPrimary,
-                )
-            }
-        }
-    }
-}
-
-@Composable
 internal fun HomeActionPanel(
     message: String,
     modifier: Modifier = Modifier,
     actionLabel: String? = null,
-    actionFocusRequester: FocusRequester? = null,
-    actionTestTag: String? = null,
+    actionModifier: Modifier = Modifier,
     onAction: (() -> Unit)? = null,
 ) {
     Box(
@@ -246,25 +174,7 @@ internal fun HomeActionPanel(
             if (actionLabel != null && onAction != null) {
                 Button(
                     onClick = onAction,
-                    modifier = Modifier
-                        .then(
-                            if (actionFocusRequester !=
-                                null
-                            ) {
-                                Modifier.focusRequester(actionFocusRequester)
-                            } else {
-                                Modifier
-                            },
-                        )
-                        .then(
-                            if (actionTestTag !=
-                                null
-                            ) {
-                                Modifier.testTag(actionTestTag)
-                            } else {
-                                Modifier
-                            },
-                        ),
+                    modifier = actionModifier,
                     colors = ButtonDefaults.buttonColors(containerColor = HomeAccentGold),
                 ) {
                     Text(actionLabel, color = LocalLostFilmColors.current.onAccent)

@@ -45,12 +45,12 @@ internal class LostFilmSearch(
         } catch (exception: IOException) {
             SearchResultsResult.Error(
                 query = normalizedQuery,
-                message = exception.message ?: strings[R.string.search_failed],
+                message = strings.loadError(exception, R.string.search_failed),
             )
         } catch (exception: IllegalStateException) {
             SearchResultsResult.Error(
                 query = normalizedQuery,
-                message = exception.message ?: strings[R.string.search_failed],
+                message = strings.loadError(exception, R.string.search_failed),
             )
         }
     }

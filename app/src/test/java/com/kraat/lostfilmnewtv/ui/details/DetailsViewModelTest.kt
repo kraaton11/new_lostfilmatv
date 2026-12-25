@@ -12,6 +12,7 @@ import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
 import com.kraat.lostfilmnewtv.data.model.TorrentLink
 import com.kraat.lostfilmnewtv.data.repository.DetailsResult
 import com.kraat.lostfilmnewtv.data.repository.RepositoryFake
+import com.kraat.lostfilmnewtv.data.repository.SeriesOverviewResult
 import com.kraat.lostfilmnewtv.navigation.AppDestination
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -73,6 +74,7 @@ class DetailsViewModelTest {
             clock = { 0L },
         )
 
+        assertEquals(true, viewModel.uiState.value.isLoading)
         viewModel.onStart()
         advanceUntilIdle()
 
@@ -593,6 +595,14 @@ class DetailsViewModelTest {
         viewModel.onFavoriteClick()
         advanceUntilIdle()
 
+        assertEquals(1L, viewModel.uiState.value.errorVersion)
+        viewModel.onFavoriteClick()
+        advanceUntilIdle()
+        assertEquals(2L, viewModel.uiState.value.errorVersion)
+        assertEquals(
+            com.kraat.lostfilmnewtv.R.string.details_favorite_update_failed,
+            viewModel.uiState.value.transientErrorRes,
+        )
         assertEquals(true, viewModel.uiState.value.details?.isFavorite)
         assertEquals(
             com.kraat.lostfilmnewtv.R.string.details_remove_from_favorites,
@@ -1032,10 +1042,15 @@ private fun playbackSavedStateHandle(): SavedStateHandle = SavedStateHandle(
     ),
 )
 
+private abstract class DetailsRepositoryFake : RepositoryFake() {
+    override suspend fun loadSeriesOverview(detailsUrl: String): SeriesOverviewResult =
+        SeriesOverviewResult.Error("Unavailable")
+}
+
 private open class PreviewThenExtrasRepository(
     private val previewResult: DetailsResult,
     private val extrasResult: CompletableDeferred<DetailsResult>,
-) : RepositoryFake() {
+) : DetailsRepositoryFake() {
     override fun observeFavoriteReleases(
         pageNumber: Int,
         filter: ReleaseWatchFilter,
@@ -1078,7 +1093,7 @@ private class FakeDetailsRepository(
     private val favoriteResult: CompletableDeferred<FavoriteMutationResult> =
         CompletableDeferred(FavoriteMutationResult.RequiresLogin),
     private val markedGates: MutableList<CompletableDeferred<Boolean?>> = mutableListOf(),
-) : RepositoryFake() {
+) : DetailsRepositoryFake() {
     val markedEpisodes = mutableListOf<Pair<String, String>>()
     override fun observeFavoriteReleases(
         pageNumber: Int,
@@ -1117,7 +1132,7 @@ private class FakeDetailsRepository(
 
 private class SequencedDetailsRepository(
     private val results: List<CompletableDeferred<DetailsResult>>,
-) : RepositoryFake() {
+) : DetailsRepositoryFake() {
     override fun observeFavoriteReleases(
         pageNumber: Int,
         filter: ReleaseWatchFilter,
@@ -1150,7 +1165,7 @@ private class SequencedDetailsRepository(
 }
 
 private class ReloadingDetailsRepository(private val results: List<DetailsResult>) :
-    RepositoryFake() {
+    DetailsRepositoryFake() {
     override fun observeFavoriteReleases(
         pageNumber: Int,
         filter: ReleaseWatchFilter,

@@ -25,6 +25,7 @@ data class DetailsStageUiModel(
     val title: String,
     val heroEpisodeTitle: String,
     val heroMetaLine: String,
+    val seriesDescription: String?,
     val heroStatusLine: String,
     val primaryAction: DetailsStageActionUiModel,
     val secondaryActions: List<DetailsStageActionUiModel>,
@@ -185,6 +186,7 @@ fun buildDetailsStageUi(
         title = details?.titleRu ?: "",
         heroEpisodeTitle = buildHeroEpisodeTitle(details = details),
         heroMetaLine = heroMetaLine,
+        seriesDescription = state.seriesDescription,
         heroStatusLine = heroStatusLine,
         primaryAction = primaryAction,
         secondaryActions = listOfNotNull(

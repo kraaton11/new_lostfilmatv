@@ -2,9 +2,7 @@ package com.kraat.lostfilmnewtv.ui.settings
 
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.foundation.focusGroup
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,9 +15,9 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.kraat.lostfilmnewtv.BuildConfig
 import com.kraat.lostfilmnewtv.R
+import com.kraat.lostfilmnewtv.ui.components.TvErrorPanel
 
 @Suppress("LongParameterList", "LongMethod")
 @Composable
@@ -44,7 +42,6 @@ internal fun AboutSettingsSection(
     SettingsOptionsSection {
         val context = LocalContext.current
         SettingsOverviewCard(
-            title = stringResource(R.string.settings_about_title),
             subtitle = stringResource(R.string.settings_about_subtitle),
         ) {
             SettingsOverviewValue(
@@ -55,7 +52,7 @@ internal fun AboutSettingsSection(
                 ),
             )
         }
-        Column(modifier = Modifier.focusGroup(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        SettingsOptionGroup {
             val helpTag = SettingsFocusTarget.RemoteHelp.toTag()
             val clearCacheTag = SettingsFocusTarget.ClearCache.toTag()
             val resetTag = SettingsFocusTarget.ClearAppData.toTag()
@@ -74,45 +71,12 @@ internal fun AboutSettingsSection(
                     .focusProperties {
                         left = railRequester
                         up = railRequester
-                        down = contentRequesters.getValue(clearCacheTag)
-                    },
-            )
-            SettingsRowButton(
-                title = stringResource(R.string.settings_clear_cache_title),
-                description = when (cacheClearState) {
-                    CacheClearState.IDLE -> stringResource(R.string.settings_clear_cache_idle_desc)
-                    CacheClearState.CLEARING -> stringResource(
-                        R.string.settings_clear_cache_running,
-                    )
-                    CacheClearState.CLEARED -> stringResource(R.string.settings_clear_cache_done)
-                    CacheClearState.FAILED -> stringResource(R.string.settings_clear_cache_failed)
-                },
-                value = "",
-                onClick = onClearCache,
-                tag = clearCacheTag,
-                onFocused = { onActionFocused(SettingsFocusTarget.ClearCache) },
-                modifier = Modifier
-                    .focusRequester(contentRequesters.getValue(clearCacheTag))
-                    .focusProperties {
-                        left = railRequester
-                        up = contentRequesters.getValue(helpTag)
-                        down = contentRequesters.getValue(resetTag)
-                    },
-            )
-            SettingsRowButton(
-                title = stringResource(R.string.settings_clear_app_data_title),
-                description = stringResource(R.string.settings_clear_app_data_desc),
-                value = "",
-                onClick = { confirmReset = true },
-                tag = resetTag,
-                onFocused = { onActionFocused(SettingsFocusTarget.ClearAppData) },
-                modifier = Modifier
-                    .focusRequester(contentRequesters.getValue(resetTag))
-                    .focusProperties {
-                        left = railRequester
-                        up = contentRequesters.getValue(clearCacheTag)
                         down = contentRequesters.getValue(diagnosticsTag)
                     },
+            )
+            ActionError(
+                diagnosticsState == DiagnosticsState.FAILED,
+                R.string.settings_send_diagnostics_failed,
             )
             SettingsRowButton(
                 title = stringResource(R.string.settings_send_diagnostics_title),
@@ -126,9 +90,7 @@ internal fun AboutSettingsSection(
                     DiagnosticsState.READY -> stringResource(
                         R.string.settings_send_diagnostics_ready_desc,
                     )
-                    DiagnosticsState.FAILED -> stringResource(
-                        R.string.settings_send_diagnostics_failed,
-                    )
+                    DiagnosticsState.FAILED -> null
                 },
                 value = stringResource(R.string.settings_send_diagnostics_action),
                 onClick = onSendDiagnostics,
@@ -138,7 +100,7 @@ internal fun AboutSettingsSection(
                     .focusRequester(contentRequesters.getValue(diagnosticsTag))
                     .focusProperties {
                         left = railRequester
-                        up = contentRequesters.getValue(resetTag)
+                        up = contentRequesters.getValue(helpTag)
                         down = contentRequesters.getValue(gitHubTag)
                     },
             )
@@ -187,9 +149,56 @@ internal fun AboutSettingsSection(
                     .focusProperties {
                         left = railRequester
                         up = contentRequesters.getValue(gitHubTag)
-                        down = FocusRequester.Default
+                        down = contentRequesters.getValue(clearCacheTag)
+                    },
+            )
+            SettingsGroupLabel(stringResource(R.string.settings_maintenance))
+            ActionError(
+                cacheClearState == CacheClearState.FAILED,
+                R.string.settings_clear_cache_failed,
+            )
+            SettingsRowButton(
+                title = stringResource(R.string.settings_clear_cache_title),
+                description = when (cacheClearState) {
+                    CacheClearState.IDLE -> stringResource(R.string.settings_clear_cache_idle_desc)
+                    CacheClearState.CLEARING -> stringResource(
+                        R.string.settings_clear_cache_running,
+                    )
+                    CacheClearState.CLEARED -> stringResource(R.string.settings_clear_cache_done)
+                    CacheClearState.FAILED -> null
+                },
+                value = "",
+                onClick = onClearCache,
+                tag = clearCacheTag,
+                onFocused = { onActionFocused(SettingsFocusTarget.ClearCache) },
+                modifier = Modifier
+                    .focusRequester(contentRequesters.getValue(clearCacheTag))
+                    .focusProperties {
+                        left = railRequester
+                        up = contentRequesters.getValue(telegramTag)
+                        down = contentRequesters.getValue(resetTag)
+                    },
+            )
+            SettingsRowButton(
+                title = stringResource(R.string.settings_clear_app_data_title),
+                description = stringResource(R.string.settings_clear_app_data_desc),
+                value = "",
+                onClick = { confirmReset = true },
+                tag = resetTag,
+                onFocused = { onActionFocused(SettingsFocusTarget.ClearAppData) },
+                modifier = Modifier
+                    .focusRequester(contentRequesters.getValue(resetTag))
+                    .focusProperties {
+                        left = railRequester
+                        up = contentRequesters.getValue(clearCacheTag)
+                        down = FocusRequester.Cancel
                     },
             )
         }
     }
+}
+
+@Composable
+private fun ActionError(failed: Boolean, @StringRes message: Int) {
+    if (failed) TvErrorPanel(stringResource(message))
 }

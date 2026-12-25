@@ -1,6 +1,7 @@
 package com.kraat.lostfilmnewtv.ui.details
 
 import android.util.Log
+import androidx.annotation.StringRes
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -13,6 +14,7 @@ import com.kraat.lostfilmnewtv.data.model.ReleaseKind
 import com.kraat.lostfilmnewtv.data.repository.DetailsResult
 import com.kraat.lostfilmnewtv.data.repository.FavoritesRepository
 import com.kraat.lostfilmnewtv.data.repository.LostFilmRepository
+import com.kraat.lostfilmnewtv.data.repository.SeriesOverviewResult
 import com.kraat.lostfilmnewtv.di.IoDispatcher
 import com.kraat.lostfilmnewtv.navigation.AppDestination
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -63,6 +65,7 @@ class DetailsViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(
         DetailsUiState(
             isAuthPending = true,
+            isLoading = seriesPreview == null,
             details = seriesPreview,
             isPlaybackLoading = seriesPreview != null,
         ),
@@ -274,6 +277,7 @@ class DetailsViewModel @Inject constructor(
             it.copy(
                 isWatchedMutationInFlight = true,
                 watchedStatusMessageRes = null,
+                transientErrorRes = null,
                 hasFailedWatchedMark = false,
             ).withWatchedPresentation()
         }
@@ -292,7 +296,8 @@ class DetailsViewModel @Inject constructor(
                         state.copy(
                             isWatchedMutationInFlight = false,
                             watchedStatusMessageRes = R.string.details_watched_update_failed,
-                        ).withWatchedPresentation()
+                        ).withError(R.string.details_watched_update_failed)
+                            .withWatchedPresentation()
                     }
 
                     else -> {
@@ -328,6 +333,7 @@ class DetailsViewModel @Inject constructor(
             it.copy(
                 isFavoriteMutationInFlight = true,
                 favoriteStatusMessageRes = null,
+                transientErrorRes = null,
             ).withFavoritePresentation()
         }
 
@@ -372,10 +378,15 @@ class DetailsViewModel @Inject constructor(
                     state.copy(
                         isFavoriteMutationInFlight = false,
                         favoriteStatusMessageRes = R.string.details_favorite_update_failed,
-                    ).withFavoritePresentation()
+                    ).withError(R.string.details_favorite_update_failed)
+                        .withFavoritePresentation()
                 }
             }
         }
+    }
+
+    fun showPlayerError(@StringRes message: Int) {
+        _uiState.update { it.withError(message) }
     }
 
     private suspend fun resolveDetailsUrl(): String? {
@@ -416,6 +427,7 @@ class DetailsViewModel @Inject constructor(
                 isWatchedStateLoading = false,
                 isWatchedMutationInFlight = false,
                 watchedStatusMessageRes = null,
+                transientErrorRes = null,
             ).withWatchedPresentation()
         }
 
@@ -465,6 +477,9 @@ class DetailsViewModel @Inject constructor(
                     launch {
                         refreshMetadata(details, requestToken)
                         startedAt.logStage("metadata")
+                    }
+                    launch {
+                        loadSeriesDescription(details, requestToken)
                     }
                     if (!result.isStale || refreshed != null) {
                         loadMovieMetadata(details, detailsUrl, requestToken)
@@ -550,6 +565,17 @@ class DetailsViewModel @Inject constructor(
         }
     }
 
+    private suspend fun loadSeriesDescription(details: ReleaseDetails, requestToken: Int) {
+        if (details.kind != ReleaseKind.SERIES || !details.episodeOverviewRu.isNullOrBlank()) return
+        val result = repository.loadSeriesOverview(details.detailsUrl)
+        if (requestToken != loadRequestToken || result !is SeriesOverviewResult.Success) return
+        val description = result.overview.descriptionRu?.takeIf { it.isNotBlank() }
+            ?: result.overview.plotRu?.takeIf { it.isNotBlank() }
+        if (description != null) {
+            _uiState.update { it.copy(seriesDescription = description) }
+        }
+    }
+
     private suspend fun refreshMetadata(details: ReleaseDetails, requestToken: Int) {
         val metadata = repository.refreshDetailsMetadata(details)
         if (requestToken != loadRequestToken) return
@@ -627,9 +653,7 @@ class DetailsViewModel @Inject constructor(
                 isFavoriteActionEnabled = false,
             )
         }
-        if (currentDetails.favoriteTargetId ==
-            null
-        ) {
+        if (currentDetails.favoriteTargetId == null) {
             return copy(
                 favoriteActionLabelRes = R.string.details_favorites_unavailable,
                 isFavoriteActionEnabled = false,
@@ -660,9 +684,7 @@ class DetailsViewModel @Inject constructor(
                 isWatchedActionEnabled = false,
             )
         }
-        if (currentDetails.playEpisodeId ==
-            null
-        ) {
+        if (currentDetails.playEpisodeId == null) {
             return copy(
                 watchedActionLabelRes = R.string.details_watched_status_unavailable,
                 isWatchedActionEnabled = false,

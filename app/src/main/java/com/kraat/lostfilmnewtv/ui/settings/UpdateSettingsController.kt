@@ -53,6 +53,7 @@ internal class UpdateSettingsController(
     fun onInstallUpdateFailed(result: ApkLaunchResult = ApkLaunchResult.FAILED) {
         uiState.update {
             it.copy(
+                updateFailed = true,
                 statusText = strings[result.message],
                 isDownloadingUpdate = false,
                 installDownloadProgress = null,
@@ -65,6 +66,7 @@ internal class UpdateSettingsController(
             it.copy(
                 isDownloadingUpdate = isDownloading,
                 installDownloadProgress = if (isDownloading) it.installDownloadProgress else null,
+                updateFailed = false,
                 statusText = if (isDownloading) {
                     strings[R.string.update_downloading]
                 } else {
@@ -80,6 +82,7 @@ internal class UpdateSettingsController(
             it.copy(
                 isDownloadingUpdate = true,
                 installDownloadProgress = percent,
+                updateFailed = false,
                 statusText = "${strings[R.string.update_downloading]} $percent%",
             )
         }
@@ -88,7 +91,11 @@ internal class UpdateSettingsController(
     fun installUpdate() {
         if (installJob?.isActive == true || uiState.value.isCheckingForUpdates) return
         uiState.update {
-            it.copy(statusText = strings[R.string.update_checking], isCheckingForUpdates = true)
+            it.copy(
+                updateFailed = false,
+                statusText = strings[R.string.update_checking],
+                isCheckingForUpdates = true,
+            )
         }
         installJob = scope.launch(ioDispatcher) {
             try {
@@ -105,6 +112,7 @@ internal class UpdateSettingsController(
                 if (launched == ApkLaunchResult.OPENED) {
                     uiState.update {
                         it.copy(
+                            updateFailed = false,
                             statusText = strings[R.string.update_installer_open],
                             isDownloadingUpdate = false,
                             installDownloadProgress = null,
@@ -125,6 +133,7 @@ internal class UpdateSettingsController(
         activeRefreshJob?.cancel()
         uiState.update {
             it.copy(
+                updateFailed = false,
                 statusText = strings[R.string.update_checking],
                 isCheckingForUpdates = true,
                 isDownloadingUpdate = false,
@@ -148,6 +157,7 @@ private fun SettingsUiState.toCheckedState(
         installedVersionText = result.installedVersion,
         savedAppUpdate = null,
         latestVersionText = result.installedVersion,
+        updateFailed = false,
         statusText = strings[R.string.update_current],
         isCheckingForUpdates = false,
         isDownloadingUpdate = false,
@@ -157,6 +167,7 @@ private fun SettingsUiState.toCheckedState(
     is AppUpdateRefreshResult.UpdateSaved -> copy(
         savedAppUpdate = result.savedUpdate.copy(manuallyChecked = true),
         latestVersionText = result.savedUpdate.latestVersion,
+        updateFailed = false,
         statusText = strings[R.string.settings_updates_available],
         isCheckingForUpdates = false,
         isDownloadingUpdate = false,
@@ -165,6 +176,7 @@ private fun SettingsUiState.toCheckedState(
     )
     is AppUpdateRefreshResult.FailedKeptPrevious -> copy(
         installedVersionText = result.installedVersion,
+        updateFailed = true,
         statusText = result.message,
         isCheckingForUpdates = false,
         isDownloadingUpdate = false,
@@ -174,6 +186,7 @@ private fun SettingsUiState.toCheckedState(
         installedVersionText = result.installedVersion,
         savedAppUpdate = null,
         latestVersionText = null,
+        updateFailed = true,
         statusText = result.message,
         isCheckingForUpdates = false,
         isDownloadingUpdate = false,

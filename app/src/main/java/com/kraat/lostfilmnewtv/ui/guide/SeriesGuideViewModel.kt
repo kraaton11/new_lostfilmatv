@@ -7,6 +7,7 @@ import com.kraat.lostfilmnewtv.data.repository.LostFilmRepository
 import com.kraat.lostfilmnewtv.data.repository.SeriesGuideResult
 import com.kraat.lostfilmnewtv.di.IoDispatcher
 import com.kraat.lostfilmnewtv.navigation.AppDestination
+import com.kraat.lostfilmnewtv.playback.releasePath
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
@@ -25,7 +26,7 @@ class SeriesGuideViewModel @Inject constructor(
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(SeriesGuideUiState())
+    private val _uiState = MutableStateFlow(SeriesGuideUiState(isLoading = true))
     val uiState: StateFlow<SeriesGuideUiState> = _uiState.asStateFlow()
 
     private var started = false
@@ -81,13 +82,20 @@ class SeriesGuideViewModel @Inject constructor(
             when (val result = repository.loadSeriesGuide(detailsUrl)) {
                 is SeriesGuideResult.Success -> {
                     if (loadRequestToken != requestToken) return@launch
+                    val guide = result.guide
+                    val path = releasePath(guide.selectedEpisodeDetailsUrl ?: detailsUrl)
+                    val current = guide.seasons.firstNotNullOfOrNull { season ->
+                        season.episodes.firstOrNull { releasePath(it.detailsUrl) == path }
+                    }
+                    val index = guide.seasons.indexOfFirst {
+                        it.seasonNumber == current?.seasonNumber
+                    }
                     _uiState.value = SeriesGuideUiState(
-                        title = result.guide.seriesTitleRu,
-                        posterUrl = result.guide.posterUrl,
-                        seasons = result.guide.seasons,
-                        selectedEpisodeDetailsUrl = result.guide.selectedEpisodeDetailsUrl,
-                        isLoading = false,
-                        errorMessage = null,
+                        title = guide.seriesTitleRu,
+                        posterUrl = guide.posterUrl,
+                        seasons = guide.seasons,
+                        selectedSeasonIndex = index.coerceAtLeast(0),
+                        selectedEpisodeDetailsUrl = current?.detailsUrl,
                     )
                 }
                 is SeriesGuideResult.Error -> {

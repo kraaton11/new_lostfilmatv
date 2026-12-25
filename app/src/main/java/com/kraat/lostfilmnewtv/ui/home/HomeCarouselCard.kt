@@ -34,6 +34,7 @@ import com.kraat.lostfilmnewtv.ui.components.resolveArtworkForDisplay
 import com.kraat.lostfilmnewtv.ui.components.tvLongPressClickable
 import com.kraat.lostfilmnewtv.ui.theme.FocusBorder
 import com.kraat.lostfilmnewtv.ui.theme.HomePanelSurfaceStrong
+import com.kraat.lostfilmnewtv.ui.theme.LostFilmFocus
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmShapes
 import com.kraat.lostfilmnewtv.ui.theme.PosterTextColor
 import com.kraat.lostfilmnewtv.ui.theme.PosterTextScrim
@@ -65,7 +66,7 @@ internal fun HomeCarouselCard(
             },
         shape = CardDefaults.shape(shape),
         border = CardDefaults.border(
-            focusedBorder = Border(BorderStroke(2.dp, FocusBorder), shape = shape),
+            focusedBorder = Border(BorderStroke(LostFilmFocus.Width, FocusBorder), shape = shape),
         ),
         scale = CardDefaults.scale(focusedScale = 1f),
         colors = CardDefaults.colors(

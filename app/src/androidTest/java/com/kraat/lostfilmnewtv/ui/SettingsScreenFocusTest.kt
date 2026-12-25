@@ -13,6 +13,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -135,7 +136,7 @@ class SettingsScreenFocusTest {
             .performSemanticsAction(SemanticsActions.RequestFocus)
         composeRule.onNodeWithTag("settings-quality-720").assertIsFocused()
 
-        composeRule.onNodeWithTag("settings-section-channel")
+        composeRule.onNodeWithTag("settings-section-torrserve")
             .performSemanticsAction(SemanticsActions.OnClick)
         composeRule.onNodeWithTag("settings-section-playback")
             .performSemanticsAction(SemanticsActions.OnClick)
@@ -157,8 +158,8 @@ class SettingsScreenFocusTest {
         toggle.performSemanticsAction(SemanticsActions.RequestFocus)
         toggle.assertIsSelected().performKeyInput { pressKey(Key.DirectionCenter) }
         toggle.assertIsNotSelected().performKeyInput { pressKey(Key.DirectionDown) }
-        composeRule.onNodeWithTag("settings-sync-position").assertIsFocused()
-            .performKeyInput { pressKey(Key.DirectionDown) }
+        composeRule.onNodeWithTag("settings-sync-position").assertIsNotEnabled()
+
         composeRule.onNodeWithTag("settings-clear-position").assertIsFocused()
             .performKeyInput { pressKey(Key.DirectionCenter) }
         composeRule.onNodeWithText(
@@ -173,9 +174,9 @@ class SettingsScreenFocusTest {
             SettingsUiState(watchedMarkingMode = WatchedMarkingMode.DISABLED),
             onToggleSaveTorrents = { error("Unexpected torrent history change") },
         )
-        val history = composeRule.onNodeWithTag("settings-save-torrents")
-        history.performSemanticsAction(SemanticsActions.RequestFocus)
-        history.performKeyInput { pressKey(Key.DirectionUp) }
+        composeRule.onNodeWithTag("settings-clear-position")
+            .performSemanticsAction(SemanticsActions.RequestFocus)
+
         composeRule.onNodeWithTag("settings-clear-position").assertIsFocused()
             .performKeyInput { pressKey(Key.DirectionUp) }
         composeRule.onNodeWithTag("settings-sync-position").assertIsFocused()
@@ -201,33 +202,54 @@ class SettingsScreenFocusTest {
             .performKeyInput { pressKey(Key.DirectionDown) }
         composeRule.onNodeWithTag("settings-clear-position").assertIsFocused()
             .performKeyInput { pressKey(Key.DirectionDown) }
-        history.assertIsFocused().assertIsSelected()
+        composeRule.onNodeWithTag("settings-clear-position").assertIsFocused()
+        composeRule.onNodeWithTag("settings-save-torrents").assertDoesNotExist()
     }
 
     @Test
     fun remoteCanToggleTorrentHistoryAndReturnToCheck() {
         var clicked = false
-        showSettings(onToggleSaveTorrents = { clicked = true })
+        showSettings(
+            SettingsUiState(currentSection = SettingsSection.TORRSERVE),
+            onToggleSaveTorrents = { clicked = true },
+        )
         val check = composeRule.onNodeWithTag("settings-torrserve-check")
         check.performSemanticsAction(SemanticsActions.RequestFocus)
-        check.performKeyInput { pressKey(Key.DirectionUp) }
+        check.performKeyInput { pressKey(Key.DirectionDown) }
+        composeRule.onNodeWithTag("settings-torrserve-base-url").assertIsFocused()
+            .performKeyInput { pressKey(Key.DirectionDown) }
+        composeRule.onNodeWithTag("settings-torrserve-save").assertIsFocused()
+            .performKeyInput { pressKey(Key.DirectionDown) }
         val history = composeRule.onNodeWithTag("settings-save-torrents")
         history.assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
         composeRule.runOnIdle { org.junit.Assert.assertTrue(clicked) }
-        history.performKeyInput { pressKey(Key.DirectionDown) }
+        history.performKeyInput { pressKey(Key.DirectionUp) }
+        composeRule.onNodeWithTag("settings-torrserve-save").assertIsFocused()
+            .performKeyInput { pressKey(Key.DirectionUp) }
+        composeRule.onNodeWithTag("settings-torrserve-base-url").assertIsFocused()
+            .performKeyInput { pressKey(Key.DirectionUp) }
+        composeRule.onNodeWithTag("settings-torrserve-phone-address").assertIsFocused()
+            .performKeyInput { pressKey(Key.DirectionRight) }
         check.assertIsFocused()
     }
 
     @Test
     fun standaloneSilo_movesFocusBetweenAddressAndSaveWithoutCredentials() {
-        showSettings(SettingsUiState(isTorrServeClientAvailable = false))
-        val configure = composeRule.onNodeWithTag("settings-torrserve-configure")
-        configure.performSemanticsAction(SemanticsActions.RequestFocus)
-        configure.assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
+        showSettings(
+            SettingsUiState(
+                currentSection = SettingsSection.TORRSERVE,
+                isTorrServeClientAvailable = false,
+            ),
+        )
+        composeRule.onNodeWithTag("settings-torrserve-configure").assertDoesNotExist()
+
         composeRule.onNodeWithTag("settings-torrserve-login").assertDoesNotExist()
         composeRule.onNodeWithTag("settings-torrserve-password").assertDoesNotExist()
 
-        configure.performKeyInput { pressKey(Key.DirectionDown) }
+        composeRule.onNodeWithTag("settings-section-torrserve").performKeyInput {
+            pressKey(Key.DirectionRight)
+            pressKey(Key.DirectionDown)
+        }
         val address = composeRule.onNodeWithTag("settings-torrserve-base-url")
         address.assertIsFocused().performKeyInput { pressKey(Key.DirectionDown) }
         composeRule.onNodeWithTag("settings-torrserve-save").assertIsFocused()
@@ -268,15 +290,23 @@ class SettingsScreenFocusTest {
             "settings-remember-position",
             "settings-sync-position",
             "settings-clear-position",
-            "settings-save-torrents",
+
         ).forEach { tag ->
             composeRule.onNodeWithTag(tag).assertIsFocused()
                 .performKeyInput { pressKey(Key.DirectionDown) }
         }
-        composeRule.onNodeWithTag("settings-torrserve-check").assertIsFocused()
+        composeRule.onNodeWithTag("settings-clear-position").assertIsFocused()
+            .performKeyInput { pressKey(Key.DirectionLeft) }
+        rail.assertIsFocused().performKeyInput { pressKey(Key.DirectionDown) }
+        composeRule.onNodeWithTag("settings-section-torrserve").assertIsFocused()
             .performKeyInput { pressKey(Key.DirectionRight) }
         composeRule.onNodeWithTag("settings-torrserve-phone-address").assertIsFocused()
             .performKeyInput { pressKey(Key.DirectionRight) }
+        composeRule.onNodeWithTag("settings-torrserve-check").assertIsFocused()
+            .performKeyInput { pressKey(Key.DirectionDown) }
+        composeRule.onNodeWithTag("settings-torrserve-base-url").assertIsFocused()
+            .performKeyInput { pressKey(Key.DirectionDown) }
+
         val configure = composeRule.onNodeWithTag("settings-torrserve-configure")
         configure.assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
         composeRule.onNodeWithTag("settings-torrserve-base-url").assertIsDisplayed()
@@ -288,8 +318,6 @@ class SettingsScreenFocusTest {
                 composeRule.mainClock.advanceTimeBy(300)
             }
 
-            press("settings-torrserve-configure", Key.DirectionDown)
-            press("settings-torrserve-base-url", Key.DirectionDown)
             press("settings-torrserve-login", Key.DirectionDown)
             val password = composeRule.onNodeWithTag("settings-torrserve-password")
             val hiddenText = SemanticsMatcher.expectValue(
@@ -298,7 +326,7 @@ class SettingsScreenFocusTest {
             )
             password.assert(hiddenText)
             composeRule.onNodeWithText(
-                "Закрыть клавиатуру или вернуться к разделам",
+                "По полям",
             ).assertIsDisplayed()
             press("settings-torrserve-password", Key.DirectionDown)
             composeRule.mainClock.autoAdvance = true
@@ -321,7 +349,7 @@ class SettingsScreenFocusTest {
             composeRule.runOnIdle { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
             composeRule.mainClock.advanceTimeBy(300)
             composeRule.onNodeWithText("Открыть раздел").assertIsDisplayed()
-            press("settings-section-playback", Key.DirectionRight)
+            press("settings-section-torrserve", Key.DirectionRight)
             composeRule.onNodeWithTag("settings-torrserve-password").assertIsFocused()
         } finally {
             composeRule.runOnUiThread {
@@ -358,11 +386,11 @@ class SettingsScreenFocusTest {
         val rail = composeRule.onNodeWithTag("settings-section-source")
         rail.performSemanticsAction(SemanticsActions.RequestFocus)
         rail.performKeyInput { pressKey(Key.DirectionRight) }
-        val source = composeRule.onNodeWithTag("settings-lostfilm-mirror-www.lostfilm.today")
-        source.assertIsFocused()
-        val save = composeRule.onNodeWithTag("settings-lostfilm-host-save")
-        save.performSemanticsAction(SemanticsActions.RequestFocus)
-        save.performKeyInput { pressKey(Key.DirectionDown) }
+        composeRule.onNodeWithTag("settings-account-auth-action").assertIsFocused()
+            .performKeyInput { pressKey(Key.DirectionDown) }
+        composeRule.onNodeWithTag("settings-lostfilm-mirror-www.lostfilm.today").assertIsFocused()
+            .performKeyInput { pressKey(Key.DirectionUp) }
+
         val account = composeRule.onNodeWithTag("settings-account-auth-action")
         account.assertIsFocused().performKeyInput { pressKey(Key.DirectionLeft) }
         rail.assertIsFocused().performKeyInput { pressKey(Key.DirectionRight) }
@@ -373,6 +401,7 @@ class SettingsScreenFocusTest {
     fun phoneQrCancel_returnsFocusToPhoneAction() {
         val state = mutableStateOf<PhoneAddressInput>(PhoneAddressInput.Idle)
         showSettings(
+            SettingsUiState(currentSection = SettingsSection.TORRSERVE),
             phoneInput = { state.value },
             onPhoneStart = {
                 state.value =
@@ -398,6 +427,7 @@ class SettingsScreenFocusTest {
     fun phoneAddressReceived_opensEditorAndFocusesSave() {
         val state = mutableStateOf<PhoneAddressInput>(PhoneAddressInput.Idle)
         showSettings(
+            SettingsUiState(currentSection = SettingsSection.TORRSERVE),
             phoneInput = { state.value },
             onPhoneStart = {
                 state.value =
@@ -429,6 +459,7 @@ class SettingsScreenFocusTest {
             },
             onPhoneClose = { state.value = PhoneAddressInput.Idle },
         )
+        composeRule.onNodeWithTag("settings-custom-mirror").performScrollTo().performClick()
         val phone = composeRule.onNodeWithTag("settings-lostfilm-phone-address")
         phone.performScrollTo().performSemanticsAction(SemanticsActions.RequestFocus)
         phone.assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
@@ -461,6 +492,12 @@ class SettingsScreenFocusTest {
         composeRule.onNodeWithTag("remote-help-close").assertIsFocused()
             .performKeyInput { pressKey(Key.Back) }
         help.assertIsFocused().performKeyInput { pressKey(Key.DirectionDown) }
+        composeRule.onNodeWithTag("settings-diagnostics").assertIsFocused()
+            .performKeyInput { pressKey(Key.DirectionDown) }
+        composeRule.onNodeWithTag("settings-about-github-link").assertIsFocused()
+            .performKeyInput { pressKey(Key.DirectionDown) }
+        composeRule.onNodeWithTag("settings-about-telegram-link").assertIsFocused()
+            .performKeyInput { pressKey(Key.DirectionDown) }
         val clear = composeRule.onNodeWithTag("settings-clear-cache")
         clear.assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
         composeRule.onNodeWithText("Кеш очищен.").assertIsDisplayed()
@@ -470,9 +507,7 @@ class SettingsScreenFocusTest {
         composeRule.onNodeWithTag("clear-app-data-cancel").assertIsFocused()
             .performKeyInput { pressKey(Key.Back) }
         reset.assertIsFocused().performKeyInput { pressKey(Key.DirectionDown) }
-        composeRule.onNodeWithTag("settings-diagnostics").assertIsFocused()
-            .performKeyInput { pressKey(Key.DirectionDown) }
-        composeRule.onNodeWithTag("settings-about-github-link").assertIsFocused()
+        reset.assertIsFocused()
     }
 
     @Suppress("LongParameterList")

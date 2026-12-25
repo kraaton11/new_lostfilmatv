@@ -25,12 +25,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.data.model.ReleaseDetails
 import com.kraat.lostfilmnewtv.platform.torrserve.StreamProgress
+import com.kraat.lostfilmnewtv.ui.components.TvDialog
 import com.kraat.lostfilmnewtv.ui.theme.LocalLostFilmColors
+import com.kraat.lostfilmnewtv.ui.theme.LostFilmShapes
+import com.kraat.lostfilmnewtv.ui.theme.PanelBorderWidth
 import java.util.Locale
 import kotlin.time.TimeSource
 import kotlinx.coroutines.delay
@@ -44,8 +46,9 @@ internal fun PlaybackLoadingDialog(
     waitingForTail: Boolean,
     onCancel: () -> Unit,
 ) {
-    Dialog(
+    TvDialog(
         onDismissRequest = onCancel,
+        interceptBackHold = false,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
         PlaybackLoadingPanel(
@@ -84,7 +87,7 @@ internal fun PlaybackLoadingPanel(
         modifier = Modifier.widthIn(max = 568.dp).fillMaxWidth(0.92f),
         shape = RoundedCornerShape(22.dp),
         color = colors.backgroundSurface,
-        border = BorderStroke(1.dp, colors.panelBorder),
+        border = BorderStroke(PanelBorderWidth, colors.panelBorder),
     ) {
         Column(
             Modifier.padding(horizontal = 26.dp, vertical = 22.dp),
@@ -134,7 +137,7 @@ private fun VideoHeading(heading: PlaybackHeading, fileBytes: Long?) {
                 Text(
                     quality,
                     Modifier.widthIn(max = 130.dp)
-                        .background(colors.accent.copy(alpha = 0.12f), RoundedCornerShape(8.dp))
+                        .background(colors.accent.copy(alpha = 0.12f), LostFilmShapes.Small)
                         .padding(horizontal = 10.dp, vertical = 4.dp),
                     color = colors.accent,
                     fontSize = 15.sp,
@@ -251,7 +254,7 @@ private fun TransferStats(stats: StreamProgress.Stats?) {
         stringResource(R.string.playback_speed_value, formatBytes(it))
     }
     Row(
-        Modifier.fillMaxWidth().background(colors.panelSurface, RoundedCornerShape(12.dp))
+        Modifier.fillMaxWidth().background(colors.panelSurface, LostFilmShapes.Medium)
             .padding(horizontal = 16.dp, vertical = 14.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {

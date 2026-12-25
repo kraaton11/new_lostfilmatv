@@ -2,6 +2,8 @@ package com.kraat.lostfilmnewtv.data.repository
 
 import android.util.Log
 import android.util.LruCache
+import com.kraat.lostfilmnewtv.AppStrings
+import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.data.db.ReleaseDao
 import com.kraat.lostfilmnewtv.data.db.ReleaseDetailsEntity
 import com.kraat.lostfilmnewtv.data.mirror.LostFilmBaseUrl
@@ -34,14 +36,22 @@ private fun seriesFavoritePageRegex(baseUrl: String) =
     Regex("""${Regex.escape(baseUrl)}/series/([^/]+)/season_\d+/episode_\d+/?""")
 
 internal class ReleaseDetailsLoader(
-    private val httpClient: LostFilmHttpClient,
+    private val strings: AppStrings,
+    source: Source,
     private val releaseDao: ReleaseDao,
     private val detailsParser: LostFilmDetailsParser,
-    private val mirror: LostFilmBaseUrl,
-    private val hasAuthenticatedSession: suspend () -> Boolean,
     private val clock: () -> Long,
     private val cleanupExpiredDataIfNeeded: suspend () -> Unit,
 ) {
+    class Source(
+        val httpClient: LostFilmHttpClient,
+        val mirror: LostFilmBaseUrl,
+        val hasAuthenticatedSession: suspend () -> Boolean,
+    )
+
+    private val httpClient = source.httpClient
+    private val mirror = source.mirror
+    private val hasAuthenticatedSession = source.hasAuthenticatedSession
     private val torrents = ReleaseTorrentLoader(
         httpClient,
         releaseDao,
@@ -254,7 +264,10 @@ internal class ReleaseDetailsLoader(
             isStale = true,
         )
     } else {
-        DetailsResult.Error(detailsUrl = url, message = failure.message ?: "Unable to load details")
+        DetailsResult.Error(
+            detailsUrl = url,
+            message = strings.loadError(failure, R.string.details_load_failed),
+        )
     }
 
     suspend fun loadFeedPreview(detailsUrl: String): ReleaseDetails? {

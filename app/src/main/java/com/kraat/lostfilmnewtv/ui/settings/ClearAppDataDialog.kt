@@ -1,9 +1,5 @@
 package com.kraat.lostfilmnewtv.ui.settings
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -15,12 +11,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.ui.components.TvDialog
-import com.kraat.lostfilmnewtv.ui.components.tvPanelSurface
+import com.kraat.lostfilmnewtv.ui.components.TvDialogPanel
+import com.kraat.lostfilmnewtv.ui.components.TvErrorPanel
 import com.kraat.lostfilmnewtv.ui.home.requestFocusWhenReady
-import com.kraat.lostfilmnewtv.ui.theme.LostFilmTypography
 import com.kraat.lostfilmnewtv.ui.theme.TextPrimary
 
 @Composable
@@ -29,25 +24,14 @@ internal fun ClearAppDataDialog(onConfirm: () -> Boolean, onDismiss: () -> Unit)
         val cancel = remember { FocusRequester() }
         var failed by remember { mutableStateOf(false) }
         LaunchedEffect(failed) { requestFocusWhenReady(cancel) }
-        Column(
-            modifier = Modifier.width(400.dp).tvPanelSurface(gradient = true).padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+        TvDialogPanel(
+            title = stringResource(R.string.settings_clear_app_data_title),
         ) {
-            Text(
-                stringResource(R.string.settings_clear_app_data_title),
-                color = TextPrimary,
-                style = LostFilmTypography.PanelTitle,
-            )
-            Text(
-                stringResource(
-                    if (failed) {
-                        R.string.settings_clear_app_data_failed
-                    } else {
-                        R.string.settings_clear_app_data_warning
-                    },
-                ),
-                color = TextPrimary,
-            )
+            if (failed) {
+                TvErrorPanel(stringResource(R.string.settings_clear_app_data_failed))
+            } else {
+                Text(stringResource(R.string.settings_clear_app_data_warning), color = TextPrimary)
+            }
             SettingsRowButton(
                 title = stringResource(
                     if (failed) R.string.action_close else R.string.action_cancel,

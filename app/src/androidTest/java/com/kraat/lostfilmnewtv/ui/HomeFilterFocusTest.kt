@@ -28,7 +28,6 @@ import com.kraat.lostfilmnewtv.ui.home.posterTag
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmTheme
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
-import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -84,19 +83,12 @@ class HomeFilterFocusTest {
     }
 
     @Test
-    fun backDuringFilterReload_opensMenuAndKeepsActivityAlive() {
-        openHome(ReleaseWatchFilter.All)
+    fun blueButtonDoesNotChangeNewFilterAndKeepsCardFocused() {
+        openHome()
         send(KeyEvent.KEYCODE_PROG_BLUE)
-        compose.waitForIdle()
-        assertEquals(HomeModeContentState.Loading, feed.state.newFavoritesStatus)
-        first.assertDoesNotExist()
-        focus("loading")
-        systemBack()
-        assertMenu()
-        compose.runOnUiThread { feed.completeFavorites() }
+        assertEquals(emptyList<String>(), feed.changes)
         first.assertIsDisplayed()
-        checkLateFocus()
-        assertMenu()
+        first.assertIsFocused()
     }
 
     @Test
@@ -229,17 +221,6 @@ private class FilterFeed {
         Log.i("HomeFilterFocus", "filter=$filter")
         state = state.copy(
             newReleaseFilter = filter,
-            newFavoritesStatus = HomeModeContentState.Loading.takeIf {
-                filter == ReleaseWatchFilter.Favorites
-            },
-        )
-    }
-
-    fun completeFavorites() {
-        state = state.copy(
-            newFavoritesStatus = null,
-            favoriteSeriesPaths = setOf("/series/A"),
-            newFavoritesToday = LocalDate.of(2026, 3, 14),
         )
     }
 }

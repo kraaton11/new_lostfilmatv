@@ -1,12 +1,8 @@
 package com.kraat.lostfilmnewtv.ui.settings
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -22,11 +18,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -37,17 +35,15 @@ import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeClient
 import com.kraat.lostfilmnewtv.platform.torrserve.parseServerAddress
 import com.kraat.lostfilmnewtv.ui.home.requestFocusWhenReady
 import com.kraat.lostfilmnewtv.ui.theme.HomeAccentGold
-import com.kraat.lostfilmnewtv.ui.theme.HomePanelSurface
 import com.kraat.lostfilmnewtv.ui.theme.LocalLostFilmColors
-import com.kraat.lostfilmnewtv.ui.theme.LostFilmShapes
 
-private val SettingsUiState.needsCredentials: Boolean
+internal val SettingsUiState.needsCredentials: Boolean
     get() = TorrServeClient.MATRIX in installedClients ||
         showMatrixCredentials ||
         torrServeLogin.isNotEmpty() ||
         torrServePassword.isNotEmpty()
 
-private val SettingsUiState.showSpeedTest: Boolean
+internal val SettingsUiState.showSpeedTest: Boolean
     get() = isTorrServeConnected && showMatrixCredentials
 
 @Composable
@@ -60,100 +56,298 @@ internal fun TorrServeSettingsSection(
     contentRequesters: Map<String, FocusRequester>,
     onActionFocused: (SettingsFocusTarget) -> Unit,
 ) {
-    val serverAddress =
-        remember(state.torrServeBaseUrl) { parseServerAddress(state.torrServeBaseUrl) }
-    val warnHttp = serverAddress?.externalHttp == true && !state.torrServeUpgradedToHttps
-    val showCredentials = state.needsCredentials
-    SettingsOptionsSection {
-        SettingsGroupLabel("TorrServe · MatriX / SiLO", HomeAccentGold)
-        val enterAddressText = stringResource(R.string.settings_torrserve_enter_address)
-        SettingsOverviewCard(
-            title = serverAddress?.baseUrl ?: enterAddressText,
-            tag = "settings-torrserve-overview",
-            modifier = Modifier.background(HomePanelSurface, LostFilmShapes.Medium).padding(8.dp),
-        ) {
-            ServerStatus(
-                state,
-                serverAddress?.baseUrl?.startsWith("https://") == true,
-                warnHttp && !expanded,
-            )
-            val check = SettingsFocusTarget.TorrServeCheck
-            val matrix = state.showSpeedTest
-            val speed = SettingsFocusTarget.MatrixSpeed
-            val history = SettingsFocusTarget.SaveTorrents
-            val afterHistory = if (matrix) speed else check
-            val clearPosition = SettingsFocusTarget.ClearPosition
-            SettingsRowButton(
-                title = stringResource(R.string.settings_save_torrents),
-                description = stringResource(
-                    if (state.saveTorrents) {
-                        R.string.settings_save_torrents_enabled_desc
-                    } else {
-                        R.string.settings_save_torrents_disabled_desc
-                    },
-                ),
-                value = "",
-                toggle = true,
-                isSelected = state.saveTorrents,
-                onClick = actions.onToggleSaveTorrents,
-                tag = history.toTag(),
-                onFocused = { onActionFocused(history) },
-                modifier = Modifier
-                    .focusRequester(contentRequesters.getValue(history.toTag()))
-                    .focusProperties {
-                        left = railRequester
-                        up = contentRequesters.getValue(clearPosition.toTag())
-                        down = contentRequesters.getValue(afterHistory.toTag())
-                    },
-            )
-            if (state.isTorrServeClientAvailable == false && !state.isTorrServeConnected) {
-                SettingsOverviewValue(
-                    text = stringResource(R.string.settings_torrserve_client_unavailable_value),
-                )
-            }
-            if (!expanded && state.hasUnsavedTorrServeChanges) {
-                SettingsOverviewValue(text = stringResource(R.string.settings_unsaved_changes))
-            }
-            if (matrix) {
-                key(state.torrServeBaseUrl, state.torrServeLogin, state.torrServePassword) {
-                    SpeedButton(
-                        actions,
-                        { onActionFocused(speed) },
-                        Modifier.focusRequester(contentRequesters.getValue(speed.toTag()))
-                            .focusProperties {
-                                left = railRequester
-                                up = contentRequesters.getValue(history.toTag())
-                                down = contentRequesters.getValue(check.toTag())
-                            },
-                    )
-                }
-            }
-            ServerButtons(
-                if (matrix) speed else history,
-                actions,
-                expanded,
-                onExpandedChange,
-                railRequester,
-                contentRequesters,
-                onActionFocused,
-            )
-        }
-        if (expanded) {
-            ServerFields(
-                state,
-                actions,
-                showCredentials,
-                warnHttp,
-                railRequester,
-                contentRequesters,
-                onActionFocused,
-            )
+    val form = ServerForm(
+        state,
+        actions,
+        expanded,
+        railRequester,
+        contentRequesters,
+        onActionFocused,
+    )
+    var showPassword by remember(form.credentials) { mutableStateOf(false) }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { showPassword = false }
+    SettingsOptionGroup {
+        form.Address()
+        form.Credentials(onExpandedChange, showPassword) { showPassword = !showPassword }
+        form.SaveActions { showPassword = false }
+        form.ServerOptions()
+    }
+}
+
+private class ServerForm(
+    val state: SettingsUiState,
+    val actions: SettingsActions,
+    val expanded: Boolean,
+    val railRequester: FocusRequester,
+    val contentRequesters: Map<String, FocusRequester>,
+    val onActionFocused: (SettingsFocusTarget) -> Unit,
+) {
+    fun requester(target: SettingsFocusTarget) = contentRequesters.getValue(target.toTag())
+    val phone = SettingsFocusTarget.TorrServePhoneAddress
+    val check = SettingsFocusTarget.TorrServeCheck
+    val address = SettingsFocusTarget.TorrServeBaseUrl
+    val configure = SettingsFocusTarget.TorrServeConfigure
+    val login = SettingsFocusTarget.TorrServeLogin
+    val password = SettingsFocusTarget.TorrServePassword
+    val visibility = SettingsFocusTarget.TorrServePasswordVisibility
+    val save = SettingsFocusTarget.TorrServeSave
+    val cancel = SettingsFocusTarget.ServerCancel
+    val history = SettingsFocusTarget.SaveTorrents
+    val speed = SettingsFocusTarget.MatrixSpeed
+    val reset = SettingsFocusTarget.TorrServeReset
+    val credentials = expanded && state.needsCredentials
+    val afterAddress = if (state.needsCredentials) configure else save
+    val beforeSave = when {
+        credentials -> visibility
+        state.needsCredentials -> configure
+        else -> address
+    }
+
+    fun Modifier.route(
+        target: SettingsFocusTarget,
+        previous: SettingsFocusTarget?,
+        next: SettingsFocusTarget?,
+    ) = focusRequester(requester(target)).focusProperties {
+        left = railRequester
+        up = previous?.let(::requester) ?: FocusRequester.Cancel
+        down = next?.let(::requester) ?: FocusRequester.Cancel
+    }
+
+    fun Modifier.field(
+        target: SettingsFocusTarget,
+        previous: SettingsFocusTarget,
+        next: SettingsFocusTarget,
+    ) = focusRequester(requester(target)).onPreviewKeyEvent { event ->
+        if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+        when (event.key) {
+            Key.DirectionUp -> requester(previous).requestFocus()
+            Key.DirectionDown -> requester(next).requestFocus()
+            else -> false
         }
     }
 }
 
 @Composable
-private fun ServerStatus(state: SettingsUiState, secure: Boolean, warnHttp: Boolean) {
+private fun ServerForm.Address() {
+    val serverAddress =
+        remember(state.torrServeBaseUrl) { parseServerAddress(state.torrServeBaseUrl) }
+    val warnHttp = serverAddress?.externalHttp == true && !state.torrServeUpgradedToHttps
+    val saved = state.savedServerAddress.ifBlank { serverAddress?.baseUrl.orEmpty() }
+    val overview = remember { BringIntoViewRequester() }
+    var checking by remember { mutableStateOf(false) }
+    LaunchedEffect(checking, state.torrServeStatusText) {
+        if (checking) overview.bringIntoView()
+    }
+    Row(
+        Modifier.bringIntoViewRequester(overview).testTag("settings-torrserve-overview"),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ServerStatus(state, serverAddress?.baseUrl?.startsWith("https://") == true)
+        if (saved.isNotBlank() && !state.hasUnsavedTorrServeChanges) {
+            SettingsOverviewValue(saved)
+        }
+    }
+    if (saved.isNotBlank() && state.hasUnsavedTorrServeChanges) {
+        SettingsOverviewValue(stringResource(R.string.settings_saved_address, saved))
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        SettingsRowButton(
+            stringResource(R.string.settings_torrserve_from_phone),
+            "",
+            actions.onStartPhoneAddressInput,
+            Modifier.weight(1f).route(phone, null, address),
+            tag = phone.toTag(),
+            onFocused = { onActionFocused(phone) },
+        )
+        SettingsRowButton(
+            stringResource(R.string.settings_torrserve_check_title),
+            "",
+            actions.onCheckTorrServeClick,
+            Modifier.weight(1f).onFocusChanged { checking = it.hasFocus }.focusProperties {
+                left = requester(phone)
+                right = FocusRequester.Cancel
+            }.route(check, null, address),
+            tag = check.toTag(),
+            onFocused = { onActionFocused(check) },
+        )
+    }
+    // После раскрытия формы Android должен получить новое действие IME (Next вместо Done).
+    key(expanded) {
+        SettingsTextField(
+            value = state.torrServeBaseUrl,
+            onValueChange = actions.onTorrServeBaseUrlChanged,
+            label = stringResource(R.string.settings_torrserve_address_label),
+            tag = address.toTag(),
+            rail = railRequester,
+            nextField = if (credentials) requester(login) else null,
+            onFocused = { onActionFocused(address) },
+            modifier = Modifier.field(address, phone, afterAddress),
+        )
+    }
+    if (warnHttp) {
+        SettingsOverviewValue(stringResource(R.string.torr_http_warning), HomeAccentGold)
+    }
+}
+
+@Composable
+private fun ServerForm.Credentials(
+    onExpandedChange: (Boolean) -> Unit,
+    showPassword: Boolean,
+    toggle: () -> Unit,
+) {
+    var focusLogin by remember { mutableStateOf(false) }
+    val received = state.phoneAddressSection == SettingsSection.TORRSERVE &&
+        state.phoneAddressInput == PhoneAddressInput.Received
+    LaunchedEffect(received, focusLogin) {
+        if (received) {
+            requestFocusWhenReady(requester(save))
+            actions.onClosePhoneAddressInput()
+        } else if (focusLogin && credentials) {
+            requestFocusWhenReady(requester(login))
+        }
+        focusLogin = false
+    }
+    if (state.needsCredentials) {
+        SettingsRowButton(
+            stringResource(R.string.settings_credentials),
+            if (expanded) "−" else "+",
+            {
+                focusLogin = !expanded
+                onExpandedChange(!expanded)
+            },
+            Modifier.route(configure, address, if (expanded) login else save),
+            tag = configure.toTag(),
+            onFocused = { onActionFocused(configure) },
+        )
+    }
+    if (credentials) {
+        SettingsTextField(
+            value = state.torrServeLogin,
+            onValueChange = actions.onTorrServeLoginChanged,
+            label = stringResource(R.string.settings_torrserve_login_label),
+            tag = login.toTag(),
+            rail = railRequester,
+            isLogin = true,
+            nextField = requester(password),
+            onFocused = { onActionFocused(login) },
+            modifier = Modifier.field(login, configure, password),
+        )
+        SettingsTextField(
+            value = state.torrServePassword,
+            onValueChange = actions.onTorrServePasswordChanged,
+            label = stringResource(R.string.settings_torrserve_password_label),
+            tag = password.toTag(),
+            rail = railRequester,
+            onFocused = { onActionFocused(password) },
+            modifier = Modifier.field(password, login, visibility),
+            isPassword = true,
+            showPassword = showPassword,
+        )
+        SettingsRowButton(
+            stringResource(R.string.settings_torrserve_show_password),
+            "",
+            toggle,
+            Modifier.route(visibility, password, save),
+            toggle = true,
+            isSelected = showPassword,
+            tag = visibility.toTag(),
+            onFocused = { onActionFocused(visibility) },
+        )
+    }
+}
+
+@Composable
+private fun ServerForm.SaveActions(hidePassword: () -> Unit) {
+    var saving by remember { mutableStateOf(false) }
+    val saveArea = remember { BringIntoViewRequester() }
+    LaunchedEffect(saving, state.torrServeStatusText, state.savingServer) {
+        if (saving) saveArea.bringIntoView()
+    }
+    if (state.hasUnsavedTorrServeChanges) {
+        SettingsOverviewValue(stringResource(R.string.settings_unsaved_changes))
+    }
+    Row(
+        Modifier.bringIntoViewRequester(saveArea),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        SettingsRowButton(
+            title = stringResource(R.string.settings_action_save),
+            description = when {
+                state.savingServer -> stringResource(R.string.settings_saving)
+                saving -> state.serverWriteError ?: state.torrServeStatusText
+                else -> null
+            },
+            value = "",
+            onClick = {
+                hidePassword()
+                saving = true
+                actions.onSaveTorrServeClick()
+            },
+            tag = save.toTag(),
+            onFocused = { onActionFocused(save) },
+            modifier = Modifier.weight(1f)
+                .onFocusChanged { if (!it.hasFocus) saving = false }
+                .route(save, beforeSave, history),
+        )
+        SettingsRowButton(
+            stringResource(R.string.settings_undo),
+            "",
+            {
+                hidePassword()
+                actions.onCancelServer()
+            },
+            Modifier.weight(1f).focusProperties {
+                left = requester(save)
+            }.route(cancel, beforeSave, history),
+            tag = cancel.toTag(),
+            onFocused = { onActionFocused(cancel) },
+        )
+    }
+}
+
+@Composable
+private fun ServerForm.ServerOptions() {
+    var confirm by remember { mutableStateOf(false) }
+    if (confirm) {
+        SettingsConfirmation(
+            stringResource(R.string.settings_reset_prompt),
+            stringResource(R.string.settings_action_reset),
+            { confirm = false },
+            actions.onResetTorrServeClick,
+        )
+    }
+    SettingsRowButton(
+        stringResource(R.string.settings_save_torrents),
+        "",
+        actions.onToggleSaveTorrents,
+        Modifier.route(history, save, if (state.showSpeedTest) speed else reset),
+        toggle = true,
+        isSelected = state.saveTorrents,
+        tag = history.toTag(),
+        onFocused = { onActionFocused(history) },
+    )
+    if (state.showSpeedTest) {
+        key(state.torrServeBaseUrl, state.torrServeLogin, state.torrServePassword) {
+            SpeedButton(actions, { onActionFocused(speed) }, Modifier.route(speed, history, reset))
+        }
+    }
+    if (state.isTorrServeClientAvailable == false && !state.isTorrServeConnected) {
+        SettingsOverviewValue(stringResource(R.string.settings_torrserve_client_unavailable_value))
+    }
+    PlaybackReadiness()
+    SettingsRowButton(
+        stringResource(R.string.settings_reset_server),
+        "",
+        { confirm = true },
+        Modifier.route(reset, if (state.showSpeedTest) speed else history, null),
+        tag = reset.toTag(),
+        onFocused = { onActionFocused(reset) },
+    )
+}
+
+@Composable
+private fun ServerStatus(state: SettingsUiState, secure: Boolean) {
     val colors = LocalLostFilmColors.current
     val statusColor = when {
         state.isTorrServeConnected -> colors.statusSuccess
@@ -176,7 +370,13 @@ private fun ServerStatus(state: SettingsUiState, secure: Boolean, warnHttp: Bool
             state.isTorrServeConnected -> connectedText
             else -> uncheckedText
         }
-        SettingsOverviewValue(text = status)
+        SettingsOverviewValue(
+            if (state.hasUnsavedTorrServeChanges) {
+                stringResource(R.string.settings_draft_check, status)
+            } else {
+                status
+            },
+        )
         if (state.isTorrServeConnected && state.torrServeUpgradedToHttps) {
             SettingsOverviewValue(stringResource(R.string.torr_https_upgrade), colors.statusSuccess)
         } else if (state.isTorrServeConnected && secure) {
@@ -184,8 +384,6 @@ private fun ServerStatus(state: SettingsUiState, secure: Boolean, warnHttp: Bool
                 stringResource(R.string.torr_https_connected),
                 colors.statusSuccess,
             )
-        } else if (warnHttp) {
-            SettingsOverviewValue(stringResource(R.string.torr_http_short), HomeAccentGold)
         }
     }
 }
@@ -219,229 +417,14 @@ private fun SpeedButton(actions: SettingsActions, focused: () -> Unit, modifier:
 }
 
 @Composable
-private fun ServerButtons(
-    history: SettingsFocusTarget,
-    actions: SettingsActions,
-    expanded: Boolean,
-    onExpandedChange: (Boolean) -> Unit,
-    railRequester: FocusRequester,
-    contentRequesters: Map<String, FocusRequester>,
-    onActionFocused: (SettingsFocusTarget) -> Unit,
-) {
-    fun requester(target: SettingsFocusTarget) = contentRequesters.getValue(target.toTag())
-
-    val phone = SettingsFocusTarget.TorrServePhoneAddress
-    val configure = SettingsFocusTarget.TorrServeConfigure
-    val check = SettingsFocusTarget.TorrServeCheck
-    val address = SettingsFocusTarget.TorrServeBaseUrl
-
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        SettingsRowButton(
-            title = stringResource(R.string.settings_torrserve_check_title),
-            value = "",
-            onClick = actions.onCheckTorrServeClick,
-            tag = check.toTag(),
-            onFocused = { onActionFocused(check) },
-            modifier = Modifier.weight(
-                1f,
-            ).focusRequester(requester(check)).focusProperties {
-                up = requester(history)
-                down = if (expanded) requester(address) else FocusRequester.Cancel
-                left = railRequester
-                right = requester(phone)
-            },
-        )
-        SettingsRowButton(
-            title = stringResource(R.string.settings_torrserve_from_phone),
-            value = "",
-            onClick = actions.onStartPhoneAddressInput,
-            tag = phone.toTag(),
-            onFocused = { onActionFocused(phone) },
-            modifier = Modifier.weight(
-                1f,
-            ).focusRequester(requester(phone)).focusProperties {
-                up = requester(history)
-                down = if (expanded) requester(address) else FocusRequester.Cancel
-                left = requester(check)
-                right = requester(configure)
-            },
-        )
-        SettingsRowButton(
-            title = stringResource(
-                if (expanded) {
-                    R.string.settings_torrserve_collapse
-                } else {
-                    R.string.settings_torrserve_configure
-                },
-            ),
-            value = "",
-            onClick = {
-                requester(configure).requestFocus()
-                onExpandedChange(!expanded)
-            },
-            tag = configure.toTag(),
-            onFocused = { onActionFocused(configure) },
-            modifier = Modifier.weight(
-                1f,
-            ).focusRequester(requester(configure)).focusProperties {
-                up = requester(history)
-                down = if (expanded) requester(address) else FocusRequester.Cancel
-                left = requester(phone)
-                right = FocusRequester.Cancel
-            },
-        )
-    }
-}
-
-private val SettingsUiState.receivedTorrServeAddress: Boolean
-    get() = phoneAddressSection == SettingsSection.PLAYBACK &&
-        phoneAddressInput == PhoneAddressInput.Received
-
-@Composable
-private fun ServerFields(
-    state: SettingsUiState,
-    actions: SettingsActions,
-    showCredentials: Boolean,
-    warnHttp: Boolean,
-    railRequester: FocusRequester,
-    contentRequesters: Map<String, FocusRequester>,
-    onActionFocused: (SettingsFocusTarget) -> Unit,
-) {
-    fun requester(target: SettingsFocusTarget) = contentRequesters.getValue(target.toTag())
-
-    val configure = SettingsFocusTarget.TorrServeConfigure
-    val address = SettingsFocusTarget.TorrServeBaseUrl
-    val login = SettingsFocusTarget.TorrServeLogin
-    val password = SettingsFocusTarget.TorrServePassword
-    val visibility = SettingsFocusTarget.TorrServePasswordVisibility
-    val save = SettingsFocusTarget.TorrServeSave
-    val reset = SettingsFocusTarget.TorrServeReset
-    val lastField = if (showCredentials) visibility else address
-
-    fun fieldFocus(
-        target: SettingsFocusTarget,
-        previous: SettingsFocusTarget,
-        next: SettingsFocusTarget,
-    ) = Modifier.focusRequester(requester(target)).onPreviewKeyEvent { event ->
-        if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-        when (event.key) {
-            Key.DirectionUp -> requester(previous).requestFocus()
-            Key.DirectionDown -> requester(next).requestFocus()
-            else -> false
-        }
-    }
-
-    val focusSaveAfterPhoneInput = state.receivedTorrServeAddress
-    var showPassword by remember { mutableStateOf(false) }
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { showPassword = false }
-    val addressVisibility = remember { BringIntoViewRequester() }
-    val saveVisibility = remember { BringIntoViewRequester() }
-    LaunchedEffect(focusSaveAfterPhoneInput) {
-        if (focusSaveAfterPhoneInput) {
-            saveVisibility.bringIntoView()
-            requestFocusWhenReady(requester(save))
-            actions.onClosePhoneAddressInput()
-        }
-    }
-    LaunchedEffect(addressVisibility, warnHttp) {
-        if (!focusSaveAfterPhoneInput) addressVisibility.bringIntoView()
-    }
-    Column(
-        modifier = Modifier.focusGroup(),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Column(
-            modifier = Modifier.bringIntoViewRequester(addressVisibility),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            SettingsTextField(
-                value = state.torrServeBaseUrl,
-                onValueChange = actions.onTorrServeBaseUrlChanged,
-                label = stringResource(R.string.settings_torrserve_address_label),
-                tag = address.toTag(),
-                onFocused = { onActionFocused(address) },
-                modifier = fieldFocus(
-                    address,
-                    configure,
-                    if (showCredentials) login else save,
-                ),
-            )
-            if (warnHttp) {
-                SettingsOverviewValue(stringResource(R.string.torr_http_warning), HomeAccentGold)
-            }
-        }
-        if (showCredentials) {
-            SettingsTextField(
-                value = state.torrServeLogin,
-                onValueChange = actions.onTorrServeLoginChanged,
-                label = stringResource(R.string.settings_torrserve_login_label),
-                tag = login.toTag(),
-                onFocused = { onActionFocused(login) },
-                modifier = fieldFocus(login, address, password),
-            )
-            SettingsTextField(
-                value = state.torrServePassword,
-                onValueChange = actions.onTorrServePasswordChanged,
-                label = stringResource(R.string.settings_torrserve_password_label),
-                tag = password.toTag(),
-                onFocused = { onActionFocused(password) },
-                modifier = fieldFocus(password, login, visibility),
-                isPassword = true,
-                showPassword = showPassword,
-            )
-            SettingsRowButton(
-                title = stringResource(R.string.settings_torrserve_show_password),
-                value = "",
-                toggle = true,
-                isSelected = showPassword,
-                onClick = { showPassword = !showPassword },
-                tag = visibility.toTag(),
-                onFocused = { onActionFocused(visibility) },
-                modifier = Modifier.focusRequester(requester(visibility)).focusProperties {
-                    up = requester(password)
-                    down = requester(save)
-                    left = railRequester
-                },
-            )
-        }
-        if (state.hasUnsavedTorrServeChanges) {
-            SettingsOverviewValue(text = stringResource(R.string.settings_unsaved_changes))
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            SettingsRowButton(
-                title = stringResource(R.string.settings_action_save),
-                description = stringResource(R.string.settings_torrserve_save_desc),
-                value = "",
-                onClick = {
-                    showPassword = false
-                    actions.onSaveTorrServeClick()
-                },
-                tag = save.toTag(),
-                onFocused = { onActionFocused(save) },
-                modifier = Modifier.weight(1f).bringIntoViewRequester(saveVisibility)
-                    .focusRequester(requester(save)).focusProperties {
-                        up = requester(lastField)
-                        left = railRequester
-                        right = requester(reset)
-                    },
-            )
-            SettingsRowButton(
-                title = stringResource(R.string.settings_action_reset),
-                description = stringResource(R.string.settings_torrserve_reset_desc),
-                value = "",
-                onClick = {
-                    showPassword = false
-                    actions.onResetTorrServeClick()
-                },
-                tag = reset.toTag(),
-                onFocused = { onActionFocused(reset) },
-                modifier = Modifier.weight(
-                    1f,
-                ).focusRequester(requester(reset)).focusProperties {
-                    up = requester(lastField)
-                    left = requester(save)
-                },
-            )
-        }
+internal fun SettingsUiState.serverSummary(): String {
+    val address = savedServerAddress.substringAfter("://")
+    return when {
+        hasUnsavedTorrServeChanges -> stringResource(R.string.settings_unsaved_changes)
+        isCheckingTorrServe -> stringResource(R.string.torr_checking)
+        showSpeedTest -> stringResource(R.string.torr_matrix_connected)
+        isTorrServeConnected -> stringResource(R.string.settings_torrserve_connected)
+        torrServeStatusText != null -> stringResource(R.string.torr_check_failed)
+        else -> address.ifBlank { stringResource(R.string.settings_torrserve_address_unchecked) }
     }
 }

@@ -68,11 +68,10 @@ class LostFilmRepositoryImpl(
         seriesCatalogParser, hasAuthenticatedSession, clock, ::cleanupExpiredDataIfNeeded,
     )
     private val detailsLoader = ReleaseDetailsLoader(
-        httpClient,
+        strings,
+        ReleaseDetailsLoader.Source(httpClient, mirror, hasAuthenticatedSession),
         releaseDao,
         detailsParser,
-        mirror,
-        hasAuthenticatedSession,
         clock,
         ::cleanupExpiredDataIfNeeded,
     )

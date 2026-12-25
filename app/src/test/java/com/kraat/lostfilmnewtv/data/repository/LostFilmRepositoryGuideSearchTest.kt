@@ -79,7 +79,7 @@ class LostFilmRepositoryGuideSearchTest : LostFilmRepositoryTestBase() {
             "https://www.lostfilm.today/series/Ted/season_2/episode_8/",
         )
 
-        assertEquals(SeriesGuideResult.Error("offline"), result)
+        assertEquals(SeriesGuideResult.Error("Не удалось загрузить гид по сериям"), result)
     }
 
     @Test
@@ -246,7 +246,7 @@ class LostFilmRepositoryGuideSearchTest : LostFilmRepositoryTestBase() {
         assertEquals(
             SearchResultsResult.Error(
                 query = "dragon",
-                message = "offline",
+                message = "Не удалось выполнить поиск",
             ),
             result,
         )

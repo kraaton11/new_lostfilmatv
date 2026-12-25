@@ -77,6 +77,7 @@ class SettingsServerSectionTest {
                 )
             }
         }
+        composeRule.onNodeWithTag("settings-custom-mirror").performScrollTo().performClick()
     }
 
     @Test

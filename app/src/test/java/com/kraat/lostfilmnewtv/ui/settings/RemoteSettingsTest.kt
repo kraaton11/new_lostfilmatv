@@ -1,0 +1,284 @@
+package com.kraat.lostfilmnewtv.ui.settings
+
+import androidx.activity.ComponentActivity
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isFocused
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
+import com.kraat.lostfilmnewtv.R
+import com.kraat.lostfilmnewtv.ui.theme.AppTheme
+import com.kraat.lostfilmnewtv.ui.theme.LostFilmTheme
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "ru-w960dp-h540dp-land-hdpi")
+class RemoteSettingsTest {
+    @get:Rule
+    val rule = createAndroidComposeRule<ComponentActivity>()
+
+    private val state = mutableStateOf(SettingsUiState())
+    private val check = "settings-action-check-updates"
+    private val install = "settings-install-update"
+    private val manual = "settings-update-mode-manual"
+    private val speed = "settings-matrix-speed"
+    private val server = "settings-torrserve-check"
+    private val clear = "settings-clear-position"
+
+    private fun focused(tag: String) = rule.onNodeWithTag(tag).assertIsDisplayed().assertIsFocused()
+
+    private fun press(key: Key) {
+        rule.onNode(isFocused()).assertIsDisplayed().performKeyInput { pressKey(key) }
+    }
+
+    private fun enter(section: SettingsSection) {
+        state.value = SettingsUiState(
+            currentSection = section,
+            isTorrServeConnected = true,
+            showMatrixCredentials = true,
+            installUrl = "https://example.test/app",
+        )
+        rule.setContent {
+            LostFilmTheme {
+                SettingsScreen(
+                    state.value,
+                    SettingsActions(
+                        onQualitySelected = {},
+                        onSaveTorrServeClick = {
+                            state.value = state.value.copy(
+                                torrServeStatusText = "Некорректный адрес",
+                                isTorrServeConnected = false,
+                            )
+                        },
+                        onChannelModeSelected = {},
+                        onUpdateModeSelected = {},
+                        onCheckForUpdatesClick = {
+                            state.value = state.value.copy(isCheckingForUpdates = true)
+                        },
+                        onInstallUpdateClick = {
+                            state.value = state.value.copy(isDownloadingUpdate = true)
+                        },
+                    ),
+                )
+            }
+        }
+        focused(section.tag)
+        press(Key.DirectionRight)
+    }
+
+    private fun downTo(tag: String) {
+        repeat(12) {
+            val matches = rule.onAllNodes(hasTestTag(tag) and isFocused())
+            if (matches.fetchSemanticsNodes().isNotEmpty()) {
+                focused(tag)
+                return
+            }
+            press(Key.DirectionDown)
+        }
+        focused(tag)
+    }
+
+    @Test
+    fun disabledInstallDoesNotStealRailFocus() {
+        enter(SettingsSection.UPDATES)
+        downTo(install)
+        press(Key.DirectionLeft)
+        rule.runOnIdle { state.value = state.value.copy(isDownloadingUpdate = true) }
+        focused(SettingsSection.UPDATES.tag)
+        press(Key.DirectionRight)
+        focused(check)
+        press(Key.DirectionLeft)
+        focused(SettingsSection.UPDATES.tag)
+    }
+
+    @Test
+    fun saveErrorRemainsVisible() {
+        enter(SettingsSection.TORRSERVE)
+        downTo("settings-torrserve-configure")
+        press(Key.DirectionCenter)
+        downTo("settings-torrserve-save")
+        press(Key.DirectionCenter)
+        rule.onNode(hasTestTag("settings-torrserve-save") and hasText("Некорректный адрес"))
+            .assertIsFocused().assertIsDisplayed()
+    }
+
+    @Test
+    fun removedLoginReturnsToAddress() {
+        enter(SettingsSection.TORRSERVE)
+        downTo("settings-torrserve-configure")
+        focused("settings-torrserve-configure")
+        press(Key.DirectionCenter)
+        focused("settings-torrserve-login")
+        rule.runOnIdle { state.value = state.value.copy(showMatrixCredentials = false) }
+        focused("settings-torrserve-base-url")
+    }
+
+    @Test
+    fun checkingWithoutInstallRestoresManualMode() {
+        enter(SettingsSection.UPDATES)
+        rule.runOnIdle { state.value = state.value.copy(installUrl = null) }
+        downTo(check)
+        press(Key.DirectionCenter)
+        focused(manual)
+        press(Key.DirectionDown)
+        focused(manual)
+    }
+
+    @Test
+    fun checkingSkipsDisabledButton() {
+        enter(SettingsSection.UPDATES)
+        downTo(check)
+        press(Key.DirectionCenter)
+        focused(install)
+        press(Key.DirectionUp)
+        focused(manual)
+        press(Key.DirectionDown)
+        focused(install)
+        rule.runOnIdle { state.value = state.value.copy(isCheckingForUpdates = false) }
+        focused(install)
+        press(Key.DirectionUp)
+        focused(check)
+    }
+
+    @Test
+    fun downloadingReturnsToCheck() {
+        enter(SettingsSection.UPDATES)
+        downTo(install)
+        press(Key.DirectionCenter)
+        focused(check)
+        press(Key.DirectionDown)
+        focused(check)
+    }
+
+    @Test
+    fun removedInstallReturnsToCheck() {
+        enter(SettingsSection.UPDATES)
+        downTo(install)
+        rule.runOnIdle { state.value = state.value.copy(installUrl = null) }
+        focused(check)
+    }
+
+    @Test
+    fun missingSpeedReturnsToServerCheck() {
+        enter(SettingsSection.TORRSERVE)
+        downTo(speed)
+        rule.runOnIdle { state.value = state.value.copy(isTorrServeConnected = false) }
+        focused(server)
+    }
+
+    @Test
+    fun missingSpeedWhileInMenu() {
+        enter(SettingsSection.TORRSERVE)
+        downTo(speed)
+        press(Key.DirectionLeft)
+        rule.runOnIdle { state.value = state.value.copy(isTorrServeConnected = false) }
+        focused(SettingsSection.TORRSERVE.tag)
+        press(Key.DirectionCenter)
+        focused(server)
+    }
+
+    @Test
+    fun clearProgressStartsOnCancel() {
+        enter(SettingsSection.PLAYBACK)
+        downTo(clear)
+        press(Key.DirectionCenter)
+        rule.onNodeWithText(rule.activity.getString(R.string.action_cancel))
+            .assertIsDisplayed().assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
+        focused(clear)
+    }
+
+    @Test
+    fun helpReturnsToOpener() {
+        enter(SettingsSection.ABOUT)
+        focused("settings-remote-help")
+        press(Key.DirectionCenter)
+        focused("remote-help-close").performKeyInput { pressKey(Key.DirectionCenter) }
+        focused("settings-remote-help")
+    }
+
+    @Test
+    fun resetFailureFocusesClose() {
+        enter(SettingsSection.ABOUT)
+        downTo("settings-clear-app-data")
+        press(Key.DirectionCenter)
+        focused("clear-app-data-cancel").performKeyInput { pressKey(Key.DirectionDown) }
+        focused("clear-app-data-confirm").performKeyInput { pressKey(Key.DirectionCenter) }
+        focused("clear-app-data-cancel").performKeyInput { pressKey(Key.DirectionCenter) }
+        focused("settings-clear-app-data")
+    }
+
+    @Test
+    fun themesAreReachable() {
+        enter(SettingsSection.INTERFACE)
+        focused("settings-theme-picker")
+        press(Key.DirectionCenter)
+        for (theme in AppTheme.entries) {
+            focused("settings-theme-${theme.storageValue}")
+                .performKeyInput { pressKey(Key.DirectionDown) }
+        }
+        focused("settings-theme-${AppTheme.entries.last().storageValue}")
+            .performKeyInput { pressKey(Key.DirectionCenter) }
+        focused("settings-theme-picker")
+    }
+
+    @Test
+    fun channelDialogRestoresFocusAndSkipsDisabledView() {
+        enter(SettingsSection.INTERFACE)
+        press(Key.DirectionDown)
+        focused("settings-home-favorites-toggle")
+        rule.runOnIdle { state.value = state.value.copy(isHomeFavoritesRailEnabled = false) }
+        press(Key.DirectionDown)
+        focused("settings-home-movies-toggle")
+        press(Key.DirectionUp)
+        focused("settings-home-favorites-toggle")
+        downTo("settings-channel-picker")
+        press(Key.DirectionCenter)
+        focused("settings-tv-channel-all-new").performKeyInput { pressKey(Key.DirectionDown) }
+        focused("settings-tv-channel-unwatched").performKeyInput { pressKey(Key.DirectionCenter) }
+        focused("settings-channel-picker")
+        press(Key.DirectionLeft)
+        focused(SettingsSection.INTERFACE.tag)
+        press(Key.DirectionRight)
+        focused("settings-channel-picker")
+    }
+
+    @Test
+    fun resetCancellationKeepsFocusOnReset() {
+        enter(SettingsSection.TORRSERVE)
+        downTo("settings-torrserve-reset")
+        press(Key.DirectionCenter)
+        rule.onNodeWithText(rule.activity.getString(R.string.action_cancel))
+            .assertIsDisplayed().assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
+        focused("settings-torrserve-reset")
+    }
+
+    @Test
+    fun switchingSectionsRestoresExpandedLogin() {
+        enter(SettingsSection.TORRSERVE)
+        downTo("settings-torrserve-configure")
+        press(Key.DirectionCenter)
+        focused("settings-torrserve-login")
+        press(Key.DirectionLeft)
+        focused(SettingsSection.TORRSERVE.tag)
+        press(Key.DirectionDown)
+        focused(SettingsSection.SOURCE.tag)
+        press(Key.DirectionCenter)
+        focused("settings-account-auth-action")
+        press(Key.DirectionLeft)
+        press(Key.DirectionUp)
+        focused(SettingsSection.TORRSERVE.tag)
+        press(Key.DirectionRight)
+        focused("settings-torrserve-login")
+    }
+}

@@ -1,9 +1,10 @@
 package com.kraat.lostfilmnewtv.ui.settings
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -17,16 +18,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.Text
 import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.ui.components.TvDialog
-import com.kraat.lostfilmnewtv.ui.components.tvPanelSurface
+import com.kraat.lostfilmnewtv.ui.components.TvDialogPanel
 import com.kraat.lostfilmnewtv.ui.home.requestFocusWhenReady
 import com.kraat.lostfilmnewtv.ui.theme.AppTheme
+import com.kraat.lostfilmnewtv.ui.theme.OptionSpacing
+import com.kraat.lostfilmnewtv.ui.theme.colors
 
 @Composable
 internal fun AppearanceSettingsSection(
@@ -49,6 +52,7 @@ internal fun AppearanceSettingsSection(
     }
 
     SettingsOptionsSection {
+        SettingsGroupLabel(stringResource(R.string.settings_design))
         SettingsRowButton(
             title = stringResource(R.string.settings_theme_pick_title),
             value = selectedTheme.label(),
@@ -91,29 +95,23 @@ private fun ThemePickerDialog(
             requestFocusWhenReady(requesters.getValue(selectedTheme))
         }
 
-        Column(
-            modifier = Modifier
-                .width(420.dp)
-                .tvPanelSurface(gradient = true)
-                .testTag("settings-theme-dialog")
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+        TvDialogPanel(
+            title = stringResource(R.string.settings_theme_picker_title),
+            modifier = Modifier.testTag("settings-theme-dialog"),
+            width = 420.dp,
+            padding = 16.dp,
         ) {
-            Text(
-                stringResource(R.string.settings_theme_picker_title),
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
             Column(
                 modifier = Modifier
                     .weight(1f, fill = false)
                     .verticalScroll(rememberScrollState())
                     .padding(4.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(OptionSpacing),
             ) {
                 AppTheme.entries.forEachIndexed { index, theme ->
                     SettingsRowButton(
                         title = theme.label(),
+                        palette = theme,
                         value = "",
                         radio = true,
                         isSelected = theme == selectedTheme,
@@ -144,4 +142,23 @@ internal fun AppTheme.label(): String = when (this) {
     AppTheme.EMERALD -> stringResource(R.string.settings_theme_emerald)
     AppTheme.RED_VELVET -> stringResource(R.string.settings_theme_red_velvet)
     AppTheme.PORCELAIN -> stringResource(R.string.settings_theme_porcelain)
+}
+
+@Composable
+internal fun ThemeSwatches(palette: AppTheme?, secondary: Color) {
+    if (palette != null) {
+        val sample = palette.colors()
+        listOf(
+            sample.backgroundPrimary,
+            sample.backgroundSurface,
+            sample.accent,
+            sample.textPrimary,
+        )
+            .forEach { color ->
+                Canvas(Modifier.size(20.dp)) {
+                    drawCircle(color, 8.dp.toPx())
+                    drawCircle(secondary, 8.dp.toPx(), style = Stroke(1.dp.toPx()))
+                }
+            }
+    }
 }

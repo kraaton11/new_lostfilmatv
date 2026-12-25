@@ -2,6 +2,7 @@ package com.kraat.lostfilmnewtv.platform.torrserve
 
 import java.io.IOException
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -26,7 +27,9 @@ class MatrixReadersTest {
             server.enqueue(MockResponse().setResponseCode(503))
             server.enqueue(reader(975))
             server.enqueue(reader(980))
-            client.awaitLastPieces(server.endpoint(), hash)
+            val trace = TorrServeTrace()
+            withContext(trace) { client.awaitLastPieces(server.endpoint(), hash) }
+            assertTrue(trace.snapshot().any { "MatriX cache: HTTP 503" in it })
             assertEquals(4, server.requestCount)
         }
     }

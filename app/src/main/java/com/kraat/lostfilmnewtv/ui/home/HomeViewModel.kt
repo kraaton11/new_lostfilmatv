@@ -16,7 +16,6 @@ import com.kraat.lostfilmnewtv.tvchannel.HomeChannelSyncManager
 import com.kraat.lostfilmnewtv.updates.AppUpdateCoordinator
 import com.kraat.lostfilmnewtv.updates.SavedAppUpdate
 import dagger.hilt.android.lifecycle.HiltViewModel
-import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -83,7 +82,8 @@ class HomeViewModel @Inject constructor(
         isSeriesModeVisible = initialSeriesModeVisible,
         isHomeMenuLabelsEnabled = initialHomeMenuLabelsEnabled,
     ).copy(
-        newReleaseFilter = preferencesStore.readReleaseFilter(HomeFeedMode.AllNew),
+        newReleaseFilter = preferencesStore.readReleaseFilter(HomeFeedMode.AllNew)
+            .takeUnless { it == ReleaseWatchFilter.Favorites } ?: ReleaseWatchFilter.All,
         showFavoriteSeries = preferencesStore.readHomeFavoriteSeriesEnabled(),
         favoriteReleaseFilter = preferencesStore.readReleaseFilter(HomeFeedMode.Favorites),
     ).updateModes(
@@ -102,8 +102,7 @@ class HomeViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(initialUiState)
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
 
-    private val focusTracker =
-        HomeFocusTracker(initialUiState, savedStateHandle, viewModelScope, ioDispatcher)
+    private val focusTracker = HomeFocusTracker(initialUiState, savedStateHandle)
     val focusState: StateFlow<HomeFocusState> = focusTracker.state
 
     private val _selectedNavItem = MutableStateFlow(NavItem.HOME)
@@ -120,9 +119,6 @@ class HomeViewModel @Inject constructor(
 
     private var started = false
     private var favoriteRequestToken = 0L
-    private enum class FeedLoad { AllNew, NewFavorites, Favorites, Movies, Series }
-
-    private val feedLoads = ConcurrentHashMap<FeedLoad, Job>()
     private val interactionCoordinator: HomeInteractionCoordinator
 
     private val feedLoader = HomeFeedLoader(
@@ -175,16 +171,12 @@ class HomeViewModel @Inject constructor(
             },
         )
         interactionCoordinator = HomeInteractionCoordinator(
-            strings = strings,
-            favoritesRepository = favoritesRepository,
             preferencesStore = preferencesStore,
             scope = viewModelScope,
             ioDispatcher = ioDispatcher,
             uiState = _uiState,
             resolveSelection = { it.resolveSelection() },
             focusTracker = focusTracker,
-            focusedItemKey = { focusState.value.selectedItemKey },
-            clock = { clock() },
             isStarted = { started },
             loadFavorites = { retain -> loadFavorites(retainVisibleItemsOnFailure = retain) },
             restartFavorites = { updateSelection ->
@@ -218,11 +210,6 @@ class HomeViewModel @Inject constructor(
             restartFavorites(updateSelection = updateSelection)
         },
         loadFirstPage = { loadPage(pageNumber = 1, isPagingRequest = false) },
-        loadNewFavoritesOnFirstStart = {
-            if (_uiState.value.newReleaseFilter == ReleaseWatchFilter.Favorites) {
-                interactionCoordinator.loadNewFavorites(firstPageLoad = feedLoads[FeedLoad.AllNew])
-            }
-        },
         loadCatalogForMode = { mode ->
             when (mode) {
                 HomeFeedMode.Movies -> catalogLoader.loadMovies(
@@ -252,7 +239,6 @@ class HomeViewModel @Inject constructor(
         loadFavorites = { pageNumber, isPagingRequest ->
             loadFavorites(pageNumber, isPagingRequest)
         },
-        loadNewFavorites = { interactionCoordinator.loadNewFavorites() },
     )
 
     private var watchedChangesJob: Job? = null
@@ -307,9 +293,6 @@ class HomeViewModel @Inject constructor(
     fun onFavoriteContentInvalidated() {
         if (!started) return
         favoriteSessionRevision = favoritesRepository.sessionRevision
-        if (_uiState.value.newReleaseFilter == ReleaseWatchFilter.Favorites) {
-            interactionCoordinator.loadNewFavorites()
-        }
         favoriteRequestToken++
         favoritesLoader.requestToken++
         catalogLoader.cancel(HomeFeedMode.Favorites)
@@ -333,9 +316,6 @@ class HomeViewModel @Inject constructor(
 
     fun onFavoriteStateChanged(detailsUrl: String, isFavorite: Boolean) {
         if (!started) return
-        if (_uiState.value.newReleaseFilter == ReleaseWatchFilter.Favorites) {
-            interactionCoordinator.loadNewFavorites()
-        }
         _uiState.update { state ->
             if (state.showFavoriteSeries) return@update state
             val updatedFavoriteItems = applyOptimisticFavoriteChange(

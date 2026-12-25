@@ -204,3 +204,9 @@ internal val DetailsStatusError: Color
 
 internal val PosterTextScrim = Color.Black.copy(alpha = 0.88f)
 internal val PosterTextColor = Color.White
+
+internal fun LostFilmColors.optionDescription(focused: Boolean): Color =
+    if (focused) onAccentMuted else textSecondary
+
+internal fun LostFilmColors.optionSurface(focused: Boolean, idle: Color): Color =
+    if (focused) accent else idle

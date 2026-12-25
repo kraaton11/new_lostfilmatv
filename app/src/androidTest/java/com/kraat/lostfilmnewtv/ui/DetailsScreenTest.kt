@@ -93,7 +93,7 @@ class DetailsScreenTest {
                 }
             }
         }
-        val watched = composeRule.activity.getString(R.string.details_mark_watched)
+        val watched = composeRule.activity.getString(R.string.details_watched_done)
         composeRule.onNodeWithText(watched).assertIsDisplayed()
         val hint = composeRule.activity.getString(R.string.resume_restart_hint)
         composeRule.onNodeWithText(hint, substring = true).assertIsDisplayed()

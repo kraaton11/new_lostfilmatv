@@ -1,5 +1,16 @@
 package com.kraat.lostfilmnewtv.ui.settings
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import com.kraat.lostfilmnewtv.playback.PlaybackQualityPreference
 import com.kraat.lostfilmnewtv.tvchannel.AndroidTvChannelMode
 import com.kraat.lostfilmnewtv.updates.UpdateCheckMode
@@ -37,6 +48,10 @@ sealed class SettingsFocusTarget {
     data class UpdateChannel(val mode: UpdateCheckMode) : SettingsFocusTarget()
     data object CheckForUpdates : SettingsFocusTarget()
     data object InstallUpdate : SettingsFocusTarget()
+    data object ChannelPicker : SettingsFocusTarget()
+    data object CustomMirror : SettingsFocusTarget()
+    data object ServerCancel : SettingsFocusTarget()
+    data object MirrorCancel : SettingsFocusTarget()
     data object ThemePicker : SettingsFocusTarget()
     data class ChannelMode(val mode: AndroidTvChannelMode) : SettingsFocusTarget()
     data object WatchedMarking : SettingsFocusTarget()
@@ -85,6 +100,10 @@ fun SettingsFocusTarget.toTag(): String = when (this) {
     }
     SettingsFocusTarget.CheckForUpdates -> "settings-action-check-updates"
     SettingsFocusTarget.InstallUpdate -> "settings-install-update"
+    SettingsFocusTarget.ChannelPicker -> "settings-channel-picker"
+    SettingsFocusTarget.CustomMirror -> "settings-custom-mirror"
+    SettingsFocusTarget.ServerCancel -> "settings-server-cancel"
+    SettingsFocusTarget.MirrorCancel -> "settings-mirror-cancel"
     SettingsFocusTarget.ThemePicker -> "settings-theme-picker"
     is SettingsFocusTarget.ChannelMode -> when (mode) {
         AndroidTvChannelMode.ALL_NEW -> "settings-tv-channel-all-new"
@@ -99,4 +118,63 @@ fun SettingsFocusTarget.toTag(): String = when (this) {
     SettingsFocusTarget.Diagnostics -> "settings-diagnostics"
     SettingsFocusTarget.AboutGitHubLink -> "settings-about-github-link"
     SettingsFocusTarget.AboutTelegramLink -> "settings-about-telegram-link"
+}
+
+internal fun SettingsFocusTarget.replacement(
+    state: SettingsUiState,
+    expanded: Boolean,
+): SettingsFocusTarget? = when (this) {
+    SettingsFocusTarget.MatrixSpeed ->
+        SettingsFocusTarget.TorrServeCheck.takeUnless { state.showSpeedTest }
+    SettingsFocusTarget.TorrServeLogin,
+    SettingsFocusTarget.TorrServePassword,
+    SettingsFocusTarget.TorrServePasswordVisibility,
+    -> when {
+        !state.needsCredentials -> SettingsFocusTarget.TorrServeBaseUrl
+        !expanded -> SettingsFocusTarget.TorrServeConfigure
+        else -> null
+    }
+    SettingsFocusTarget.TorrServeConfigure ->
+        SettingsFocusTarget.TorrServeBaseUrl.takeUnless { state.needsCredentials }
+    SettingsFocusTarget.HomeFavoritesView ->
+        SettingsFocusTarget.HomeFavoritesToggle.takeUnless { state.isHomeFavoritesRailEnabled }
+    SettingsFocusTarget.SyncPosition ->
+        SettingsFocusTarget.RememberPosition.takeUnless { state.rememberPosition }
+    SettingsFocusTarget.CheckForUpdates,
+    SettingsFocusTarget.InstallUpdate,
+    -> state.updateFallback(this)
+    else -> null
+}
+
+private fun SettingsUiState.updateFallback(target: SettingsFocusTarget): SettingsFocusTarget? {
+    val check = SettingsFocusTarget.CheckForUpdates
+    val install = SettingsFocusTarget.InstallUpdate
+    val canInstall = !installUrl.isNullOrBlank() && !isDownloadingUpdate
+    return when {
+        target == check && !isCheckingForUpdates -> null
+        target == install && canInstall -> null
+        !isCheckingForUpdates -> check
+        canInstall -> install
+        else -> SettingsFocusTarget.UpdateChannel(UpdateCheckMode.MANUAL)
+    }
+}
+
+// Home opens Settings on key down. Ignore a release that started on another screen.
+@Composable
+internal fun Modifier.openSectionOnConfirm(selected: Boolean, open: () -> Unit): Modifier {
+    var pressed by remember(selected) { mutableStateOf<Key?>(null) }
+    return onPreviewKeyEvent { event ->
+        when (event.key) {
+            Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> {
+                if (selected && event.type == KeyEventType.KeyDown) {
+                    if (event.nativeKeyEvent.repeatCount == 0) pressed = event.key
+                } else {
+                    if (selected && pressed == event.key) open()
+                    pressed = null
+                }
+                true
+            }
+            else -> false
+        }
+    }
 }

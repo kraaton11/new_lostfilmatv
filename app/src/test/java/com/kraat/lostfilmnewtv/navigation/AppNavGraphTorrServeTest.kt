@@ -536,9 +536,12 @@ class AppNavGraphTorrServeTest {
             "home-action-settings",
         ).performSemanticsAction(SemanticsActions.OnClick)
         composeRule.onNodeWithTag(
-            "settings-section-channel",
+            "settings-section-interface",
         ).performSemanticsAction(SemanticsActions.OnClick)
-        composeRule.waitForText("Android TV")
+        composeRule.onNodeWithTag(
+            "settings-channel-picker",
+        ).performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.waitForTag("settings-tv-channel-unwatched")
         composeRule.onNodeWithTag(
             "settings-tv-channel-unwatched",
         ).performSemanticsAction(SemanticsActions.OnClick)
@@ -555,9 +558,12 @@ class AppNavGraphTorrServeTest {
             "home-action-settings",
         ).performSemanticsAction(SemanticsActions.OnClick)
         composeRule.onNodeWithTag(
-            "settings-section-channel",
+            "settings-section-interface",
         ).performSemanticsAction(SemanticsActions.OnClick)
-        composeRule.waitForText("Android TV")
+        composeRule.onNodeWithTag(
+            "settings-channel-picker",
+        ).performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.waitForTag("settings-tv-channel-unwatched")
         composeRule.onNodeWithTag("settings-tv-channel-unwatched").assertIsSelected()
     }
 }

@@ -17,13 +17,12 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.ScaleFactor
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
 import coil3.request.ImageRequest
 import coil3.toBitmap
-import com.kraat.lostfilmnewtv.R
+import com.kraat.lostfilmnewtv.ui.theme.logoBitmap
 import kotlin.math.roundToInt
 
 @Composable
@@ -110,7 +109,7 @@ private fun PosterPlaceholder(modifier: Modifier = Modifier) {
         contentAlignment = Alignment.Center,
     ) {
         Image(
-            painter = painterResource(R.drawable.ic_lf_logo),
+            bitmap = logoBitmap(),
             contentDescription = null,
             modifier = Modifier.size(48.dp).alpha(0.3f),
         )

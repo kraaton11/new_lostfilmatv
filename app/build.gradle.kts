@@ -199,6 +199,7 @@ android {
 // while the app itself targets JVM 17. Run test tasks on a Java 21 toolchain
 // installed locally (see DEVELOPMENT.md).
 tasks.withType<Test>().configureEach {
+    maxHeapSize = "1g"
     javaLauncher.set(
         javaToolchains.launcherFor {
             languageVersion.set(JavaLanguageVersion.of(21))

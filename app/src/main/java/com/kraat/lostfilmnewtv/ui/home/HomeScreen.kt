@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -45,6 +45,7 @@ import com.kraat.lostfilmnewtv.data.model.SeriesStatus
 import com.kraat.lostfilmnewtv.ui.components.LocalLostFilmBaseUrl
 import com.kraat.lostfilmnewtv.ui.components.LocalProgressActions
 import com.kraat.lostfilmnewtv.ui.components.LocalViewing
+import com.kraat.lostfilmnewtv.ui.components.RemoteColorKey
 import com.kraat.lostfilmnewtv.ui.components.isTvActivationKey
 import com.kraat.lostfilmnewtv.ui.theme.BackgroundPrimary
 import com.kraat.lostfilmnewtv.ui.theme.LocalLostFilmColors
@@ -99,29 +100,34 @@ fun HomeScreen(
     val hasReleaseWatchFilter =
         (isFavorites && !isFavoriteSeries) || mode == HomeFeedMode.AllNew
     val releaseWatchFilter =
-        if (isFavorites) state.favoriteReleaseFilter else state.newReleaseFilter
-    val releaseFilterOptions = if (isFavorites) favoriteFilterOptions else newReleaseFilterOptions
+        if (isFavorites) {
+            state.favoriteReleaseFilter
+        } else {
+            state.newReleaseFilter.takeUnless { it == ReleaseWatchFilter.Favorites }
+                ?: ReleaseWatchFilter.All
+        }
+    val releaseFilterOptions = favoriteFilterOptions
     val isFilteredNewFeed =
         mode == HomeFeedMode.AllNew && releaseWatchFilter != ReleaseWatchFilter.All
     val activeItems = if (isFilteredNewFeed) state.visibleNewItems else activeModeData.items
     val filteredPagingError = activeModeData.pagingErrorMessage.takeIf {
-        isFilteredNewFeed &&
-            state.newFavoritesStatus == null &&
-            activeItems.isEmpty()
+        isFilteredNewFeed && activeItems.isEmpty()
     }
-    val activeModeState = if (isFilteredNewFeed && state.newFavoritesStatus != null) {
-        state.newFavoritesStatus
+    val activeModeState = if (mode == HomeFeedMode.AllNew &&
+        state.fullScreenErrorMessage != null &&
+        activeItems.isNotEmpty()
+    ) {
+        HomeModeContentState.Content(activeItems)
     } else if (isFilteredNewFeed && activeModeData.contentState is HomeModeContentState.Content) {
         when {
             activeItems.isNotEmpty() -> HomeModeContentState.Content(activeItems)
             filteredPagingError != null -> HomeModeContentState.Error(filteredPagingError)
-            state.canPageNewFeed -> HomeModeContentState.Loading
+            state.hasNextPage -> HomeModeContentState.Loading
             else -> HomeModeContentState.Empty
         }
     } else {
         activeModeData.contentState
     }
-    val isEmptyRail = activeModeState == HomeModeContentState.Empty
     val isAllNewMode by remember(mode) {
         derivedStateOf { mode == HomeFeedMode.AllNew }
     }
@@ -148,22 +154,39 @@ fun HomeScreen(
         val preferred = if (continuing) {
             activeItems.firstOrNull { it.id == continueGroup }?.detailsUrl
         } else {
-            focusState.selectedItemKey ?: state.selectedItemKey
+            focusState.selectedItemKey?.takeIf { it in itemKeys }
+                ?: focusState.selectedItemIndex?.let(itemKeys::getOrNull)
+                ?: state.selectedItemKey?.takeIf { it in itemKeys }
         }
         mutableStateOf(preferred ?: itemKeys.firstOrNull())
     }
     var focusedItemKey by focusedKey
     var lastSyncedKey by remember { mutableStateOf<String?>(null) }
-    var focusRequest by remember { mutableStateOf<HomeFocusRequest?>(HomeFocusRequest.Content()) }
+    val searchRequester = remember { FocusRequester() }
+    val scheduleRequester = remember { FocusRequester() }
+    val historyRequester = remember { FocusRequester() }
+    val settingsRequester = remember { FocusRequester() }
+    // The graph clears the selected action after Home is composed. Restore it once.
+    var focusRequest by remember {
+        val opener = when (services.selectedNavItem) {
+            NavItem.SETTINGS -> settingsRequester
+            NavItem.SEARCH -> searchRequester
+            NavItem.SCHEDULE -> scheduleRequester
+            NavItem.HISTORY -> historyRequester.takeIf { services.isAuthenticated }
+            else -> null
+        }
+        mutableStateOf<HomeFocusRequest?>(
+            opener?.let { HomeFocusRequest.Direct(it) } ?: HomeFocusRequest.Content(),
+        )
+    }
     val request = focusRequest
     val reload = request as? HomeFocusRequest.Reload
-    val pendingRailMode = (request as? HomeFocusRequest.Content)?.mode
-    val isSwitchingModeFromRail = pendingRailMode != null
+    val isSwitchingModeFromRail = request is HomeFocusRequest.SwitchMode
     var initialMenuFocusIgnored by remember { mutableStateOf(false) }
     var isContentRailFocused by remember(activeRailId) { mutableStateOf(false) }
     var showSeriesStatuses by remember(activeRailId) { mutableStateOf(false) }
     val hints = rememberHomeHints()
-    var cardMenuTarget by remember { mutableStateOf<ReleaseSummary?>(null) }
+    var cardMenuTarget by remember { mutableStateOf<CardMenuOrigin?>(null) }
     var statusReturnRequester by remember(activeRailId) { mutableStateOf<FocusRequester?>(null) }
     var isHomeMenuFocused by rememberSaveable { mutableStateOf(true) }
     val shouldShowHomeMenuLabels = state.isHomeMenuLabelsEnabled || isHomeMenuFocused
@@ -175,7 +198,10 @@ fun HomeScreen(
     LaunchedEffect(services.focusStateFlow, state.selectedItemKey, activeRailId, itemKeys) {
         if (continuing) return@LaunchedEffect
         snapshotFlow { focusState.selectedItemKey }.collect { externalKey ->
-            val preferredKey = externalKey ?: state.selectedItemKey ?: itemKeys.firstOrNull()
+            val preferredKey = externalKey?.takeIf { it in itemKeys }
+                ?: focusState.selectedItemIndex?.let(itemKeys::getOrNull)
+                ?: state.selectedItemKey?.takeIf { it in itemKeys }
+                ?: itemKeys.firstOrNull()
             if (preferredKey != null && preferredKey != lastSyncedKey) {
                 focusedItemKey = preferredKey
                 lastSyncedKey = preferredKey
@@ -186,8 +212,10 @@ fun HomeScreen(
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
-                focusRequest = HomeFocusRequest.Content()
-                initialMenuFocusIgnored = false
+                if (!isHomeMenuFocused && focusRequest == null) {
+                    focusRequest = HomeFocusRequest.Content()
+                    initialMenuFocusIgnored = false
+                }
                 actions.onResume()
             }
         }
@@ -200,18 +228,18 @@ fun HomeScreen(
     val modeFocusRequesters = remember {
         HomeFeedMode.entries.associateWith { FocusRequester() }
     }
-    val searchRequester = remember { FocusRequester() }
-    val scheduleRequester = remember { FocusRequester() }
-    val historyRequester = remember { FocusRequester() }
-    val settingsRequester = remember { FocusRequester() }
     val updateRequester = remember { FocusRequester() }
     val menuLabelsRequester = remember { FocusRequester() }
     val loginActionRequester = remember { FocusRequester() }
     val retryActionRequester = remember { FocusRequester() }
     val contentEntryRequester = remember { FocusRequester() }
     val filterFocusRequester = remember { FocusRequester() }
+    val statusFocusRequester = remember { FocusRequester() }
+    val colorFocusRequesters = remember {
+        RemoteColorKey.entries.associateWith { FocusRequester() }
+    }
     val requesterCache = remember(activeRailId) { linkedMapOf<String, FocusRequester>() }
-    val listState = remember(activeRailId) { LazyListState() }
+    val listState = key(activeRailId) { rememberLazyListState() }
     val cardFocusRequesters = remember(activeRailId, itemKeys) {
         val activeKeys = itemKeys.mapTo(linkedSetOf()) { detailsUrl ->
             homeItemKey(activeRailId, detailsUrl)
@@ -244,9 +272,29 @@ fun HomeScreen(
         if (currentIndex < 0 || modeSwitchOrder.size < 2) return
         val nextIndex = (currentIndex + offset + modeSwitchOrder.size) % modeSwitchOrder.size
         val nextMode = modeSwitchOrder[nextIndex]
-        focusRequest = HomeFocusRequest.Content(nextMode)
+        focusRequest = HomeFocusRequest.SwitchMode(nextMode)
         continueSelected = nextMode == null
         if (nextMode != null) actions.onModeSelected(nextMode)
+    }
+
+    // Снимаем позицию до удаления узла, пока Compose ещё не передал фокус меню.
+    var railAnchor by remember(activeRailId) { mutableStateOf<RailAnchor?>(null) }
+    val missingIndex = remember(activeRailId, itemKeys) {
+        railAnchor?.takeIf {
+            isContentRailFocused &&
+                it.url !in itemKeys &&
+                removedCard == null &&
+                focusRequest == null &&
+                cardMenuTarget == null &&
+                !showSeriesStatuses
+        }?.index
+    }
+    LaunchedEffect(activeRailId, itemKeys) {
+        if (missingIndex != null && focusRequest == null) {
+            focusedItemKey = itemKeys.getOrNull(missingIndex) ?: itemKeys.lastOrNull()
+            railAnchor = null
+            focusRequest = HomeFocusRequest.Content()
+        }
     }
 
     val headerPrimaryRequester = mode?.let(modeFocusRequesters::getValue) ?: continueRequester
@@ -278,9 +326,9 @@ fun HomeScreen(
     val target = when {
         request == null -> null
         request is HomeFocusRequest.Direct -> request.target
-        isSwitchingModeFromRail && pendingRailMode != state.selectedMode -> null
+        request is HomeFocusRequest.SwitchMode && request.mode != mode -> null
+        loading && reload != null -> reload.target ?: filterFocusRequester
         reload?.matches?.invoke(state) == false -> null
-        loading && reload != null -> filterFocusRequester
         activeModeState is HomeModeContentState.Content ->
             itemKeys.getOrNull(targetIndex)?.let {
                 cardFocusRequesters[homeItemKey(activeRailId, it)]
@@ -289,8 +337,8 @@ fun HomeScreen(
     }
     LaunchedEffect(request, target, targetIndex, loading, listState) {
         if (request == null || target == null || focusRequest !== request) return@LaunchedEffect
-        // Выбор сортировки подтверждён. Дальше ждём результат этой загрузки.
-        if (loading && reload?.matches != null && reload.filter == null) {
+        // Загрузка началась. Ждём результат, даже если вернётся та же ошибка.
+        if (loading && reload?.isUnfiltered == true) {
             focusRequest = HomeFocusRequest.Reload(null, null)
             return@LaunchedEffect
         }
@@ -310,8 +358,12 @@ fun HomeScreen(
         focusRequest = null
     }
 
-    fun beginReload(filter: ReleaseWatchFilter? = null, matches: (HomeUiState) -> Boolean) {
-        focusRequest = HomeFocusRequest.Reload(filter, matches)
+    fun beginReload(
+        filter: ReleaseWatchFilter? = null,
+        target: FocusRequester? = null,
+        matches: (HomeUiState) -> Boolean,
+    ) {
+        focusRequest = HomeFocusRequest.Reload(filter, matches, target)
         isHomeMenuFocused = false
         focusedItemKey = null
     }
@@ -319,16 +371,24 @@ fun HomeScreen(
     fun selectReleaseFilter(filter: ReleaseWatchFilter) {
         val pending = (focusRequest as? HomeFocusRequest.Reload)?.filter
         if (filter == (pending ?: releaseWatchFilter)) return
-        beginReload(filter) {
+        beginReload(
+            filter = filter,
+            target = colorFocusRequesters[releaseFilterOptions.first { it.filter == filter }.key],
+        ) {
             (if (isFavorites) it.favoriteReleaseFilter else it.newReleaseFilter) == filter
         }
         actions.onReleaseFilterSelected(filter)
     }
 
-    fun selectCatalogSort(sort: CatalogSort) {
+    fun selectCatalogSort(sort: CatalogSort, fromCardMenu: Boolean = false) {
         if (showSeriesStatuses || sort == activeModeData.catalogSort) return
-        if (isFavoriteSeries || isContentRailFocused || reload != null) {
-            beginReload { it.modeData(it.selectedMode).catalogSort == sort }
+        val restoreList = fromCardMenu ||
+            isContentRailFocused ||
+            activeModeState == HomeModeContentState.Empty
+        if (isFavoriteSeries || restoreList || reload != null) {
+            beginReload(
+                target = colorFocusRequesters[sortOptions.first { it.sort == sort }.key],
+            ) { it.modeData(it.selectedMode).catalogSort == sort }
         }
         focusedItemKey = null
         actions.onCatalogSortSelected(sort)
@@ -347,8 +407,8 @@ fun HomeScreen(
         showSeriesStatuses = true
     }
 
-    fun switchFavoritesView() {
-        val showSeries = !isFavoriteSeries
+    fun selectFavoritesView(showSeries: Boolean) {
+        if (showSeries == isFavoriteSeries) return
         beginReload { it.showFavoriteSeries == showSeries }
         actions.onFavoriteSeriesSelected(showSeries)
     }
@@ -364,7 +424,7 @@ fun HomeScreen(
         val target = cardMenuTarget ?: return
         cardMenuTarget = null
         if (restoreFocus) {
-            focusedItemKey = target.detailsUrl
+            focusedItemKey = target.poster?.detailsUrl
             focusRequest = HomeFocusRequest.Content()
         }
     }
@@ -387,6 +447,8 @@ fun HomeScreen(
         modifier = Modifier
             .fillMaxSize()
             .onPreviewKeyEvent { event ->
+                // Пока открыто меню, пульт управляет только его пунктами.
+                if (!canReturnToMenu) return@onPreviewKeyEvent false
                 val keyEvent = event.nativeKeyEvent
                 val isInitialPress =
                     keyEvent.action == KeyEvent.ACTION_DOWN && keyEvent.repeatCount == 0
@@ -401,10 +463,9 @@ fun HomeScreen(
                     if (keyEvent.action == KeyEvent.ACTION_UP) undoRemoval()
                     return@onPreviewKeyEvent true
                 }
-                if (keyEvent.keyCode == KeyEvent.KEYCODE_BACK &&
-                    focusRequest is HomeFocusRequest.Reload &&
-                    canReturnToMenu
-                ) {
+                val returnToMenu = keyEvent.keyCode == KeyEvent.KEYCODE_BACK ||
+                    (loading && keyEvent.keyCode == KeyEvent.KEYCODE_DPAD_LEFT)
+                if (returnToMenu && focusRequest is HomeFocusRequest.Reload) {
                     if (isInitialPress) backToMenu()
                     return@onPreviewKeyEvent true
                 }
@@ -414,7 +475,7 @@ fun HomeScreen(
                     else -> 0
                 }
                 if (isFavorites && channelStep != 0) {
-                    if (isInitialPress) switchFavoritesView()
+                    if (isInitialPress) selectFavoritesView(!isFavoriteSeries)
                     return@onPreviewKeyEvent true
                 }
                 if (hasReleaseWatchFilter) {
@@ -430,12 +491,14 @@ fun HomeScreen(
                     return@onPreviewKeyEvent true
                 }
                 if (isSeriesCatalog && channelStep != 0) {
-                    if (isInitialPress && !showSeriesStatuses) {
+                    if (isInitialPress) {
                         val statuses = SeriesStatus.entries
                         val nextIndex =
                             (seriesStatus.ordinal + channelStep + statuses.size) % statuses.size
                         val next = statuses[nextIndex]
-                        beginReload { it.modeData(HomeFeedMode.Series).seriesStatus == next }
+                        beginReload(target = statusFocusRequester) {
+                            it.modeData(HomeFeedMode.Series).seriesStatus == next
+                        }
                         actions.onSeriesStatusSelected(next)
                     }
                     return@onPreviewKeyEvent true
@@ -454,6 +517,7 @@ fun HomeScreen(
             ),
     ) {
         HomeSelectionBackdrop(
+            expandedMenu = shouldShowHomeMenuLabels,
             selection = selection,
             actions = actions,
             prefetchSeries = (isSeriesCatalog || isFavoriteSeries) &&
@@ -546,6 +610,7 @@ fun HomeScreen(
                 menuLabelsEnabled = state.isHomeMenuLabelsEnabled,
                 onHomeMenuLabelsVisibilitySelected = actions.onHomeMenuLabelsVisibilitySelected,
                 isVisualFocusEnabled = !isSwitchingModeFromRail && !isContentRailFocused,
+                modeSegmentsFocusable = !(loading && reload != null),
                 modifier = Modifier
                     .width(menuWidth)
                     .fillMaxHeight(),
@@ -566,7 +631,9 @@ fun HomeScreen(
                 releaseFilterOptions = releaseFilterOptions,
                 sortOptions = sortOptions,
                 seriesStatus = seriesStatus,
-                isEmptyRail = isEmptyRail,
+                colorFocusRequesters = colorFocusRequesters,
+                statusFocusRequester = statusFocusRequester,
+                onEmptyOptions = { cardMenuTarget = CardMenuOrigin(null) },
                 filteredPagingError = filteredPagingError,
                 selection = selection,
                 activeRailId = activeRailId,
@@ -578,13 +645,18 @@ fun HomeScreen(
                 headerPrimaryRequester = headerPrimaryRequester,
                 filterFocusRequester = filterFocusRequester,
                 retryActionRequester = retryActionRequester,
+                onRetryContent = {
+                    beginReload { it.modeData(it.selectedMode).contentState != activeModeState }
+                    actions.onRetry()
+                },
                 loginActionRequester = loginActionRequester,
                 onSelectReleaseFilter = { filter -> selectReleaseFilter(filter) },
                 onSelectCatalogSort = { sort -> selectCatalogSort(sort) },
                 onOpenSeriesStatuses = { openSeriesStatuses() },
-                onSwitchFavoritesView = { switchFavoritesView() },
+                onSwitchFavoritesView = { selectFavoritesView(!isFavoriteSeries) },
                 onItemFocused = { detailsUrl ->
                     isHomeMenuFocused = false
+                    railAnchor = RailAnchor(detailsUrl, itemKeys.indexOf(detailsUrl))
                     focusedItemKey = detailsUrl
                     if (continuing) {
                         continueGroup = positions[detailsUrl]?.group
@@ -600,12 +672,15 @@ fun HomeScreen(
                             progressActions?.remove(it.key)
                         }
                     } else {
-                        cardMenuTarget = item
+                        cardMenuTarget = CardMenuOrigin(item)
                     }
                 },
                 onRailFocusChanged = { isFocused ->
                     isContentRailFocused = isFocused
                     if (isFocused) {
+                        if (activeModeState == HomeModeContentState.Empty) {
+                            railAnchor = RailAnchor(url = null, index = 0)
+                        }
                         isHomeMenuFocused = false
                     }
                 },
@@ -668,7 +743,8 @@ fun HomeScreen(
         if (menuTarget != null) {
             BackHandler { closeCardMenu() }
             HomeCardMenu(
-                title = menuTarget.titleRu,
+                title = menuTarget.poster?.titleRu ?: stringResource(R.string.home_list_options),
+                openedByLongPress = menuTarget.poster != null,
                 items = buildList {
                     if (isCatalog || isFavoriteSeries) {
                         add(
@@ -683,8 +759,9 @@ fun HomeScreen(
                                     label = stringResource(option.labelRes),
                                     isSelected = option.sort == activeModeData.catalogSort,
                                     onClick = {
-                                        closeCardMenu(restoreFocus = false)
-                                        selectCatalogSort(option.sort)
+                                        val same = option.sort == activeModeData.catalogSort
+                                        closeCardMenu(restoreFocus = same)
+                                        selectCatalogSort(option.sort, fromCardMenu = true)
                                     },
                                 ),
                             )
@@ -703,8 +780,14 @@ fun HomeScreen(
                                     label = stringResource(status.labelRes),
                                     isSelected = status == seriesStatus,
                                     onClick = {
-                                        closeCardMenu(restoreFocus = false)
-                                        actions.onSeriesStatusSelected(status)
+                                        closeCardMenu(restoreFocus = status == seriesStatus)
+                                        if (status != seriesStatus) {
+                                            beginReload {
+                                                val data = it.modeData(HomeFeedMode.Series)
+                                                data.seriesStatus == status
+                                            }
+                                            actions.onSeriesStatusSelected(status)
+                                        }
                                     },
                                 ),
                             )
@@ -723,7 +806,9 @@ fun HomeScreen(
                                     label = stringResource(option.labelRes),
                                     isSelected = option.filter == releaseWatchFilter,
                                     onClick = {
-                                        closeCardMenu(restoreFocus = false)
+                                        closeCardMenu(
+                                            restoreFocus = option.filter == releaseWatchFilter,
+                                        )
                                         selectReleaseFilter(option.filter)
                                     },
                                 ),
@@ -740,20 +825,20 @@ fun HomeScreen(
                         add(
                             HomeCardMenuItem(
                                 label = stringResource(R.string.settings_favorites_by_series),
-                                isSelected = !isFavoriteSeries,
+                                isSelected = isFavoriteSeries,
                                 onClick = {
-                                    closeCardMenu(restoreFocus = false)
-                                    switchFavoritesView()
+                                    closeCardMenu(restoreFocus = isFavoriteSeries)
+                                    selectFavoritesView(showSeries = true)
                                 },
                             ),
                         )
                         add(
                             HomeCardMenuItem(
                                 label = stringResource(R.string.settings_favorites_by_episodes),
-                                isSelected = isFavoriteSeries,
+                                isSelected = !isFavoriteSeries,
                                 onClick = {
-                                    closeCardMenu(restoreFocus = false)
-                                    switchFavoritesView()
+                                    closeCardMenu(restoreFocus = !isFavoriteSeries)
+                                    selectFavoritesView(showSeries = false)
                                 },
                             ),
                         )
@@ -763,6 +848,10 @@ fun HomeScreen(
         }
     }
 }
+
+private data class RailAnchor(val url: String?, val index: Int)
+
+private data class CardMenuOrigin(val poster: ReleaseSummary?)
 
 // Читаем выбор только в превью и карточках, чтобы не перестраивать меню при каждом шаге.
 internal class HomeSelection(
@@ -785,6 +874,7 @@ internal class HomeSelection(
 
 @Composable
 private fun HomeSelectionBackdrop(
+    expandedMenu: Boolean,
     selection: HomeSelection,
     actions: HomeActions,
     prefetchSeries: Boolean,
@@ -803,5 +893,8 @@ private fun HomeSelectionBackdrop(
             selection.update(url, actions.loadReleasePreview(url))
         }
     }
-    HomeBackdrop(backdropPath = selection.preview.backdropUrl ?: selection.item?.backdropUrl)
+    HomeBackdrop(
+        backdropPath = selection.preview.backdropUrl ?: selection.item?.backdropUrl,
+        expandedMenu = expandedMenu,
+    )
 }

@@ -17,11 +17,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
 import com.kraat.lostfilmnewtv.ui.theme.BackgroundSurface
 import com.kraat.lostfilmnewtv.ui.theme.DetailsSurfaceSoft
 import com.kraat.lostfilmnewtv.ui.theme.LocalLostFilmColors
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmShapes
+import com.kraat.lostfilmnewtv.ui.theme.PanelBorderWidth
+
+internal const val FEATURE_SHIMMER_MILLIS = 1_400
 
 @Composable
 fun rememberShimmerSkeletonBrush(
@@ -77,7 +79,7 @@ fun ShimmerSkeletonBox(
                 if (borderColor == Color.Transparent) {
                     Modifier
                 } else {
-                    Modifier.border(1.dp, borderColor, shape)
+                    Modifier.border(PanelBorderWidth, borderColor, shape)
                 },
             ),
     )

@@ -1,24 +1,32 @@
 package com.kraat.lostfilmnewtv.ui.settings
 
-import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.tv.material3.Button
+import androidx.tv.material3.Text
 import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.playback.PlaybackQualityPreference
 import com.kraat.lostfilmnewtv.playback.WatchedMarkingMode
+import com.kraat.lostfilmnewtv.ui.components.LocalProgressActions
+import com.kraat.lostfilmnewtv.ui.components.TvDialog
+import com.kraat.lostfilmnewtv.ui.components.TvDialogPanel
 import com.kraat.lostfilmnewtv.ui.theme.HomeAccentGold
+import com.kraat.lostfilmnewtv.ui.theme.OptionSpacing
+import com.kraat.lostfilmnewtv.ui.theme.TextPrimary
 
 @Composable
 internal fun PlaybackSettingsSection(
@@ -42,24 +50,13 @@ internal fun PlaybackSettingsSection(
     val sync = SettingsFocusTarget.SyncPosition
     val clear = SettingsFocusTarget.ClearPosition
     var confirm by remember { mutableStateOf(false) }
-    val progress = com.kraat.lostfilmnewtv.ui.components.LocalProgressActions.current
+    val progress = LocalProgressActions.current
     if (confirm) {
-        androidx.compose.material3.AlertDialog(
-            onDismissRequest = { confirm = false },
-            title = { androidx.compose.material3.Text(stringResource(R.string.resume_clear)) },
-            text = { androidx.compose.material3.Text(stringResource(R.string.resume_confirm)) },
-            dismissButton = {
-                androidx.tv.material3.Button(onClick = { confirm = false }) {
-                    androidx.tv.material3.Text(stringResource(R.string.action_cancel))
-                }
-            },
-            confirmButton = {
-                androidx.tv.material3.Button(onClick = {
-                    confirm = false
-                    progress?.clear()
-                }) {
-                    androidx.tv.material3.Text(stringResource(R.string.resume_clear))
-                }
+        ClearProgressDialog(
+            onDismiss = { confirm = false },
+            onConfirm = {
+                confirm = false
+                progress?.clear()
             },
         )
     }
@@ -69,7 +66,7 @@ internal fun PlaybackSettingsSection(
     val watchedRequester = contentRequesters.getValue(watched.toTag())
 
     SettingsOptionsSection {
-        Column(modifier = Modifier.focusGroup(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        SettingsOptionGroup {
             SettingsGroupLabel(stringResource(R.string.settings_quality_title), HomeAccentGold)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 qualityOptions.forEachIndexed { index, quality ->
@@ -77,7 +74,6 @@ internal fun PlaybackSettingsSection(
                     val requester = contentRequesters.getValue(target.toTag())
                     SettingsRowButton(
                         title = quality.shortLabel(),
-                        description = quality.description(),
                         value = "",
                         radio = true,
                         onClick = {
@@ -106,16 +102,10 @@ internal fun PlaybackSettingsSection(
                     )
                 }
             }
+            SettingsGroupLabel(stringResource(R.string.settings_viewing), HomeAccentGold)
             val automatic = selectedWatchedMarkingMode == WatchedMarkingMode.AUTO
             SettingsRowButton(
-                title = stringResource(R.string.settings_marking_auto),
-                description = stringResource(
-                    if (automatic) {
-                        R.string.settings_marking_auto_desc
-                    } else {
-                        R.string.settings_marking_disabled_desc
-                    },
-                ),
+                title = stringResource(R.string.settings_mark_short),
                 value = "",
                 toggle = true,
                 isSelected = automatic,
@@ -136,7 +126,7 @@ internal fun PlaybackSettingsSection(
             )
             SettingsRowButton(
                 title = stringResource(R.string.settings_auto_next),
-                description = stringResource(R.string.settings_auto_next_desc),
+                description = stringResource(R.string.settings_next_info),
                 value = "",
                 toggle = true,
                 isSelected = autoNext,
@@ -150,8 +140,7 @@ internal fun PlaybackSettingsSection(
                 },
             )
             SettingsRowButton(
-                title = stringResource(R.string.resume_setting),
-                description = stringResource(R.string.resume_description),
+                title = stringResource(R.string.settings_position_short),
                 value = "",
                 toggle = true,
                 isSelected = rememberPosition,
@@ -163,15 +152,25 @@ internal fun PlaybackSettingsSection(
                 ).focusProperties {
                     left = railRequester
                     up = nextRequester
-                    down = contentRequesters.getValue(sync.toTag())
+                    down =
+                        contentRequesters.getValue(
+                            if (rememberPosition) sync.toTag() else clear.toTag(),
+                        )
                 },
             )
             SettingsRowButton(
-                title = stringResource(R.string.sync_setting),
-                description = stringResource(R.string.sync_description),
+                title = stringResource(R.string.settings_sync_title),
+                description = stringResource(
+                    if (rememberPosition) {
+                        R.string.settings_sync_info
+                    } else {
+                        R.string.settings_sync_off
+                    },
+                ),
+                enabled = rememberPosition,
                 value = "",
                 toggle = true,
-                isSelected = syncPosition,
+                isSelected = rememberPosition && syncPosition,
                 onClick = onToggleSyncPosition,
                 tag = sync.toTag(),
                 onFocused = { onActionFocused(sync) },
@@ -184,7 +183,7 @@ internal fun PlaybackSettingsSection(
                 },
             )
             SettingsRowButton(
-                title = stringResource(R.string.resume_clear),
+                title = stringResource(R.string.settings_progress),
                 value = "",
                 onClick = { confirm = true },
                 tag = clear.toTag(),
@@ -193,8 +192,11 @@ internal fun PlaybackSettingsSection(
                     contentRequesters.getValue(clear.toTag()),
                 ).focusProperties {
                     left = railRequester
-                    up = contentRequesters.getValue(sync.toTag())
-                    down = contentRequesters.getValue(SettingsFocusTarget.SaveTorrents.toTag())
+                    up =
+                        contentRequesters.getValue(
+                            if (rememberPosition) sync.toTag() else position.toTag(),
+                        )
+                    down = FocusRequester.Cancel
                 },
             )
         }
@@ -208,12 +210,23 @@ internal fun PlaybackQualityPreference.shortLabel(): String = when (this) {
     PlaybackQualityPreference.Q480 -> "480p"
 }
 
-@Composable
-private fun PlaybackQualityPreference.description(): String = when (this) {
-    PlaybackQualityPreference.Q1080 -> stringResource(R.string.settings_quality_maximum)
-    PlaybackQualityPreference.Q720 -> stringResource(R.string.settings_quality_balanced)
-    PlaybackQualityPreference.Q480 -> stringResource(R.string.settings_quality_economy)
-}
-
 internal fun PlaybackQualityPreference.buttonTag(): String =
     SettingsFocusTarget.PlaybackQuality(this).toTag()
+
+@Composable
+internal fun ClearProgressDialog(onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    TvDialog(onDismissRequest = onDismiss, interceptBackHold = false) {
+        TvDialogPanel(title = stringResource(R.string.settings_progress)) {
+            Text(stringResource(R.string.resume_hint_rewind), color = TextPrimary)
+            Text(stringResource(R.string.resume_confirm), color = TextPrimary)
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(OptionSpacing, Alignment.End),
+                verticalArrangement = Arrangement.spacedBy(OptionSpacing),
+            ) {
+                Button(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
+                Button(onClick = onConfirm) { Text(stringResource(R.string.resume_clear)) }
+            }
+        }
+    }
+}

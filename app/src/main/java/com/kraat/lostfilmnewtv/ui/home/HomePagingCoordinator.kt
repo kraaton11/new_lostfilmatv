@@ -19,7 +19,6 @@ internal class HomePagingCoordinator(
         pageNumber: Int,
         isPagingRequest: Boolean,
     ) -> Unit,
-    private val loadNewFavorites: () -> Unit,
 ) {
     @Suppress("ReturnCount")
     internal fun onRetry() {
@@ -47,12 +46,7 @@ internal class HomePagingCoordinator(
                 loadSeriesCatalog(1, false)
                 return
             }
-            HomeFeedMode.AllNew -> {
-                if (uiState.value.newFavoritesStatus is HomeModeContentState.Error) {
-                    loadNewFavorites()
-                    return
-                }
-            }
+            HomeFeedMode.AllNew -> Unit
         }
         loadPage(1, false)
         loadMovies(1, false)
@@ -104,11 +98,7 @@ internal class HomePagingCoordinator(
         when (mode) {
             HomeFeedMode.AllNew -> {
                 if (md.pagingErrorMessage != null) return
-                if (state.isInitialLoading ||
-                    md.isPaging ||
-                    !state.canPageNewFeed ||
-                    state.fullScreenErrorMessage != null
-                ) {
+                if (cannotLoadNextAllNewPage(state, md)) {
                     return
                 }
                 loadPage(md.nextPage, true)
@@ -143,4 +133,10 @@ internal class HomePagingCoordinator(
             }
         }
     }
+
+    private fun cannotLoadNextAllNewPage(state: HomeUiState, modeData: HomeModeData): Boolean =
+        state.isInitialLoading ||
+            modeData.isPaging ||
+            !state.hasNextPage ||
+            state.fullScreenErrorMessage != null
 }

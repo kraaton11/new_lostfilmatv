@@ -1,28 +1,25 @@
 package com.kraat.lostfilmnewtv.ui.home
 
 import androidx.lifecycle.SavedStateHandle
-import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 
 internal const val FOCUS_KEY = "home.focused_item_key"
+internal const val FOCUS_INDEX_KEY = "home.focused_item_index"
 
 internal class HomeFocusTracker(
     initialUiState: HomeUiState,
     private val savedStateHandle: SavedStateHandle,
-    private val scope: CoroutineScope,
-    private val dispatcher: CoroutineDispatcher,
 ) {
-    private val current = MutableStateFlow(HomeFocusState.from(initialUiState))
+    private val current = MutableStateFlow(
+        HomeFocusState.from(initialUiState).copy(
+            selectedItemIndex = savedStateHandle[FOCUS_INDEX_KEY],
+        ),
+    )
     val state = current.asStateFlow()
-    private var saveFocusJob: Job? = null
 
-    fun onItemFocused(mode: HomeFeedMode, selectedMode: HomeFeedMode, itemKey: String) {
+    fun onItemFocused(mode: HomeFeedMode, selectedMode: HomeFeedMode, itemKey: String, index: Int) {
         val normalizedKey = preferredDetailsUrl(itemKey) ?: itemKey
         current.update { focus ->
             focus.copy(
@@ -34,14 +31,12 @@ internal class HomeFocusTracker(
                 } else {
                     focus.selectedItemKey
                 },
+                selectedItemIndex = if (mode == selectedMode) index else focus.selectedItemIndex,
             )
         }
 
-        saveFocusJob?.cancel()
-        saveFocusJob = scope.launch(dispatcher) {
-            delay(500)
-            savedStateHandle[FOCUS_KEY] = normalizedKey
-        }
+        savedStateHandle[FOCUS_KEY] = normalizedKey
+        if (mode == selectedMode) savedStateHandle[FOCUS_INDEX_KEY] = index
     }
 
     fun restore(state: HomeUiState) {

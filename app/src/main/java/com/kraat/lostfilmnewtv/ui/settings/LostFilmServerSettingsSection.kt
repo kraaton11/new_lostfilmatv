@@ -1,18 +1,20 @@
 package com.kraat.lostfilmnewtv.ui.settings
 
-import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -26,6 +28,8 @@ import com.kraat.lostfilmnewtv.ui.home.requestFocusWhenReady
 
 @Composable
 internal fun LostFilmServerSettingsSection(
+    expanded: Boolean,
+    onExpand: (Boolean) -> Unit,
     appliedLostFilmHost: String,
     onStartPhoneAddressInput: () -> Unit,
     focusSaveAfterPhoneInput: Boolean,
@@ -45,11 +49,26 @@ internal fun LostFilmServerSettingsSection(
     contentRequesters: Map<String, FocusRequester>,
     onActionFocused: (SettingsFocusTarget) -> Unit,
 ) {
+    var focusField by remember { mutableStateOf(false) }
+    val custom = SettingsFocusTarget.CustomMirror
+    val cancel = SettingsFocusTarget.MirrorCancel
+    val field = SettingsFocusTarget.LostFilmHost
+    val fieldRequester = contentRequesters.getValue(field.toTag())
     val phoneTarget = SettingsFocusTarget.LostFilmPhoneAddress
     val saveRequester = contentRequesters.getValue(SettingsFocusTarget.LostFilmHostSave.toTag())
     val saveVisibility = remember { BringIntoViewRequester() }
-    LaunchedEffect(focusSaveAfterPhoneInput) {
-        if (focusSaveAfterPhoneInput) {
+    var saveFocused by remember { mutableStateOf(false) }
+    LaunchedEffect(saveFocused, lostFilmHostStatusText) {
+        if (saveFocused) saveVisibility.bringIntoView()
+    }
+    LaunchedEffect(expanded, focusField) {
+        if (expanded && focusField) {
+            requestFocusWhenReady(fieldRequester)
+            focusField = false
+        }
+    }
+    LaunchedEffect(focusSaveAfterPhoneInput, expanded) {
+        if (focusSaveAfterPhoneInput && expanded) {
             saveVisibility.bringIntoView()
             requestFocusWhenReady(saveRequester)
             onPhoneAddressHandled()
@@ -63,7 +82,7 @@ internal fun LostFilmServerSettingsSection(
                 activeLostFilmHost.substringAfter("://"),
             ),
         )
-        Column(modifier = Modifier.focusGroup(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        SettingsOptionGroup {
             LostFilmBaseUrl.selectableMirrors.forEach { url ->
                 val target = SettingsFocusTarget.LostFilmMirror(url)
                 val mirrorStateText = stringResource(
@@ -106,36 +125,28 @@ internal fun LostFilmServerSettingsSection(
                 )
                     .focusProperties { left = railRequester },
             )
-            val checkTarget = SettingsFocusTarget.LostFilmHostCheck
-            val checkAddress = normalizeLostFilmHost(
+            MirrorCheck(
                 lostFilmHost,
-            )?.substringAfter("://")?.substringAfterLast('@')
-            // Ресурс вычисляем безусловно: условный вызов stringResource создаёт
-            // группу, которая при смене статуса сдвигает слоты последующих кнопок.
-            val uncheckedAddressText = stringResource(R.string.settings_torrserve_address_unchecked)
-            val checkStatus =
-                lostFilmHostStatusText ?: if (checkAddress != null && !isCheckingLostFilmHost) {
-                    uncheckedAddressText
-                } else {
-                    null
-                }
+                lostFilmHostStatusText,
+                isCheckingLostFilmHost,
+                onCheckLostFilmHostClick,
+                railRequester,
+                contentRequesters,
+                onActionFocused,
+            )
             SettingsRowButton(
-                title = stringResource(R.string.settings_mirror_check_title),
-                description = listOfNotNull(checkAddress, checkStatus)
-                    .joinToString(" · ").ifBlank { null },
-                value = stringResource(
-                    if (isCheckingLostFilmHost) {
-                        R.string.settings_mirror_checking_short
-                    } else {
-                        R.string.settings_empty_value
-                    },
-                ),
-                onClick = onCheckLostFilmHostClick,
-                tag = checkTarget.toTag(),
-                onFocused = { onActionFocused(checkTarget) },
-                modifier = Modifier.focusRequester(contentRequesters.getValue(checkTarget.toTag()))
+                title = stringResource(R.string.settings_custom),
+                value = if (expanded) "−" else "+",
+                onClick = {
+                    focusField = !expanded
+                    onExpand(!expanded)
+                },
+                tag = custom.toTag(),
+                onFocused = { onActionFocused(custom) },
+                modifier = Modifier.focusRequester(contentRequesters.getValue(custom.toTag()))
                     .focusProperties { left = railRequester },
             )
+            if (!expanded) return@SettingsOptionGroup
             SettingsRowButton(
                 title = stringResource(R.string.settings_torrserve_input_by_phone),
                 value = "",
@@ -146,6 +157,7 @@ internal fun LostFilmServerSettingsSection(
                     .focusProperties { left = railRequester },
             )
             SettingsTextField(
+                rail = railRequester,
                 value = lostFilmHost,
                 onValueChange = onLostFilmHostChanged,
                 label = stringResource(R.string.settings_mirror_custom_address_label),
@@ -155,18 +167,7 @@ internal fun LostFilmServerSettingsSection(
                     .focusRequester(
                         contentRequesters.getValue(SettingsFocusTarget.LostFilmHost.toTag()),
                     )
-                    .onPreviewKeyEvent { event ->
-                        val target = when (event.key) {
-                            Key.DirectionUp -> phoneTarget
-                            Key.DirectionDown -> SettingsFocusTarget.LostFilmHostSave
-                            else -> null
-                        }
-                        if (target != null && event.type == KeyEventType.KeyDown) {
-                            contentRequesters.getValue(target.toTag()).requestFocus()
-                        } else {
-                            false
-                        }
-                    },
+                    .fieldArrows(contentRequesters.getValue(phoneTarget.toTag()), saveRequester),
             )
             if (lostFilmHost != appliedLostFilmHost &&
                 (normalizeLostFilmHost(lostFilmHost) ?: lostFilmHost.trim()) != appliedLostFilmHost
@@ -178,7 +179,7 @@ internal fun LostFilmServerSettingsSection(
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 SettingsRowButton(
                     title = stringResource(R.string.settings_action_save),
-                    description = stringResource(R.string.settings_mirror_save_desc),
+                    description = lostFilmHostStatusText,
                     value = "",
                     onClick = onSaveLostFilmHostClick,
                     tag = SettingsFocusTarget.LostFilmHostSave.toTag(),
@@ -186,41 +187,96 @@ internal fun LostFilmServerSettingsSection(
                     modifier = Modifier
                         .weight(1f)
                         .bringIntoViewRequester(saveVisibility)
+                        .onFocusChanged { saveFocused = it.hasFocus }
                         .focusRequester(saveRequester)
                         .focusProperties {
                             left = railRequester
                             up =
                                 contentRequesters.getValue(SettingsFocusTarget.LostFilmHost.toTag())
-                            down =
-                                contentRequesters.getValue(SettingsFocusTarget.AccountAuth.toTag())
+                            right = contentRequesters.getValue(cancel.toTag())
                         },
                 )
                 SettingsRowButton(
-                    title = stringResource(R.string.settings_action_reset),
-                    description = stringResource(R.string.settings_mirror_reset_default),
+                    title = stringResource(R.string.settings_undo),
                     value = "",
-                    onClick = onResetLostFilmHostClick,
-                    tag = SettingsFocusTarget.LostFilmHostReset.toTag(),
-                    onFocused = { onActionFocused(SettingsFocusTarget.LostFilmHostReset) },
-                    modifier = Modifier
-                        .weight(1f)
-                        .focusRequester(
-                            contentRequesters.getValue(
-                                SettingsFocusTarget.LostFilmHostReset.toTag(),
-                            ),
-                        )
+                    onClick = { onLostFilmHostChanged(appliedLostFilmHost) },
+                    tag = cancel.toTag(),
+                    onFocused = { onActionFocused(cancel) },
+                    modifier = Modifier.weight(1f)
+                        .focusRequester(contentRequesters.getValue(cancel.toTag()))
                         .focusProperties {
-                            left =
-                                contentRequesters.getValue(
-                                    SettingsFocusTarget.LostFilmHostSave.toTag(),
-                                )
-                            up =
-                                contentRequesters.getValue(SettingsFocusTarget.LostFilmHost.toTag())
-                            down =
-                                contentRequesters.getValue(SettingsFocusTarget.AccountAuth.toTag())
+                            left = saveRequester
+                            up = fieldRequester
                         },
                 )
             }
+            SettingsRowButton(
+                title = stringResource(R.string.settings_action_reset),
+                description = stringResource(R.string.settings_mirror_reset_default),
+                value = "",
+                onClick = onResetLostFilmHostClick,
+                tag = SettingsFocusTarget.LostFilmHostReset.toTag(),
+                onFocused = { onActionFocused(SettingsFocusTarget.LostFilmHostReset) },
+                modifier = Modifier.focusRequester(
+                    contentRequesters.getValue(SettingsFocusTarget.LostFilmHostReset.toTag()),
+                ).focusProperties {
+                    left = railRequester
+                    up = saveRequester
+                    down = FocusRequester.Cancel
+                },
+            )
         }
     }
 }
+
+@Composable
+private fun MirrorCheck(
+    lostFilmHost: String,
+    lostFilmHostStatusText: String?,
+    isCheckingLostFilmHost: Boolean,
+    onCheckLostFilmHostClick: () -> Unit,
+    railRequester: FocusRequester,
+    contentRequesters: Map<String, FocusRequester>,
+    onActionFocused: (SettingsFocusTarget) -> Unit,
+) {
+    val checkTarget = SettingsFocusTarget.LostFilmHostCheck
+    val checkAddress = normalizeLostFilmHost(
+        lostFilmHost,
+    )?.substringAfter("://")?.substringAfterLast('@')
+    // Ресурс вычисляем безусловно: условный вызов stringResource создаёт
+    // группу, которая при смене статуса сдвигает слоты последующих кнопок.
+    val uncheckedAddressText = stringResource(R.string.settings_torrserve_address_unchecked)
+    val checkStatus =
+        lostFilmHostStatusText ?: if (checkAddress != null && !isCheckingLostFilmHost) {
+            uncheckedAddressText
+        } else {
+            null
+        }
+    SettingsRowButton(
+        title = stringResource(R.string.settings_mirror_check_title),
+        description = listOfNotNull(checkAddress, checkStatus)
+            .joinToString(" · ").ifBlank { null },
+        value = stringResource(
+            if (isCheckingLostFilmHost) {
+                R.string.settings_mirror_checking_short
+            } else {
+                R.string.settings_empty_value
+            },
+        ),
+        onClick = onCheckLostFilmHostClick,
+        tag = checkTarget.toTag(),
+        onFocused = { onActionFocused(checkTarget) },
+        modifier = Modifier.focusRequester(contentRequesters.getValue(checkTarget.toTag()))
+            .focusProperties { left = railRequester },
+    )
+}
+
+private fun Modifier.fieldArrows(up: FocusRequester, down: FocusRequester) =
+    onPreviewKeyEvent { event ->
+        if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+        when (event.key) {
+            Key.DirectionUp -> up.requestFocus()
+            Key.DirectionDown -> down.requestFocus()
+            else -> false
+        }
+    }

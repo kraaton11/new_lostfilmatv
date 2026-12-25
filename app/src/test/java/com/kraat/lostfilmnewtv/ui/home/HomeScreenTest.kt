@@ -13,9 +13,14 @@ import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -39,6 +44,7 @@ import com.kraat.lostfilmnewtv.playback.ViewingPosition
 import com.kraat.lostfilmnewtv.ui.components.LocalViewing
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmTheme
 import com.kraat.lostfilmnewtv.updates.SavedAppUpdate
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -53,6 +59,116 @@ import org.robolectric.annotation.Config
 class HomeScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
+
+    @Test
+    fun newReleaseFilterOptionsExcludeFavorites() {
+        assertEquals(
+            listOf(
+                ReleaseWatchFilter.All,
+                ReleaseWatchFilter.Unwatched,
+                ReleaseWatchFilter.Watched,
+            ),
+            favoriteFilterOptions.map { it.filter },
+        )
+    }
+
+    @Test
+    fun newScreenDoesNotRenderFavoritesColorButtonForLegacyState() {
+        composeRule.setContent {
+            LostFilmTheme {
+                HomeScreen(
+                    state = seededState().copy(newReleaseFilter = ReleaseWatchFilter.Favorites),
+                )
+            }
+        }
+
+        composeRule.onAllNodesWithTag("home-color-key-blue").assertCountEquals(0)
+    }
+
+    @Test
+    @Config(qualifiers = "ru-w960dp-h540dp-land")
+    fun inlineErrorsRetryOnlyTheFailedRequest() {
+        val initial = seededState()
+        val failed = initial.updateMode(HomeFeedMode.AllNew) {
+            it.copy(contentState = HomeModeContentState.Error("Обновление"))
+        }
+        var state by mutableStateOf(failed.copy(fullScreenErrorMessage = "Обновление"))
+        val calls = mutableListOf<String>()
+        composeRule.setContent {
+            LostFilmTheme {
+                HomeScreen(
+                    state = state,
+                    actions = HomeActions(
+                        onRetry = { calls += "refresh" },
+                        onPagingRetry = { calls += "paging" },
+                    ),
+                )
+            }
+        }
+        composeRule.onNodeWithTag("home-error-status").assertIsDisplayed()
+        composeRule.onNodeWithTag(posterTag(FIRST_DETAILS_URL)).assertIsDisplayed()
+            .performSemanticsAction(SemanticsActions.RequestFocus)
+            .performKeyInput { pressKey(Key.DirectionUp) }
+        composeRule.onNodeWithText("Повторить").assertIsFocused()
+            .performKeyInput { pressKey(Key.DirectionCenter) }
+        assertEquals(listOf("refresh"), calls)
+        composeRule.runOnIdle {
+            state = initial.updateMode(HomeFeedMode.AllNew) { it.copy(pagingErrorMessage = "Ещё") }
+        }
+        composeRule.onNodeWithTag("home-paging-status").assertIsDisplayed()
+        composeRule.onNodeWithTag(posterTag(FIRST_DETAILS_URL)).assertIsDisplayed()
+            .performSemanticsAction(SemanticsActions.RequestFocus)
+            .performKeyInput { pressKey(Key.DirectionUp) }
+        composeRule.onNodeWithText("Повторить").assertIsFocused()
+            .performKeyInput { pressKey(Key.DirectionCenter) }
+        assertEquals(listOf("refresh", "paging"), calls)
+    }
+
+    @Test
+    @Config(qualifiers = "ru-w960dp-h540dp-land-hdpi")
+    fun railHeadingKeepsHeightWhenPostersLoad() {
+        var state by mutableStateOf(
+            HomeUiState(
+                isInitialLoading = true,
+                allNewModeState = HomeModeContentState.Loading,
+                favoritesModeState = HomeModeContentState.Empty,
+            ),
+        )
+        composeRule.setContent { LostFilmTheme { HomeScreen(state = state) } }
+        val heading = composeRule.onNodeWithTag("home-rail-section-header")
+        val before = heading.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        composeRule.runOnIdle { state = seededState() }
+        composeRule.onNodeWithTag("home-hero-stage").assertIsDisplayed()
+        val after = heading.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        assertEquals(before.top, after.top, 1f)
+        assertEquals(before.bottom, after.bottom, 1f)
+    }
+
+    @Test
+    @Config(qualifiers = "ru-w960dp-h540dp-land")
+    fun downFromSeriesPosterKeepsFocusOnContinuePosterWithCollapsedMenu() {
+        val movie = ViewingPosition("/movies/Test/", "Movie", "", null, null, 90_000, 0, false)
+        val viewing = ViewingList(listOf(movie))
+        val items = seededState().items
+        val state = homeStateWithModes(HomeFeedMode.Series, items, items)
+            .copy(isHomeMenuLabelsEnabled = false)
+        composeRule.setContent {
+            CompositionLocalProvider(LocalViewing provides viewing) {
+                LostFilmTheme { HomeScreen(state = state) }
+            }
+        }
+        val series = composeRule.onNodeWithTag(posterTag(HOME_RAIL_SERIES, FIRST_DETAILS_URL))
+        series.performSemanticsAction(SemanticsActions.RequestFocus)
+        series.assertIsFocused().performKeyInput { pressKey(Key.Back) }
+        composeRule.onNodeWithTag("home-mode-toggle").assertIsFocused()
+            .performKeyInput { pressKey(Key.DirectionRight) }
+        series.assertIsFocused().performKeyInput { pressKey(Key.DirectionDown) }
+        val resume = composeRule.onNodeWithTag(posterTag(HOME_RAIL_CONTINUE, movie.detailsUrl))
+        resume.assertIsFocused()
+        composeRule.onNodeWithContentDescription("LOSTFILM").assertDoesNotExist()
+        resume.performKeyInput { pressKey(Key.DirectionUp) }
+        series.assertIsFocused()
+    }
 
     @Test
     fun continueUsesHomeRailAndRestoresMenuFocus() {
@@ -146,6 +262,82 @@ class HomeScreenTest {
             .assertIsFocused()
             .performKeyInput { pressKey(Key.Back) }
         composeRule.onNodeWithTag("home-mode-toggle").assertIsFocused()
+    }
+
+    @Test
+    fun restoredFocusKeyWaitsForLatePosterList() {
+        val first = seededState()
+        val second = release(
+            detailsUrl = SECOND_DETAILS_URL,
+            titleRu = "Фильм",
+            episodeTitleRu = null,
+            releaseDateRu = "14.03.2026",
+            seasonNumber = null,
+            episodeNumber = null,
+            kind = ReleaseKind.MOVIE,
+            positionInPage = 1,
+        )
+        val state = mutableStateOf(
+            first.updateMode(HomeFeedMode.AllNew) {
+                it.copy(items = emptyList(), contentState = HomeModeContentState.Loading)
+            }.copy(selectedItem = null, selectedItemKey = SECOND_DETAILS_URL),
+        )
+        val focus = MutableStateFlow(HomeFocusState(selectedItemKey = SECOND_DETAILS_URL))
+        composeRule.setContent {
+            LostFilmTheme {
+                HomeScreen(
+                    state = state.value,
+                    services = HomeScreenServices(focusStateFlow = focus),
+                )
+            }
+        }
+        composeRule.runOnIdle {
+            val items = listOf(first.items.first(), second)
+            state.value = first.updateMode(HomeFeedMode.AllNew) {
+                it.copy(items = items, contentState = HomeModeContentState.Content(items))
+            }.copy(selectedItemKey = SECOND_DETAILS_URL, selectedItem = second)
+        }
+        composeRule.onNodeWithTag(posterTag(SECOND_DETAILS_URL))
+            .assertIsDisplayed().assertIsFocused()
+    }
+
+    @Test
+    fun restoredSelectedPosterInLongRailIsFocusedAndVisible() {
+        val base = seededState()
+        val items = (0..10).map { index ->
+            release(
+                detailsUrl = "https://www.lostfilm.today/movies/$index/",
+                titleRu = "Фильм $index",
+                episodeTitleRu = null,
+                releaseDateRu = "14.03.2026",
+                seasonNumber = null,
+                episodeNumber = null,
+                kind = ReleaseKind.MOVIE,
+                positionInPage = index,
+            )
+        }
+        val selected = items.last()
+        val state = base.updateMode(HomeFeedMode.AllNew) {
+            it.copy(items = items, contentState = HomeModeContentState.Content(items))
+        }.copy(selectedItemKey = selected.detailsUrl, selectedItem = selected)
+        val focus = MutableStateFlow(
+            HomeFocusState(
+                selectedItemKey = "https://www.lostfilm.today/movies/removed/",
+                selectedItemIndex = items.lastIndex,
+            ),
+        )
+        val restoration = StateRestorationTester(composeRule)
+        restoration.setContent {
+            LostFilmTheme {
+                HomeScreen(state = state, services = HomeScreenServices(focusStateFlow = focus))
+            }
+        }
+
+        restoration.emulateSavedInstanceStateRestore()
+
+        composeRule.onNodeWithTag(posterTag(selected.detailsUrl))
+            .assertIsDisplayed()
+            .assertIsFocused()
     }
 
     @Test
@@ -579,7 +771,8 @@ class HomeScreenTest {
         composeRule.waitForIdle()
 
         assertEquals(0, modeSelections)
-        composeRule.onNodeWithTag("home-mode-favorites").assertIsFocused()
+        composeRule.onNodeWithTag("home-mode-toggle").assertIsSelected().assertIsNotFocused()
+        composeRule.onNodeWithTag("home-mode-favorites").assertIsFocused().assertIsNotSelected()
         composeRule.onNodeWithText("9-1-1").assertExists()
     }
 
@@ -765,6 +958,50 @@ class HomeScreenTest {
     }
 
     @Test
+    @Config(qualifiers = "ru-w960dp-h540dp-land")
+    fun movieRetryFocusesPosterAfterSuccess() = checkMovieRetryFocus(success = true)
+
+    @Test
+    @Config(qualifiers = "ru-w960dp-h540dp-land")
+    fun movieRetryFocusesButtonAfterAnotherError() = checkMovieRetryFocus(success = false)
+
+    private fun checkMovieRetryFocus(success: Boolean) {
+        val items = seededState().items
+        val loaded = homeStateWithModes(HomeFeedMode.Movies, items, items)
+            .copy(isHomeMenuLabelsEnabled = false)
+        val failed = loaded.updateMode(HomeFeedMode.Movies) {
+            it.copy(items = emptyList(), contentState = HomeModeContentState.Error("HTTP 522"))
+        }
+        val loading = failed.updateMode(HomeFeedMode.Movies) {
+            it.copy(contentState = HomeModeContentState.Loading)
+        }
+        var state by mutableStateOf(failed)
+        composeRule.setContent {
+            LostFilmTheme {
+                HomeScreen(
+                    state = state,
+                    actions = HomeActions(
+                        onRetry = { state = loading },
+                    ),
+                )
+            }
+        }
+
+        val retry = composeRule.onNodeWithTag("home-mode-retry-action")
+        retry.assertIsFocused().performSemanticsAction(SemanticsActions.OnClick)
+        retry.assertDoesNotExist()
+        if (!success) {
+            composeRule.runOnIdle { state = failed }
+            retry.assertIsFocused()
+            return
+        }
+        composeRule.runOnIdle { state = loaded }
+        composeRule.onNodeWithTag(posterTag(HOME_RAIL_MOVIES, loaded.movieItems.first().detailsUrl))
+            .assertIsFocused()
+        composeRule.onNodeWithContentDescription("LOSTFILM").assertDoesNotExist()
+    }
+
+    @Test
     fun homeScreen_errorMode_focusesRetryAction() {
         composeRule.setContent {
             LostFilmTheme {
@@ -885,6 +1122,54 @@ class HomeScreenTest {
     }
 
     @Test
+    @Config(qualifiers = "ru-w960dp-h540dp-land")
+    fun adjacentReleasesKeepSpecialAndUnknownSeasonLabels() {
+        val first = seededState().items.first()
+        val items = listOf(
+            first.copy(seasonNumber = 0),
+            first.copy(seasonNumber = null, detailsUrl = SECOND_DETAILS_URL),
+        )
+        composeRule.setContent {
+            LostFilmTheme {
+                HomeScreen(state = homeStateWithModes(HomeFeedMode.AllNew, items, items))
+            }
+        }
+        composeRule.onNodeWithText("Спец. 13", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithText("Серия 13", useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun backdropRequiresLandscapeArtwork() {
+        assertTrue(isWideBackdrop(1280, 720))
+        assertFalse(isWideBackdrop(500, 750))
+        assertFalse(isWideBackdrop(0, 0))
+    }
+
+    @Test
+    @Config(qualifiers = "ru-w960dp-h540dp-land")
+    fun seriesTitleFitsOnOneLineWithoutHidingPosters() {
+        val title = "Третий лишний: Мультсериал"
+        composeRule.setContent {
+            LostFilmTheme {
+                val state = seededState(
+                    seriesTitle = title,
+                    episodeOverviewRu = "Текст ".repeat(40),
+                )
+                HomeScreen(state = state)
+            }
+        }
+        val layouts = mutableListOf<TextLayoutResult>()
+        composeRule.onNodeWithText(title).performSemanticsAction(
+            SemanticsActions.GetTextLayoutResult,
+        ) { it(layouts) }
+        assertEquals(1, layouts.single().lineCount)
+        assertFalse(layouts.single().isLineEllipsized(0))
+        assertFalse(layouts.single().layoutInput.constraints.hasBoundedWidth)
+        assertEquals(1, layouts.single().layoutInput.maxLines)
+        composeRule.onNodeWithTag(posterTag(FIRST_DETAILS_URL)).assertIsDisplayed()
+    }
+
+    @Test
     @Config(qualifiers = "ru-w1366dp-h768dp-land")
     fun homeScreen_longEpisodeTitle_staysOnOneLine_withReleaseMetadata() {
         val longEpisodeTitle = "Когда слишком много правды, она перестает " +
@@ -983,7 +1268,7 @@ class HomeScreenTest {
         composeRule.onNodeWithTag(posterTag(SECOND_DETAILS_URL))
             .performSemanticsAction(SemanticsActions.RequestFocus)
         composeRule.onNodeWithTag(posterTag(SECOND_DETAILS_URL)).assertIsFocused()
-        composeRule.onNodeWithText("Серия 13", useUnmergedTree = true).assertExists()
+        composeRule.onNodeWithText("S09E13", useUnmergedTree = true).assertExists()
     }
 
     @Test
@@ -1522,6 +1807,32 @@ class HomeScreenTest {
     }
 
     @Test
+    @Config(qualifiers = "ru-w960dp-h540dp-land")
+    fun catalogTitleFitsOnOneLineWithoutHidingStatus() {
+        val title = "Третий лишний: Мультсериал"
+        val item = seededState().items.first().copy(titleRu = title, availabilityLabel = "Скоро")
+        val preview = HomeReleasePreview(
+            description = "Длинное описание ".repeat(40),
+            seriesOverview = SeriesOverview(item.detailsUrl, "", genresRu = "Драма"),
+        )
+        composeRule.setContent {
+            LostFilmTheme { CatalogInfoPanel(item, preview, isSeries = true) }
+        }
+
+        val layouts = mutableListOf<TextLayoutResult>()
+        composeRule.onNodeWithText(title).performSemanticsAction(
+            SemanticsActions.GetTextLayoutResult,
+        ) { it(layouts) }
+        assertEquals(1, layouts.single().lineCount)
+        assertFalse(layouts.single().isLineEllipsized(0))
+        assertFalse(layouts.single().layoutInput.constraints.hasBoundedWidth)
+        assertEquals(1, layouts.single().layoutInput.maxLines)
+        val panel = composeRule.onNodeWithTag("home-series-info").fetchSemanticsNode().boundsInRoot
+        val status = composeRule.onNodeWithText("Скоро").assertIsDisplayed()
+        assertTrue(status.fetchSemanticsNode().boundsInRoot.bottom <= panel.bottom)
+    }
+
+    @Test
     @OptIn(ExperimentalTestApi::class)
     @Config(qualifiers = "ru-w1280dp-h720dp-land")
     fun homeScreen_moviesCarouselSitsBelowSelectedFilmInformation() {
@@ -1677,6 +1988,9 @@ class HomeScreenTest {
                 "Описание второго сериала",
             ).fetchSemanticsNodes().isNotEmpty()
         }
+        val description = composeRule.onNodeWithText("Описание второго сериала")
+            .fetchSemanticsNode().boundsInRoot
+        assertTrue(description.width <= panel.fetchSemanticsNode().boundsInRoot.width * 0.55f)
         composeRule.onNodeWithText("Драма  ·  IMDb 8.2").assertExists()
         second.performSemanticsAction(SemanticsActions.OnClick)
         assertEquals(series[1].detailsUrl, opened)
@@ -2211,6 +2525,7 @@ private const val FIRST_DETAILS_URL = "https://www.lostfilm.today/series/9-1-1/s
 private const val SECOND_DETAILS_URL = "https://www.lostfilm.today/movies/Irreversible"
 
 private fun seededState(
+    seriesTitle: String = "9-1-1",
     episodeTitleRu: String? = "Маменькин сынок",
     releaseDateRu: String = "14.03.2026",
     episodeOverviewRu: String? = null,
@@ -2218,7 +2533,7 @@ private fun seededState(
 ): HomeUiState {
     val first = release(
         detailsUrl = FIRST_DETAILS_URL,
-        titleRu = "9-1-1",
+        titleRu = seriesTitle,
         episodeTitleRu = episodeTitleRu,
         releaseDateRu = releaseDateRu,
         seasonNumber = 9,

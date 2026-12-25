@@ -173,6 +173,7 @@ class SettingsViewModelTest {
         advanceUntilIdle()
         val state = viewModel.uiState.value
         assertEquals("Открыт установщик обновления", state.statusText)
+        assertEquals(false, state.updateFailed)
         assertFalse(state.isCheckingForUpdates)
         assertFalse(state.isDownloadingUpdate)
         assertEquals(null, state.installDownloadProgress)
@@ -637,6 +638,7 @@ class SettingsViewModelTest {
         viewModel.onInstallUpdateFailed()
 
         assertEquals("Не удалось открыть обновление.", viewModel.uiState.value.statusText)
+        assertEquals(true, viewModel.uiState.value.updateFailed)
     }
 
     @Test
@@ -845,6 +847,17 @@ class SettingsViewModelTest {
         assertEquals(listOf(Triple("http://nas.local:8090", "viewer", "test-password")), requests)
         assertEquals(true, viewModel.uiState.value.isTorrServeConnected)
         assertEquals("Подключён", viewModel.uiState.value.torrServeStatusText)
+        viewModel.onTorrServeLoginChanged("new")
+        viewModel.onTorrServePasswordChanged("draft")
+        viewModel.onTorrServeBaseUrlChanged("invalid address")
+        assertEquals(true, viewModel.uiState.value.hasUnsavedTorrServeChanges)
+        viewModel.cancelServerEdits()
+        val restored = viewModel.uiState.value
+        assertEquals("http://nas.local:8090", restored.torrServeBaseUrl)
+        assertEquals("viewer", restored.torrServeLogin)
+        assertEquals("test-password", restored.torrServePassword)
+        assertEquals(false, restored.hasUnsavedTorrServeChanges)
+        assertEquals(false, restored.isTorrServeConnected)
 
         viewModel.onTorrServeBaseUrlChanged(" nas.local:8090/ ")
         advanceUntilIdle()
@@ -1111,6 +1124,26 @@ class SettingsViewModelTest {
             lastSettingsPreferencesStore?.readDefaultQuality(),
         )
         assertEquals(expectedError, viewModel.uiState.value.settingsSaveErrorText)
+    }
+
+    @Test
+    fun failedServerSaveShowsOnlyTheSettingsError() = runTest(dispatcher) {
+        val backing = ControlledPreferencesDataStore()
+        controlledDataStore = backing
+        val viewModel = createViewModel(
+            installedVersion = "1.0.0",
+            initialPlaybackQuality = PlaybackQualityPreference.Q1080,
+            initialUpdateMode = UpdateCheckMode.MANUAL,
+            refreshSavedUpdateState = FakeUpdateRefresher()::invoke,
+            ioDispatcher = dispatcher,
+        )
+        backing.failuresBeforeSuccess = 3
+        viewModel.onTorrServeBaseUrlChanged("http://192.168.1.10:8090")
+        viewModel.onSaveTorrServeBaseUrlClick()
+        advanceUntilIdle()
+        val state = viewModel.uiState.value
+        assertEquals(false, state.settingsSaveErrorText.isNullOrBlank())
+        assertEquals(null, state.torrServeStatusText)
     }
 
     @Test
