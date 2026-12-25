@@ -12,12 +12,12 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.imageResource
-import com.kraat.lostfilmnewtv.R
 import androidx.tv.material3.MaterialTheme as TvMaterialTheme
 import androidx.tv.material3.Shapes as TvShapes
 import androidx.tv.material3.Typography as TvTypography
 import androidx.tv.material3.darkColorScheme as tvDarkColorScheme
 import androidx.tv.material3.lightColorScheme as tvLightColorScheme
+import com.kraat.lostfilmnewtv.R
 
 @Composable
 fun LostFilmTheme(theme: AppTheme = AppTheme.CLASSIC, content: @Composable () -> Unit) {
@@ -69,7 +69,9 @@ fun LostFilmTheme(theme: AppTheme = AppTheme.CLASSIC, content: @Composable () ->
         )
     }
     val resources = LocalResources.current
-    val logo = remember(resources) { lazy { ImageBitmap.imageResource(resources, R.drawable.ic_lf_logo) } }
+    val logo = remember(resources) {
+        lazy { ImageBitmap.imageResource(resources, R.drawable.ic_lf_logo) }
+    }
     CompositionLocalProvider(
         LocalLostFilmColors provides colors,
         LocalLogoBitmap provides logo,
