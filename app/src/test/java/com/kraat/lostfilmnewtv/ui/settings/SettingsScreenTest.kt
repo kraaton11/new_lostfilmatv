@@ -117,7 +117,7 @@ class SettingsScreenTest {
 
     private fun checkCompactLayout() {
         showPlaybackSettings()
-        listOf("playback", "interface", "source", "channel", "updates", "about").forEach {
+        listOf("playback", "torrserve", "source", "interface", "updates", "about").forEach {
             composeRule.onNodeWithTag("settings-section-$it").assertIsDisplayed()
         }
         composeRule.onNodeWithTag("settings-quality-1080").assertIsDisplayed()
@@ -129,7 +129,13 @@ class SettingsScreenTest {
 
     @Test
     fun speedTestOnlyRunsOnClickForConnectedMatrix() {
-        val state = mutableStateOf(SettingsUiState(isTorrServeConnected = true))
+        val state =
+            mutableStateOf(
+                SettingsUiState(
+                    currentSection = SettingsSection.TORRSERVE,
+                    isTorrServeConnected = true,
+                ),
+            )
         var attempts = 0
         composeRule.setContent {
             LostFilmTheme {
@@ -165,6 +171,7 @@ class SettingsScreenTest {
     fun connectionStatusAndHttpWarningAreIndependent() {
         val state = mutableStateOf(
             SettingsUiState(
+                currentSection = SettingsSection.TORRSERVE,
                 torrServeBaseUrl = "http://example.org:8090",
                 isTorrServeConnected = true,
                 torrServeStatusText = "MatriX подключён",
@@ -187,25 +194,30 @@ class SettingsScreenTest {
         val warning = composeRule.onNodeWithText("без шифрования", substring = true)
         composeRule.onNodeWithText("MatriX подключён").assertExists()
         warning.assertExists()
-        val configure = composeRule.onNodeWithTag("settings-torrserve-configure")
-        configure.performSemanticsAction(SemanticsActions.OnClick)
         val recommendation = composeRule.onNodeWithText("Рекомендуем HTTPS", substring = true)
         recommendation.assertExists()
         composeRule.onNodeWithTag("settings-torrserve-save").assertIsEnabled()
-        configure.performSemanticsAction(SemanticsActions.OnClick)
-        recommendation.assertDoesNotExist()
         composeRule.runOnIdle { state.value = state.value.copy(torrServeUpgradedToHttps = true) }
         warning.assertDoesNotExist()
+        recommendation.assertDoesNotExist()
         composeRule.onNodeWithText("перенаправил", substring = true).assertExists()
         composeRule.runOnIdle {
-            state.value = SettingsUiState(torrServeBaseUrl = "https://example.org:8090")
+            state.value =
+                SettingsUiState(
+                    currentSection = SettingsSection.TORRSERVE,
+                    torrServeBaseUrl = "https://example.org:8090",
+                )
         }
         val secureStatus = composeRule.onNodeWithText("Соединение защищено", substring = true)
         secureStatus.assertDoesNotExist()
         composeRule.runOnIdle { state.value = state.value.copy(isTorrServeConnected = true) }
         secureStatus.assertExists()
         composeRule.runOnIdle {
-            state.value = SettingsUiState(torrServeBaseUrl = "192.168.2.1:8090")
+            state.value =
+                SettingsUiState(
+                    currentSection = SettingsSection.TORRSERVE,
+                    torrServeBaseUrl = "192.168.2.1:8090",
+                )
         }
         warning.assertDoesNotExist()
         secureStatus.assertDoesNotExist()
@@ -277,9 +289,9 @@ class SettingsScreenTest {
             useUnmergedTree = true,
         ).assertTextEquals("Доступно обновление")
         composeRule.onNodeWithTag(
-            "settings-section-channel-summary",
+            "settings-section-interface-summary",
             useUnmergedTree = true,
-        ).assertTextEquals("Только непросмотренные")
+        ).assertTextEquals("Золотой час · Непросмотренные")
         composeRule.onNodeWithText("КАЧЕСТВО ПО УМОЛЧАНИЮ").assertExists()
         composeRule.onNodeWithTag("settings-quality-720").assertIsSelected()
         assertEquals(
@@ -299,11 +311,12 @@ class SettingsScreenTest {
             composeRule.onAllNodesWithTag("settings-quality-720").fetchSemanticsNodes().size,
         )
 
-        composeRule.onNodeWithTag("settings-section-channel")
+        composeRule.onNodeWithTag("settings-section-interface")
             .performSemanticsAction(SemanticsActions.OnClick)
 
-        composeRule.onNodeWithTag("settings-section-channel").assertIsSelected()
-        composeRule.onNodeWithTag("settings-overview-card").assertExists()
+        composeRule.onNodeWithTag("settings-section-interface").assertIsSelected()
+        composeRule.onNodeWithTag("settings-channel-picker")
+            .performSemanticsAction(SemanticsActions.OnClick)
         composeRule.onNodeWithTag("settings-tv-channel-all-new").assertExists()
         assertEquals(
             0,
@@ -412,15 +425,17 @@ class SettingsScreenTest {
             .performKeyInput { pressKey(Key.DirectionLeft) }
         listOf(
             "settings-section-playback",
-            "settings-section-interface",
+            "settings-section-torrserve",
             "settings-section-source",
         ).forEach { tag ->
             composeRule.onNodeWithTag(tag).assertIsFocused()
                 .performKeyInput { pressKey(Key.DirectionDown) }
         }
-        composeRule.onNodeWithTag("settings-section-channel")
+        composeRule.onNodeWithTag("settings-section-interface")
             .assertIsFocused()
             .performKeyInput { pressKey(Key.DirectionCenter) }
+        composeRule.onNodeWithTag("settings-channel-picker")
+            .performSemanticsAction(SemanticsActions.OnClick)
         composeRule.onNodeWithTag("settings-tv-channel-unwatched")
             .performSemanticsAction(SemanticsActions.OnClick)
 
@@ -481,7 +496,7 @@ class SettingsScreenTest {
         porcelain.assertDoesNotExist()
         picker.assertIsFocused()
         composeRule.onNodeWithTag("settings-section-interface-summary", useUnmergedTree = true)
-            .assertTextEquals("Фарфор")
+            .assertTextEquals("Фарфор · Все новые")
         composeRule.runOnIdle { assertEquals(Color(0xFFF6F4EF), renderedBackground) }
         picker.performKeyInput { pressKey(Key.DirectionCenter) }
         porcelain.assertIsFocused().assertIsSelected()
@@ -618,7 +633,7 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun settingsScreen_channelSection_onlyShowsChannelModes_noHomeFavorites() {
+    fun settingsScreen_channelDialogShowsModesAboveInterface() {
         composeRule.setContent {
             LostFilmTheme {
                 SettingsScreen(
@@ -645,25 +660,18 @@ class SettingsScreenTest {
             }
         }
 
-        composeRule.onNodeWithTag("settings-section-channel")
+        composeRule.onNodeWithTag("settings-section-interface")
             .performSemanticsAction(SemanticsActions.OnClick)
 
+        composeRule.onNodeWithTag("settings-channel-picker")
+            .performSemanticsAction(SemanticsActions.OnClick)
         composeRule.onNodeWithTag("settings-tv-channel-all-new").assertExists()
         composeRule.onNodeWithTag("settings-tv-channel-unwatched").assertExists()
         composeRule.onNodeWithTag("settings-tv-channel-disabled").assertExists()
 
-        assertEquals(
-            0,
-            composeRule.onAllNodesWithTag(
-                "settings-home-favorites-toggle",
-            ).fetchSemanticsNodes().size,
-        )
-        assertEquals(
-            0,
-            composeRule.onAllNodesWithTag(
-                "settings-home-menu-labels-toggle",
-            ).fetchSemanticsNodes().size,
-        )
+        composeRule.onNodeWithTag("settings-tv-channel-all-new").assertIsFocused()
+        composeRule.onNodeWithTag("settings-home-favorites-toggle").assertExists()
+        composeRule.onNodeWithTag("settings-home-menu-labels-toggle").assertExists()
     }
 
     @Test
@@ -698,7 +706,7 @@ class SettingsScreenTest {
 
         composeRule.onNodeWithTag("settings-section-interface").assertExists()
         composeRule.onNodeWithTag("settings-section-interface-summary", useUnmergedTree = true)
-            .assertTextEquals("Золотой час")
+            .assertTextEquals("Золотой час · Все новые")
 
         composeRule.onNodeWithTag("settings-section-interface")
             .performSemanticsAction(SemanticsActions.OnClick)
@@ -741,7 +749,7 @@ class SettingsScreenTest {
         }
 
         composeRule.onNodeWithTag("settings-section-interface-summary", useUnmergedTree = true)
-            .assertTextEquals("Золотой час")
+            .assertTextEquals("Золотой час · Все новые")
 
         composeRule.onNodeWithTag("settings-section-interface")
             .performSemanticsAction(SemanticsActions.OnClick)
@@ -916,10 +924,10 @@ class SettingsScreenTest {
 
         composeRule.onNodeWithTag("settings-section-playback").assertIsDisplayed()
         composeRule.onNodeWithTag("settings-section-updates").assertIsDisplayed()
-        composeRule.onNodeWithTag("settings-section-channel").assertIsDisplayed()
+        composeRule.onNodeWithTag("settings-section-torrserve").assertIsDisplayed()
         composeRule.onNodeWithTag("settings-section-interface").assertIsDisplayed()
         composeRule.onNodeWithTag("settings-section-source").assertIsDisplayed()
-        composeRule.onNodeWithTag("settings-section-torrserve").assertDoesNotExist()
+        composeRule.onNodeWithTag("settings-section-channel").assertDoesNotExist()
         composeRule.onNodeWithTag("settings-section-about").assertIsDisplayed()
         composeRule.onNodeWithTag(
             "settings-section-about-summary",
@@ -969,7 +977,7 @@ class SettingsScreenTest {
         playback.assertIsSelected().assertIsNotFocused()
         marking.performKeyInput { pressKey(Key.DirectionLeft) }
         playback.assertIsFocused().performKeyInput { pressKey(Key.DirectionDown) }
-        heading.assertIsDisplayed().assertTextEquals("Интерфейс")
+        heading.assertIsDisplayed().assertTextEquals("TorrServe")
     }
 
     @Test

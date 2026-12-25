@@ -1,6 +1,10 @@
 package com.kraat.lostfilmnewtv.ui.settings
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
@@ -17,29 +21,24 @@ internal fun AccountSettingsSection(
     contentRequesters: Map<String, FocusRequester>,
     onActionFocused: (SettingsFocusTarget) -> Unit,
 ) {
+    var confirm by remember { mutableStateOf(false) }
+    if (confirm) {
+        SettingsConfirmation(
+            stringResource(R.string.settings_sign_out_prompt),
+            stringResource(R.string.auth_sign_out),
+            { confirm = false },
+            onAuthClick,
+        )
+    }
     SettingsOptionsSection {
-        SettingsOverviewCard(
-            title = stringResource(R.string.settings_account_title),
-            subtitle = stringResource(R.string.settings_account_subtitle),
-        ) {
-            SettingsOverviewValue(
-                text = stringResource(R.string.settings_account_status_prefix, accountSummary),
-            )
-        }
+        SettingsGroupLabel(stringResource(R.string.settings_account_title))
         SettingsOptionGroup {
             SettingsRowButton(
-                title = stringResource(R.string.settings_account_row_title),
-                description = stringResource(
-                    if (isAuthenticated) {
-                        R.string.settings_account_sign_out_desc
-                    } else {
-                        R.string.settings_account_sign_in_desc
-                    },
-                ),
+                title = stringResource(R.string.settings_account_status_prefix, accountSummary),
                 value = stringResource(
                     if (isAuthenticated) R.string.auth_sign_out else R.string.action_sign_in,
                 ),
-                onClick = onAuthClick,
+                onClick = { if (isAuthenticated) confirm = true else onAuthClick() },
                 tag = SettingsFocusTarget.AccountAuth.toTag(),
                 onFocused = { onActionFocused(SettingsFocusTarget.AccountAuth) },
                 modifier = Modifier
@@ -48,8 +47,7 @@ internal fun AccountSettingsSection(
                     )
                     .focusProperties {
                         left = railRequester
-                        up =
-                            contentRequesters.getValue(SettingsFocusTarget.LostFilmHostSave.toTag())
+                        up = FocusRequester.Cancel
                         down = FocusRequester.Default
                     },
             )

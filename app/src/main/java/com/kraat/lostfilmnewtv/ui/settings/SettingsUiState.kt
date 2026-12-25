@@ -24,6 +24,10 @@ data class SettingsUiState(
     val syncPosition: Boolean = false,
     val saveTorrents: Boolean = true,
     val watchedMarkingMode: WatchedMarkingMode = WatchedMarkingMode.AUTO,
+    val savedServerAddress: String = "",
+    val serverWriteError: String? = null,
+    val savingServer: Boolean = false,
+    val savingMirror: Boolean = false,
     val torrServeBaseUrl: String = "",
     val settingsSaveErrorText: String? = null,
     val torrServeLogin: String = "",
@@ -51,7 +55,7 @@ data class SettingsUiState(
     val installDownloadProgress: Int? = null,
     val installUrl: String? = null,
     val appTheme: AppTheme = AppTheme.CLASSIC,
-    val phoneAddressSection: SettingsSection = SettingsSection.PLAYBACK,
+    val phoneAddressSection: SettingsSection = SettingsSection.TORRSERVE,
     val phoneAddressInput: PhoneAddressInput = PhoneAddressInput.Idle,
     val cacheClearState: CacheClearState = CacheClearState.IDLE,
     val diagnosticsState: DiagnosticsState = DiagnosticsState.IDLE,
@@ -78,3 +82,9 @@ enum class DiagnosticsState {
     READY,
     FAILED,
 }
+
+internal val SettingsUiState.hasMirrorDraft: Boolean
+    get() = (normalizeLostFilmHost(lostFilmHost) ?: lostFilmHost.trim()) != appliedLostFilmHost
+
+internal val SettingsUiState.hasDrafts: Boolean
+    get() = hasMirrorDraft || hasUnsavedTorrServeChanges

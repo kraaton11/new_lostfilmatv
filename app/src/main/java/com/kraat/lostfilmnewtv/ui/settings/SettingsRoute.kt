@@ -5,6 +5,10 @@ import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -30,8 +34,12 @@ fun SettingsRoute(
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.stopPhoneAddressInput() }
     DiagnosticsExport(viewModel.diagnosticsReports)
     LaunchedEffect(Unit) { viewModel.onScreenShown() }
+    var applied by rememberSaveable(initialSection) { mutableStateOf(false) }
     LaunchedEffect(initialSection) {
-        if (initialSection != null) viewModel.onDeepLinkSection(initialSection)
+        if (!applied && initialSection != null) {
+            viewModel.onDeepLinkSection(initialSection)
+            applied = true
+        }
     }
 
     // savedAppUpdate.latestVersion приоритетнее поля latestVersionText в UiState:
@@ -68,6 +76,7 @@ fun SettingsRoute(
             onSaveLostFilmHostClick = viewModel::onSaveLostFilmHostClick,
             onResetLostFilmHostClick = viewModel::onResetLostFilmHostClick,
             onTorrServeBaseUrlChanged = viewModel::onTorrServeBaseUrlChanged,
+            onCancelServer = viewModel::cancelServerEdits,
             onSaveTorrServeClick = viewModel::onSaveTorrServeBaseUrlClick,
             onResetTorrServeClick = viewModel::onResetTorrServeBaseUrlClick,
             measureSpeed = viewModel::measureSpeed,

@@ -3,6 +3,7 @@ package com.kraat.lostfilmnewtv.ui.settings
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -10,13 +11,17 @@ import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -31,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
@@ -50,6 +56,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -58,6 +65,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kraat.lostfilmnewtv.ui.components.tvTextFieldColors
+import com.kraat.lostfilmnewtv.ui.theme.AppTheme
 import com.kraat.lostfilmnewtv.ui.theme.HomeAccentGold
 import com.kraat.lostfilmnewtv.ui.theme.HomePanelSurface
 import com.kraat.lostfilmnewtv.ui.theme.HomeTextMuted
@@ -74,7 +82,7 @@ import com.kraat.lostfilmnewtv.ui.theme.optionSurface
 
 private val OptionHorizontalPadding = 12.dp
 private val MenuButtonPadding = PaddingValues(horizontal = OptionHorizontalPadding, vertical = 3.dp)
-private val RowButtonPadding = PaddingValues(horizontal = OptionHorizontalPadding, vertical = 7.dp)
+private val RowButtonPadding = PaddingValues(horizontal = OptionHorizontalPadding, vertical = 4.dp)
 
 @Composable
 internal fun SettingsIcon(iconPath: String, color: Color, iconSize: Dp) {
@@ -236,6 +244,7 @@ fun SettingsRowButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     description: String? = null,
+    palette: AppTheme? = null,
     radio: Boolean = false,
     toggle: Boolean = false,
     tag: String? = null,
@@ -271,6 +280,7 @@ fun SettingsRowButton(
                 scaleX = scale
                 scaleY = scale
             }
+            .border(1.dp, if (isFocused) Color.Transparent else colors.panelBorder, shape)
             .onFocusChanged {
                 isFocused = it.isFocused
                 if (it.isFocused) onFocused?.invoke()
@@ -316,39 +326,13 @@ fun SettingsRowButton(
                     )
                 }
             }
-            if (toggle) {
-                Spacer(Modifier.width(16.dp))
-                val thumbColor = if (isFocused) colors.accent else HomePanelSurface
-                Canvas(Modifier.size(46.dp, 24.dp)) {
-                    drawRoundRect(
-                        color = optionAccent,
-                        cornerRadius = CornerRadius(size.height / 2),
-                    )
-                    val thumbX = if (isSelected) size.width - size.height / 2 else size.height / 2
-                    drawCircle(
-                        thumbColor,
-                        radius = 9.dp.toPx(),
-                        center = Offset(
-                            thumbX,
-                            size.height / 2,
-                        ),
-                    )
-                }
-            } else if (value.isNotBlank()) {
-                Spacer(Modifier.width(18.dp))
-                Text(
-                    text = value,
-                    color = valueColor,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            ThemeSwatches(palette, secondary)
+            RowValue(toggle, isFocused, isSelected, optionAccent, value, valueColor)
         }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsTextField(
     value: String,
@@ -357,6 +341,9 @@ fun SettingsTextField(
     modifier: Modifier = Modifier,
     tag: String? = null,
     isPassword: Boolean = false,
+    nextField: FocusRequester? = null,
+    isLogin: Boolean = false,
+    rail: FocusRequester? = null,
     showPassword: Boolean = false,
     onFocused: (() -> Unit)? = null,
 ) {
@@ -364,6 +351,12 @@ fun SettingsTextField(
     var editing by remember { mutableStateOf(false) }
     val keyboard = LocalSoftwareKeyboardController.current
     val interactions = remember { MutableInteractionSource() }
+    val imeVisible = WindowInsets.isImeVisible
+    var hadKeyboard by remember { mutableStateOf(false) }
+    LaunchedEffect(imeVisible, editing) {
+        if (editing && hadKeyboard && !imeVisible) editing = false
+        hadKeyboard = editing && imeVisible
+    }
     fun startEditing() {
         if (editing) keyboard?.show() else editing = true
     }
@@ -385,13 +378,17 @@ fun SettingsTextField(
         } else {
             VisualTransformation.None
         },
-        keyboardOptions = if (isPassword) {
-            KeyboardOptions(
-                keyboardType = KeyboardType.Password,
-            )
-        } else {
-            KeyboardOptions.Default
-        },
+        keyboardOptions = fieldOptions(isPassword, isLogin, nextField),
+        keyboardActions = KeyboardActions(
+            onNext = {
+                editing = false
+                nextField?.requestFocus()
+            },
+            onDone = {
+                keyboard?.hide()
+                editing = false
+            },
+        ),
         label = { Text(text = label) },
         colors = tvTextFieldColors(),
         modifier = modifier
@@ -399,15 +396,7 @@ fun SettingsTextField(
             .onFocusChanged {
                 if (it.isFocused) onFocused?.invoke() else editing = false
             }
-            .onPreviewKeyEvent { event ->
-                when (event.key) {
-                    Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> {
-                        if (event.type == KeyEventType.KeyUp) startEditing()
-                        true
-                    }
-                    else -> false
-                }
-            }
+            .fieldKeys(editing, rail, ::startEditing)
             .then(if (tag != null) Modifier.testTag(tag) else Modifier),
     )
 }
@@ -420,3 +409,67 @@ internal fun SettingsOptionGroup(content: @Composable ColumnScope.() -> Unit) {
         content = content,
     )
 }
+
+@Composable
+private fun RowValue(
+    toggle: Boolean,
+    isFocused: Boolean,
+    isSelected: Boolean,
+    optionAccent: Color,
+    value: String,
+    valueColor: Color,
+) {
+    if (toggle) {
+        Spacer(Modifier.width(16.dp))
+        val thumbColor = if (isFocused) HomeAccentGold else HomePanelSurface
+        Canvas(Modifier.size(46.dp, 24.dp)) {
+            drawRoundRect(
+                color = optionAccent,
+                cornerRadius = CornerRadius(size.height / 2),
+            )
+            val thumbX = if (isSelected) size.width - size.height / 2 else size.height / 2
+            drawCircle(
+                thumbColor,
+                radius = 9.dp.toPx(),
+                center = Offset(
+                    thumbX,
+                    size.height / 2,
+                ),
+            )
+        }
+    } else if (value.isNotBlank()) {
+        Spacer(Modifier.width(18.dp))
+        Text(
+            text = value,
+            color = valueColor,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+private fun Modifier.fieldKeys(editing: Boolean, rail: FocusRequester?, startEditing: () -> Unit) =
+    onPreviewKeyEvent { event ->
+        when (event.key) {
+            Key.DirectionLeft -> !editing && rail?.requestFocus() == true
+            Key.DirectionRight -> !editing
+            Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> {
+                if (event.type == KeyEventType.KeyUp) startEditing()
+                true
+            }
+            else -> false
+        }
+    }
+
+private fun fieldOptions(isPassword: Boolean, isLogin: Boolean, nextField: FocusRequester?) =
+    KeyboardOptions(
+        keyboardType = when {
+            isPassword -> KeyboardType.Password
+            isLogin -> KeyboardType.Text
+            else -> KeyboardType.Uri
+        },
+        autoCorrectEnabled = false,
+        imeAction = if (nextField == null) ImeAction.Done else ImeAction.Next,
+    )

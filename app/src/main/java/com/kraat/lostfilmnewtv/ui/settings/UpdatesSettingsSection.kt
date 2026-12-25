@@ -39,21 +39,18 @@ internal fun UpdatesSectionContent(
     val isInstallEnabled by remember(isDownloadingUpdate) {
         derivedStateOf { !isDownloadingUpdate }
     }
-    // Ресурсы и summaryLabel вычисляем безусловно: условные вызовы
+    // Ресурсы вычисляем безусловно: условные вызовы
     // stringResource создают группы, которые при смене статуса
     // сдвигают слоты последующих кнопок.
     val downloadingProgressText = installDownloadProgress?.let {
         stringResource(R.string.settings_updates_downloading, it)
     }
     val downloadingPlainText = stringResource(R.string.settings_updates_downloading_plain)
-    val modeSummaryText = selectedUpdateMode.summaryLabel()
     val updateStatus = when {
         isDownloadingUpdate -> downloadingProgressText ?: downloadingPlainText
-        else -> statusText ?: modeSummaryText
+        else -> statusText
     }
-    SettingsOverviewCard(
-        subtitle = stringResource(R.string.settings_updates_subtitle),
-    ) {
+    SettingsOverviewCard {
         SettingsOverviewValue(
             text = stringResource(
                 R.string.settings_updates_installed_version,
@@ -66,13 +63,15 @@ internal fun UpdatesSectionContent(
                 latestVersionText ?: "-",
             ),
         )
-        SettingsOverviewValue(text = updateStatus)
+        if (updateStatus != null) SettingsOverviewValue(text = updateStatus)
     }
     SettingsOptionGroup {
         val orderedTags = buildList {
             updateModes.forEach { add(it.buttonTag()) }
-            add(SettingsFocusTarget.CheckForUpdates.toTag())
-            if (isInstallVisible) add(SettingsFocusTarget.InstallUpdate.toTag())
+            if (isCheckEnabled) add(SettingsFocusTarget.CheckForUpdates.toTag())
+            if (isInstallVisible && isInstallEnabled) {
+                add(SettingsFocusTarget.InstallUpdate.toTag())
+            }
         }
         updateModes.forEach { mode ->
             val tag = mode.buttonTag()
@@ -99,7 +98,7 @@ internal fun UpdatesSectionContent(
                         down = if (index < orderedTags.lastIndex) {
                             contentRequesters.getValue(orderedTags[index + 1])
                         } else {
-                            FocusRequester.Default
+                            FocusRequester.Cancel
                         }
                     },
             )
@@ -108,11 +107,10 @@ internal fun UpdatesSectionContent(
         val checkUpdatesIndex = orderedTags.indexOf(checkUpdatesTag)
         SettingsRowButton(
             title = stringResource(R.string.update_check_action),
-            description = stringResource(R.string.settings_updates_check_desc),
             value = if (isCheckingForUpdates) {
                 stringResource(R.string.settings_updates_checking)
             } else {
-                stringResource(R.string.settings_torrserve_check_title)
+                ""
             },
             onClick = onCheckForUpdatesClick,
             enabled = isCheckEnabled,
@@ -130,7 +128,7 @@ internal fun UpdatesSectionContent(
                     down = if (checkUpdatesIndex < orderedTags.lastIndex) {
                         contentRequesters.getValue(orderedTags[checkUpdatesIndex + 1])
                     } else {
-                        FocusRequester.Default
+                        FocusRequester.Cancel
                     }
                 },
         )
@@ -143,13 +141,12 @@ internal fun UpdatesSectionContent(
                 } else {
                     stringResource(R.string.update_download_action)
                 },
-                description = stringResource(R.string.settings_updates_install_desc),
                 value = when {
                     isDownloadingUpdate && installDownloadProgress != null ->
                         "$installDownloadProgress%"
                     isDownloadingUpdate ->
                         stringResource(R.string.settings_updates_downloading_title)
-                    else -> stringResource(R.string.update_install)
+                    else -> ""
                 },
                 onClick = onInstallUpdateClick,
                 enabled = isInstallEnabled,
@@ -167,7 +164,7 @@ internal fun UpdatesSectionContent(
                         down = if (installUpdateIndex < orderedTags.lastIndex) {
                             contentRequesters.getValue(orderedTags[installUpdateIndex + 1])
                         } else {
-                            FocusRequester.Default
+                            FocusRequester.Cancel
                         }
                     },
             )
@@ -185,12 +182,6 @@ private fun UpdateCheckMode.shortLabel(): String = when (this) {
 private fun UpdateCheckMode.description(): String = when (this) {
     UpdateCheckMode.MANUAL -> stringResource(R.string.settings_updates_manual_desc)
     UpdateCheckMode.QUIET_CHECK -> stringResource(R.string.settings_updates_auto_desc)
-}
-
-@Composable
-private fun UpdateCheckMode.summaryLabel(): String = when (this) {
-    UpdateCheckMode.MANUAL -> stringResource(R.string.settings_updates_manual_mode)
-    UpdateCheckMode.QUIET_CHECK -> stringResource(R.string.settings_updates_auto_mode)
 }
 
 @Composable

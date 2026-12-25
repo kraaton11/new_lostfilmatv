@@ -26,14 +26,13 @@ internal fun HomeScreenSettingsSection(
     onActionFocused: (SettingsFocusTarget) -> Unit,
 ) {
     SettingsOptionsSection {
-        SettingsOverviewCard(
-            title = stringResource(R.string.settings_home_title),
-            subtitle = stringResource(R.string.settings_home_subtitle),
-        )
+        SettingsGroupLabel(stringResource(R.string.settings_home_title))
+        val favorites = SettingsFocusTarget.HomeFavoritesToggle
+        val view = SettingsFocusTarget.HomeFavoritesView
+        val movies = SettingsFocusTarget.HomeMoviesToggle
         SettingsOptionGroup {
             SettingsRowButton(
                 title = stringResource(R.string.settings_home_favorites_tab_title),
-                description = stringResource(R.string.settings_home_favorites_tab_desc),
                 value = "",
                 toggle = true,
                 onClick = {
@@ -54,13 +53,18 @@ internal fun HomeScreenSettingsSection(
                         up = contentRequesters.getValue(SettingsFocusTarget.ThemePicker.toTag())
                         down =
                             contentRequesters.getValue(
-                                SettingsFocusTarget.HomeFavoritesView.toTag(),
+                                if (isHomeFavoritesRailEnabled) view.toTag() else movies.toTag(),
                             )
                     },
             )
             SettingsRowButton(
                 title = stringResource(R.string.settings_home_favorites_view_title),
-                description = stringResource(R.string.settings_home_favorites_view_desc),
+                enabled = isHomeFavoritesRailEnabled,
+                description = if (!isHomeFavoritesRailEnabled) {
+                    stringResource(R.string.settings_favorites_off)
+                } else {
+                    null
+                },
                 value = stringResource(
                     if (showFavoriteSeries) {
                         R.string.home_favorites_by_series
@@ -87,7 +91,6 @@ internal fun HomeScreenSettingsSection(
             )
             SettingsRowButton(
                 title = stringResource(R.string.settings_home_movies_title),
-                description = stringResource(R.string.settings_home_movies_desc),
                 value = "",
                 toggle = true,
                 onClick = {
@@ -107,7 +110,7 @@ internal fun HomeScreenSettingsSection(
                         left = railRequester
                         up =
                             contentRequesters.getValue(
-                                SettingsFocusTarget.HomeFavoritesView.toTag(),
+                                if (isHomeFavoritesRailEnabled) view.toTag() else favorites.toTag(),
                             )
                         down =
                             contentRequesters.getValue(SettingsFocusTarget.HomeSeriesToggle.toTag())
@@ -115,7 +118,6 @@ internal fun HomeScreenSettingsSection(
             )
             SettingsRowButton(
                 title = stringResource(R.string.settings_home_series_title),
-                description = stringResource(R.string.settings_home_series_desc),
                 value = "",
                 toggle = true,
                 onClick = {
@@ -186,7 +188,7 @@ internal fun HomeScreenSettingsSection(
                         up = contentRequesters.getValue(
                             SettingsFocusTarget.HomeMenuLabelsToggle.toTag(),
                         )
-                        down = FocusRequester.Default
+                        down = contentRequesters.getValue(SettingsFocusTarget.ChannelPicker.toTag())
                     },
             )
         }

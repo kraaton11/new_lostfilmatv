@@ -1,12 +1,9 @@
 package com.kraat.lostfilmnewtv.ui.home
 
 import androidx.lifecycle.SavedStateHandle
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 
 internal const val FOCUS_KEY = "home.focused_item_key"
 internal const val FOCUS_INDEX_KEY = "home.focused_item_index"
@@ -14,7 +11,6 @@ internal const val FOCUS_INDEX_KEY = "home.focused_item_index"
 internal class HomeFocusTracker(
     initialUiState: HomeUiState,
     private val savedStateHandle: SavedStateHandle,
-    private val scope: CoroutineScope,
 ) {
     private val current = MutableStateFlow(
         HomeFocusState.from(initialUiState).copy(

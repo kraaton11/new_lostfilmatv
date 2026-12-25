@@ -13,7 +13,6 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -78,41 +77,57 @@ internal class TorrServeAndMirrorSettingsController(
         it.copy(torrServePassword = value)
     }
 
-    private var torrServeEditJob: Job? = null
+    private var savedLogin = uiState.value.torrServeLogin
+    private var savedPassword = uiState.value.torrServePassword
+
+    internal fun cancelServerEdits() = editTorrServe {
+        it.copy(
+            torrServeBaseUrl = it.savedServerAddress,
+            torrServeLogin = savedLogin,
+            torrServePassword = savedPassword,
+        )
+    }
 
     private fun editTorrServe(transform: (SettingsUiState) -> SettingsUiState) {
         torrServeCheckJob?.cancel()
-        // Изменение драфта применяем синхронно: иначе быстрые правки терялись бы
-        // при отмене предыдущей корутины пересчёта hasUnsavedTorrServeChanges.
         uiState.update {
             transform(it).copy(
                 torrServeStatusText = null,
+                serverWriteError = null,
                 isCheckingTorrServe = false,
                 isTorrServeConnected = false,
                 torrServeUpgradedToHttps = false,
-            )
+            ).withDraftFlag()
         }
-        refreshTorrServeChanges()
     }
 
-    private fun refreshTorrServeChanges() {
-        torrServeEditJob?.cancel()
-        torrServeEditJob = scope.launch(ioDispatcher) {
-            val savedAddress = preferencesStore.readTorrServeBaseUrl()
-            val savedLogin = preferencesStore.readTorrServeLogin()
-            val savedPassword = preferencesStore.readTorrServePassword()
-            uiState.update {
-                ensureActive()
-                val equivalentAddress = it.torrServeBaseUrl == savedAddress ||
-                    normalizeTorrServeBaseUrl(it.torrServeBaseUrl)?.let { normalized ->
-                        normalized == normalizeTorrServeBaseUrl(savedAddress)
-                    } == true
-                it.copy(
-                    hasUnsavedTorrServeChanges = !equivalentAddress ||
-                        it.torrServeLogin != savedLogin ||
-                        it.torrServePassword != savedPassword,
-                )
-            }
+    private fun SettingsUiState.withDraftFlag(): SettingsUiState {
+        val address = normalizeTorrServeBaseUrl(torrServeBaseUrl) ?: torrServeBaseUrl.trim()
+        val saved = normalizeTorrServeBaseUrl(savedServerAddress) ?: savedServerAddress.trim()
+        return copy(
+            hasUnsavedTorrServeChanges = address != saved ||
+                torrServeLogin != savedLogin ||
+                torrServePassword != savedPassword,
+        )
+    }
+
+    internal fun refreshSavedServer() {
+        savedLogin = preferencesStore.readTorrServeLogin()
+        savedPassword = preferencesStore.readTorrServePassword()
+        val address = preferencesStore.readTorrServeBaseUrl()
+        uiState.update { it.copy(savedServerAddress = address).withDraftFlag() }
+    }
+
+    private fun startServerWrite() {
+        uiState.update { it.copy(savingServer = true, serverWriteError = null) }
+    }
+
+    private fun failServerWrite() {
+        uiState.update {
+            it.copy(
+                savingServer = false,
+                serverWriteError = strings[R.string.settings_save_failed],
+            )
         }
     }
 
@@ -139,14 +154,15 @@ internal class TorrServeAndMirrorSettingsController(
                     Result.failure(IllegalStateException("TorrServe"))
                 }
             },
-            apply = {},
+            apply = ::startServerWrite,
+            revert = ::failServerWrite,
             afterWrite = {
+                refreshSavedServer()
                 if (sameTorrServeDraft(settings)) {
                     editTorrServe { it.copy(torrServeBaseUrl = normalized) }
                     onCheckTorrServeClick()
-                } else {
-                    refreshTorrServeChanges()
                 }
+                uiState.update { it.copy(savingServer = false) }
             },
         )
     }
@@ -163,8 +179,10 @@ internal class TorrServeAndMirrorSettingsController(
         persist(
             key = torrServeSettingsKey,
             write = { preferencesStore.resetTorrServeBaseUrl() },
-            apply = {},
+            apply = ::startServerWrite,
+            revert = ::failServerWrite,
             afterWrite = {
+                refreshSavedServer()
                 host.checkTorrServeClient()
                 if (sameTorrServeDraft(settings)) {
                     val restored = preferencesStore.readTorrServeBaseUrl()
@@ -175,9 +193,8 @@ internal class TorrServeAndMirrorSettingsController(
                             torrServePassword = "",
                         )
                     }
-                } else {
-                    refreshTorrServeChanges()
                 }
+                uiState.update { it.copy(savingServer = false) }
             },
         )
     }
@@ -267,7 +284,11 @@ internal class TorrServeAndMirrorSettingsController(
             write = write,
             apply = {
                 uiState.update {
-                    it.copy(isCheckingLostFilmHost = false, lostFilmHostStatusText = null)
+                    it.copy(
+                        savingMirror = true,
+                        isCheckingLostFilmHost = false,
+                        lostFilmHostStatusText = null,
+                    )
                 }
             },
             revert = { applyStoredMirror(draft, null) },
@@ -287,12 +308,21 @@ internal class TorrServeAndMirrorSettingsController(
         uiState.update {
             if (message != null && it.lostFilmHost == draft) {
                 it.copy(
+                    savingMirror = false,
                     lostFilmHost = stored,
                     appliedLostFilmHost = stored,
                     lostFilmHostStatusText = strings[message],
                 )
             } else {
-                it.copy(appliedLostFilmHost = stored)
+                it.copy(
+                    savingMirror = false,
+                    appliedLostFilmHost = stored,
+                    lostFilmHostStatusText = if (message == null) {
+                        strings[R.string.settings_save_failed]
+                    } else {
+                        it.lostFilmHostStatusText
+                    },
+                )
             }
         }
     }

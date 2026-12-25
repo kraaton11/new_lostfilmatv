@@ -48,7 +48,6 @@ class HomeInteractionCoordinatorTest {
             focusTracker = HomeFocusTracker(
                 initialUiState = state.value,
                 savedStateHandle = SavedStateHandle(),
-                scope = backgroundScope,
             ),
             isStarted = { false },
             loadFavorites = {},

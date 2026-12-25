@@ -136,6 +136,7 @@ class SettingsViewModel @Inject constructor(
             viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
                 preferencesStore.withSettingsLock {
                     _uiState.update { it.refreshStoredSettings(initial) }
+                    torrServeController.refreshSavedServer()
                 }
             }
         }
@@ -207,6 +208,7 @@ class SettingsViewModel @Inject constructor(
         val editingMirrorMode = isLostFilmAutomaticMirror != initial.isLostFilmAutomaticMirror
         val host = preferencesStore.readLostFilmBaseUrl()
         return copy(
+            savedServerAddress = preferencesStore.readTorrServeBaseUrl(),
             appliedLostFilmHost = host,
             lostFilmHost = if (lostFilmHost == initial.lostFilmHost) host else lostFilmHost,
             torrServeBaseUrl = if (editingServer) {
@@ -500,7 +502,7 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun startPhoneAddressInput() = startPhoneAddressInput(
-        SettingsSection.PLAYBACK,
+        SettingsSection.TORRSERVE,
         PhoneAddressServer.Form.TORRSERVE,
         ::normalizeTorrServeBaseUrl,
         ::onTorrServeBaseUrlChanged,
@@ -623,6 +625,8 @@ class SettingsViewModel @Inject constructor(
 
     fun onTorrServePasswordChanged(value: String) =
         torrServeController.onTorrServePasswordChanged(value)
+
+    fun cancelServerEdits() = torrServeController.cancelServerEdits()
 
     fun onSaveTorrServeBaseUrlClick() = torrServeController.onSaveTorrServeBaseUrlClick()
 

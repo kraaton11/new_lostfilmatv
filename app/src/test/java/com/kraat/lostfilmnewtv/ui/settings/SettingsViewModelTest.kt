@@ -847,6 +847,17 @@ class SettingsViewModelTest {
         assertEquals(listOf(Triple("http://nas.local:8090", "viewer", "test-password")), requests)
         assertEquals(true, viewModel.uiState.value.isTorrServeConnected)
         assertEquals("Подключён", viewModel.uiState.value.torrServeStatusText)
+        viewModel.onTorrServeLoginChanged("new")
+        viewModel.onTorrServePasswordChanged("draft")
+        viewModel.onTorrServeBaseUrlChanged("invalid address")
+        assertEquals(true, viewModel.uiState.value.hasUnsavedTorrServeChanges)
+        viewModel.cancelServerEdits()
+        val restored = viewModel.uiState.value
+        assertEquals("http://nas.local:8090", restored.torrServeBaseUrl)
+        assertEquals("viewer", restored.torrServeLogin)
+        assertEquals("test-password", restored.torrServePassword)
+        assertEquals(false, restored.hasUnsavedTorrServeChanges)
+        assertEquals(false, restored.isTorrServeConnected)
 
         viewModel.onTorrServeBaseUrlChanged(" nas.local:8090/ ")
         advanceUntilIdle()

@@ -32,9 +32,11 @@ internal fun RemoteHelpDialog(onClose: () -> Unit) {
         TvDialogPanel(
             title = stringResource(R.string.remote_help_title),
             width = 680.dp,
-            padding = 22.dp,
+            padding = 14.dp,
         ) {
             val controls = listOf(
+                stringResource(R.string.settings_title) to R.string.settings_help_nav,
+                stringResource(R.string.settings_hint_edit) to R.string.settings_help_input,
                 "↑ ↓" to R.string.remote_help_vertical,
                 "← →" to R.string.remote_help_horizontal,
                 "OK" to R.string.remote_help_select,

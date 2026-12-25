@@ -26,6 +26,7 @@ class SettingsActions(
     val onTorrServeLoginChanged: (String) -> Unit = {},
     val onTorrServePasswordChanged: (String) -> Unit = {},
     val onTorrServeBaseUrlChanged: (String) -> Unit = {},
+    val onCancelServer: () -> Unit = {},
     val onSaveTorrServeClick: () -> Unit = {},
     val onResetTorrServeClick: () -> Unit = {},
     val measureSpeed: suspend () -> MatrixSpeed? = { null },

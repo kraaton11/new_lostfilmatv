@@ -71,47 +71,6 @@ internal fun AboutSettingsSection(
                     .focusProperties {
                         left = railRequester
                         up = railRequester
-                        down = contentRequesters.getValue(clearCacheTag)
-                    },
-            )
-            ActionError(
-                cacheClearState == CacheClearState.FAILED,
-                R.string.settings_clear_cache_failed,
-            )
-            SettingsRowButton(
-                title = stringResource(R.string.settings_clear_cache_title),
-                description = when (cacheClearState) {
-                    CacheClearState.IDLE -> stringResource(R.string.settings_clear_cache_idle_desc)
-                    CacheClearState.CLEARING -> stringResource(
-                        R.string.settings_clear_cache_running,
-                    )
-                    CacheClearState.CLEARED -> stringResource(R.string.settings_clear_cache_done)
-                    CacheClearState.FAILED -> null
-                },
-                value = "",
-                onClick = onClearCache,
-                tag = clearCacheTag,
-                onFocused = { onActionFocused(SettingsFocusTarget.ClearCache) },
-                modifier = Modifier
-                    .focusRequester(contentRequesters.getValue(clearCacheTag))
-                    .focusProperties {
-                        left = railRequester
-                        up = contentRequesters.getValue(helpTag)
-                        down = contentRequesters.getValue(resetTag)
-                    },
-            )
-            SettingsRowButton(
-                title = stringResource(R.string.settings_clear_app_data_title),
-                description = stringResource(R.string.settings_clear_app_data_desc),
-                value = "",
-                onClick = { confirmReset = true },
-                tag = resetTag,
-                onFocused = { onActionFocused(SettingsFocusTarget.ClearAppData) },
-                modifier = Modifier
-                    .focusRequester(contentRequesters.getValue(resetTag))
-                    .focusProperties {
-                        left = railRequester
-                        up = contentRequesters.getValue(clearCacheTag)
                         down = contentRequesters.getValue(diagnosticsTag)
                     },
             )
@@ -141,7 +100,7 @@ internal fun AboutSettingsSection(
                     .focusRequester(contentRequesters.getValue(diagnosticsTag))
                     .focusProperties {
                         left = railRequester
-                        up = contentRequesters.getValue(resetTag)
+                        up = contentRequesters.getValue(helpTag)
                         down = contentRequesters.getValue(gitHubTag)
                     },
             )
@@ -190,7 +149,49 @@ internal fun AboutSettingsSection(
                     .focusProperties {
                         left = railRequester
                         up = contentRequesters.getValue(gitHubTag)
-                        down = FocusRequester.Default
+                        down = contentRequesters.getValue(clearCacheTag)
+                    },
+            )
+            SettingsGroupLabel(stringResource(R.string.settings_maintenance))
+            ActionError(
+                cacheClearState == CacheClearState.FAILED,
+                R.string.settings_clear_cache_failed,
+            )
+            SettingsRowButton(
+                title = stringResource(R.string.settings_clear_cache_title),
+                description = when (cacheClearState) {
+                    CacheClearState.IDLE -> stringResource(R.string.settings_clear_cache_idle_desc)
+                    CacheClearState.CLEARING -> stringResource(
+                        R.string.settings_clear_cache_running,
+                    )
+                    CacheClearState.CLEARED -> stringResource(R.string.settings_clear_cache_done)
+                    CacheClearState.FAILED -> null
+                },
+                value = "",
+                onClick = onClearCache,
+                tag = clearCacheTag,
+                onFocused = { onActionFocused(SettingsFocusTarget.ClearCache) },
+                modifier = Modifier
+                    .focusRequester(contentRequesters.getValue(clearCacheTag))
+                    .focusProperties {
+                        left = railRequester
+                        up = contentRequesters.getValue(telegramTag)
+                        down = contentRequesters.getValue(resetTag)
+                    },
+            )
+            SettingsRowButton(
+                title = stringResource(R.string.settings_clear_app_data_title),
+                description = stringResource(R.string.settings_clear_app_data_desc),
+                value = "",
+                onClick = { confirmReset = true },
+                tag = resetTag,
+                onFocused = { onActionFocused(SettingsFocusTarget.ClearAppData) },
+                modifier = Modifier
+                    .focusRequester(contentRequesters.getValue(resetTag))
+                    .focusProperties {
+                        left = railRequester
+                        up = contentRequesters.getValue(clearCacheTag)
+                        down = FocusRequester.Cancel
                     },
             )
         }
