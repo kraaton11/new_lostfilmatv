@@ -1,7 +1,0 @@
-allprojects {
-    configurations.all {
-        resolutionStrategy.dependencySubstitution {
-            // no-op
-        }
-    }
-}

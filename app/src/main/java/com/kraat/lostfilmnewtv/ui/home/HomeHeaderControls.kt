@@ -41,7 +41,6 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
@@ -59,6 +58,7 @@ import com.kraat.lostfilmnewtv.ui.theme.HomeTextMuted
 import com.kraat.lostfilmnewtv.ui.theme.LocalLostFilmColors
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmFocus
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmShapes
+import com.kraat.lostfilmnewtv.ui.theme.logoBitmap
 
 @Composable
 private fun menuForeground(expanded: Boolean, focused: Boolean, active: Boolean): Color {
@@ -92,7 +92,7 @@ internal fun HomeMenuLogo(showLabels: Boolean) {
             Box(Modifier.width(96.dp)) { LostFilmWordmark() }
         } else {
             Image(
-                painter = painterResource(id = R.drawable.ic_lf_logo),
+                bitmap = logoBitmap(),
                 contentDescription = null,
                 modifier = Modifier.size(34.dp),
             )
