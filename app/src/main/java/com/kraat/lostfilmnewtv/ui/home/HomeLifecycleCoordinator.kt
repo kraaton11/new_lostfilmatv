@@ -1,9 +1,6 @@
 package com.kraat.lostfilmnewtv.ui.home
 
-import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
 import com.kraat.lostfilmnewtv.playback.PlaybackPreferencesStore
-import java.time.Instant
-import java.time.ZoneId
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -38,7 +35,6 @@ internal class HomeLifecycleCoordinator(
     private val refreshFavoritesIfSessionChanged: () -> Unit,
     private val restartFavorites: ((HomeUiState) -> HomeUiState) -> Unit,
     private val loadFirstPage: () -> Unit,
-    private val loadNewFavoritesOnFirstStart: () -> Unit,
     private val loadCatalogForMode: (HomeFeedMode) -> Unit,
     private val loadFavorites: () -> Unit,
     private val cancelCatalog: (HomeFeedMode) -> Unit,
@@ -74,7 +70,6 @@ internal class HomeLifecycleCoordinator(
         when (mode) {
             HomeFeedMode.AllNew -> {
                 loadFirstPage()
-                loadNewFavoritesOnFirstStart()
             }
             HomeFeedMode.Favorites -> loadFavorites()
             HomeFeedMode.Movies, HomeFeedMode.Series -> loadCatalogForMode(mode)
@@ -91,12 +86,6 @@ internal class HomeLifecycleCoordinator(
         }
         val now = clock()
         val state = uiState.value
-        if (state.newReleaseFilter == ReleaseWatchFilter.Favorites) {
-            val today = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault()).toLocalDate()
-            if (today != state.newFavoritesToday) {
-                uiState.update { it.copy(newFavoritesToday = today).let(resolveSelection) }
-            }
-        }
         if (HomeFeedMode.AllNew in pendingModes || isAllNewLoading()) return
         if (now - lastAllNewRefreshAt() < HOME_RESUME_REFRESH_INTERVAL_MS) return
         loadFirstPage()

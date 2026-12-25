@@ -1,11 +1,7 @@
 package com.kraat.lostfilmnewtv.ui.home
 
-import android.content.Context
 import androidx.lifecycle.SavedStateHandle
-import androidx.test.core.app.ApplicationProvider
-import com.kraat.lostfilmnewtv.AppStrings
 import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
-import com.kraat.lostfilmnewtv.data.repository.FavoritesRepository
 import com.kraat.lostfilmnewtv.playback.PlaybackPreferencesStore
 import java.util.Collections
 import kotlin.coroutines.CoroutineContext
@@ -43,10 +39,7 @@ class HomeInteractionCoordinatorTest {
         )
         val dispatcher = OrderedQueueDispatcher()
         val state = MutableStateFlow(HomeUiState())
-        val context = ApplicationProvider.getApplicationContext<Context>()
         val coordinator = HomeInteractionCoordinator(
-            strings = AppStrings(context),
-            favoritesRepository = mock(FavoritesRepository::class.java),
             preferencesStore = store,
             scope = backgroundScope,
             ioDispatcher = dispatcher,
@@ -57,14 +50,13 @@ class HomeInteractionCoordinatorTest {
                 savedStateHandle = SavedStateHandle(),
                 scope = backgroundScope,
             ),
-            focusedItemKey = { null },
-            clock = { 0L },
             isStarted = { false },
             loadFavorites = {},
             restartFavorites = { it },
             onEndReached = {},
         )
 
+        coordinator.onReleaseFilterSelected(ReleaseWatchFilter.Favorites)
         coordinator.onReleaseFilterSelected(ReleaseWatchFilter.Unwatched)
         coordinator.onReleaseFilterSelected(ReleaseWatchFilter.Watched)
         dispatcher.runInReverseOrder()

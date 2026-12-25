@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
@@ -58,6 +59,29 @@ import org.robolectric.annotation.Config
 class HomeScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
+
+    @Test
+    fun newReleaseFilterOptionsExcludeFavorites() {
+        assertEquals(
+            listOf(
+                ReleaseWatchFilter.All,
+                ReleaseWatchFilter.Unwatched,
+                ReleaseWatchFilter.Watched,
+            ),
+            favoriteFilterOptions.map { it.filter },
+        )
+    }
+
+    @Test
+    fun newScreenDoesNotRenderFavoritesColorButtonForLegacyState() {
+        composeRule.setContent {
+            LostFilmTheme {
+                HomeScreen(state = seededState().copy(newReleaseFilter = ReleaseWatchFilter.Favorites))
+            }
+        }
+
+        composeRule.onAllNodesWithTag("home-color-key-blue").assertCountEquals(0)
+    }
 
     @Test
     @Config(qualifiers = "ru-w960dp-h540dp-land")

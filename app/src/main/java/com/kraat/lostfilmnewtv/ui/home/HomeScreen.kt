@@ -100,19 +100,20 @@ fun HomeScreen(
     val hasReleaseWatchFilter =
         (isFavorites && !isFavoriteSeries) || mode == HomeFeedMode.AllNew
     val releaseWatchFilter =
-        if (isFavorites) state.favoriteReleaseFilter else state.newReleaseFilter
-    val releaseFilterOptions = if (isFavorites) favoriteFilterOptions else newReleaseFilterOptions
+        if (isFavorites) {
+            state.favoriteReleaseFilter
+        } else {
+            state.newReleaseFilter.takeUnless { it == ReleaseWatchFilter.Favorites }
+                ?: ReleaseWatchFilter.All
+        }
+    val releaseFilterOptions = favoriteFilterOptions
     val isFilteredNewFeed =
         mode == HomeFeedMode.AllNew && releaseWatchFilter != ReleaseWatchFilter.All
     val activeItems = if (isFilteredNewFeed) state.visibleNewItems else activeModeData.items
     val filteredPagingError = activeModeData.pagingErrorMessage.takeIf {
-        isFilteredNewFeed &&
-            state.newFavoritesStatus == null &&
-            activeItems.isEmpty()
+        isFilteredNewFeed && activeItems.isEmpty()
     }
-    val activeModeState = if (isFilteredNewFeed && state.newFavoritesStatus != null) {
-        state.newFavoritesStatus
-    } else if (mode == HomeFeedMode.AllNew &&
+    val activeModeState = if (mode == HomeFeedMode.AllNew &&
         state.fullScreenErrorMessage != null &&
         activeItems.isNotEmpty()
     ) {
@@ -121,7 +122,7 @@ fun HomeScreen(
         when {
             activeItems.isNotEmpty() -> HomeModeContentState.Content(activeItems)
             filteredPagingError != null -> HomeModeContentState.Error(filteredPagingError)
-            state.canPageNewFeed -> HomeModeContentState.Loading
+            state.hasNextPage -> HomeModeContentState.Loading
             else -> HomeModeContentState.Empty
         }
     } else {

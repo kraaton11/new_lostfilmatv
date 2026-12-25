@@ -10,7 +10,6 @@
     <string name="home_empty_watched_releases">No watched releases</string>
     <string name="home_empty_movies">No movies yet</string>
     <string name="home_empty_new_releases">No new releases</string>
-    <string name="home_empty_new_favorites_window">No new favorite episodes in the last %1$d days</string>
     <string name="home_empty_series">No series yet</string>
     <string name="home_favorites_by_series">Favorites · By series</string>
     <string name="home_favorites_by_episode">Favorites · By episode</string>
@@ -26,7 +25,6 @@
     <string name="release_episode_number">Episode %1$d</string>
     <string name="release_duration_minutes">%1$d min</string>
     <string name="release_watched">Watched</string>
-    <string name="home_new_favorites_window">New favorites in the last %1$d days</string>
     <string name="home_new_releases">New releases</string>
     <string name="home_movies">Movies</string>
     <string name="home_series_with_status">Series · %1$s</string>

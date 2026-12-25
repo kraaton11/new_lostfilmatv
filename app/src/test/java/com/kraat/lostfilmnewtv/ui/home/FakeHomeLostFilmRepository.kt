@@ -48,14 +48,7 @@ internal class FakeHomeLostFilmRepository(
      */
     val observePageEmissions: Map<Int, List<PageState>> = emptyMap(),
     val seriesResults: MutableMap<Int, PageState> = mutableMapOf(),
-    private val favoriteSeriesPaths: Set<String>? = null,
-    private val favoritePathsGate: CompletableDeferred<Unit>? = null,
 ) : RepositoryFake() {
-    override suspend fun loadFavoriteSeriesPaths(): Set<String>? {
-        favoritePathsGate?.await()
-        return favoriteSeriesPaths
-    }
-
     val historyRequests = CopyOnWriteArrayList<WatchHistoryFilter>()
     val scheduleRequests = mutableListOf<Boolean>()
 

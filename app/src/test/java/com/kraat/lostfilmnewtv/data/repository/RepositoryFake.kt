@@ -56,7 +56,6 @@ internal abstract class RepositoryFake :
 
     override val sessionRevision: Long = 0L
 
-    override suspend fun loadFavoriteSeriesPaths(): Set<String>? = null
 
     override suspend fun changeSession(change: suspend () -> Unit) = change()
 }

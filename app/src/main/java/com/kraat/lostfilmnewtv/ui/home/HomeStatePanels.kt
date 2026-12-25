@@ -24,7 +24,6 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
 import com.kraat.lostfilmnewtv.data.model.SeriesStatus
 import com.kraat.lostfilmnewtv.ui.components.PosterCardSize
 import com.kraat.lostfilmnewtv.ui.components.ShimmerSkeletonBox
@@ -43,7 +42,6 @@ internal fun HomeLoadingSkeleton(
     selectedMode: HomeFeedMode = HomeFeedMode.AllNew,
     seriesStatus: SeriesStatus = SeriesStatus.All,
     favoriteSeriesCount: Int? = null,
-    newReleaseFilter: ReleaseWatchFilter = ReleaseWatchFilter.All,
     showFavoriteSeries: Boolean = false,
 ) {
     val placeholder = SolidColor(HomePanelSurfaceStrong.copy(alpha = 0.72f))
@@ -59,7 +57,6 @@ internal fun HomeLoadingSkeleton(
         HomeRailSectionHeader(
             selectedMode,
             favoriteSeriesCount,
-            newReleaseFilter = newReleaseFilter,
             showFavoriteSeries = showFavoriteSeries,
         )
         Row(

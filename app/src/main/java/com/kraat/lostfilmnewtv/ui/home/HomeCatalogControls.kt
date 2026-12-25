@@ -211,13 +211,6 @@ internal val favoriteFilterOptions = listOf(
     ),
 )
 
-internal val newReleaseFilterOptions = favoriteFilterOptions +
-    FavoriteFilterOption(
-        ReleaseWatchFilter.Favorites,
-        RemoteColorKey.Blue,
-        R.string.watch_filter_favorites,
-    )
-
 @Composable
 internal fun ReleaseWatchFilterLegend(
     selectedFilter: ReleaseWatchFilter,

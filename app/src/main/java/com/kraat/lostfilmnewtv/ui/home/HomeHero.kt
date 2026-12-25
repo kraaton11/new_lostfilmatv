@@ -37,7 +37,6 @@ import coil3.request.crossfade
 import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
 import com.kraat.lostfilmnewtv.data.model.ReleaseSummary
-import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
 import com.kraat.lostfilmnewtv.data.model.SeriesStatus
 import com.kraat.lostfilmnewtv.ui.components.resolveArtworkForDisplay
 import com.kraat.lostfilmnewtv.ui.theme.HomeAccentGold
@@ -212,16 +211,11 @@ internal fun HomeRailSectionHeader(
     selectedMode: HomeFeedMode?,
     favoriteSeriesCount: Int?,
     seriesStatus: SeriesStatus = SeriesStatus.All,
-    newReleaseFilter: ReleaseWatchFilter = ReleaseWatchFilter.All,
     showFavoriteSeries: Boolean = false,
 ) {
     val title = when (selectedMode) {
         null -> stringResource(R.string.resume_title)
-        HomeFeedMode.AllNew -> if (newReleaseFilter == ReleaseWatchFilter.Favorites) {
-            stringResource(R.string.home_new_favorites_window, NEW_FAVORITES_WINDOW_DAYS)
-        } else {
-            stringResource(R.string.home_new_releases)
-        }
+        HomeFeedMode.AllNew -> stringResource(R.string.home_new_releases)
         HomeFeedMode.Favorites -> stringResource(
             if (showFavoriteSeries) {
                 R.string.home_favorites_by_series

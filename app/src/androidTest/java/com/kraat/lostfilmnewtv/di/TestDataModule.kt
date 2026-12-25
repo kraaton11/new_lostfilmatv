@@ -102,8 +102,6 @@ class TestFakeRepository :
 
     override val sessionRevision: Long = 0L
 
-    override suspend fun loadFavoriteSeriesPaths(): Set<String>? = null
-
     override suspend fun changeSession(change: suspend () -> Unit) = change()
 
     var pageState: PageState = PageState.Content(

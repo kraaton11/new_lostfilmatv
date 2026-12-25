@@ -61,7 +61,6 @@ class HomeViewModelLifecycleTest {
         val repository = FakeHomeLostFilmRepository(
             pageResults = mapOf(1 to PageState.Content(1, listOf(favorite), false, false)),
             seriesResults = mutableMapOf(1 to PageState.Content(1, emptyList(), false, false)),
-            favoriteSeriesPaths = setOf("/series/favorite"),
         )
         val prefsName = "home-filter-restart-test"
         val viewModel = createHomeViewModel(
@@ -72,7 +71,7 @@ class HomeViewModelLifecycleTest {
             clock = { favoritesTestTime },
             prefsName = prefsName,
         )
-        viewModel.onReleaseFilterSelected(ReleaseWatchFilter.Favorites)
+        viewModel.onReleaseFilterSelected(ReleaseWatchFilter.Unwatched)
         viewModel.onModeSelected(HomeFeedMode.Favorites)
         viewModel.onReleaseFilterSelected(ReleaseWatchFilter.Watched)
         viewModel.onModeSelected(HomeFeedMode.Movies)
@@ -85,13 +84,12 @@ class HomeViewModelLifecycleTest {
         awaitStoreValue {
             val store = checkNotNull(lastHomePreferencesStore)
             store.readReleaseFilter(HomeFeedMode.Favorites) == ReleaseWatchFilter.Watched &&
-                store.readReleaseFilter(HomeFeedMode.AllNew) == ReleaseWatchFilter.Favorites &&
+                store.readReleaseFilter(HomeFeedMode.AllNew) == ReleaseWatchFilter.Unwatched &&
                 store.readCatalogSort(HomeFeedMode.Movies) == CatalogSort.Rating &&
                 store.readSeriesStatus() == SeriesStatus.Completed
         }
 
         val freshPageGate = CompletableDeferred<Unit>()
-        val favoritePathsGate = CompletableDeferred<Unit>()
         val restartedRepository = FakeHomeLostFilmRepository(
             observePageFlows = mapOf(
                 1 to flow {
@@ -102,8 +100,6 @@ class HomeViewModelLifecycleTest {
             ),
             pageResults = mapOf(2 to PageState.Content(2, listOf(favorite), false, false)),
             seriesResults = mutableMapOf(1 to PageState.Content(1, emptyList(), false, false)),
-            favoriteSeriesPaths = setOf("/series/favorite"),
-            favoritePathsGate = favoritePathsGate,
         )
         val restarted = createHomeViewModel(
             restartedRepository,
@@ -116,19 +112,45 @@ class HomeViewModelLifecycleTest {
         )
         restarted.onStart()
         advanceUntilIdle()
-        favoritePathsGate.complete(Unit)
         advanceUntilIdle()
 
         assertEquals(listOf(1), restartedRepository.observePageCalls)
         freshPageGate.complete(Unit)
         advanceUntilIdle()
 
-        assertEquals(ReleaseWatchFilter.Favorites, restarted.uiState.value.newReleaseFilter)
+        assertEquals(ReleaseWatchFilter.Unwatched, restarted.uiState.value.newReleaseFilter)
         assertEquals(listOf(favorite), restarted.uiState.value.visibleNewItems)
         assertEquals(ReleaseWatchFilter.Watched, restarted.uiState.value.favoriteReleaseFilter)
         assertEquals(listOf(CatalogSort.Rating), restartedRepository.movieSorts)
         assertEquals(listOf(1 to CatalogSort.CompletionDate), restartedRepository.seriesRequests)
         assertEquals(listOf(SeriesStatus.Completed), restartedRepository.seriesStatuses)
+    }
+
+    @Test
+    fun recreatedHome_ignoresPreviouslySavedNewFavoritesFilter() = runTest(dispatcher) {
+        val prefsName = "home-removed-new-favorites-filter"
+        val repository = FakeHomeLostFilmRepository(
+            pageResults = mapOf(1 to PageState.Content(1, emptyList(), false, false)),
+        )
+        createHomeViewModel(
+            repository,
+            SavedStateHandle(),
+            ioDispatcher = dispatcher,
+            prefsName = prefsName,
+        )
+        val store = checkNotNull(lastHomePreferencesStore)
+        store.writeReleaseFilter(HomeFeedMode.AllNew, ReleaseWatchFilter.Favorites)
+        awaitStoreValue { store.readReleaseFilter(HomeFeedMode.AllNew) == ReleaseWatchFilter.Favorites }
+
+        val recreated = createHomeViewModel(
+            repository,
+            SavedStateHandle(),
+            ioDispatcher = dispatcher,
+            prefsName = prefsName,
+            reusePreferences = true,
+        )
+
+        assertEquals(ReleaseWatchFilter.All, recreated.uiState.value.newReleaseFilter)
     }
 
     @Test

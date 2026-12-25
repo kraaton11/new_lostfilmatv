@@ -171,7 +171,6 @@ internal fun RowScope.HomeContentColumn(
                 state.items.isEmpty() &&
                 state.fullScreenErrorMessage == null -> {
                 HomeLoadingSkeleton(
-                    newReleaseFilter = state.newReleaseFilter,
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f),
@@ -221,7 +220,6 @@ internal fun RowScope.HomeContentColumn(
                                 favoriteSeriesCount = state.favoriteSeriesCount,
                                 seriesStatus = seriesStatus,
                                 showFavoriteSeries = isFavoriteSeries,
-                                newReleaseFilter = state.newReleaseFilter,
                             )
                             HomeRail(
                                 railId = activeRailId,
@@ -303,11 +301,9 @@ internal fun RowScope.HomeContentColumn(
                                         ReleaseWatchFilter.All -> stringResource(
                                             R.string.home_empty_new_releases,
                                         )
-                                        ReleaseWatchFilter.Favorites ->
-                                            stringResource(
-                                                R.string.home_empty_new_favorites_window,
-                                                NEW_FAVORITES_WINDOW_DAYS,
-                                            )
+                                        ReleaseWatchFilter.Favorites -> stringResource(
+                                            R.string.home_empty_new_releases,
+                                        )
                                         ReleaseWatchFilter.Unwatched -> stringResource(
                                             R.string.home_empty_unwatched_releases,
                                         )
@@ -362,7 +358,6 @@ internal fun RowScope.HomeContentColumn(
                                 seriesStatus = seriesStatus,
                                 favoriteSeriesCount = state.favoriteSeriesCount,
                                 showFavoriteSeries = isFavoriteSeries,
-                                newReleaseFilter = state.newReleaseFilter,
                             )
                         }
                     }

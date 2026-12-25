@@ -39,7 +39,6 @@ interface FavoritesRepository {
         pageNumber: Int = 1,
         filter: ReleaseWatchFilter = ReleaseWatchFilter.All,
     ): Flow<FavoriteReleasesResult>
-    suspend fun loadFavoriteSeriesPaths(): Set<String>?
     suspend fun setFavorite(detailsUrl: String, targetFavorite: Boolean): FavoriteMutationResult
     suspend fun invalidateCache()
     suspend fun changeSession(change: suspend () -> Unit)
@@ -331,12 +330,6 @@ class FavoritesRepositoryImpl(
             itemCount = allItems.size,
         )
         releaseDao.replaceFavoriteReleasesCache(cacheEntities, metadata)
-    }
-
-    override suspend fun loadFavoriteSeriesPaths(): Set<String>? {
-        if (!hasAuthenticatedSession()) return null
-        return loader.loadSeries()
-            .mapTo(mutableSetOf()) { java.net.URI(it.seriesUrl).path.trimEnd('/') }
     }
 
     override suspend fun setFavorite(
