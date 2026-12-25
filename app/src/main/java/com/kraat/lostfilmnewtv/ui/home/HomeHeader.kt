@@ -30,6 +30,7 @@ internal val CollapsedMenuWidth = 68.dp
 internal val MenuButtonHeight = 32.dp
 internal val MenuButtonContentPadding = 14.dp
 
+@Suppress("CyclomaticComplexMethod")
 @Composable
 fun HomeHeader(
     selectedMode: HomeFeedMode?,

@@ -98,11 +98,7 @@ internal class HomePagingCoordinator(
         when (mode) {
             HomeFeedMode.AllNew -> {
                 if (md.pagingErrorMessage != null) return
-                if (state.isInitialLoading ||
-                    md.isPaging ||
-                    !state.hasNextPage ||
-                    state.fullScreenErrorMessage != null
-                ) {
+                if (cannotLoadNextAllNewPage(state, md)) {
                     return
                 }
                 loadPage(md.nextPage, true)
@@ -137,4 +133,10 @@ internal class HomePagingCoordinator(
             }
         }
     }
+
+    private fun cannotLoadNextAllNewPage(state: HomeUiState, modeData: HomeModeData): Boolean =
+        state.isInitialLoading ||
+            modeData.isPaging ||
+            !state.hasNextPage ||
+            state.fullScreenErrorMessage != null
 }

@@ -14,8 +14,10 @@ internal sealed interface HomeFocusRequest {
         val filter: ReleaseWatchFilter?,
         val matches: ((HomeUiState) -> Boolean)?,
         val target: FocusRequester? = null,
-    ) :
-        HomeFocusRequest
+    ) : HomeFocusRequest {
+        val isUnfiltered: Boolean
+            get() = matches != null && filter == null && target == null
+    }
 
     class Direct(val target: FocusRequester) : HomeFocusRequest
 }

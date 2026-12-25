@@ -44,8 +44,8 @@ import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
 import com.kraat.lostfilmnewtv.data.model.SeriesStatus
 import com.kraat.lostfilmnewtv.ui.components.LocalLostFilmBaseUrl
 import com.kraat.lostfilmnewtv.ui.components.LocalProgressActions
-import com.kraat.lostfilmnewtv.ui.components.RemoteColorKey
 import com.kraat.lostfilmnewtv.ui.components.LocalViewing
+import com.kraat.lostfilmnewtv.ui.components.RemoteColorKey
 import com.kraat.lostfilmnewtv.ui.components.isTvActivationKey
 import com.kraat.lostfilmnewtv.ui.theme.BackgroundPrimary
 import com.kraat.lostfilmnewtv.ui.theme.LocalLostFilmColors
@@ -338,7 +338,7 @@ fun HomeScreen(
     LaunchedEffect(request, target, targetIndex, loading, listState) {
         if (request == null || target == null || focusRequest !== request) return@LaunchedEffect
         // Загрузка началась. Ждём результат, даже если вернётся та же ошибка.
-        if (loading && reload?.matches != null && reload.filter == null && reload.target == null) {
+        if (loading && reload?.isUnfiltered == true) {
             focusRequest = HomeFocusRequest.Reload(null, null)
             return@LaunchedEffect
         }

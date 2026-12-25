@@ -78,7 +78,11 @@ internal class HomeInteractionCoordinator(
                 onFavoriteFilterSelected(filter)
             }
             HomeFeedMode.AllNew -> {
-                if (filter == ReleaseWatchFilter.Favorites || state.newReleaseFilter == filter) return
+                if (filter == ReleaseWatchFilter.Favorites ||
+                    state.newReleaseFilter == filter
+                ) {
+                    return
+                }
                 persistReleaseFilter(HomeFeedMode.AllNew, filter)
                 focusTracker.update {
                     it.copy(

@@ -166,8 +166,10 @@ internal fun CatalogSortLegend(
                 option.key,
                 selected =
                 option.sort == selectedSort,
-                modifier = (colorFocusRequesters[option.key]?.let { Modifier.focusRequester(it) }
-                    ?: Modifier).testTag("home-color-key-${option.key.name.lowercase()}"),
+                modifier = (
+                    colorFocusRequesters[option.key]?.let { Modifier.focusRequester(it) }
+                        ?: Modifier
+                    ).testTag("home-color-key-${option.key.name.lowercase()}"),
                 isFocusable = isColorFocusable,
             ) {
                 onSortSelected(option.sort)
@@ -231,8 +233,10 @@ internal fun ReleaseWatchFilterLegend(
                 option.key,
                 selected =
                 option.filter == selectedFilter,
-                modifier = (colorFocusRequesters[option.key]?.let { Modifier.focusRequester(it) }
-                    ?: Modifier).testTag("home-color-key-${option.key.name.lowercase()}"),
+                modifier = (
+                    colorFocusRequesters[option.key]?.let { Modifier.focusRequester(it) }
+                        ?: Modifier
+                    ).testTag("home-color-key-${option.key.name.lowercase()}"),
                 isFocusable = isColorFocusable,
             ) {
                 onFilterSelected(option.filter)

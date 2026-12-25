@@ -131,6 +131,7 @@ class RemoteCatalogTest {
     }
 
     @Test
+    @Suppress("LongMethod")
     fun sortAndStatusReloadKeepControlFocusThenReturnToPoster() {
         val items = listOf(item)
         val content = HomeModeContentState.Content(items)

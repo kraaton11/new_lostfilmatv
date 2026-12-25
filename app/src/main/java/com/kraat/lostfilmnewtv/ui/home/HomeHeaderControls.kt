@@ -192,6 +192,7 @@ internal fun HomeHeaderModeSegmentedControl(
     }
 }
 
+@Suppress("CyclomaticComplexMethod")
 @Composable
 internal fun HomeModeSegmentButton(
     mode: HomeFeedMode,
