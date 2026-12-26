@@ -40,6 +40,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.tv.material3.Button
 import com.kraat.lostfilmnewtv.data.mirror.LostFilmBaseUrl
 import com.kraat.lostfilmnewtv.navigation.AppLaunchTarget
+import com.kraat.lostfilmnewtv.ui.components.StartupSplashScreen
 import com.kraat.lostfilmnewtv.navigation.AppNavGraph
 import com.kraat.lostfilmnewtv.playback.TorrServeFinder
 import com.kraat.lostfilmnewtv.playback.ViewingList
@@ -115,7 +116,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
             when (val state = startup) {
-                StartupState.Loading -> startupScreen()
+                StartupState.Loading -> StartupSplashScreen()
                 StartupState.Failed -> startupScreen(onRetry = { attempt++ })
                 is StartupState.Ready -> {
                     val theme by state.controller.theme.collectAsStateWithLifecycle()
@@ -156,17 +157,7 @@ class MainActivity : ComponentActivity() {
     }
 
     @Composable
-    private fun startupScreen(onRetry: (() -> Unit)? = null) {
-        if (onRetry == null) {
-            Image(
-                painter = painterResource(R.drawable.launch_wordmark),
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize()
-                    .background(colorResource(R.color.launch_background)),
-                contentScale = ContentScale.None,
-            )
-            return
-        }
+    private fun startupScreen(onRetry: () -> Unit) {
         LostFilmTheme {
             Surface(Modifier.fillMaxSize()) {
                 Box(Modifier.padding(32.dp), contentAlignment = Alignment.Center) {
