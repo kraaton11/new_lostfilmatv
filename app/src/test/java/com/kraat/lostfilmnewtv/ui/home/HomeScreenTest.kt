@@ -163,10 +163,26 @@ class HomeScreenTest {
         composeRule.onNodeWithTag("home-mode-toggle").assertIsFocused()
             .performKeyInput { pressKey(Key.DirectionRight) }
         series.assertIsFocused().performKeyInput { pressKey(Key.DirectionDown) }
+        composeRule.mainClock.advanceTimeBy(300)
+        composeRule.waitForIdle()
         val resume = composeRule.onNodeWithTag(posterTag(HOME_RAIL_CONTINUE, movie.detailsUrl))
+        composeRule.waitUntil(timeoutMillis = 2_000) {
+            composeRule.onAllNodesWithTag(posterTag(HOME_RAIL_CONTINUE, movie.detailsUrl))
+                .fetchSemanticsNodes()
+                .singleOrNull()
+                ?.let { SemanticsProperties.Focused in it.config && it.config[SemanticsProperties.Focused] }
+                ?: false
+        }
         resume.assertIsFocused()
         composeRule.onNodeWithContentDescription("LOSTFILM").assertDoesNotExist()
         resume.performKeyInput { pressKey(Key.DirectionUp) }
+        composeRule.mainClock.advanceTimeBy(300)
+        composeRule.waitUntil(timeoutMillis = 2_000) {
+            composeRule.onAllNodesWithTag(posterTag(HOME_RAIL_SERIES, FIRST_DETAILS_URL))
+                .fetchSemanticsNodes().singleOrNull()
+                ?.let { SemanticsProperties.Focused in it.config && it.config[SemanticsProperties.Focused] }
+                ?: false
+        }
         series.assertIsFocused()
     }
 
@@ -989,6 +1005,42 @@ class HomeScreenTest {
         }
         composeRule.onNodeWithText("9-1-1").assertExists()
         composeRule.onNodeWithTag("home-mode-toggle").assertIsNotFocused()
+    }
+
+    @Test
+    @OptIn(ExperimentalTestApi::class)
+    fun homeScreen_heldVerticalRepeat_commitsOnlyAfterInputStops() {
+        val items = seededState().items
+        val modes = HomeFeedMode.entries
+        fun stateFor(mode: HomeFeedMode) = homeStateWithModes(
+            selectedMode = mode,
+            allNewItems = items,
+            favoriteItems = items,
+            movieItems = items,
+            seriesItems = items,
+        ).copy(availableModes = modes)
+        var state by mutableStateOf(stateFor(HomeFeedMode.AllNew))
+        val selections = mutableListOf<HomeFeedMode>()
+        composeRule.setContent {
+            LostFilmTheme {
+                HomeScreen(state = state, actions = HomeActions(onModeSelected = {
+                    selections += it
+                    state = stateFor(it)
+                }))
+            }
+        }
+        val poster = composeRule.onNodeWithTag(posterTag(HOME_RAIL_ALL_NEW, items.first().detailsUrl))
+        composeRule.waitUntil(5_000) { poster.fetchSemanticsNode().config[SemanticsProperties.Focused] }
+        composeRule.mainClock.autoAdvance = false
+        repeat(3) {
+            poster.performKeyInput { pressKey(Key.DirectionDown) }
+            composeRule.mainClock.advanceTimeBy(150)
+            composeRule.waitForIdle()
+        }
+        assertEquals(emptyList<HomeFeedMode>(), selections)
+        composeRule.mainClock.advanceTimeBy(550)
+        composeRule.waitForIdle()
+        assertEquals(listOf(HomeFeedMode.Series), selections)
     }
 
     // Note: homeScreen_serviceInfo_staysAboveBottomEdge removed — flaky in Robolectric

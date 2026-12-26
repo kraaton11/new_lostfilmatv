@@ -23,6 +23,20 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class AuthViewModelTest {
     @Test
+    fun initialState_waitsForFirstSessionCheck() = runTest {
+        val repository = FakeAuthRepository()
+        val viewModel = AuthViewModel(
+            repository,
+            StandardTestDispatcher(testScheduler),
+            NoOpChannelLogger(),
+        )
+
+        assertEquals(AuthUiState.Checking, viewModel.uiState.value)
+        runCurrent()
+        assertEquals(AuthUiState.Idle, viewModel.uiState.value)
+    }
+
+    @Test
     fun phoneLogin_showsLocalUrlThenOffersNewCodeAfterExpiry() = runTest {
         val repository = FakeAuthRepository()
         val viewModel =

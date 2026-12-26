@@ -182,6 +182,7 @@ fun HomeScreen(
     val request = focusRequest
     val reload = request as? HomeFocusRequest.Reload
     val isSwitchingModeFromRail = request is HomeFocusRequest.SwitchMode
+    var pendingModeIndex by remember(activeRailId) { mutableStateOf<Int?>(null) }
     var initialMenuFocusIgnored by remember { mutableStateOf(false) }
     var isContentRailFocused by remember(activeRailId) { mutableStateOf(false) }
     var showSeriesStatuses by remember(activeRailId) { mutableStateOf(false) }
@@ -267,14 +268,27 @@ fun HomeScreen(
     val selection = remember(railItems, focusedKey, fallback, host) {
         HomeSelection(railItems, focusedKey, fallback)
     }
-    fun switchModeFromRail(offset: Int) {
-        val currentIndex = modeSwitchOrder.indexOf(mode)
-        if (currentIndex < 0 || modeSwitchOrder.size < 2) return
-        val nextIndex = (currentIndex + offset + modeSwitchOrder.size) % modeSwitchOrder.size
-        val nextMode = modeSwitchOrder[nextIndex]
+    fun commitModeSwitch(nextMode: HomeFeedMode?) {
+        pendingModeIndex = null
         focusRequest = HomeFocusRequest.SwitchMode(nextMode)
         continueSelected = nextMode == null
         if (nextMode != null) actions.onModeSelected(nextMode)
+    }
+
+    fun switchModeFromRail(offset: Int) {
+        if (modeSwitchOrder.size < 2) return
+        val currentIndex = modeSwitchOrder.indexOf(mode)
+        val from = pendingModeIndex ?: currentIndex
+        if (from < 0) return
+        val nextIndex = (from + offset + modeSwitchOrder.size) % modeSwitchOrder.size
+        val nextMode = modeSwitchOrder[nextIndex]
+        pendingModeIndex = nextIndex.takeUnless { nextMode == mode }
+    }
+
+    LaunchedEffect(pendingModeIndex, modeSwitchOrder) {
+        val index = pendingModeIndex ?: return@LaunchedEffect
+        delay(500)
+        commitModeSwitch(modeSwitchOrder.getOrNull(index))
     }
 
     // Снимаем позицию до удаления узла, пока Compose ещё не передал фокус меню.
@@ -440,6 +454,7 @@ fun HomeScreen(
     }
 
     fun backToMenu() {
+        pendingModeIndex = null
         focusRequest = HomeFocusRequest.Direct(headerPrimaryRequester)
     }
 
@@ -550,10 +565,15 @@ fun HomeScreen(
                     }
                 },
                 continueRequester = continueRequester,
-                selectedMode = mode,
+                selectedMode = if (pendingModeIndex == null) {
+                    mode
+                } else {
+                    pendingModeIndex?.let(modeSwitchOrder::getOrNull)
+                },
                 availableModes = visibleModes,
                 isAuthenticated = services.isAuthenticated,
                 onModeActivated = { mode ->
+                    pendingModeIndex = null
                     continueSelected = false
                     isHomeMenuFocused = true
                     if (mode in visibleModes) actions.onModeSelected(mode)

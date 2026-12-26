@@ -4,6 +4,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.painterResource
+import com.kraat.lostfilmnewtv.R
 import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -28,7 +36,8 @@ fun AppNavGraph(initialDetailsUrl: String? = null, onOpened: () -> Unit = {}) {
     val authState by authViewModel.uiState.collectAsStateWithLifecycle()
     val isAuthenticated = authState is AuthUiState.Authenticated
 
-    LaunchedEffect(initialDetailsUrl) {
+    LaunchedEffect(initialDetailsUrl, authState) {
+        if (authState == AuthUiState.Checking) return@LaunchedEffect
         initialDetailsUrl?.takeIf { it.isNotBlank() }?.let { url ->
             navController.navigate(AppDestination.Details.createRoute(url)) {
                 launchSingleTop = true
@@ -37,16 +46,26 @@ fun AppNavGraph(initialDetailsUrl: String? = null, onOpened: () -> Unit = {}) {
         }
     }
 
-    NavHost(navController = navController, startDestination = AppDestination.Home.route) {
-        homeGraph(context, navController, appGraphEntryPoint, authViewModel, isAuthenticated)
-        detailsGraph(navController, appGraphEntryPoint)
-        seriesOverviewGraph()
-        movieOverviewGraph()
-        seriesGuideGraph(navController)
-        searchGraph(navController)
-        historyGraph(isAuthenticated, navController)
-        scheduleGraph(navController)
-        settingsGraph(navController, authViewModel, isAuthenticated)
-        authGraph(navController, authViewModel)
+    if (authState == AuthUiState.Checking) {
+        Image(
+            painter = painterResource(R.drawable.launch_wordmark),
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize()
+                .background(colorResource(R.color.launch_background)),
+            contentScale = ContentScale.None,
+        )
+    } else {
+        NavHost(navController = navController, startDestination = AppDestination.Home.route) {
+            homeGraph(context, navController, appGraphEntryPoint, authViewModel, isAuthenticated)
+            detailsGraph(navController, appGraphEntryPoint)
+            seriesOverviewGraph()
+            movieOverviewGraph()
+            seriesGuideGraph(navController)
+            searchGraph(navController)
+            historyGraph(isAuthenticated, navController)
+            scheduleGraph(navController)
+            settingsGraph(navController, authViewModel, isAuthenticated)
+            authGraph(navController, authViewModel)
+        }
     }
 }
