@@ -134,13 +134,13 @@ class DetailsScreenTest {
         composeRule.onNodeWithText("1080p").assertIsDisplayed()
         composeRule.runOnIdle { peers.value = 0 }
         composeRule.onNodeWithText("Поиск пиров").assertIsDisplayed()
-        composeRule.onNodeWithText("0").assertIsDisplayed()
+        composeRule.onNodeWithText("0 пиров").assertIsDisplayed()
         composeRule.runOnIdle { peers.value = 7 }
         composeRule.onNodeWithText("Загрузка видео").assertIsDisplayed()
         composeRule.onNodeWithText("1,5 МБ/с").assertIsDisplayed()
-        composeRule.onNodeWithText("7").assertIsDisplayed()
+        composeRule.onNodeWithText("7 пиров").assertIsDisplayed()
         composeRule.onNodeWithText("42%").assertIsDisplayed()
-        composeRule.onNodeWithText("4,0 МБ").assertIsDisplayed()
+        composeRule.onNodeWithText("В кеше 4 МБ").assertIsDisplayed()
         composeRule.runOnIdle { tail.value = true }
         composeRule.onNodeWithText("Загрузка конца файла").assertIsDisplayed()
         composeRule.onNodeWithText("42%").assertDoesNotExist()

@@ -497,7 +497,7 @@ class SettingsScreenTest {
         picker.assertIsFocused()
         composeRule.onNodeWithTag("settings-section-interface-summary", useUnmergedTree = true)
             .assertTextEquals("Фарфор · Все новые")
-        composeRule.runOnIdle { assertEquals(Color(0xFFF6F4EF), renderedBackground) }
+        composeRule.runOnIdle { assertEquals(Color(0xFFEEF3F9), renderedBackground) }
         picker.performKeyInput { pressKey(Key.DirectionCenter) }
         porcelain.assertIsFocused().assertIsSelected()
         AppTheme.entries.forEach { palette ->

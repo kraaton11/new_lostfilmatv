@@ -13,6 +13,7 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.text.TextLayoutResult
 import com.kraat.lostfilmnewtv.data.model.ReleaseDetails
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
+import com.kraat.lostfilmnewtv.platform.torrserve.MatrixPreload
 import com.kraat.lostfilmnewtv.platform.torrserve.StreamProgress
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeOpenResult
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmTheme
@@ -73,7 +74,7 @@ class PlaybackLoadingDialogTest {
         checkFits("MatriX не ответил вовремя при добавлении торрента")
         checkFits("Проверьте доступ к источнику и настройки DNS на сервере MatriX.")
         compose.onNodeWithText("68%").assertDoesNotExist()
-        compose.onNodeWithText("Пиры").assertDoesNotExist()
+        compose.onNodeWithText("24 пира").assertDoesNotExist()
         compose.onNodeWithText("Повторить").assertIsFocused()
             .performKeyInput { pressKey(Key.DirectionRight) }
         compose.onNodeWithText("Назад").assertIsFocused()
@@ -82,6 +83,71 @@ class PlaybackLoadingDialogTest {
         assertTrue(cancelled)
         assertEquals(0, retries)
     }
+
+    @Test
+    fun separatesEpisodeProgressAndFileInfoAsStatsArrive() {
+        val transfer = mutableStateOf<StreamProgress.Stats?>(null)
+        compose.setContent {
+            LostFilmTheme {
+                PlaybackLoadingDialog(episode, "1080p", transfer.value, 68, false) {}
+            }
+        }
+        val start = bounds("68%")
+        assertTrue(bounds("Сезон 2 · Серия 4").bottom <= bounds("Сигнал").top)
+        compose.runOnIdle { transfer.value = stats }
+        assertEquals(start, bounds("68%"))
+        listOf("Полярная ночь", "1080p", "8,4 МБ/с", "24 пира", "12 сидов").forEach(::checkFits)
+        checkFits("Файл 2,40 ГБ · В кеше 64 МБ")
+        assertTrue(bounds("12 сидов").bottom < bounds("Файл 2,40 ГБ · В кеше 64 МБ").top)
+    }
+
+    @Test
+    fun longNamesLeaveRoomForQualityAndSlowSpeedWarning() {
+        val transfer = mutableStateOf(
+            stats.copy(peers = 1, seeds = 22, preload = MatrixPreload(1048576, 2097152)),
+        )
+        val longEpisode = episode.copy(titleRu = "Очень длинное название сериала ".repeat(4))
+        compose.setContent {
+            LostFilmTheme {
+                PlaybackLoadingDialog(longEpisode, "1080p", transfer.value, 42, false) {}
+            }
+        }
+        assertTrue(bounds(longEpisode.titleRu).right < bounds("1080p").left)
+        checkFits("1 пир")
+        checkFits("22 сида")
+        checkFits("Предзагрузка MatriX · 50% · 1,0 МБ из 2,0 МБ")
+        val start = bounds("42%")
+        compose.runOnIdle { transfer.value = transfer.value.copy(lowSpeed = true) }
+        checkFits("Скорость ниже битрейта видео. Попробуйте качество пониже.")
+        assertEquals(start, bounds("42%"))
+    }
+
+    @Test
+    @Config(qualifiers = "ru-w960dp-h540dp-land-xhdpi")
+    fun movieWithPartialStatsKeepsProgressInPlaceWhileWaitingForTail() {
+        val film = episode.copy(
+            kind = ReleaseKind.MOVIE,
+            seasonNumber = null,
+            episodeNumber = null,
+            episodeTitleRu = null,
+        )
+        val tail = mutableStateOf(false)
+        val partial = StreamProgress.Stats(peers = 0, fileBytes = stats.fileBytes)
+        compose.setContent {
+            LostFilmTheme {
+                PlaybackLoadingDialog(film, null, partial, 99, tail.value) {}
+            }
+        }
+        val stage = bounds("Загрузка видео")
+        checkFits("Файл 2,40 ГБ")
+        checkFits("0 пиров")
+        compose.runOnIdle { tail.value = true }
+        compose.onNodeWithText("99%").assertDoesNotExist()
+        assertEquals(stage.top, bounds("Загрузка конца файла").top)
+    }
+
+    private fun bounds(text: String) =
+        compose.onNodeWithText(text).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
 
     private fun checkFits(text: String) {
         val layouts = mutableListOf<TextLayoutResult>()

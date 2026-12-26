@@ -145,7 +145,12 @@ internal class PlaylistSources @Inject constructor(
         loading?.begin(item)
         try {
             val source = nextSource(episode, quality) ?: return null
-            loading?.change(item) { it.copy(quality = source.label) }
+            loading?.change(item) {
+                it.copy(
+                    quality = source.label,
+                    posterUrl = episode.metadata.poster(source.details.posterUrl, mirror.get()),
+                )
+            }
             val progress: ((StreamProgress) -> Unit)? = loading?.let { tracker ->
                 { event -> tracker.change(item) { it.progress(event) } }
             }

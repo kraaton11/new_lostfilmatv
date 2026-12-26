@@ -63,6 +63,7 @@ fun PosterCard(
     showReleaseLabel: Boolean = false,
 ) {
     val shape = LostFilmShapes.Medium
+    val colors = LocalLostFilmColors.current
     val posterRequest = resolveArtworkForDisplay(item.posterUrl)?.let {
         rememberPosterImageRequest(it, preferSeriesPortrait)
     }
@@ -78,7 +79,7 @@ fun PosterCard(
         glow = CardDefaults.glow(
             focusedGlow = Glow(
                 elevationColor = HomeAccentGoldGlow.copy(alpha = 0.42f),
-                elevation = 20.dp,
+                elevation = if (colors.isAmoled) 0.dp else 20.dp,
             ),
         ),
         border = CardDefaults.border(
@@ -203,6 +204,8 @@ fun PosterCard(
 
             if (item.isWatched) {
                 val badgeModifier = if (showReleaseLabel) Modifier.size(15.dp) else Modifier
+                val accentBadge = colors.isAmoled && isFocused
+                val badgeColor = if (accentBadge) colors.accent else HomePanelSurfaceStrong.copy(alpha = 0.9f)
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
@@ -212,12 +215,16 @@ fun PosterCard(
                         )
                         .then(badgeModifier)
                         .testTag("poster-watched:${item.detailsUrl}")
-                        .background(HomePanelSurfaceStrong.copy(alpha = 0.9f), LostFilmShapes.Pill),
+                        .background(badgeColor, LostFilmShapes.Pill),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
                         text = "✓",
-                        color = HomeAccentGoldGlow,
+                        color = when {
+                            accentBadge -> colors.onAccent
+                            colors.isAmoled -> colors.textPrimary
+                            else -> HomeAccentGoldGlow
+                        },
                         fontSize = if (showReleaseLabel) 10.sp else 11.sp,
                         lineHeight = 11.sp,
                         fontWeight = FontWeight.Bold,

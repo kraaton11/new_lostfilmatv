@@ -24,6 +24,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -265,11 +266,21 @@ private fun Int.formatFavoriteSeriesCount(): String = androidx.compose.ui.res.pl
 
 @Composable
 internal fun HomeBackdrop(backdropPath: String?, expandedMenu: Boolean) {
-    val scrim = LocalLostFilmColors.current.scrim
+    val colors = LocalLostFilmColors.current
+    if (colors.isAmoled) return
+    val scrim = colors.scrim
+    if (colors.usesVelvetBackdrop) {
+        androidx.compose.foundation.Image(
+            painter = painterResource(R.drawable.red_velvet_backdrop),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize().testTag("home-backdrop"),
+        )
+    }
     val context = LocalContext.current
     val backdropUrl = resolveArtworkForDisplay(backdropPath)
 
-    if (backdropUrl != null) {
+    if (backdropUrl != null && !colors.usesVelvetBackdrop) {
         val request = remember(context, backdropUrl) {
             ImageRequest.Builder(context)
                 .data(backdropUrl)

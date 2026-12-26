@@ -34,6 +34,7 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -91,9 +92,11 @@ internal fun HomeMenuLogo(showLabels: Boolean) {
         if (showLabels) {
             Box(Modifier.width(96.dp)) { LostFilmWordmark() }
         } else {
+            val colors = LocalLostFilmColors.current
             Image(
                 bitmap = logoBitmap(),
                 contentDescription = null,
+                colorFilter = if (colors.isAmoled) ColorFilter.tint(colors.accent) else null,
                 modifier = Modifier.size(34.dp),
             )
         }

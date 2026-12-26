@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.input.key.Key
@@ -42,7 +43,9 @@ import com.kraat.lostfilmnewtv.data.model.SeriesStatus
 import com.kraat.lostfilmnewtv.playback.ViewingList
 import com.kraat.lostfilmnewtv.playback.ViewingPosition
 import com.kraat.lostfilmnewtv.ui.components.LocalViewing
+import com.kraat.lostfilmnewtv.ui.theme.AppTheme
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmTheme
+import com.kraat.lostfilmnewtv.ui.theme.colors
 import com.kraat.lostfilmnewtv.updates.SavedAppUpdate
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
@@ -1245,6 +1248,48 @@ class HomeScreenTest {
         }
         composeRule.onNodeWithText("Спец. 13", useUnmergedTree = true).assertIsDisplayed()
         composeRule.onNodeWithText("Серия 13", useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun amoledUsesRedAccentsAndWhiteFocusOnBlack() {
+        val colors = AppTheme.AMOLED.colors()
+        assertEquals(Color(0xFFFF3045), colors.accent)
+        assertEquals(Color.Black, colors.onAccent)
+        assertEquals(Color.White, colors.focusBorder)
+        assertEquals(Color.White, colors.textPrimary)
+        assertEquals(Color.Black, colors.backgroundPrimary)
+        assertEquals(Color.Black, colors.homeBackgroundTop)
+        assertEquals(Color.Black, colors.homeBackgroundMid)
+        assertEquals(AppTheme.CLASSIC.colors().remoteKeyColors, colors.remoteKeyColors)
+    }
+
+    @Test
+    fun amoledMarksSelectedReleaseFilterWithDarkText() {
+        composeRule.setContent {
+            LostFilmTheme(AppTheme.AMOLED) {
+                ReleaseWatchFilterLegend(ReleaseWatchFilter.All, favoriteFilterOptions, {})
+            }
+        }
+        val layouts = mutableListOf<TextLayoutResult>()
+        composeRule.onNodeWithText("Все ✓", useUnmergedTree = true)
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        assertEquals(Color.Black, layouts.single().layoutInput.style.color)
+    }
+
+    @Test
+    fun switchingToAmoledHidesHomeArtworkAndSwitchingBackRestoresIt() {
+        val theme = mutableStateOf(AppTheme.CLASSIC)
+        composeRule.setContent {
+            LostFilmTheme(theme.value) {
+                HomeBackdrop("/Static/Images/1080/Posters/poster.jpg", expandedMenu = false)
+            }
+        }
+
+        composeRule.onNodeWithTag("home-backdrop").assertExists()
+        composeRule.runOnIdle { theme.value = AppTheme.AMOLED }
+        composeRule.onNodeWithTag("home-backdrop").assertDoesNotExist()
+        composeRule.runOnIdle { theme.value = AppTheme.CLASSIC }
+        composeRule.onNodeWithTag("home-backdrop").assertExists()
     }
 
     @Test

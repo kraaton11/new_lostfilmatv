@@ -134,11 +134,22 @@
     <string name="playback_waiting">Ожидание потока</string>
     <string name="playback_buffering">Загрузка видео</string>
     <string name="playback_buffer_error">Не удалось загрузить начало видео. Попробуйте другое качество.</string>
-    <string name="playback_peers">Пиры</string>
-    <string name="playback_seeds">Сиды</string>
-    <string name="playback_speed">Скорость</string>
+    <string name="playback_episode">Сезон %1$d · Серия %2$d</string>
+    <plurals name="playback_peers">
+        <item quantity="one">%1$d пир</item>
+        <item quantity="few">%1$d пира</item>
+        <item quantity="many">%1$d пиров</item>
+        <item quantity="other">%1$d пиров</item>
+    </plurals>
+    <plurals name="playback_seeds">
+        <item quantity="one">%1$d сид</item>
+        <item quantity="few">%1$d сида</item>
+        <item quantity="many">%1$d сидов</item>
+        <item quantity="other">%1$d сидов</item>
+    </plurals>
+    <string name="playback_file">Файл %1$s</string>
     <string name="playback_speed_value">%1$s/с</string>
-    <string name="playback_cached">В кеше</string>
+    <string name="playback_cached">В кеше %1$s</string>
     <string name="playback_server_timeout">MatriX не ответил вовремя при добавлении торрента</string>
     <string name="playback_server_failed">MatriX не смог подготовить видео</string>
     <string name="playback_server_http_error">MatriX отклонил запрос (HTTP %1$d)</string>
