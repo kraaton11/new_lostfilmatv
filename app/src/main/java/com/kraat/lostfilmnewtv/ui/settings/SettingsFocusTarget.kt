@@ -30,6 +30,7 @@ sealed class SettingsFocusTarget {
     data object ClearPosition : SettingsFocusTarget()
     data object SaveTorrents : SettingsFocusTarget()
     data object MatrixSpeed : SettingsFocusTarget()
+    data object TorrServeSearch : SettingsFocusTarget()
     data object TorrServeCheck : SettingsFocusTarget()
     data object TorrServeReset : SettingsFocusTarget()
     data object LostFilmPhoneAddress : SettingsFocusTarget()
@@ -79,6 +80,7 @@ fun SettingsFocusTarget.toTag(): String = when (this) {
     SettingsFocusTarget.ClearPosition -> "settings-clear-position"
     SettingsFocusTarget.SaveTorrents -> "settings-save-torrents"
     SettingsFocusTarget.MatrixSpeed -> "settings-matrix-speed"
+    SettingsFocusTarget.TorrServeSearch -> "settings-torrserve-search"
     SettingsFocusTarget.TorrServeCheck -> "settings-torrserve-check"
     SettingsFocusTarget.TorrServeReset -> "settings-torrserve-reset"
     SettingsFocusTarget.LostFilmPhoneAddress -> "settings-lostfilm-phone-address"

@@ -79,6 +79,8 @@ fun SettingsRoute(
             onCancelServer = viewModel::cancelServerEdits,
             onSaveTorrServeClick = viewModel::onSaveTorrServeBaseUrlClick,
             onResetTorrServeClick = viewModel::onResetTorrServeBaseUrlClick,
+            findTorrServe = viewModel::findTorrServe,
+            onSelectTorrServe = viewModel::onSelectTorrServe,
             measureSpeed = viewModel::measureSpeed,
             onCheckTorrServeClick = viewModel::onCheckTorrServeClick,
             onAuthClick = onAuthClick,

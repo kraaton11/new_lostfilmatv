@@ -19,6 +19,8 @@ import com.kraat.lostfilmnewtv.ui.theme.AppTheme
 import com.kraat.lostfilmnewtv.updates.UpdateCheckMode
 import java.security.GeneralSecurityException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
@@ -166,6 +168,9 @@ class PlaybackPreferencesStore internal constructor(
     internal suspend fun needsMatrixAddress(): Boolean =
         prefs.awaitSnapshot().canLearnMatrixAddress()
 
+    private val learnedAddress = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    internal val matrixAddressLearned = learnedAddress.asSharedFlow()
+
     internal suspend fun saveMatrixAddressIfUnset(base: String): Boolean = withSettingsLock {
         var saved = false
         val result = prefs.update {
@@ -174,7 +179,9 @@ class PlaybackPreferencesStore internal constructor(
                 saved = true
             }
         }
-        saved && result.isSuccess
+        val persisted = saved && result.isSuccess
+        if (persisted) learnedAddress.tryEmit(Unit)
+        persisted
     }
 
     fun readTorrServeBaseUrl(): String = readSiloServerBaseUrl().takeIf { it.isNotBlank() }

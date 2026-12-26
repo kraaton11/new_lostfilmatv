@@ -133,6 +133,7 @@ fun SettingsScreen(
             put(SettingsFocusTarget.ClearPosition.toTag(), FocusRequester())
             put(SettingsFocusTarget.SaveTorrents.toTag(), FocusRequester())
             put(SettingsFocusTarget.MatrixSpeed.toTag(), FocusRequester())
+            put(SettingsFocusTarget.TorrServeSearch.toTag(), FocusRequester())
             put(SettingsFocusTarget.TorrServeCheck.toTag(), FocusRequester())
             put(SettingsFocusTarget.TorrServeReset.toTag(), FocusRequester())
             put(SettingsFocusTarget.LostFilmPhoneAddress.toTag(), FocusRequester())

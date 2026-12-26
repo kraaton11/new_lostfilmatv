@@ -40,6 +40,7 @@ import androidx.tv.material3.Button
 import com.kraat.lostfilmnewtv.data.mirror.LostFilmBaseUrl
 import com.kraat.lostfilmnewtv.navigation.AppLaunchTarget
 import com.kraat.lostfilmnewtv.navigation.AppNavGraph
+import com.kraat.lostfilmnewtv.playback.TorrServeFinder
 import com.kraat.lostfilmnewtv.playback.ViewingList
 import com.kraat.lostfilmnewtv.playback.ViewingProgress
 import com.kraat.lostfilmnewtv.tvchannel.HomeChannelBackgroundScheduler
@@ -68,6 +69,8 @@ class MainActivity : ComponentActivity() {
     @Inject internal lateinit var homeHints: HomeHints
 
     @Inject lateinit var themeController: Lazy<ThemeController>
+
+    @Inject lateinit var torrServeFinder: Lazy<TorrServeFinder>
 
     @Inject internal lateinit var viewing: ViewingProgress
 
@@ -113,6 +116,7 @@ class MainActivity : ComponentActivity() {
                 StartupState.Loading -> startupScreen()
                 StartupState.Failed -> startupScreen(onRetry = { attempt++ })
                 is StartupState.Ready -> {
+                    LaunchedEffect(Unit) { torrServeFinder.get().onFirstLaunch() }
                     val theme by state.controller.theme.collectAsStateWithLifecycle()
                     val baseUrl by lostFilmMirror.url.collectAsStateWithLifecycle()
                     val entries by viewing.entries.collectAsStateWithLifecycle(ViewingList())

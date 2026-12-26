@@ -140,6 +140,13 @@ class SettingsViewModel @Inject constructor(
                 }
             }
         }
+        viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            preferencesStore.matrixAddressLearned.collect {
+                val editing = uiState.value.hasUnsavedTorrServeChanges
+                torrServeController.refreshSavedServer()
+                if (!editing) onTorrServeBaseUrlChanged(uiState.value.savedServerAddress)
+            }
+        }
         viewModelScope.launch {
             themeController.theme.collect { theme -> _uiState.update { it.copy(appTheme = theme) } }
         }
@@ -643,6 +650,10 @@ class SettingsViewModel @Inject constructor(
     fun onSaveLostFilmHostClick() = torrServeController.onSaveLostFilmHostClick()
 
     fun onResetLostFilmHostClick() = torrServeController.onResetLostFilmHostClick()
+
+    suspend fun findTorrServe() = torrServeEndpointChecker.findServers()
+
+    fun onSelectTorrServe(value: String) = torrServeController.onSelectTorrServe(value)
 
     suspend fun measureSpeed() = uiState.value.run {
         torrServeEndpointChecker.speed(torrServeBaseUrl, torrServeLogin, torrServePassword)

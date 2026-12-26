@@ -16,6 +16,7 @@ import androidx.compose.ui.test.pressKey
 import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.ui.theme.AppTheme
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmTheme
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -42,7 +43,7 @@ class RemoteSettingsTest {
         rule.onNode(isFocused()).assertIsDisplayed().performKeyInput { pressKey(key) }
     }
 
-    private fun enter(section: SettingsSection) {
+    private fun enter(section: SettingsSection, servers: List<String> = emptyList()) {
         state.value = SettingsUiState(
             currentSection = section,
             isTorrServeConnected = true,
@@ -55,6 +56,8 @@ class RemoteSettingsTest {
                     state.value,
                     SettingsActions(
                         onQualitySelected = {},
+                        findTorrServe = { servers },
+                        onSelectTorrServe = { state.value = state.value.copy(torrServeBaseUrl = it) },
                         onSaveTorrServeClick = {
                             state.value = state.value.copy(
                                 torrServeStatusText = "Некорректный адрес",
@@ -167,6 +170,37 @@ class RemoteSettingsTest {
         downTo(install)
         rule.runOnIdle { state.value = state.value.copy(installUrl = null) }
         focused(check)
+    }
+
+    @Test
+    fun serverDiscoverySelectsAnAddressAndMovesFocusToSave() {
+        val second = "http://192.168.0.4:9090"
+        enter(SettingsSection.TORRSERVE, listOf("http://10.0.0.2:8090", second))
+        openDiscovery()
+        rule.onNodeWithText("http://10.0.0.2:8090").assertIsFocused()
+            .performKeyInput { pressKey(Key.DirectionDown) }
+        rule.onNodeWithText(second).assertIsFocused()
+            .performKeyInput { pressKey(Key.DirectionCenter) }
+        focused("settings-torrserve-save")
+        rule.runOnIdle { assertEquals(second, state.value.torrServeBaseUrl) }
+    }
+
+    @Test
+    fun emptyDiscoveryReturnsFocusToSearchButton() {
+        enter(SettingsSection.TORRSERVE)
+        openDiscovery()
+        rule.onNodeWithText(rule.activity.getString(R.string.torr_search_empty)).assertIsDisplayed()
+        rule.onNodeWithText(rule.activity.getString(R.string.action_cancel))
+            .assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
+        focused("settings-torrserve-search")
+    }
+
+    private fun openDiscovery() {
+        press(Key.DirectionRight)
+        focused(server)
+        press(Key.DirectionRight)
+        focused("settings-torrserve-search")
+        press(Key.DirectionCenter)
     }
 
     @Test

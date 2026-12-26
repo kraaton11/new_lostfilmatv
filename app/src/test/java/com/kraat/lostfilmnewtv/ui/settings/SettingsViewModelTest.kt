@@ -803,6 +803,53 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun firstLaunchResultUpdatesOpenSettingsUnlessUserIsEditing() = runTest(dispatcher) {
+        val viewModel = createViewModel(
+            installedVersion = "1.0.0",
+            initialPlaybackQuality = PlaybackQualityPreference.Q1080,
+            initialUpdateMode = UpdateCheckMode.MANUAL,
+            refreshSavedUpdateState = FakeUpdateRefresher()::invoke,
+            ioDispatcher = dispatcher,
+        )
+        val store = checkNotNull(lastSettingsPreferencesStore)
+        val address = "http://192.168.1.10:8090"
+        store.saveMatrixAddressIfUnset(address)
+        awaitStoreCondition { viewModel.uiState.value.savedServerAddress == address }
+        assertEquals(address, viewModel.uiState.value.torrServeBaseUrl)
+        assertEquals(false, viewModel.uiState.value.hasUnsavedTorrServeChanges)
+
+        store.resetTorrServeBaseUrl().getOrThrow()
+        viewModel.onTorrServeBaseUrlChanged("nas.local")
+        val second = "http://192.168.1.22:8090"
+        store.saveMatrixAddressIfUnset(second)
+        awaitStoreCondition { viewModel.uiState.value.savedServerAddress == second }
+        assertEquals(second, viewModel.uiState.value.savedServerAddress)
+        assertEquals("nas.local", viewModel.uiState.value.torrServeBaseUrl)
+        assertEquals(true, viewModel.uiState.value.hasUnsavedTorrServeChanges)
+    }
+
+    @Test
+    fun selectingDiscoveredServerOnlyChangesDraftAndDropsOldCredentials() = runTest(dispatcher) {
+        val viewModel = createViewModel(
+            installedVersion = "1.0.0",
+            initialPlaybackQuality = PlaybackQualityPreference.Q1080,
+            initialUpdateMode = UpdateCheckMode.MANUAL,
+            refreshSavedUpdateState = FakeUpdateRefresher()::invoke,
+            ioDispatcher = dispatcher,
+        )
+        val original = viewModel.uiState.value.savedServerAddress
+        viewModel.onTorrServeLoginChanged("viewer")
+        viewModel.onTorrServePasswordChanged("test-password")
+        viewModel.onSelectTorrServe("http://10.0.0.5:8090")
+        val state = viewModel.uiState.value
+        assertEquals("http://10.0.0.5:8090", state.torrServeBaseUrl)
+        assertEquals("", state.torrServeLogin)
+        assertEquals("", state.torrServePassword)
+        assertEquals(true, state.hasUnsavedTorrServeChanges)
+        assertEquals(original, checkNotNull(lastSettingsPreferencesStore).readTorrServeBaseUrl())
+    }
+
+    @Test
     fun saveTorrServeSettings_checksSavedCredentialsAndShowsConnected() = runTest(dispatcher) {
         val requests = mutableListOf<Triple<String, String, String>>()
         val viewModel = createViewModel(

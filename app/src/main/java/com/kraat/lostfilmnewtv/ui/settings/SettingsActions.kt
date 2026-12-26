@@ -29,6 +29,8 @@ class SettingsActions(
     val onCancelServer: () -> Unit = {},
     val onSaveTorrServeClick: () -> Unit = {},
     val onResetTorrServeClick: () -> Unit = {},
+    val findTorrServe: suspend () -> List<String> = { emptyList() },
+    val onSelectTorrServe: (String) -> Unit = {},
     val measureSpeed: suspend () -> MatrixSpeed? = { null },
     val onCheckTorrServeClick: () -> Unit = {},
     val onCheckLostFilmHostClick: () -> Unit = {},

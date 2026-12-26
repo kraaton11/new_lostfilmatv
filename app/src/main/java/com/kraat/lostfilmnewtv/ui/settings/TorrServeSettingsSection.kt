@@ -85,6 +85,7 @@ private class ServerForm(
     fun requester(target: SettingsFocusTarget) = contentRequesters.getValue(target.toTag())
     val phone = SettingsFocusTarget.TorrServePhoneAddress
     val check = SettingsFocusTarget.TorrServeCheck
+    val search = SettingsFocusTarget.TorrServeSearch
     val address = SettingsFocusTarget.TorrServeBaseUrl
     val configure = SettingsFocusTarget.TorrServeConfigure
     val login = SettingsFocusTarget.TorrServeLogin
@@ -166,11 +167,12 @@ private fun ServerForm.Address() {
             actions.onCheckTorrServeClick,
             Modifier.weight(1f).onFocusChanged { checking = it.hasFocus }.focusProperties {
                 left = requester(phone)
-                right = FocusRequester.Cancel
+                right = requester(search)
             }.route(check, null, address),
             tag = check.toTag(),
             onFocused = { onActionFocused(check) },
         )
+        SearchButton(Modifier.weight(1f))
     }
     // После раскрытия формы Android должен получить новое действие IME (Next вместо Done).
     key(expanded) {
@@ -187,6 +189,36 @@ private fun ServerForm.Address() {
     }
     if (warnHttp) {
         SettingsOverviewValue(stringResource(R.string.torr_http_warning), HomeAccentGold)
+    }
+}
+
+@Composable
+private fun ServerForm.SearchButton(modifier: Modifier) {
+    var open by remember { mutableStateOf(false) }
+    var selected by remember { mutableStateOf(false) }
+    SettingsRowButton(
+        stringResource(R.string.torr_search),
+        "",
+        { open = true },
+        modifier.focusProperties {
+            left = requester(check)
+            right = FocusRequester.Cancel
+        }.route(search, null, address),
+        tag = search.toTag(),
+        onFocused = { onActionFocused(search) },
+    )
+    if (open) {
+        TorrServeSearchDialog(actions, dismiss = { open = false }) {
+            actions.onSelectTorrServe(it)
+            open = false
+            selected = true
+        }
+    }
+    LaunchedEffect(selected) {
+        if (selected) {
+            requestFocusWhenReady(requester(save))
+            selected = false
+        }
     }
 }
 

@@ -18,6 +18,7 @@ import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeLinkBuilder
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeTorrentDownloader
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrentServerClient
 import com.kraat.lostfilmnewtv.playback.PlaybackPreferencesStore
+import com.kraat.lostfilmnewtv.playback.TorrServeFinder
 import com.kraat.lostfilmnewtv.tvchannel.AndroidHomeChannelPublisher
 import com.kraat.lostfilmnewtv.tvchannel.HomeChannelBackgroundRefreshRunner
 import com.kraat.lostfilmnewtv.tvchannel.HomeChannelBackgroundScheduler
@@ -102,8 +103,9 @@ object AppModule {
         okHttpClient: OkHttpClient,
         probe: TorrServeAvailabilityProbe,
         server: TorrentServerClient,
+        finder: TorrServeFinder,
     ): TorrServeEndpointChecker =
-        OkHttpTorrServeEndpointChecker(okHttpClient, probe, server = server)
+        OkHttpTorrServeEndpointChecker(okHttpClient, probe, server = server, search = finder::find)
 
     @Provides
     @Singleton
