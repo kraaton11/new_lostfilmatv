@@ -4,8 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import com.kraat.lostfilmnewtv.R
-import com.kraat.lostfilmnewtv.ui.components.StartupSplashScreen
 import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -14,6 +12,7 @@ import androidx.navigation.compose.rememberNavController
 import com.kraat.lostfilmnewtv.di.AppGraphEntryPoint
 import com.kraat.lostfilmnewtv.ui.auth.AuthUiState
 import com.kraat.lostfilmnewtv.ui.auth.AuthViewModel
+import com.kraat.lostfilmnewtv.ui.components.StartupSplashScreen
 import dagger.hilt.android.EntryPointAccessors
 
 @Composable

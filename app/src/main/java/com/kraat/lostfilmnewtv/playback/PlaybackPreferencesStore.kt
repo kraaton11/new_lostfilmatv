@@ -280,17 +280,15 @@ class PlaybackPreferencesStore internal constructor(
             ?.takeIf { it.isNotBlank() }
             ?: DEFAULT_LOSTFILM_BASE_URL
 
-    suspend fun writeLostFilmBaseUrl(value: String): Result<Unit> =
-        prefs.update {
-            this[KEY_LOSTFILM_AUTOMATIC_MIRROR] = automaticMirror()
-            this[KEY_LOSTFILM_BASE_URL] = value
-        }
+    suspend fun writeLostFilmBaseUrl(value: String): Result<Unit> = prefs.update {
+        this[KEY_LOSTFILM_AUTOMATIC_MIRROR] = automaticMirror()
+        this[KEY_LOSTFILM_BASE_URL] = value
+    }
 
-    suspend fun resetLostFilmBaseUrl(): Result<Unit> =
-        prefs.update {
-            this[KEY_LOSTFILM_AUTOMATIC_MIRROR] = automaticMirror()
-            remove(KEY_LOSTFILM_BASE_URL)
-        }
+    suspend fun resetLostFilmBaseUrl(): Result<Unit> = prefs.update {
+        this[KEY_LOSTFILM_AUTOMATIC_MIRROR] = automaticMirror()
+        remove(KEY_LOSTFILM_BASE_URL)
+    }
 
     fun readHomeSelectedFeedMode(): HomeFeedMode = HomeFeedMode.fromStorageValue(
         (prefs.peekSnapshot() ?: emptyPreferences())[KEY_HOME_SELECTED_FEED_MODE],

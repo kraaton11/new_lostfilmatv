@@ -58,23 +58,10 @@ internal fun TvColorKeyLabel(
     val highlighted = isFocusable && isFocused
     Row(
         modifier = modifier
-            .then(
-                if (isFocusable) {
-                    Modifier
-                        .onFocusChanged {
-                            isFocused = it.isFocused
-                            onFocusChanged(it.isFocused)
-                        }
-                        .onPreviewKeyEvent { event ->
-                            if (!event.key.isTvActivationKey()) return@onPreviewKeyEvent false
-                            if (event.type == KeyEventType.KeyUp) onClick()
-                            true
-                        }
-                        .focusable()
-                } else {
-                    Modifier.focusProperties { canFocus = false }
-                },
-            )
+            .colorKeyFocus(isFocusable, onClick) {
+                isFocused = it
+                onFocusChanged(it)
+            }
             .clickable(onClick = onClick)
             .keySurface(color, highlighted, marked, fillSelection)
             .selectionUnderline(selected && !marked)
@@ -95,6 +82,21 @@ internal fun TvColorKeyLabel(
             maxLines = 1,
         )
     }
+}
+
+private fun Modifier.colorKeyFocus(
+    isFocusable: Boolean,
+    onClick: () -> Unit,
+    onFocus: (Boolean) -> Unit,
+): Modifier {
+    if (!isFocusable) return focusProperties { canFocus = false }
+    return onFocusChanged { onFocus(it.isFocused) }
+        .onPreviewKeyEvent { event ->
+            if (!event.key.isTvActivationKey()) return@onPreviewKeyEvent false
+            if (event.type == KeyEventType.KeyUp) onClick()
+            true
+        }
+        .focusable()
 }
 
 @Composable

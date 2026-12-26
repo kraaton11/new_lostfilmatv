@@ -209,11 +209,21 @@ fun HomeHeader(
                 onAccountClick()
             }
             HomeHeaderActionButton(
-                label = stringResource(if (isAuthenticated) R.string.home_nav_history else R.string.action_sign_in),
-                subtitle = stringResource(
-                    if (isAuthenticated) R.string.home_nav_history_subtitle else R.string.details_sign_in_to_lostfilm,
+                label = stringResource(
+                    if (isAuthenticated) R.string.home_nav_history else R.string.action_sign_in,
                 ),
-                leadingIcon = if (isAuthenticated) HeaderActionIcon.History else HeaderActionIcon.SignIn,
+                subtitle = stringResource(
+                    if (isAuthenticated) {
+                        R.string.home_nav_history_subtitle
+                    } else {
+                        R.string.details_sign_in_to_lostfilm
+                    },
+                ),
+                leadingIcon = if (isAuthenticated) {
+                    HeaderActionIcon.History
+                } else {
+                    HeaderActionIcon.SignIn
+                },
                 onClick = openAccountItem,
                 onLongClick = {
                     if (isAuthenticated) onNavItemLongClick(accountItem) else openAccountItem()

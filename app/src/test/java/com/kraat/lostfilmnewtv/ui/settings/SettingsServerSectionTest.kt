@@ -101,7 +101,15 @@ class SettingsServerSectionTest {
         hosts.forEachIndexed { index, suffix ->
             composeRule.onNodeWithTag("settings-lostfilm-mirror-www.lostfilm.$suffix")
                 .assertIsFocused().performKeyInput {
-                    pressKey(if (index == hosts.lastIndex) Key.DirectionCenter else Key.DirectionDown)
+                    pressKey(
+                        if (index ==
+                            hosts.lastIndex
+                        ) {
+                            Key.DirectionCenter
+                        } else {
+                            Key.DirectionDown
+                        },
+                    )
                 }
         }
         picker.assertIsFocused()

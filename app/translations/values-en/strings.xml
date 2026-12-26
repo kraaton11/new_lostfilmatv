@@ -134,6 +134,7 @@
     <string name="settings_torrserve_connected">Connected</string>
     <string name="settings_torrserve_client_unavailable">TorrServe client unavailable on TV</string>
     <string name="settings_mirror_title">LostFilm mirror</string>
+    <string name="settings_mirror_pick">Choose a mirror</string>
     <string name="settings_mirror_changed_unsaved">Address changed. Save to apply.</string>
     <string name="settings_mirror_reset_default">Reset to default address (lostfilm.today).</string>
     <string name="settings_mirror_auto_title">Automatic switching</string>
@@ -178,7 +179,7 @@
     <string name="settings_action_save">Save</string>
     <string name="settings_action_reset">Reset</string>
     <string name="settings_unsaved_changes">You have unsaved changes</string>
-    <string name="settings_torrserve_client_unavailable_value">SiLO only needs a server address and a video player.</string>
+    <string name="settings_torrserve_client_unavailable_value">Direct playback only requires a MatriX server and a video player.</string>
     <string name="settings_mirror_active_server">Active server: %1$s</string>
     <string name="settings_mirror_active">Active</string>
     <string name="settings_mirror_enabled">Enabled</string>
@@ -254,11 +255,24 @@
     <string name="playback_waiting">Waiting for stream</string>
     <string name="playback_buffering">Loading video</string>
     <string name="playback_buffer_error">Could not load the beginning of the video. Try another quality.</string>
-    <string name="playback_peers">Peers</string>
-    <string name="playback_seeds">Seeds</string>
-    <string name="playback_speed">Speed</string>
+    <string name="playback_episode">Season %1$d · Episode %2$d</string>
+    <plurals name="playback_peers">
+        <item quantity="one">%1$d peer</item>
+        <item quantity="other">%1$d peers</item>
+    </plurals>
+    <plurals name="playback_seeds">
+        <item quantity="one">%1$d seed</item>
+        <item quantity="other">%1$d seeds</item>
+    </plurals>
+    <string name="playback_file">File size: %1$s</string>
     <string name="playback_speed_value">%1$s/s</string>
-    <string name="playback_cached">Cached</string>
+    <string name="playback_cached">Cached: %1$s</string>
+    <string name="playback_server_timeout">MatriX timed out while adding the torrent</string>
+    <string name="playback_server_failed">MatriX could not prepare the video</string>
+    <string name="playback_server_http_error">MatriX rejected the request (HTTP %1$d)</string>
+    <string name="playback_check_source">Check that the MatriX server can reach the source and that its DNS settings are correct.</string>
+    <string name="playback_check_server">Check the server address in settings and make sure MatriX is running.</string>
+    <string name="playback_check_peers">Check the server’s network connection and make sure there are seeders.</string>
     <string name="playback_opening">Opening player</string>
     <string name="playback_tail">Loading end of file</string>
     <string name="playback_metadata">Getting file information</string>
@@ -367,6 +381,13 @@
     <string name="update_no_space">Not enough space for the update. Free up 100 MB.</string>
     <string name="update_checksum_failed">Could not verify the APK checksum.</string>
     <string name="update_package_rejected">The APK package or signature does not match the installed app.</string>
+    <string name="torr_search">Search the local network</string>
+    <string name="torr_search_title">Find TorrServe</string>
+    <string name="torr_search_running">Searching for servers on the local network…</string>
+    <string name="torr_search_empty">No servers found. Make sure TorrServe is running and mDNS is enabled.</string>
+    <string name="torr_search_matrix">Get the address from MatriX on first playback</string>
+    <string name="torr_search_initial">Found multiple servers. Choose one to connect to.</string>
+    <string name="torr_search_choose">Choose an address, then select “Save”.</string>
     <string name="torr_invalid">Invalid TorrServe address</string>
     <string name="torr_checking">Checking TorrServe…</string>
     <string name="torr_check_failed">Failed to check TorrServe</string>

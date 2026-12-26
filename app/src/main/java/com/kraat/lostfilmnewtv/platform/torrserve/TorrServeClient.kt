@@ -7,10 +7,7 @@ private const val SILO_PACKAGE_NAME = "ru.yourok.torrserve.silo"
 /** Приложение SiLO использует namespace `ru.yourok.torrserve`, но другой applicationId. */
 private const val SILO_MAGNET_ACTIVITY_NAME = "ru.yourok.torrserve.ui.MagnetActivity"
 
-enum class TorrServeClient(
-    val packageName: String,
-    val launcherActivity: String,
-) {
+enum class TorrServeClient(val packageName: String, val launcherActivity: String) {
     MATRIX(
         packageName = TorrServeLauncher.TORRSERVE_PACKAGE,
         launcherActivity = TorrServeLauncher.TORRSERVE_PLAY_ACTIVITY,

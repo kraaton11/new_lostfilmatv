@@ -60,7 +60,9 @@ class RemoteSettingsTest {
                     SettingsActions(
                         onQualitySelected = {},
                         findTorrServe = { servers },
-                        onSelectTorrServe = { state.value = state.value.copy(torrServeBaseUrl = it) },
+                        onSelectTorrServe = {
+                            state.value = state.value.copy(torrServeBaseUrl = it)
+                        },
                         onSaveTorrServeClick = {
                             state.value = state.value.copy(
                                 torrServeStatusText = "Некорректный адрес",
@@ -217,7 +219,9 @@ class RemoteSettingsTest {
         val servers = listOf("http://10.0.0.2:8090", "http://10.0.0.3:9090")
         rule.setContent {
             LostFilmTheme {
-                InitialTorrServeSearch({ FirstLaunchServers(servers) }) { error("Unexpected selection") }
+                InitialTorrServeSearch({
+                    FirstLaunchServers(servers)
+                }) { error("Unexpected selection") }
             }
         }
         rule.onNodeWithText(servers.first()).assertIsFocused()

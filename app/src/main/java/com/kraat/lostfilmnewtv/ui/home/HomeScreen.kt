@@ -598,7 +598,11 @@ fun HomeScreen(
                 },
                 onSearchClick = actions.onSearchClick,
                 onScheduleClick = actions.onScheduleClick,
-                onAccountClick = if (services.isAuthenticated) actions.onHistoryClick else actions.onAuthClick,
+                onAccountClick = if (services.isAuthenticated) {
+                    actions.onHistoryClick
+                } else {
+                    actions.onAuthClick
+                },
                 onSettingsClick = actions.onSettingsClick,
                 onUpdateClick = if (savedAppUpdate !=
                     null

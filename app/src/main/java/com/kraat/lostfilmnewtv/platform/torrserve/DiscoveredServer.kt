@@ -97,9 +97,8 @@ private fun NsdServiceInfo.serverUrls(): List<String> {
     // Use the resolved LAN endpoint only. TXT records can contain arbitrary URLs or credentials.
     val https = attributes["https"]?.decodeToString()?.toIntOrNull() == port
     return addresses.mapNotNull { address ->
-        if (!LanAddressPolicy.acceptsServer(address) || address.isLoopbackAddress ||
-            (address is Inet6Address && address.isLinkLocalAddress)
-        ) {
+        val linkLocalV6 = address is Inet6Address && address.isLinkLocalAddress
+        if (address.isLoopbackAddress || linkLocalV6 || !LanAddressPolicy.acceptsServer(address)) {
             return@mapNotNull null
         }
         val ip = address.hostAddress ?: return@mapNotNull null

@@ -76,16 +76,18 @@ class TorrServeActionHandler(
         }
         val taggedTitle = if (title.isNotBlank()) "[LF] $title" else ""
         // Основной клиент — первый в списке, остальные пробуем при неудаче запуска.
-        for (client in clients) {
-            if (client == TorrServeClient.SILO && !builtUrl.startsWith("magnet:", true)) continue
+        val success = clients.any { client ->
+            if (client == TorrServeClient.SILO && !builtUrl.startsWith("magnet:", true)) {
+                return@any false
+            }
             val launched =
                 withContext(mainDispatcher) {
                     launcher.launch(context, builtUrl, taggedTitle, poster, client)
                 }
             trace?.event("Local client $client: ${if (launched) "launched" else "failed"}")
-            if (launched) return TorrServeOpenResult.Success
+            launched
         }
-        return TorrServeOpenResult.LaunchError
+        return if (success) TorrServeOpenResult.Success else TorrServeOpenResult.LaunchError
     }
 
     private suspend fun openViaServer(
@@ -127,11 +129,10 @@ class TorrServeActionHandler(
         }
     }
 
-    internal fun serverLink(server: TorrServeClient, builtUrl: String): String? =
-        builtUrl.takeIf {
-            it.startsWith("magnet:", ignoreCase = true) ||
-                (server == TorrServeClient.MATRIX && it.startsWith("https://", ignoreCase = true))
-        }
+    internal fun serverLink(server: TorrServeClient, builtUrl: String): String? = builtUrl.takeIf {
+        it.startsWith("magnet:", ignoreCase = true) ||
+            (server == TorrServeClient.MATRIX && it.startsWith("https://", ignoreCase = true))
+    }
 
     private suspend fun resolveClients(): List<TorrServeClient> {
         clientResolver?.let { resolver ->

@@ -152,7 +152,8 @@ internal fun PlaybackLoadingPanel(
     val edge = colors.accentSecondary.copy(alpha = 0.6f)
     BoxWithConstraints(Modifier.fillMaxWidth(0.81f).aspectRatio(2f)) {
         // Keep the same proportions on TVs with different logical densities.
-        val panelDensity = Density(constraints.maxWidth / PANEL_WIDTH, LocalDensity.current.fontScale)
+        val panelDensity =
+            Density(constraints.maxWidth / PANEL_WIDTH, LocalDensity.current.fontScale)
         CompositionLocalProvider(LocalDensity provides panelDensity) {
             Surface(
                 modifier = Modifier.fillMaxSize(),

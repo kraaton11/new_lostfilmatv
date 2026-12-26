@@ -108,24 +108,31 @@ internal fun LoadingFooter(stats: StreamProgress.Stats?, modifier: Modifier) {
 
 @Composable
 private fun footerText(stats: StreamProgress.Stats?): String {
-    if (stats?.lowSpeed == true) return stringResource(R.string.matrix_slow)
     val preload = stats?.preload
-    if (preload != null && preload.bytes < preload.target) {
-        return stringResource(
+    return when {
+        stats?.lowSpeed == true -> stringResource(R.string.matrix_slow)
+        preload != null && preload.bytes < preload.target -> stringResource(
             R.string.matrix_preload,
             preload.percent,
             formatBytes(preload.bytes),
             formatBytes(preload.target),
         )
+        else -> fileSizeText(stats)
     }
-    return listOfNotNull(
-        stats?.fileBytes?.let { stringResource(R.string.playback_file, formatBytes(it)) },
-        stats?.cachedBytes?.let {
-            val cached = if (it in MB until GB && it % MB == 0L) "${it / MB} МБ" else formatBytes(it)
-            stringResource(R.string.playback_cached, cached)
-        },
-    ).joinToString(" · ").ifEmpty { "—" }
 }
+
+@Composable
+private fun fileSizeText(stats: StreamProgress.Stats?): String = listOfNotNull(
+    stats?.fileBytes?.let { stringResource(R.string.playback_file, formatBytes(it)) },
+    stats?.cachedBytes?.let {
+        val cached = if (it in MB until GB && it % MB == 0L) {
+            "${it / MB} МБ"
+        } else {
+            formatBytes(it)
+        }
+        stringResource(R.string.playback_cached, cached)
+    },
+).joinToString(" · ").ifEmpty { "—" }
 
 @Composable
 private fun ElapsedTime() {
@@ -149,7 +156,11 @@ private fun LoadingIcon(data: String, color: Color) {
     val path = remember(data) { PathParser().parsePathString(data).toPath() }
     Canvas(Modifier.size(25.dp)) {
         scale(size.width / 24f, pivot = Offset.Zero) {
-            drawPath(path, color, style = Stroke(1.8f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            drawPath(
+                path,
+                color,
+                style = Stroke(1.8f, cap = StrokeCap.Round, join = StrokeJoin.Round),
+            )
         }
     }
 }

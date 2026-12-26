@@ -1,5 +1,6 @@
 package com.kraat.lostfilmnewtv.ui.details
 
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
@@ -21,9 +22,12 @@ import com.kraat.lostfilmnewtv.playback.PlaybackQualityPreference
 import com.kraat.lostfilmnewtv.playback.ViewingProgress
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
+import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.RecordedRequest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mockito.mock
@@ -37,6 +41,43 @@ import org.robolectric.annotation.Config
 class PlaylistViewModelTest {
     @Test
     fun rejectedFirstTorrentEndsAttemptInsteadOfRequestingOrdinaryPlayback() = runBlocking {
+        MockWebServer().use { server ->
+            server.enqueue(MockResponse().setBody("MatriX.153"))
+            server.enqueue(MockResponse().setResponseCode(400))
+            val result = open(server) { error("Unexpected player launch") }
+            assertEquals(2, server.requestCount)
+            assertEquals(TorrServeOpenResult.PreparationError(400), result)
+            assertEquals("/echo", server.takeRequest().path)
+            assertEquals("/torrents", server.takeRequest().path)
+        }
+    }
+
+    @Test
+    fun failedPlayerLaunchEndsAttemptAfterStreamPreparation() = runBlocking {
+        MockWebServer().use { server ->
+            server.dispatcher = object : Dispatcher() {
+                override fun dispatch(request: RecordedRequest): MockResponse =
+                    when (request.requestUrl?.encodedPath) {
+                        "/echo" -> MockResponse().setBody("MatriX.153")
+                        "/torrents" -> MockResponse().setBody("""{"hash":"${"a".repeat(40)}"}""")
+                        "/stream" -> MockResponse().setResponseCode(206).setBody("video")
+                        else -> MockResponse().setResponseCode(404)
+                    }
+            }
+            var attempted = false
+            val result = open(server) {
+                attempted = true
+                throw ActivityNotFoundException()
+            }
+            assertTrue(attempted)
+            assertEquals(TorrServeOpenResult.LaunchError, result)
+        }
+    }
+
+    private suspend fun open(
+        server: MockWebServer,
+        launch: (Intent) -> Unit,
+    ): TorrServeOpenResult? {
         val context = ApplicationProvider.getApplicationContext<Context>()
         registerPlayer(context)
         val http = OkHttpClient()
@@ -78,16 +119,8 @@ class PlaylistViewModelTest {
             0,
             false,
         )
-        MockWebServer().use { server ->
-            server.enqueue(MockResponse().setBody("MatriX.153"))
-            server.enqueue(MockResponse().setResponseCode(400))
-            `when`(prefs.readTorrServeBaseUrl()).thenReturn(server.url("/").toString())
-            val result = model.open(request, {}, { _, _ -> }) { error("Unexpected player launch") }
-            assertEquals(2, server.requestCount)
-            assertEquals(TorrServeOpenResult.PreparationError(400), result)
-            assertEquals("/echo", server.takeRequest().path)
-            assertEquals("/torrents", server.takeRequest().path)
-        }
+        `when`(prefs.readTorrServeBaseUrl()).thenReturn(server.url("/").toString())
+        return model.open(request, {}, { _, _ -> }, launch)
     }
 
     private fun registerPlayer(context: Context) {

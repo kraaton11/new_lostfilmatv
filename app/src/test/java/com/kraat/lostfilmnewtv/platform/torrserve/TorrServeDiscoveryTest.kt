@@ -120,7 +120,8 @@ class TorrServeDiscoveryTest {
         MockWebServer().use { good ->
             MockWebServer().use { bad ->
                 good.enqueue(MockResponse().setBody("MatriX.152"))
-                repeat(3) { bad.enqueue(MockResponse().setResponseCode(401)) }
+                val expectedPaths = listOf("/echo", "/settings")
+                repeat(expectedPaths.size) { bad.enqueue(MockResponse().setResponseCode(401)) }
                 val working = good.url("/").toString().trimEnd('/')
                 val rejected = bad.url("/").toString().trimEnd('/')
                 val client = TorrentServerClient(OkHttpClient())
@@ -129,8 +130,12 @@ class TorrServeDiscoveryTest {
                 assertEquals(listOf(working), found)
                 assertEquals(1, good.requestCount)
                 assertNull(good.takeRequest().getHeader("Authorization"))
-                assertEquals(3, bad.requestCount)
-                repeat(3) { assertNull(bad.takeRequest().getHeader("Authorization")) }
+                assertEquals(expectedPaths.size, bad.requestCount)
+                for (path in expectedPaths) {
+                    val request = bad.takeRequest()
+                    assertEquals(path, request.path)
+                    assertNull(request.getHeader("Authorization"))
+                }
             }
         }
     }

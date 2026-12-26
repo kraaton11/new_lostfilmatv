@@ -148,11 +148,11 @@ class RemoteHomeStressTest {
         }
         waitFocused(posterTag(HOME_RAIL_ALL_NEW, items.first().detailsUrl))
         holdKey(android.view.KeyEvent.KEYCODE_DPAD_DOWN, repeats = 60)
+        waitFocused(posterTag(HOME_RAIL_MOVIES, items.first().detailsUrl))
         rule.runOnIdle {
             assertEquals(1, switches)
             assertEquals(HomeFeedMode.Movies, home.value.selectedMode)
         }
-        waitFocused(posterTag(HOME_RAIL_MOVIES, items.first().detailsUrl))
         holdKey(android.view.KeyEvent.KEYCODE_DPAD_UP, repeats = 60)
         waitFocused(posterTag(HOME_RAIL_ALL_NEW, items.first().detailsUrl))
         rule.runOnIdle { assertEquals(2, switches) }

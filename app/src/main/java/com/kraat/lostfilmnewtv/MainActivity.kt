@@ -8,8 +8,6 @@ import android.view.KeyEvent
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,9 +28,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.colorResource
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -40,7 +35,6 @@ import androidx.lifecycle.lifecycleScope
 import androidx.tv.material3.Button
 import com.kraat.lostfilmnewtv.data.mirror.LostFilmBaseUrl
 import com.kraat.lostfilmnewtv.navigation.AppLaunchTarget
-import com.kraat.lostfilmnewtv.ui.components.StartupSplashScreen
 import com.kraat.lostfilmnewtv.navigation.AppNavGraph
 import com.kraat.lostfilmnewtv.playback.TorrServeFinder
 import com.kraat.lostfilmnewtv.playback.ViewingList
@@ -49,6 +43,7 @@ import com.kraat.lostfilmnewtv.tvchannel.HomeChannelBackgroundScheduler
 import com.kraat.lostfilmnewtv.ui.components.LocalLostFilmBaseUrl
 import com.kraat.lostfilmnewtv.ui.components.LocalProgressActions
 import com.kraat.lostfilmnewtv.ui.components.LocalViewing
+import com.kraat.lostfilmnewtv.ui.components.StartupSplashScreen
 import com.kraat.lostfilmnewtv.ui.home.HomeHints
 import com.kraat.lostfilmnewtv.ui.home.LocalHomeHints
 import com.kraat.lostfilmnewtv.ui.settings.InitialTorrServeSearch
@@ -130,7 +125,10 @@ class MainActivity : ComponentActivity() {
                     ) {
                         LostFilmTheme(theme) {
                             LostFilmApp(pendingDetailsUrl) { pendingDetailsUrl = null }
-                            InitialTorrServeSearch(torrServeFinder.get()::onFirstLaunch, ::saveServer)
+                            InitialTorrServeSearch(
+                                torrServeFinder.get()::onFirstLaunch,
+                                ::saveServer,
+                            )
                         }
                     }
                 }

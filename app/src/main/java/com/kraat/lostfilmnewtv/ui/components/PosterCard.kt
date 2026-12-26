@@ -205,7 +205,13 @@ fun PosterCard(
             if (item.isWatched) {
                 val badgeModifier = if (showReleaseLabel) Modifier.size(15.dp) else Modifier
                 val accentBadge = colors.isAmoled && isFocused
-                val badgeColor = if (accentBadge) colors.accent else HomePanelSurfaceStrong.copy(alpha = 0.9f)
+                val badgeColor = if (accentBadge) {
+                    colors.accent
+                } else {
+                    HomePanelSurfaceStrong.copy(
+                        alpha = 0.9f,
+                    )
+                }
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)

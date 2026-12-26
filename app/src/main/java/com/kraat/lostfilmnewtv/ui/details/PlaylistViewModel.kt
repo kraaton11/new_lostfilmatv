@@ -366,13 +366,9 @@ internal class PlaylistViewModel @Inject constructor(
             items.firstOrNull()?.metadata,
             media = session.Item(0),
         )
-        val first = try {
-            withContext(Dispatchers.IO) {
-                sources.prepare(endpoint, source, onProgress, { hashes[0] = it })
-            } ?: return TorrServeOpenResult.PreparationError()
-        } catch (error: IOException) {
-            return error.serverFailure()
-        }
+        val first = withContext(Dispatchers.IO) {
+            sources.prepare(endpoint, source, onProgress, { hashes[0] = it })
+        } ?: return TorrServeOpenResult.PreparationError()
         items.forEachIndexed { index, item -> item.media = session.Item(index) }
         val loaded = ConcurrentHashMap<Int, ReleaseDetails>()
         loaded[0] = selected
@@ -426,10 +422,20 @@ internal class PlaylistViewModel @Inject constructor(
         } catch (cancel: CancellationException) {
             close()
             throw cancel
+        } catch (error: IOException) {
+            val failure = if (media == null) null else error.serverFailure()
+            close()
+            failure
         } catch (_: Exception) {
             trace?.event("ViMu: preparation or launch failed")
+            // Once a MatriX session starts, ordinary playback could add the same torrent again.
+            val failure = when {
+                media == null -> null
+                server != null -> TorrServeOpenResult.LaunchError
+                else -> TorrServeOpenResult.PreparationError()
+            }
             close()
-            null
+            failure
         }
     }
 

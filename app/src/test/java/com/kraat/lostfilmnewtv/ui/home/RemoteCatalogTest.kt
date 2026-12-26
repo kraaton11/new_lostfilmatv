@@ -8,6 +8,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -258,15 +259,17 @@ class RemoteCatalogTest {
     }
 
     @Test
+    @OptIn(ExperimentalTestApi::class)
     fun lastModeWrapsToFirstAndBack() {
+        fun switchTo(key: Key, target: String) {
+            press(key)
+            rule.waitUntilExactlyOneExists(hasTestTag(target) and isFocused(), 5_000)
+            focused(target)
+        }
         catalog()
-        press(Key.DirectionDown)
-        focused(posterTag(item.detailsUrl))
-        press(Key.DirectionUp)
-        focused(poster)
-        press(Key.DirectionUp)
-        focused(posterTag(HOME_RAIL_MOVIES, item.detailsUrl))
-        press(Key.DirectionDown)
-        focused(poster)
+        switchTo(Key.DirectionDown, posterTag(item.detailsUrl))
+        switchTo(Key.DirectionUp, poster)
+        switchTo(Key.DirectionUp, posterTag(HOME_RAIL_MOVIES, item.detailsUrl))
+        switchTo(Key.DirectionDown, poster)
     }
 }

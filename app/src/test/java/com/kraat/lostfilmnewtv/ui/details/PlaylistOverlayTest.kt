@@ -63,7 +63,15 @@ class PlaylistOverlayTest {
             assertTrue(params.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE != 0)
             assertTrue(params.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE != 0)
             overlay.render(state.copy(percent = 60))
-            listOf("Сериал", "720p", "60%", "12 пиров", "5 сидов", "8,4 МБ/с", "В кеше 2 МБ").forEach {
+            listOf(
+                "Сериал",
+                "720p",
+                "60%",
+                "12 пиров",
+                "5 сидов",
+                "8,4 МБ/с",
+                "В кеше 2 МБ",
+            ).forEach {
                 compose.onNodeWithText(it).assertExists()
             }
             compose.onNodeWithText("Сезон 1 · Серия 4").assertExists()

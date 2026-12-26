@@ -11,8 +11,7 @@ import kotlinx.coroutines.withContext
 @Singleton
 class TorrServeAvailabilityProbe @Inject constructor(
     @ApplicationContext private val context: Context,
-) :
-    TorrServeAvailabilityChecker,
+) : TorrServeAvailabilityChecker,
     TorrServeClientResolver {
 
     override suspend fun isAvailable(): Boolean = resolveClient() != null

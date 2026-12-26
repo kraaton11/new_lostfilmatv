@@ -173,7 +173,10 @@ class HomeScreenTest {
             composeRule.onAllNodesWithTag(posterTag(HOME_RAIL_CONTINUE, movie.detailsUrl))
                 .fetchSemanticsNodes()
                 .singleOrNull()
-                ?.let { SemanticsProperties.Focused in it.config && it.config[SemanticsProperties.Focused] }
+                ?.let {
+                    SemanticsProperties.Focused in it.config &&
+                        it.config[SemanticsProperties.Focused]
+                }
                 ?: false
         }
         resume.assertIsFocused()
@@ -183,7 +186,10 @@ class HomeScreenTest {
         composeRule.waitUntil(timeoutMillis = 2_000) {
             composeRule.onAllNodesWithTag(posterTag(HOME_RAIL_SERIES, FIRST_DETAILS_URL))
                 .fetchSemanticsNodes().singleOrNull()
-                ?.let { SemanticsProperties.Focused in it.config && it.config[SemanticsProperties.Focused] }
+                ?.let {
+                    SemanticsProperties.Focused in it.config &&
+                        it.config[SemanticsProperties.Focused]
+                }
                 ?: false
         }
         series.assertIsFocused()
@@ -1026,14 +1032,21 @@ class HomeScreenTest {
         val selections = mutableListOf<HomeFeedMode>()
         composeRule.setContent {
             LostFilmTheme {
-                HomeScreen(state = state, actions = HomeActions(onModeSelected = {
-                    selections += it
-                    state = stateFor(it)
-                }))
+                HomeScreen(
+                    state = state,
+                    actions = HomeActions(onModeSelected = {
+                        selections += it
+                        state = stateFor(it)
+                    }),
+                )
             }
         }
-        val poster = composeRule.onNodeWithTag(posterTag(HOME_RAIL_ALL_NEW, items.first().detailsUrl))
-        composeRule.waitUntil(5_000) { poster.fetchSemanticsNode().config[SemanticsProperties.Focused] }
+        val poster = composeRule.onNodeWithTag(
+            posterTag(HOME_RAIL_ALL_NEW, items.first().detailsUrl),
+        )
+        composeRule.waitUntil(5_000) {
+            poster.fetchSemanticsNode().config[SemanticsProperties.Focused]
+        }
         composeRule.mainClock.autoAdvance = false
         repeat(3) {
             poster.performKeyInput { pressKey(Key.DirectionDown) }

@@ -10,9 +10,11 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.SoftwareKeyboardController
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -113,6 +115,7 @@ class RemoteRemovalTest {
     @Test
     fun onlyContinueDisappears() = removePoster(0, 1, true)
 
+    @OptIn(ExperimentalTestApi::class)
     private fun removePoster(index: Int, count: Int, resume: Boolean) {
         val items = mutableStateOf(cards.take(count))
         rule.setContent {
@@ -129,7 +132,11 @@ class RemoteRemovalTest {
             }
         }
         tag(posterTag(cards.first().detailsUrl))
-        if (resume) press(Key.DirectionDown)
+        if (resume) {
+            press(Key.DirectionDown)
+            val first = posterTag(HOME_RAIL_CONTINUE, cards.first().detailsUrl)
+            rule.waitUntilExactlyOneExists(hasTestTag(first) and isFocused(), 5_000)
+        }
         fun checkCard(i: Int) {
             val url = cards[i].detailsUrl
             tag(if (resume) posterTag(HOME_RAIL_CONTINUE, url) else posterTag(url))
