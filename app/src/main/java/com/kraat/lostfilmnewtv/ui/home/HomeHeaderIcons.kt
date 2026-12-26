@@ -30,6 +30,7 @@ internal fun HeaderVectorIcon(icon: HeaderActionIcon, color: Color) {
         HeaderActionIcon.Search -> SearchIcon(color = color)
         HeaderActionIcon.Calendar -> CalendarIcon(color = color)
         HeaderActionIcon.History -> HistoryIcon(color = color)
+        HeaderActionIcon.SignIn -> SignInIcon(color = color)
         HeaderActionIcon.Refresh -> RefreshIcon(color = color)
         HeaderActionIcon.Settings -> SettingsLineIcon(color = color)
         HeaderActionIcon.MenuCollapse -> MenuVisibilityIcon(color = color, collapsed = false)
@@ -326,6 +327,24 @@ private fun MenuVisibilityIcon(color: Color, collapsed: Boolean) {
             strokeWidth = 2.0f,
             cap = androidx.compose.ui.graphics.StrokeCap.Round,
         )
+    }
+}
+
+@Composable
+private fun SignInIcon(color: Color) {
+    androidx.compose.foundation.Canvas(modifier = Modifier.size(24.dp)) {
+        val stroke = 2.dp.toPx()
+        val door = androidx.compose.ui.graphics.Path().apply {
+            moveTo(size.width * 0.5f, size.height * 0.14f)
+            lineTo(size.width * 0.86f, size.height * 0.14f)
+            lineTo(size.width * 0.86f, size.height * 0.86f)
+            lineTo(size.width * 0.5f, size.height * 0.86f)
+        }
+        drawPath(door, color, style = androidx.compose.ui.graphics.drawscope.Stroke(stroke))
+        val tip = Offset(size.width * 0.6f, center.y)
+        drawLine(color, Offset(size.width * 0.1f, center.y), tip, stroke)
+        drawLine(color, Offset(size.width * 0.39f, size.height * 0.29f), tip, stroke)
+        drawLine(color, Offset(size.width * 0.39f, size.height * 0.71f), tip, stroke)
     }
 }
 

@@ -298,6 +298,7 @@ internal enum class HeaderActionIcon {
     Search,
     Calendar,
     History,
+    SignIn,
     Refresh,
     Settings,
     MenuCollapse,

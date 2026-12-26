@@ -41,7 +41,7 @@ fun HomeHeader(
     onBackToContent: () -> Boolean,
     onSearchClick: () -> Unit,
     onScheduleClick: () -> Unit,
-    onHistoryClick: () -> Unit,
+    onAccountClick: () -> Unit,
     onSettingsClick: () -> Unit,
     onUpdateClick: () -> Unit,
     selectedNavItem: NavItem,
@@ -53,7 +53,7 @@ fun HomeHeader(
     modeFocusRequesters: Map<HomeFeedMode, FocusRequester>,
     searchFocusRequester: FocusRequester,
     scheduleFocusRequester: FocusRequester,
-    historyFocusRequester: FocusRequester,
+    accountFocusRequester: FocusRequester,
     updateFocusRequester: FocusRequester,
     settingsFocusRequester: FocusRequester,
     menuLabelsFocusRequester: FocusRequester,
@@ -198,53 +198,57 @@ fun HomeHeader(
                     .focusRequester(scheduleFocusRequester)
                     .focusProperties {
                         up = resume ?: lastModeRequester ?: searchFocusRequester
-                        down = if (isAuthenticated) historyFocusRequester else searchFocusRequester
+                        down = accountFocusRequester
                         right = downTarget ?: FocusRequester.Default
                         left = FocusRequester.Cancel
                     },
             )
-            if (isAuthenticated) {
-                HomeHeaderActionButton(
-                    label = stringResource(R.string.home_nav_history),
-                    subtitle = stringResource(R.string.home_nav_history_subtitle),
-                    leadingIcon = HeaderActionIcon.History,
-                    onClick = {
-                        onNavItemSelected(NavItem.HISTORY)
-                        onHistoryClick()
-                    },
-                    onLongClick = { onNavItemLongClick(NavItem.HISTORY) },
-                    onInteraction = onHeaderInteraction,
-                    onBackClick = onBackToContent,
-                    isPrimary = selectedNavItem == NavItem.HISTORY,
-                    isVisualFocusEnabled = isVisualFocusEnabled,
-                    minWidth = if (showLabels) {
-                        ExpandedMenuWidth - 36.dp
-                    } else {
-                        CollapsedMenuWidth -
-                            20.dp
-                    },
-                    hideSubtitle = true,
-                    showLabel = showLabels,
-                    modifier = Modifier
-                        .then(
-                            if (showLabels) {
-                                Modifier.fillMaxWidth()
-                            } else {
-                                Modifier.width(
-                                    CollapsedMenuWidth - 20.dp,
-                                )
-                            },
-                        )
-                        .testTag("home-action-history")
-                        .focusRequester(historyFocusRequester)
-                        .focusProperties {
-                            up = scheduleFocusRequester
-                            down = searchFocusRequester
-                            right = downTarget ?: FocusRequester.Default
-                            left = FocusRequester.Cancel
-                        },
-                )
+            val accountItem = if (isAuthenticated) NavItem.HISTORY else NavItem.AUTH
+            val openAccountItem = {
+                onNavItemSelected(accountItem)
+                onAccountClick()
             }
+            HomeHeaderActionButton(
+                label = stringResource(if (isAuthenticated) R.string.home_nav_history else R.string.action_sign_in),
+                subtitle = stringResource(
+                    if (isAuthenticated) R.string.home_nav_history_subtitle else R.string.details_sign_in_to_lostfilm,
+                ),
+                leadingIcon = if (isAuthenticated) HeaderActionIcon.History else HeaderActionIcon.SignIn,
+                onClick = openAccountItem,
+                onLongClick = {
+                    if (isAuthenticated) onNavItemLongClick(accountItem) else openAccountItem()
+                },
+                onInteraction = onHeaderInteraction,
+                onBackClick = onBackToContent,
+                isPrimary = selectedNavItem == accountItem,
+                isVisualFocusEnabled = isVisualFocusEnabled,
+                minWidth = if (showLabels) {
+                    ExpandedMenuWidth - 36.dp
+                } else {
+                    CollapsedMenuWidth -
+                        20.dp
+                },
+                hideSubtitle = true,
+                showLabel = showLabels,
+                modifier = Modifier
+                    .then(
+                        if (showLabels) {
+                            Modifier.fillMaxWidth()
+                        } else {
+                            Modifier.width(
+                                CollapsedMenuWidth - 20.dp,
+                            )
+                        },
+                    )
+                    .testTag(if (isAuthenticated) "home-action-history" else "home-action-auth")
+                    .focusRequester(accountFocusRequester)
+                    .focusProperties {
+                        up = scheduleFocusRequester
+                        down = searchFocusRequester
+                        right = downTarget ?: FocusRequester.Default
+                        left = FocusRequester.Cancel
+                    },
+            )
             MenuDivider(showLabels)
             HomeHeaderActionButton(
                 label = stringResource(R.string.home_nav_search),
@@ -279,7 +283,7 @@ fun HomeHeader(
                     .testTag("home-action-search")
                     .focusRequester(searchFocusRequester)
                     .focusProperties {
-                        up = if (isAuthenticated) historyFocusRequester else scheduleFocusRequester
+                        up = accountFocusRequester
                         down = if (hasUpdate) updateFocusRequester else settingsFocusRequester
                         left = FocusRequester.Cancel
                         right = downTarget ?: FocusRequester.Default

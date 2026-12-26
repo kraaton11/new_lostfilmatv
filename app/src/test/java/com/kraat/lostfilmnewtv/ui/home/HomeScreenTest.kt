@@ -341,6 +341,63 @@ class HomeScreenTest {
     }
 
     @Test
+    @OptIn(ExperimentalTestApi::class)
+    fun homeScreen_anonymousSignIn_opensAuthAndRestoresMenuFocusOnReturn() {
+        var selected by mutableStateOf(NavItem.SCHEDULE)
+        var authOpen by mutableStateOf(false)
+        var historyClicks = 0
+        var authenticated by mutableStateOf(false)
+        val state = seededState().copy(isHomeMenuLabelsEnabled = false)
+
+        composeRule.setContent {
+            LostFilmTheme {
+                if (!authOpen) {
+                    HomeScreen(
+                        state = state,
+                        services = HomeScreenServices(
+                            isAuthenticated = authenticated,
+                            selectedNavItem = selected,
+                        ),
+                        actions = HomeActions(
+                            onNavItemSelected = { selected = it },
+                            onAuthClick = { authOpen = true },
+                            onHistoryClick = { historyClicks++ },
+                        ),
+                    )
+                }
+            }
+        }
+
+        val signIn = composeRule.onNodeWithTag("home-action-auth")
+        val history = composeRule.onNodeWithTag("home-action-history")
+        history.assertDoesNotExist()
+        composeRule.onNodeWithTag("home-action-schedule").assertIsFocused()
+            .performKeyInput { pressKey(Key.DirectionDown) }
+        signIn.assertIsFocused()
+        composeRule.onNodeWithText("Войти").assertExists()
+        signIn.performKeyInput { pressKey(Key.DirectionDown) }
+        composeRule.onNodeWithTag("home-action-search").assertIsFocused()
+            .performKeyInput { pressKey(Key.DirectionUp) }
+        signIn.assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
+        composeRule.runOnIdle {
+            assertTrue(authOpen)
+            authOpen = false
+        }
+        signIn.assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
+        composeRule.runOnIdle {
+            assertTrue(authOpen)
+            authenticated = true
+            authOpen = false
+        }
+        signIn.assertDoesNotExist()
+        history.assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
+        composeRule.runOnIdle {
+            assertEquals(1, historyClicks)
+            assertFalse(authOpen)
+        }
+    }
+
+    @Test
     fun homeScreen_rendersUtilityActionsInTopHeader_withoutDetachedBottomFooter() {
         var updateClicks = 0
 
@@ -636,7 +693,7 @@ class HomeScreenTest {
                     onBackToContent = { false },
                     onSearchClick = {},
                     onScheduleClick = {},
-                    onHistoryClick = {},
+                    onAccountClick = {},
                     onSettingsClick = {},
                     onUpdateClick = {},
                     selectedNavItem = NavItem.HOME,
@@ -647,7 +704,7 @@ class HomeScreenTest {
                     modeFocusRequesters = modeRequesters,
                     searchFocusRequester = remember { FocusRequester() },
                     scheduleFocusRequester = remember { FocusRequester() },
-                    historyFocusRequester = remember { FocusRequester() },
+                    accountFocusRequester = remember { FocusRequester() },
                     updateFocusRequester = remember { FocusRequester() },
                     settingsFocusRequester = remember { FocusRequester() },
                     menuLabelsFocusRequester = remember { FocusRequester() },
@@ -2398,7 +2455,7 @@ class HomeScreenTest {
             "home-mode-toggle",
             "home-action-schedule",
             "home-action-search",
-            "home-action-history",
+            "home-action-auth",
             "home-action-settings",
             "home-action-menu-labels",
         ).filter(::isFocused)
@@ -2427,11 +2484,10 @@ class HomeScreenTest {
                     "home-mode-toggle",
                     "home-action-schedule",
                     "home-action-search",
-                    "home-action-history",
+                    "home-action-auth",
                     "home-action-settings",
                     "home-action-menu-labels",
                     "home-action-update",
-                    "home-action-auth",
                 ).any(::isFocused)
         }
     }
@@ -2465,7 +2521,7 @@ class HomeScreenTest {
             "home-mode-toggle",
             "home-action-search",
             "home-action-schedule",
-            "home-action-history",
+            "home-action-auth",
             "home-action-settings",
             "home-action-menu-labels",
         )

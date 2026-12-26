@@ -164,7 +164,7 @@ fun HomeScreen(
     var lastSyncedKey by remember { mutableStateOf<String?>(null) }
     val searchRequester = remember { FocusRequester() }
     val scheduleRequester = remember { FocusRequester() }
-    val historyRequester = remember { FocusRequester() }
+    val accountRequester = remember { FocusRequester() }
     val settingsRequester = remember { FocusRequester() }
     // The graph clears the selected action after Home is composed. Restore it once.
     var focusRequest by remember {
@@ -172,7 +172,7 @@ fun HomeScreen(
             NavItem.SETTINGS -> settingsRequester
             NavItem.SEARCH -> searchRequester
             NavItem.SCHEDULE -> scheduleRequester
-            NavItem.HISTORY -> historyRequester.takeIf { services.isAuthenticated }
+            NavItem.HISTORY, NavItem.AUTH -> accountRequester
             else -> null
         }
         mutableStateOf<HomeFocusRequest?>(
@@ -578,7 +578,7 @@ fun HomeScreen(
                 },
                 onSearchClick = actions.onSearchClick,
                 onScheduleClick = actions.onScheduleClick,
-                onHistoryClick = actions.onHistoryClick,
+                onAccountClick = if (services.isAuthenticated) actions.onHistoryClick else actions.onAuthClick,
                 onSettingsClick = actions.onSettingsClick,
                 onUpdateClick = if (savedAppUpdate !=
                     null
@@ -596,7 +596,7 @@ fun HomeScreen(
                 modeFocusRequesters = modeFocusRequesters,
                 searchFocusRequester = searchRequester,
                 scheduleFocusRequester = scheduleRequester,
-                historyFocusRequester = historyRequester,
+                accountFocusRequester = accountRequester,
                 updateFocusRequester = updateRequester,
                 settingsFocusRequester = settingsRequester,
                 menuLabelsFocusRequester = menuLabelsRequester,
