@@ -169,6 +169,7 @@
     <string name="settings_torrserve_connected">Подключён</string>
     <string name="settings_torrserve_client_unavailable">Клиент TorrServe на ТВ недоступен</string>
     <string name="settings_mirror_title">Зеркало LostFilm</string>
+    <string name="settings_mirror_pick">Выбрать зеркало</string>
     <string name="settings_mirror_changed_unsaved">Адрес изменён. Сохраните, чтобы применить.</string>
     <string name="settings_mirror_reset_default">Вернуть адрес по умолчанию (lostfilm.today).</string>
     <string name="settings_mirror_auto_title">Автопереключение</string>

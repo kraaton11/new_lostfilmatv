@@ -36,7 +36,7 @@ sealed class SettingsFocusTarget {
     data object LostFilmPhoneAddress : SettingsFocusTarget()
     data object LostFilmHost : SettingsFocusTarget()
     data object LostFilmHostSave : SettingsFocusTarget()
-    data class LostFilmMirror(val url: String) : SettingsFocusTarget()
+    data object MirrorPicker : SettingsFocusTarget()
     data object LostFilmAutomaticMirror : SettingsFocusTarget()
     data object LostFilmHostCheck : SettingsFocusTarget()
     data object LostFilmHostReset : SettingsFocusTarget()
@@ -86,7 +86,7 @@ fun SettingsFocusTarget.toTag(): String = when (this) {
     SettingsFocusTarget.LostFilmPhoneAddress -> "settings-lostfilm-phone-address"
     SettingsFocusTarget.LostFilmHost -> "settings-lostfilm-host"
     SettingsFocusTarget.LostFilmHostSave -> "settings-lostfilm-host-save"
-    is SettingsFocusTarget.LostFilmMirror -> "settings-lostfilm-mirror-${url.substringAfter("://")}"
+    SettingsFocusTarget.MirrorPicker -> "settings-mirror-picker"
     SettingsFocusTarget.LostFilmAutomaticMirror -> "settings-lostfilm-automatic-mirror"
     SettingsFocusTarget.LostFilmHostCheck -> "settings-lostfilm-host-check"
     SettingsFocusTarget.LostFilmHostReset -> "settings-lostfilm-host-reset"

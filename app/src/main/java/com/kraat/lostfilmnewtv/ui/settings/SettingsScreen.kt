@@ -142,9 +142,7 @@ fun SettingsScreen(
             put(SettingsFocusTarget.LostFilmHostReset.toTag(), FocusRequester())
             put(SettingsFocusTarget.LostFilmHostCheck.toTag(), FocusRequester())
             put(SettingsFocusTarget.LostFilmAutomaticMirror.toTag(), FocusRequester())
-            LostFilmBaseUrl.selectableMirrors.forEach { url ->
-                put(SettingsFocusTarget.LostFilmMirror(url).toTag(), FocusRequester())
-            }
+            put(SettingsFocusTarget.MirrorPicker.toTag(), FocusRequester())
             put(SettingsFocusTarget.CheckForUpdates.toTag(), FocusRequester())
             put(SettingsFocusTarget.InstallUpdate.toTag(), FocusRequester())
             put(SettingsFocusTarget.AccountAuth.toTag(), FocusRequester())
@@ -774,7 +772,7 @@ private fun SettingsSection.targetContentTag(
             if (!isAuthenticated) {
                 SettingsFocusTarget.AccountAuth
             } else if (host in LostFilmBaseUrl.selectableMirrors) {
-                SettingsFocusTarget.LostFilmMirror(host)
+                SettingsFocusTarget.MirrorPicker
             } else {
                 SettingsFocusTarget.CustomMirror
             }

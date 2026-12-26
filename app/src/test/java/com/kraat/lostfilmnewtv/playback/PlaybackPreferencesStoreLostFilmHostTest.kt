@@ -18,6 +18,11 @@ class PlaybackPreferencesStoreLostFilmHostTest {
         )
         runBlocking { store.awaitInitialRead() }
         assertEquals("https://www.lostfilm.today", store.readLostFilmBaseUrl())
+        assertEquals(true, store.readLostFilmAutomaticMirror())
+        runBlocking { store.writeLostFilmBaseUrl("https://www.lostfilm.one") }
+        assertEquals(true, store.readLostFilmAutomaticMirror())
+        runBlocking { store.writeLostFilmAutomaticMirror(false) }
+        assertEquals(false, store.readLostFilmAutomaticMirror())
     }
 
     @Test

@@ -388,7 +388,7 @@ class SettingsScreenFocusTest {
         rail.performKeyInput { pressKey(Key.DirectionRight) }
         composeRule.onNodeWithTag("settings-account-auth-action").assertIsFocused()
             .performKeyInput { pressKey(Key.DirectionDown) }
-        composeRule.onNodeWithTag("settings-lostfilm-mirror-www.lostfilm.today").assertIsFocused()
+        composeRule.onNodeWithTag("settings-mirror-picker").assertIsFocused()
             .performKeyInput { pressKey(Key.DirectionUp) }
 
         val account = composeRule.onNodeWithTag("settings-account-auth-action")

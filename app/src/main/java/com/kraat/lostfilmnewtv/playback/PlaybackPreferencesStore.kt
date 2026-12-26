@@ -265,8 +265,12 @@ class PlaybackPreferencesStore internal constructor(
         }
     }
 
+    // Keep existing manual setups manual until the user explicitly enables failover.
+    private fun Preferences.automaticMirror(): Boolean =
+        this[KEY_LOSTFILM_AUTOMATIC_MIRROR] ?: this[KEY_LOSTFILM_BASE_URL].isNullOrBlank()
+
     fun readLostFilmAutomaticMirror(): Boolean =
-        (prefs.peekSnapshot() ?: emptyPreferences())[KEY_LOSTFILM_AUTOMATIC_MIRROR] ?: false
+        (prefs.peekSnapshot() ?: emptyPreferences()).automaticMirror()
 
     suspend fun writeLostFilmAutomaticMirror(enabled: Boolean): Result<Unit> =
         prefs.update { this[KEY_LOSTFILM_AUTOMATIC_MIRROR] = enabled }
@@ -277,10 +281,16 @@ class PlaybackPreferencesStore internal constructor(
             ?: DEFAULT_LOSTFILM_BASE_URL
 
     suspend fun writeLostFilmBaseUrl(value: String): Result<Unit> =
-        prefs.update { this[KEY_LOSTFILM_BASE_URL] = value }
+        prefs.update {
+            this[KEY_LOSTFILM_AUTOMATIC_MIRROR] = automaticMirror()
+            this[KEY_LOSTFILM_BASE_URL] = value
+        }
 
     suspend fun resetLostFilmBaseUrl(): Result<Unit> =
-        prefs.update { remove(KEY_LOSTFILM_BASE_URL) }
+        prefs.update {
+            this[KEY_LOSTFILM_AUTOMATIC_MIRROR] = automaticMirror()
+            remove(KEY_LOSTFILM_BASE_URL)
+        }
 
     fun readHomeSelectedFeedMode(): HomeFeedMode = HomeFeedMode.fromStorageValue(
         (prefs.peekSnapshot() ?: emptyPreferences())[KEY_HOME_SELECTED_FEED_MODE],

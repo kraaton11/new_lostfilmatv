@@ -1,6 +1,7 @@
 package com.kraat.lostfilmnewtv.ui.settings
 
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -91,6 +92,23 @@ class SettingsServerSectionTest {
     }
 
     @Test
+    fun mirrorPickerShowsAllHostsAndReturnsFocus() {
+        val selected = mutableListOf<String>()
+        setServerSection(onSelect = { selected += it })
+        val picker = composeRule.onNodeWithTag("settings-mirror-picker")
+        picker.performScrollTo().requestFocus().performKeyInput { pressKey(Key.DirectionCenter) }
+        val hosts = listOf("today", "download", "tv", "one", "uno")
+        hosts.forEachIndexed { index, suffix ->
+            composeRule.onNodeWithTag("settings-lostfilm-mirror-www.lostfilm.$suffix")
+                .assertIsFocused().performKeyInput {
+                    pressKey(if (index == hosts.lastIndex) Key.DirectionCenter else Key.DirectionDown)
+                }
+        }
+        picker.assertIsFocused()
+        assertEquals(listOf("https://www.lostfilm.uno"), selected)
+    }
+
+    @Test
     fun serverSection_routesCheckMirrorSelectionAndAutomaticToggle() {
         val actions = mutableListOf<String>()
         setServerSection(
@@ -100,6 +118,7 @@ class SettingsServerSectionTest {
         )
 
         composeRule.onNodeWithTag("settings-lostfilm-host-check").performScrollTo().performClick()
+        composeRule.onNodeWithTag("settings-mirror-picker").performScrollTo().performClick()
         composeRule.onNodeWithTag(
             "settings-lostfilm-mirror-www.lostfilm.download",
         ).performScrollTo().performClick()

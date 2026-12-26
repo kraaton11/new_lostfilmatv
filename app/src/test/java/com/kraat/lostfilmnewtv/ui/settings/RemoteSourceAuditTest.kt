@@ -100,7 +100,7 @@ class RemoteSourceAuditTest {
         composeRule.onNodeWithTag(
             "settings-account-auth-action",
         ).assertIsDisplayed().assertIsFocused()
-        repeat(com.kraat.lostfilmnewtv.data.mirror.LostFilmBaseUrl.selectableMirrors.size + 3) {
+        repeat(4) {
             composeRule.onNode(androidx.compose.ui.test.isFocused())
                 .performKeyInput { pressKey(Key.DirectionDown) }
         }
