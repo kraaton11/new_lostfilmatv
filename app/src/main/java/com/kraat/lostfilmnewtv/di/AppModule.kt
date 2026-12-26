@@ -93,12 +93,6 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideTorrServeAvailabilityProbe(
-        @ApplicationContext context: Context,
-    ): TorrServeAvailabilityProbe = TorrServeAvailabilityProbe(context)
-
-    @Provides
-    @Singleton
     fun provideTorrServeEndpointChecker(
         okHttpClient: OkHttpClient,
         probe: TorrServeAvailabilityProbe,

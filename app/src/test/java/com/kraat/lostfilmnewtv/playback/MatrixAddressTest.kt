@@ -47,8 +47,23 @@ class MatrixAddressTest {
         discoverOnFirstLaunch(marker, store) { emptyList() }
         discoverOnFirstLaunch(marker, store) { error("Must not retry after empty search") }
         val second = context.noBackupFilesDir.resolve("${name}_second")
-        discoverOnFirstLaunch(second, store) { listOf(address, "http://10.0.0.4:8090") }
+        val servers = listOf(address, "http://10.0.0.4:8090", "http://10.0.0.5:8090")
+        val choices = discoverOnFirstLaunch(second, store, matrixInstalled = { true }) {
+            servers + address
+        }
+        assertTrue(choices.offerMatrix)
+        assertEquals(servers, choices.addresses)
         assertTrue(store.needsMatrixAddress())
+    }
+
+    @Test
+    fun installedMatrixStillSavesSingleAddress() = runBlocking {
+        val options = discoverOnFirstLaunch(marker, store, matrixInstalled = { true }) {
+            listOf(address)
+        }
+        assertTrue(options.addresses.isEmpty())
+        assertFalse(options.offerMatrix)
+        assertEquals(address, store.readTorrServeBaseUrl())
     }
 
     @Test

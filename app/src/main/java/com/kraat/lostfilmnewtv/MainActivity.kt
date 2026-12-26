@@ -5,6 +5,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.util.Log
 import android.view.KeyEvent
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
@@ -49,6 +50,7 @@ import com.kraat.lostfilmnewtv.ui.components.LocalProgressActions
 import com.kraat.lostfilmnewtv.ui.components.LocalViewing
 import com.kraat.lostfilmnewtv.ui.home.HomeHints
 import com.kraat.lostfilmnewtv.ui.home.LocalHomeHints
+import com.kraat.lostfilmnewtv.ui.settings.InitialTorrServeSearch
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmTheme
 import com.kraat.lostfilmnewtv.ui.theme.ThemeController
 import com.kraat.lostfilmnewtv.updates.AppUpdateBackgroundScheduler
@@ -116,7 +118,6 @@ class MainActivity : ComponentActivity() {
                 StartupState.Loading -> startupScreen()
                 StartupState.Failed -> startupScreen(onRetry = { attempt++ })
                 is StartupState.Ready -> {
-                    LaunchedEffect(Unit) { torrServeFinder.get().onFirstLaunch() }
                     val theme by state.controller.theme.collectAsStateWithLifecycle()
                     val baseUrl by lostFilmMirror.url.collectAsStateWithLifecycle()
                     val entries by viewing.entries.collectAsStateWithLifecycle(ViewingList())
@@ -128,9 +129,22 @@ class MainActivity : ComponentActivity() {
                     ) {
                         LostFilmTheme(theme) {
                             LostFilmApp(pendingDetailsUrl) { pendingDetailsUrl = null }
+                            InitialTorrServeSearch(torrServeFinder.get()::onFirstLaunch, ::saveServer)
                         }
                     }
                 }
+            }
+        }
+    }
+
+    private fun saveServer(address: String) {
+        lifecycleScope.launch {
+            if (!torrServeFinder.get().selectServer(address)) {
+                Toast.makeText(
+                    this@MainActivity,
+                    R.string.settings_save_failed,
+                    Toast.LENGTH_SHORT,
+                ).show()
             }
         }
     }

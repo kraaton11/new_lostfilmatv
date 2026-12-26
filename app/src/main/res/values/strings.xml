@@ -213,6 +213,8 @@
     <string name="torr_search_title">Поиск TorrServe</string>
     <string name="torr_search_running">Ищем серверы в локальной сети…</string>
     <string name="torr_search_empty">Серверы не найдены. Проверьте, что TorrServe запущен и mDNS включён.</string>
+    <string name="torr_search_matrix">Получить из MatriX при первом просмотре</string>
+    <string name="torr_search_initial">Найдено несколько серверов. Выберите, к какому подключаться.</string>
     <string name="torr_search_choose">Выберите адрес, затем нажмите «Сохранить».</string>
     <string name="settings_torrserve_check_title">Проверить</string>
     <string name="settings_torrserve_from_phone">Ввести с телефона</string>

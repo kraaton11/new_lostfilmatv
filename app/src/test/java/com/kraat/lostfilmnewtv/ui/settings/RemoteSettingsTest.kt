@@ -1,6 +1,7 @@
 package com.kraat.lostfilmnewtv.ui.settings
 
 import androidx.activity.ComponentActivity
+import androidx.activity.ComponentDialog
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.assertIsDisplayed
@@ -14,6 +15,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import com.kraat.lostfilmnewtv.R
+import com.kraat.lostfilmnewtv.playback.FirstLaunchServers
 import com.kraat.lostfilmnewtv.ui.theme.AppTheme
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmTheme
 import org.junit.Assert.assertEquals
@@ -22,6 +24,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowDialog
 
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "ru-w960dp-h540dp-land-hdpi")
@@ -170,6 +173,59 @@ class RemoteSettingsTest {
         downTo(install)
         rule.runOnIdle { state.value = state.value.copy(installUrl = null) }
         focused(check)
+    }
+
+    @Test
+    fun firstLaunchListsAllServersAndSelectsWithoutExtraConfirmation() {
+        val servers = listOf("http://10.0.0.2:8090", "http://10.0.0.3:9090", "http://10.0.0.4:8090")
+        val selected = mutableListOf<String>()
+        rule.setContent {
+            LostFilmTheme {
+                InitialTorrServeSearch({ FirstLaunchServers(servers) }) { selected.add(it) }
+            }
+        }
+        servers.forEach { rule.onNodeWithText(it).assertIsDisplayed() }
+        rule.onNodeWithText(servers.first()).assertIsFocused()
+            .performKeyInput { pressKey(Key.DirectionDown) }
+        rule.onNodeWithText(servers[1]).assertIsFocused()
+            .performKeyInput { pressKey(Key.DirectionCenter) }
+        rule.onNodeWithText(servers.first()).assertDoesNotExist()
+        rule.runOnIdle { assertEquals(listOf(servers[1]), selected) }
+    }
+
+    @Test
+    fun matrixChoiceLeavesAddressUnsetForPlayback() {
+        val servers = listOf("http://10.0.0.2:8090", "http://10.0.0.3:9090")
+        rule.setContent {
+            LostFilmTheme {
+                InitialTorrServeSearch({ FirstLaunchServers(servers, offerMatrix = true) }) {
+                    error("Must not save an mDNS result")
+                }
+            }
+        }
+        rule.onNodeWithText(servers.first()).assertIsFocused()
+            .performKeyInput { pressKey(Key.DirectionDown) }
+        rule.onNodeWithText(servers.last()).assertIsFocused()
+            .performKeyInput { pressKey(Key.DirectionDown) }
+        rule.onNodeWithText(rule.activity.getString(R.string.torr_search_matrix)).assertIsFocused()
+            .performKeyInput { pressKey(Key.DirectionCenter) }
+        rule.onNodeWithText(servers.first()).assertDoesNotExist()
+    }
+
+    @Test
+    fun firstLaunchCanDismissWithoutSaving() {
+        val servers = listOf("http://10.0.0.2:8090", "http://10.0.0.3:9090")
+        rule.setContent {
+            LostFilmTheme {
+                InitialTorrServeSearch({ FirstLaunchServers(servers) }) { error("Unexpected selection") }
+            }
+        }
+        rule.onNodeWithText(servers.first()).assertIsFocused()
+        rule.runOnIdle {
+            val dialog = ShadowDialog.getLatestDialog() as ComponentDialog
+            dialog.onBackPressedDispatcher.onBackPressed()
+        }
+        rule.onNodeWithText(servers.first()).assertDoesNotExist()
     }
 
     @Test

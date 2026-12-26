@@ -2,10 +2,16 @@ package com.kraat.lostfilmnewtv.platform.torrserve
 
 import android.content.Context
 import android.content.Intent
+import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-class TorrServeAvailabilityProbe(private val context: Context) :
+@Singleton
+class TorrServeAvailabilityProbe @Inject constructor(
+    @ApplicationContext private val context: Context,
+) :
     TorrServeAvailabilityChecker,
     TorrServeClientResolver {
 

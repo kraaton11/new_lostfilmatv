@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -17,6 +18,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.kraat.lostfilmnewtv.R
+import com.kraat.lostfilmnewtv.playback.FirstLaunchServers
 import com.kraat.lostfilmnewtv.ui.components.TvDialog
 import com.kraat.lostfilmnewtv.ui.components.TvDialogPanel
 import com.kraat.lostfilmnewtv.ui.home.requestFocusWhenReady
@@ -109,6 +111,45 @@ internal fun TorrServeSearchDialog(
     select: (String) -> Unit,
 ) {
     val results by produceState<List<String>?>(null) { value = actions.findTorrServe() }
+    TorrServeChoiceDialog(results, R.string.torr_search_choose, dismiss, select = select)
+}
+
+@Composable
+internal fun InitialTorrServeSearch(
+    search: suspend () -> FirstLaunchServers,
+    select: (String) -> Unit,
+) {
+    var choices by rememberSaveable { mutableStateOf<List<String>?>(null) }
+    var offerMatrix by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (choices == null) {
+            val result = search()
+            offerMatrix = result.offerMatrix
+            choices = result.addresses
+        }
+    }
+    val servers = choices.orEmpty()
+    if (servers.isNotEmpty()) {
+        TorrServeChoiceDialog(
+            servers,
+            R.string.torr_search_initial,
+            dismiss = { choices = emptyList() },
+            offerMatrix = offerMatrix,
+        ) {
+            choices = emptyList()
+            select(it)
+        }
+    }
+}
+
+@Composable
+private fun TorrServeChoiceDialog(
+    results: List<String>?,
+    instruction: Int,
+    dismiss: () -> Unit,
+    offerMatrix: Boolean = false,
+    select: (String) -> Unit,
+) {
     val servers = results.orEmpty()
     TvDialog(onDismissRequest = dismiss) {
         TvDialogPanel(title = stringResource(R.string.torr_search_title)) {
@@ -117,7 +158,7 @@ internal fun TorrServeSearchDialog(
             val message = when {
                 results == null -> R.string.torr_search_running
                 servers.isEmpty() -> R.string.torr_search_empty
-                else -> R.string.torr_search_choose
+                else -> instruction
             }
             SettingsOverviewValue(stringResource(message))
             Column(
@@ -131,6 +172,10 @@ internal fun TorrServeSearchDialog(
                         { select(server) },
                         if (index == 0) Modifier.focusRequester(first) else Modifier,
                     )
+                }
+                if (offerMatrix) {
+                    // Leaving the address unset enables the existing MatriX playback flow.
+                    SettingsRowButton(stringResource(R.string.torr_search_matrix), "", dismiss)
                 }
             }
             SettingsRowButton(
