@@ -51,6 +51,8 @@ internal class TorrServeTrace : AbstractCoroutineContextElement(Key) {
             TorrServeOpenResult.Success -> "Launch: OK"
             TorrServeOpenResult.BufferError -> "Launch: buffer failed"
             TorrServeOpenResult.Unavailable -> "Launch: unavailable"
+            TorrServeOpenResult.ServerTimeout -> "Launch: server timeout"
+            is TorrServeOpenResult.PreparationError -> "Launch: server preparation failed"
             TorrServeOpenResult.LaunchError -> "Launch: failed"
         },
     )

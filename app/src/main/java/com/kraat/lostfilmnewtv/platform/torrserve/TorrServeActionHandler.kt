@@ -16,7 +16,6 @@ class TorrServeActionHandler(
     private val launcher: TorrServeUrlLauncher,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val mainDispatcher: CoroutineDispatcher = Dispatchers.Main,
-    private val torrentDownloader: TorrServeTorrentDownloader? = null,
     private val clientResolver: TorrServeClientResolver? = null,
     private val serverBaseUrl: () -> String = { "" },
     private val serverClient: TorrentServerClient? = null,
@@ -33,9 +32,8 @@ class TorrServeActionHandler(
         if (url == null || clientResolver == null || TorrServeClient.MATRIX !in resolveClients()) {
             return false
         }
-        val prepared = prepareTorrentFile(context, url)
         val tagged = if (title.isNotBlank()) "[LF] $title" else ""
-        return launcher.launchMatrixForResult(context, prepared, tagged, poster, start)
+        return launcher.launchMatrixForResult(context, url, tagged, poster, start)
     }
 
     suspend fun open(
@@ -48,29 +46,41 @@ class TorrServeActionHandler(
         val builtUrl = builder.build(rawUrl) ?: return TorrServeOpenResult.LaunchError
 
         val baseUrl = serverBaseUrl().trim()
+        if (baseUrl.isBlank()) return openViaClient(context, builtUrl, title, poster)
         val server = serverClient?.detect(baseUrl, matrixAuthorization)
-        if (server != null) {
-            openViaServer(context, builtUrl, title, poster, server, onProgress)?.let { return it }
+            ?: return TorrServeOpenResult.Unavailable
+        return try {
+            openViaServer(context, builtUrl, title, poster, server, onProgress)
+                ?: TorrServeOpenResult.PreparationError()
+        } catch (error: IOException) {
+            error.serverFailure()
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: RuntimeException) {
+            Log.w(TAG, "Server playback failed: ${error.javaClass.simpleName}")
+            TorrServeOpenResult.PreparationError()
         }
+    }
 
+    private suspend fun openViaClient(
+        context: Context,
+        builtUrl: String,
+        title: String,
+        poster: String,
+    ): TorrServeOpenResult {
         val clients = resolveClients()
         val trace = coroutineContext[TorrServeTrace]
-        if (clients.isEmpty()) trace?.event("Local clients: unavailable")
         if (clients.isEmpty()) {
-            return if (server != null) {
-                TorrServeOpenResult.LaunchError
-            } else {
-                TorrServeOpenResult.Unavailable
-            }
+            trace?.event("Local clients: unavailable")
+            return TorrServeOpenResult.Unavailable
         }
-
         val taggedTitle = if (title.isNotBlank()) "[LF] $title" else ""
         // Основной клиент — первый в списке, остальные пробуем при неудаче запуска.
         for (client in clients) {
-            val preparedUrl = prepareUrlFor(context, builtUrl, client) ?: continue
+            if (client == TorrServeClient.SILO && !builtUrl.startsWith("magnet:", true)) continue
             val launched =
                 withContext(mainDispatcher) {
-                    launcher.launch(context, preparedUrl, taggedTitle, poster, client)
+                    launcher.launch(context, builtUrl, taggedTitle, poster, client)
                 }
             trace?.event("Local client $client: ${if (launched) "launched" else "failed"}")
             if (launched) return TorrServeOpenResult.Success
@@ -94,119 +104,46 @@ class TorrServeActionHandler(
             return null
         }
 
-        return try {
-            val streamUrl = withContext(ioDispatcher) {
-                serverClient?.addTorrentAndGetStreamUrl(
-                    endpoint,
-                    link,
-                    taggedTitle,
-                    poster,
-                    onProgress,
-                )
-            }
-            // Сервер уже добавил торрент. Готовый поток открывает видеоплеер.
-            streamUrl?.let { url ->
-                withContext(mainDispatcher) {
-                    val launched = launcher.launchVideo(context, url, taggedTitle)
-                    trace?.event("External player: ${if (launched) "launched" else "failed"}")
-                    if (launched) {
-                        TorrServeOpenResult.Success
-                    } else {
-                        TorrServeOpenResult.LaunchError
-                    }
+        val streamUrl = withContext(ioDispatcher) {
+            serverClient?.addTorrentAndGetStreamUrl(
+                endpoint,
+                link,
+                taggedTitle,
+                poster,
+                onProgress,
+            )
+        }
+        // Сервер уже добавил торрент. Готовый поток открывает видеоплеер.
+        return streamUrl?.let { url ->
+            withContext(mainDispatcher) {
+                val launched = launcher.launchVideo(context, url, taggedTitle)
+                trace?.event("External player: ${if (launched) "launched" else "failed"}")
+                if (launched) {
+                    TorrServeOpenResult.Success
+                } else {
+                    TorrServeOpenResult.LaunchError
                 }
             }
-        } catch (_: StreamBufferException) {
-            TorrServeOpenResult.BufferError
-        } catch (error: IOException) {
-            Log.w(TAG, "$server server add failed, falling back to local clients", error)
-            null
-        } catch (error: CancellationException) {
-            throw error
-        } catch (error: RuntimeException) {
-            Log.w(TAG, "$server server add failed, falling back to local clients", error)
-            null
         }
     }
 
-    internal suspend fun serverLink(server: TorrServeClient, builtUrl: String): String? {
-        if (server == TorrServeClient.MATRIX &&
-            builtUrl.startsWith("https://", ignoreCase = true)
-        ) {
-            return builtUrl
+    internal fun serverLink(server: TorrServeClient, builtUrl: String): String? =
+        builtUrl.takeIf {
+            it.startsWith("magnet:", ignoreCase = true) ||
+                (server == TorrServeClient.MATRIX && it.startsWith("https://", ignoreCase = true))
         }
-        return serverMagnet(builtUrl)
-    }
-
-    private suspend fun serverMagnet(builtUrl: String): String? = try {
-        withContext(ioDispatcher) {
-            if (builtUrl.startsWith("magnet:", ignoreCase = true)) {
-                builtUrl
-            } else {
-                torrentDownloader?.download(builtUrl)?.let(TorrentMagnetBuilder::buildMagnet)
-            }
-        }
-    } catch (error: IOException) {
-        Log.w(TAG, "Could not build magnet for torrent server", error)
-        null
-    } catch (error: CancellationException) {
-        throw error
-    } catch (error: RuntimeException) {
-        Log.w(TAG, "Could not build magnet for torrent server", error)
-        null
-    }
 
     private suspend fun resolveClients(): List<TorrServeClient> {
-        clientResolver?.let { return withContext(ioDispatcher) { it.resolveClients() } }
+        clientResolver?.let { resolver ->
+            val clients = withContext(ioDispatcher) { resolver.resolveClients() }
+            val siloEnabled = serverClient?.siloEnabled ?: SILO_ENABLED
+            return if (siloEnabled) clients else clients - TorrServeClient.SILO
+        }
         return if (withContext(ioDispatcher) { probe.isAvailable() }) {
             listOf(TorrServeClient.MATRIX)
         } else {
             emptyList()
         }
-    }
-
-    /**
-     * Готовит ссылку под конкретного клиента. null — этому клиенту ссылку не отдать
-     * (например, SiLO не принял ни magnet, ни исходную ссылку), пробуем следующего.
-     */
-    private suspend fun prepareUrlFor(
-        context: Context,
-        builtUrl: String,
-        client: TorrServeClient,
-    ): String? = if (client.acceptsTorrentFileUri) {
-        prepareTorrentFile(context, builtUrl)
-    } else {
-        // SiLO отклоняет content:// и прямые https-ссылки, зато принимает magnet,
-        // поэтому для него отдаём magnet, собранный из скачанного torrent-файла.
-        prepareMagnetLink(builtUrl)
-    }
-
-    private suspend fun prepareTorrentFile(context: Context, builtUrl: String): String = try {
-        withContext(ioDispatcher) {
-            torrentDownloader?.prepare(context, builtUrl) ?: builtUrl
-        }
-    } catch (error: IOException) {
-        Log.w(TAG, "Could not prepare torrent file, falling back to original url", error)
-        builtUrl
-    } catch (error: CancellationException) {
-        throw error
-    } catch (error: RuntimeException) {
-        Log.w(TAG, "Could not prepare torrent file, falling back to original url", error)
-        builtUrl
-    }
-
-    private suspend fun prepareMagnetLink(builtUrl: String): String? = try {
-        withContext(ioDispatcher) {
-            torrentDownloader?.download(builtUrl)?.let(TorrentMagnetBuilder::buildMagnet)
-        }
-    } catch (error: IOException) {
-        Log.w(TAG, "Could not build magnet link", error)
-        null
-    } catch (error: CancellationException) {
-        throw error
-    } catch (error: RuntimeException) {
-        Log.w(TAG, "Could not build magnet link", error)
-        null
     }
 
     private companion object {

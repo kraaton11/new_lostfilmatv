@@ -48,7 +48,7 @@ class TorrentServerClientTest {
     fun setUp() {
         server = MockWebServer()
         server.start()
-        client = TorrentServerClient(OkHttpClient(), Dispatchers.Unconfined)
+        client = TorrentServerClient(OkHttpClient(), Dispatchers.Unconfined, siloEnabled = true)
     }
 
     @After
@@ -94,6 +94,14 @@ class TorrentServerClientTest {
         val log = trace.snapshot().joinToString()
         assertTrue(log.contains("MatriX /settings: OK"))
         assertFalse(log.contains("hidden") || log.contains("test-only") || log.contains("67108864"))
+    }
+
+    @Test
+    fun defaultDetectionStopsAfterMatrixProbes() = runBlocking {
+        repeat(2) { server.enqueue(MockResponse().setResponseCode(404)) }
+        server.enqueue(MockResponse().setBody("""{"status":"ok"}"""))
+        assertNull(TorrentServerClient(OkHttpClient()).detect(server.url("/").toString()))
+        assertEquals(2, server.requestCount)
     }
 
     @Test

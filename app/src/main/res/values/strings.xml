@@ -139,6 +139,12 @@
     <string name="playback_speed">Скорость</string>
     <string name="playback_speed_value">%1$s/с</string>
     <string name="playback_cached">В кеше</string>
+    <string name="playback_server_timeout">MatriX не ответил вовремя при добавлении торрента</string>
+    <string name="playback_server_failed">MatriX не смог подготовить видео</string>
+    <string name="playback_server_http_error">MatriX отклонил запрос (HTTP %1$d)</string>
+    <string name="playback_check_source">Проверьте доступ к источнику и настройки DNS на сервере MatriX.</string>
+    <string name="playback_check_server">Проверьте адрес в настройках и убедитесь, что сервер MatriX запущен.</string>
+    <string name="playback_check_peers">Проверьте подключение сервера к сети и наличие раздающих.</string>
     <string name="playback_opening">Открываем плеер</string>
     <string name="playback_tail">Загрузка конца файла</string>
     <string name="playback_metadata">Получаем данные о файле</string>
@@ -222,7 +228,7 @@
     <string name="settings_action_save">Сохранить</string>
     <string name="settings_action_reset">Сбросить</string>
     <string name="settings_unsaved_changes">Есть несохранённые изменения</string>
-    <string name="settings_torrserve_client_unavailable_value">Для SiLO достаточно адреса сервера и видеоплеера.</string>
+    <string name="settings_torrserve_client_unavailable_value">Для прямого запуска достаточно сервера MatriX и видеоплеера.</string>
     <string name="settings_mirror_active_server">Активный сервер: %1$s</string>
     <string name="settings_mirror_active">Активен</string>
     <string name="settings_mirror_enabled">Включено</string>

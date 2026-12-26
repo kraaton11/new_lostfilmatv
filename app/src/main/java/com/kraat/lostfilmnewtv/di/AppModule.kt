@@ -15,7 +15,6 @@ import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeActionHandler
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeAvailabilityProbe
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeLauncher
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeLinkBuilder
-import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeTorrentDownloader
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrentServerClient
 import com.kraat.lostfilmnewtv.playback.PlaybackPreferencesStore
 import com.kraat.lostfilmnewtv.playback.TorrServeFinder
@@ -108,20 +107,11 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideTorrServeTorrentDownloader(
-        okHttpClient: OkHttpClient,
-        mirror: LostFilmBaseUrl,
-    ): TorrServeTorrentDownloader = TorrServeTorrentDownloader(okHttpClient, mirror::get)
-
-    @Provides
-    @Singleton
     fun provideTorrentServerClient(
-        downloader: TorrServeTorrentDownloader,
         okHttpClient: OkHttpClient,
         preferences: PlaybackPreferencesStore,
     ): TorrentServerClient = TorrentServerClient(
         okHttpClient,
-        downloader = downloader,
         saveTorrents = preferences::awaitSaveTorrents,
     )
 
@@ -132,14 +122,12 @@ object AppModule {
         linkBuilder: TorrServeLinkBuilder,
         probe: TorrServeAvailabilityProbe,
         launcher: TorrServeLauncher,
-        torrentDownloader: TorrServeTorrentDownloader,
         serverClient: TorrentServerClient,
         playbackPreferencesStore: PlaybackPreferencesStore,
     ): TorrServeActionHandler = TorrServeActionHandler(
         builder = linkBuilder,
         probe = probe,
         launcher = launcher,
-        torrentDownloader = torrentDownloader,
         clientResolver = probe,
         serverBaseUrl = playbackPreferencesStore::readTorrServeBaseUrl,
         matrixAuthorization = playbackPreferencesStore::readMatrixAuthorization,

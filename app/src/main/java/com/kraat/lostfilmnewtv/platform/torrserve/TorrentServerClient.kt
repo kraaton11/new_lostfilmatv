@@ -61,13 +61,14 @@ internal data class ServerProbe(val matrix: MatrixProbe, val siloAvailable: Bool
 internal suspend fun TorrentServerClient.probeServer(base: String, auth: String?): ServerProbe {
     val echo = probeMatrix(base, auth)
     val matrix = if (echo.available) echo else probeMatrixSettings(echo, auth)
-    return ServerProbe(matrix, siloAvailable = !matrix.available && isSiloAvailable(base))
+    val silo = siloEnabled && !matrix.available && isSiloAvailable(base)
+    return ServerProbe(matrix, siloAvailable = silo)
 }
 
 class TorrentServerClient(
     okHttpClient: OkHttpClient,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
-    internal val downloader: TorrServeTorrentDownloader? = null,
+    internal val siloEnabled: Boolean = SILO_ENABLED,
     internal val saveTorrents: suspend () -> Boolean = { true },
 ) {
     private val https = okHttpClient.newBuilder()
@@ -350,15 +351,6 @@ private suspend fun TorrentServerClient.addFile(
     trace?.event("Add torrent: started")
     val added = try {
         requestJson("$base/$path", payload.toString(), auth)
-    } catch (error: TorrentHttpException) {
-        val directLink = matrix && link.startsWith("https://", ignoreCase = true)
-        val rejected = error.status == HttpURLConnection.HTTP_BAD_REQUEST
-        if (!directLink || !rejected || downloader == null) {
-            trace?.failure("Add torrent", error)
-            throw error
-        }
-        trace?.event("MatriX: link rejected, uploading torrent")
-        uploadTorrent(endpoint, link, title, poster, save)
     } catch (error: IOException) {
         trace?.failure("Add torrent", error)
         throw error

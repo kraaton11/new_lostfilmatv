@@ -100,7 +100,7 @@ class TvDialogTest {
 
     @Test
     fun playbackLoadingHidesBarsAndCancelsOnBack() {
-        show { PlaybackLoadingDialog(null, null, null, null, false, it) }
+        show { PlaybackLoadingDialog(null, null, null, null, false, onCancel = it) }
         checkWindowAndDismiss()
     }
 

@@ -6,9 +6,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -20,6 +22,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -29,13 +34,21 @@ import androidx.compose.ui.window.DialogProperties
 import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.data.model.ReleaseDetails
 import com.kraat.lostfilmnewtv.platform.torrserve.StreamProgress
+import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeOpenResult
 import com.kraat.lostfilmnewtv.ui.components.TvDialog
+import com.kraat.lostfilmnewtv.ui.components.TvRetryButton
+import com.kraat.lostfilmnewtv.ui.home.requestFocusWhenReady
 import com.kraat.lostfilmnewtv.ui.theme.LocalLostFilmColors
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmShapes
 import com.kraat.lostfilmnewtv.ui.theme.PanelBorderWidth
 import java.util.Locale
 import kotlin.time.TimeSource
 import kotlinx.coroutines.delay
+
+internal class PlaybackError(
+    val reason: TorrServeOpenResult.ServerFailure,
+    val onRetry: () -> Unit,
+)
 
 @Composable
 internal fun PlaybackLoadingDialog(
@@ -44,6 +57,7 @@ internal fun PlaybackLoadingDialog(
     stats: StreamProgress.Stats?,
     percent: Int?,
     waitingForTail: Boolean,
+    error: PlaybackError? = null,
     onCancel: () -> Unit,
 ) {
     TvDialog(
@@ -62,6 +76,8 @@ internal fun PlaybackLoadingDialog(
             stats,
             percent,
             waitingForTail,
+            error = error,
+            onBack = onCancel,
         )
     }
 }
@@ -81,6 +97,8 @@ internal fun PlaybackLoadingPanel(
     percent: Int?,
     waitingForTail: Boolean,
     stage: Int = loadingStage(stats, percent, waitingForTail),
+    error: PlaybackError? = null,
+    onBack: () -> Unit = {},
 ) {
     val colors = LocalLostFilmColors.current
     Surface(
@@ -94,6 +112,11 @@ internal fun PlaybackLoadingPanel(
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             VideoHeading(heading, stats?.fileBytes)
+            if (error != null) {
+                ServerNotice(error.reason, Modifier.height(128.dp))
+                PlaybackErrorActions(error.onRetry, onBack)
+                return@Column
+            }
             LoadingStage(stage, percent, waitingForTail)
             TransferStats(stats)
             if (stats?.lowSpeed == true) {
@@ -113,6 +136,58 @@ internal fun PlaybackLoadingPanel(
             }
         }
     }
+}
+
+@Composable
+private fun ServerNotice(reason: TorrServeOpenResult.ServerFailure, modifier: Modifier) {
+    val colors = LocalLostFilmColors.current
+    val (message, hint) = when (reason) {
+        TorrServeOpenResult.Unavailable ->
+            stringResource(R.string.details_torrserve_connect_failed) to
+                R.string.playback_check_server
+        TorrServeOpenResult.ServerTimeout ->
+            stringResource(R.string.playback_server_timeout) to R.string.playback_check_source
+        TorrServeOpenResult.BufferError ->
+            stringResource(R.string.playback_buffer_error) to R.string.playback_check_peers
+        is TorrServeOpenResult.PreparationError -> {
+            val text = reason.httpStatus?.let {
+                stringResource(R.string.playback_server_http_error, it)
+            } ?: stringResource(R.string.playback_server_failed)
+            text to R.string.playback_check_source
+        }
+    }
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            message,
+            Modifier.fillMaxWidth().weight(1f),
+            color = colors.accent,
+            autoSize = TextAutoSize.StepBased(15.sp, 23.sp),
+            maxLines = 2,
+            fontWeight = FontWeight.Bold,
+        )
+        Text(
+            stringResource(hint),
+            Modifier.fillMaxWidth().weight(1f),
+            color = colors.textPrimary,
+            autoSize = TextAutoSize.StepBased(13.sp, 18.sp),
+            maxLines = 2,
+        )
+    }
+}
+
+@Composable
+private fun PlaybackErrorActions(onRetry: () -> Unit, onBack: () -> Unit) {
+    val focus = remember { FocusRequester() }
+    Row(
+        Modifier.fillMaxWidth().height(62.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.End),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val focusable = Modifier.focusProperties { canFocus = true }
+        TvRetryButton(onRetry, focusable.focusRequester(focus))
+        TvRetryButton(onBack, focusable, label = stringResource(R.string.action_back))
+    }
+    LaunchedEffect(Unit) { requestFocusWhenReady(focus) }
 }
 
 @Composable

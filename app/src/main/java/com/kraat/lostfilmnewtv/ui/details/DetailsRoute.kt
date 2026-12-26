@@ -22,7 +22,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kraat.lostfilmnewtv.BuildConfig
 import com.kraat.lostfilmnewtv.R
-import com.kraat.lostfilmnewtv.platform.torrserve.StreamBufferException
 import com.kraat.lostfilmnewtv.platform.torrserve.StreamProgress
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeActionHandler
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeLinkBuilder
@@ -37,6 +36,13 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+
+private class FailedPlayback(
+    val reason: TorrServeOpenResult.ServerFailure,
+    val rowId: String,
+    val url: String,
+    val restart: Boolean,
+)
 
 @Composable
 fun DetailsRoute(
@@ -113,6 +119,7 @@ fun DetailsRoute(
     var activeTorrServeRowId by remember(detailsUrl) { mutableStateOf<String?>(null) }
     var percent by remember(detailsUrl) { mutableStateOf<Int?>(null) }
     var stats by remember(detailsUrl) { mutableStateOf<StreamProgress.Stats?>(null) }
+    var failure by remember(detailsUrl) { mutableStateOf<FailedPlayback?>(null) }
     var waitingForTail by remember(detailsUrl) { mutableStateOf(false) }
     var isTorrServeBusy by remember(detailsUrl) { mutableStateOf(false) }
     var requestToken by remember(detailsUrl) { mutableIntStateOf(0) }
@@ -171,8 +178,6 @@ fun DetailsRoute(
         }
     }
 
-    val connectFailedText = stringResource(R.string.details_torrserve_connect_failed)
-    val bufferFailedText = stringResource(R.string.playback_buffer_error)
     val openFailedText = stringResource(R.string.details_torrserve_open_failed)
     val saved = LocalViewing.current[state.details?.detailsUrl ?: detailsUrl]
     val handleOpenTorrServe: (
@@ -189,6 +194,7 @@ fun DetailsRoute(
         percent = null
         stats = null
         waitingForTail = false
+        failure = null
         isTorrServeBusy = true
         inFlightJob?.cancel()
         val onProgress: (StreamProgress) -> Unit = { progress ->
@@ -211,8 +217,8 @@ fun DetailsRoute(
                     actionHandler.openMatrixForResult(context, url, title, poster) {
                         matrixClient.launch(it)
                     }
-                if (!viaClient && playlist != null && currentDetails != null) {
-                    val launched = playlist.open(
+                val playlistResult = if (!viaClient && playlist != null && currentDetails != null) {
+                    playlist.open(
                         request = PlaybackRequest(
                             currentDetails,
                             url,
@@ -231,16 +237,17 @@ fun DetailsRoute(
                         },
                         launch = { player.launch(it) },
                     )
-                    if (launched) {
-                        trace.event("ViMu: launch requested")
-                        return@launch
-                    }
-                    trace.event("ViMu integration skipped or failed")
-                }
-                val result = if (viaClient) {
-                    TorrServeOpenResult.Success
                 } else {
-                    openTorrServe(context, url, title, poster, onProgress)
+                    null
+                }
+                if (playlistResult == TorrServeOpenResult.Success) {
+                    trace.event("ViMu: launch requested")
+                    return@launch
+                }
+                val result = when {
+                    viaClient -> TorrServeOpenResult.Success
+                    playlistResult != null -> playlistResult
+                    else -> openTorrServe(context, url, title, poster, onProgress)
                 }
                 trace.launchResult(result)
                 val message = when (result) {
@@ -260,23 +267,15 @@ fun DetailsRoute(
                         }
                         null
                     }
-                    TorrServeOpenResult.BufferError -> TorrServeMessage(rowId, bufferFailedText)
-                    TorrServeOpenResult.Unavailable -> TorrServeMessage(
-                        rowId,
-                        connectFailedText,
-                    )
-                    TorrServeOpenResult.LaunchError -> TorrServeMessage(
-                        rowId,
-                        openFailedText,
-                    )
+                    is TorrServeOpenResult.ServerFailure -> {
+                        if (requestToken == token) {
+                            failure = FailedPlayback(result, rowId, url, restart)
+                        }
+                        null
+                    }
+                    TorrServeOpenResult.LaunchError -> TorrServeMessage(rowId, openFailedText)
                 }
                 if (requestToken == token) torrServeMessage = message
-            } catch (_: StreamBufferException) {
-                if (requestToken ==
-                    token
-                ) {
-                    torrServeMessage = TorrServeMessage(rowId, bufferFailedText)
-                }
             } finally {
                 if (!isActive) trace.event("Launch: cancelled")
                 if (requestToken == token) {
@@ -308,14 +307,21 @@ fun DetailsRoute(
         onRestart = { playbackRow?.let { handleOpenTorrServe(it.rowId, it.url, true) } },
     )
 
-    if (isTorrServeBusy) {
+    val failed = failure
+    if (isTorrServeBusy || failed != null) {
+        val rowId = failed?.rowId ?: activeTorrServeRowId
         PlaybackLoadingDialog(
             stats = stats,
             waitingForTail = waitingForTail,
             details = state.details,
             percent = percent,
-            quality = supportedTorrentRows.find { it.rowId == activeTorrServeRowId }?.label,
-            onCancel = { inFlightJob?.cancel() },
+            quality = supportedTorrentRows.find { it.rowId == rowId }?.label,
+            error = failed?.let {
+                PlaybackError(it.reason) { handleOpenTorrServe(it.rowId, it.url, it.restart) }
+            },
+            onCancel = {
+                if (failed == null) inFlightJob?.cancel() else failure = null
+            },
         )
     }
 }
