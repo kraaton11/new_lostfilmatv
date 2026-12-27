@@ -145,7 +145,7 @@ class PlaybackPreferencesStore internal constructor(
     suspend fun writeRememberPosition(value: Boolean): Result<Unit> =
         prefs.update { this[KEY_POSITION] = value }
 
-    fun readAutoNext(): Boolean = prefs.peekSnapshot()?.get(KEY_AUTO_NEXT) ?: false
+    fun readAutoNext(): Boolean = prefs.peekSnapshot()?.get(KEY_AUTO_NEXT) ?: true
 
     suspend fun writeAutoNext(value: Boolean): Result<Unit> =
         prefs.update { this[KEY_AUTO_NEXT] = value }

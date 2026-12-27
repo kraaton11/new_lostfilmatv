@@ -20,7 +20,7 @@ data class SettingsUiState(
     val isHomeSeriesEnabled: Boolean = true,
     val isHomeMenuLabelsEnabled: Boolean = true,
     val isHomeMenuAutoHideEnabled: Boolean = false,
-    val autoNext: Boolean = false,
+    val autoNext: Boolean = true,
     val rememberPosition: Boolean = true,
     val syncPosition: Boolean = false,
     val saveTorrents: Boolean = true,
