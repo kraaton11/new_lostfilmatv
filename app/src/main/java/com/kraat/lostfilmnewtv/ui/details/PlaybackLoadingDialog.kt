@@ -50,6 +50,7 @@ import coil3.request.ImageRequest
 import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.data.model.ReleaseDetails
 import com.kraat.lostfilmnewtv.data.network.EPISODE_POSTER_SEASON
+import com.kraat.lostfilmnewtv.data.network.IS_BACKDROP
 import com.kraat.lostfilmnewtv.platform.torrserve.StreamProgress
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeOpenResult
 import com.kraat.lostfilmnewtv.ui.components.PosterImage
@@ -113,7 +114,9 @@ private fun LoadingBackdrop(url: String?) {
             colors.isAmoled -> null
             colors.usesVelvetBackdrop -> R.drawable.red_velvet_backdrop
             url == null -> null
-            else -> ImageRequest.Builder(context).data(url).size(1280, 720).build()
+            else -> ImageRequest.Builder(context).data(url).size(1280, 720)
+                .apply { extras.set(IS_BACKDROP, true) }
+                .build()
         }
     }
     Box(Modifier.fillMaxSize().background(colors.backgroundPrimary)) {

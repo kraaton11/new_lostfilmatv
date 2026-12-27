@@ -11,6 +11,7 @@ import coil3.network.NetworkFetcher
 import coil3.network.okhttp.asNetworkClient
 import com.kraat.lostfilmnewtv.data.db.LostFilmDatabase
 import com.kraat.lostfilmnewtv.data.mirror.LostFilmBaseUrl
+import com.kraat.lostfilmnewtv.data.network.ArtworkNetworkClient
 import com.kraat.lostfilmnewtv.data.network.LostFilmPortraitInterceptor
 import com.kraat.lostfilmnewtv.playback.PlaybackPreferencesStore
 import com.kraat.lostfilmnewtv.ui.settings.LastCrash
@@ -80,7 +81,7 @@ class LostFilmApplication :
             .components {
                 add(
                     NetworkFetcher.Factory(
-                        networkClient = { okHttpClient.get().asNetworkClient() },
+                        networkClient = { ArtworkNetworkClient(okHttpClient.get().asNetworkClient()) },
                     ),
                 )
                 add(LostFilmPortraitInterceptor { lostFilmMirror.get() })

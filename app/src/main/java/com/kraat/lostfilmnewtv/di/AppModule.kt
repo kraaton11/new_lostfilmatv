@@ -7,6 +7,7 @@ import com.kraat.lostfilmnewtv.BuildConfig
 import com.kraat.lostfilmnewtv.data.auth.EncryptedSessionStore
 import com.kraat.lostfilmnewtv.data.db.ReleaseDao
 import com.kraat.lostfilmnewtv.data.mirror.LostFilmBaseUrl
+import com.kraat.lostfilmnewtv.data.network.RequestDemand
 import com.kraat.lostfilmnewtv.data.parser.hasLegacyArtwork
 import com.kraat.lostfilmnewtv.data.repository.DetailsResult
 import com.kraat.lostfilmnewtv.data.repository.FavoritesRepository
@@ -40,6 +41,7 @@ import dagger.hilt.components.SingletonComponent
 import javax.inject.Qualifier
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.last
+import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 
 @Qualifier
@@ -149,9 +151,13 @@ object AppModule {
         releaseDao = releaseDao,
         mirror = mirror,
         loadMovieDetails = { url ->
-            (repository.loadMovieDetailsPreview(url) as? DetailsResult.Success)?.details
+            withContext(RequestDemand.background) {
+                (repository.loadMovieDetailsPreview(url) as? DetailsResult.Success)?.details
+            }
         },
-        loadFavoriteReleases = { favoritesRepository.observeFavoriteReleases().last() },
+        loadFavoriteReleases = {
+            withContext(RequestDemand.background) { favoritesRepository.observeFavoriteReleases().last() }
+        },
     )
 
     @Provides
@@ -189,7 +195,9 @@ object AppModule {
         readMode = playbackPreferencesStore::readAndroidTvChannelMode,
         readSession = sessionStore::read,
         isSessionExpired = sessionStore::isExpired,
-        refreshFirstPage = { repository.loadPage(pageNumber = 1) },
+        refreshFirstPage = {
+            withContext(RequestDemand.background) { repository.loadPage(pageNumber = 1) }
+        },
         syncChannel = homeChannelSyncManager::syncNow,
         readFirstPageFetchedAt = {
             releaseDao.getPageMetadata(pageNumber = 1)?.fetchedAt?.takeUnless {
