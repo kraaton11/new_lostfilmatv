@@ -6,7 +6,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
@@ -44,6 +43,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -51,8 +51,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kraat.lostfilmnewtv.R
-import com.kraat.lostfilmnewtv.ui.theme.FocusBackground
-import com.kraat.lostfilmnewtv.ui.theme.FocusBorder
 import com.kraat.lostfilmnewtv.ui.theme.HomeAccentGold
 import com.kraat.lostfilmnewtv.ui.theme.HomePanelBorder
 import com.kraat.lostfilmnewtv.ui.theme.HomeTextMuted
@@ -61,24 +59,25 @@ import com.kraat.lostfilmnewtv.ui.theme.LostFilmFocus
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmShapes
 import com.kraat.lostfilmnewtv.ui.theme.logoBitmap
 
+private const val MENU_ICON_SCALE = 1.15f
+
 @Composable
 private fun menuForeground(expanded: Boolean, focused: Boolean, active: Boolean): Color {
     val colors = LocalLostFilmColors.current
     return when {
-        !expanded -> if (active || focused) colors.accentGlow else colors.textMuted
         focused -> colors.onAccent
+        !expanded -> if (active) colors.accentGlow else colors.textMuted
         active -> colors.accent
         else -> colors.textPrimary.copy(alpha = 0.90f)
     }
 }
 
 @Composable
-private fun Modifier.menuFocus(focused: Boolean, expanded: Boolean): Modifier = when {
-    !focused -> this
-    expanded -> background(HomeAccentGold, LostFilmShapes.Small)
-    else -> background(FocusBackground, LostFilmShapes.Medium)
-        .border(LostFilmFocus.Width, FocusBorder, LostFilmShapes.Medium)
-}
+private fun Modifier.menuFocus(focused: Boolean): Modifier =
+    if (focused) background(HomeAccentGold, LostFilmShapes.Small) else this
+
+private fun menuIconScale(expanded: Boolean, focused: Boolean) =
+    if (expanded || focused) MENU_ICON_SCALE else 1f
 
 @Composable
 internal fun HomeMenuLogo(showLabels: Boolean) {
@@ -227,7 +226,10 @@ internal fun HomeModeSegmentButton(
     Box(
         modifier = modifier
             .height(MenuButtonHeight)
-            .semantics { this.selected = selected }
+            .semantics {
+                this.selected = selected
+                if (!showLabel) contentDescription = label
+            }
             .testTag(if (selected) "home-mode-toggle" else "home-mode-${mode.storageValue}")
             .focusRequester(focusRequester)
             .focusProperties {
@@ -260,7 +262,7 @@ internal fun HomeModeSegmentButton(
             .graphicsLayer {
                 scaleY = scale
             }
-            .menuFocus(showFocusedStyle, showLabel)
+            .menuFocus(showFocusedStyle)
             .onFocusChanged {
                 onFocusChange(it.isFocused)
                 if (it.isFocused) onInteraction()
@@ -279,7 +281,7 @@ internal fun HomeModeSegmentButton(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(Modifier.scale(if (showLabel) 1.15f else 1f)) {
+            Box(Modifier.scale(menuIconScale(showLabel, showFocusedStyle))) {
                 HeaderModeIcon(mode = mode, color = contentColor)
             }
             if (showLabel) {
@@ -374,11 +376,12 @@ internal fun HomeHeaderActionButton(
                 },
             )
             .height(if (compact) 38.dp else MenuButtonHeight)
+            .semantics { if (!showLabel) contentDescription = label }
             .widthIn(min = minWidth)
             .graphicsLayer {
                 scaleY = scale
             }
-            .menuFocus(showFocusedStyle, showLabel)
+            .menuFocus(showFocusedStyle)
             .onFocusChanged {
                 isFocused = it.isFocused
                 if (it.isFocused) {
@@ -404,7 +407,7 @@ internal fun HomeHeaderActionButton(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             leadingIcon?.let { icon ->
-                Box(Modifier.scale(if (showLabel) 1.15f else 1f)) {
+                Box(Modifier.scale(menuIconScale(showLabel, showFocusedStyle))) {
                     HeaderVectorIcon(icon = icon, color = textColor)
                 }
             }

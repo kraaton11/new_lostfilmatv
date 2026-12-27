@@ -144,8 +144,8 @@ internal fun HomeScreenSettingsSection(
                     },
             )
             SettingsRowButton(
-                title = stringResource(R.string.settings_home_auto_collapse_title),
-                description = stringResource(R.string.settings_home_auto_collapse_desc),
+                title = stringResource(R.string.settings_home_compact_menu_title),
+                description = stringResource(R.string.settings_home_compact_menu_desc),
                 value = "",
                 toggle = true,
                 onClick = {

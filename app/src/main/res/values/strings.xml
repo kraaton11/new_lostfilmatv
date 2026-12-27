@@ -310,8 +310,8 @@
     <string name="settings_home_favorites_view_title">Вид избранного</string>
     <string name="settings_home_movies_title">Фильмы</string>
     <string name="settings_home_series_title">Сериалы</string>
-    <string name="settings_home_auto_collapse_title">Автосворачивание меню</string>
-    <string name="settings_home_auto_collapse_desc">Боковое меню сворачивается до иконок, когда фокус уходит с него.</string>
+    <string name="settings_home_compact_menu_title">Компактное меню</string>
+    <string name="settings_home_compact_menu_desc">Показывать только иконки без названий пунктов меню.</string>
     <string name="settings_marking_auto_short">авто-отметка</string>
     <string name="settings_marking_manual_short">ручная отметка</string>
     <string name="settings_group_app">ПРИЛОЖЕНИЕ</string>

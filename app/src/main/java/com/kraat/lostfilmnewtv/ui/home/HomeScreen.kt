@@ -205,8 +205,7 @@ fun HomeScreen(
     var cardMenuTarget by remember { mutableStateOf<CardMenuOrigin?>(null) }
     var statusReturnRequester by remember(activeRailId) { mutableStateOf<FocusRequester?>(null) }
     var isHomeMenuFocused by rememberSaveable { mutableStateOf(true) }
-    val shouldShowHomeMenuLabels = state.isHomeMenuLabelsEnabled || isHomeMenuFocused
-    val menuWidth = if (shouldShowHomeMenuLabels) ExpandedMenuWidth else CollapsedMenuWidth
+    val menuWidth = if (state.isHomeMenuLabelsEnabled) ExpandedMenuWidth else CollapsedMenuWidth
     val menuGap = 26.dp
     val startInset = 22.dp
     val endInset = 10.dp
@@ -587,7 +586,7 @@ fun HomeScreen(
             ),
     ) {
         HomeSelectionBackdrop(
-            expandedMenu = shouldShowHomeMenuLabels,
+            expandedMenu = state.isHomeMenuLabelsEnabled,
             selection = selection,
             actions = actions,
             prefetchSeries = (isSeriesCatalog || isFavoriteSeries) &&
@@ -687,8 +686,7 @@ fun HomeScreen(
                 } else {
                     contentFocusTarget
                 },
-                showLabels = shouldShowHomeMenuLabels,
-                menuLabelsEnabled = state.isHomeMenuLabelsEnabled,
+                showLabels = state.isHomeMenuLabelsEnabled,
                 onHomeMenuLabelsVisibilitySelected = actions.onHomeMenuLabelsVisibilitySelected,
                 isVisualFocusEnabled = !isSwitchingModeFromRail && !isContentRailFocused,
                 modeSegmentsFocusable = !(loading && reload != null),

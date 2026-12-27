@@ -59,7 +59,6 @@ fun HomeHeader(
     menuLabelsFocusRequester: FocusRequester,
     downTarget: FocusRequester?,
     showLabels: Boolean,
-    menuLabelsEnabled: Boolean = showLabels,
     onHomeMenuLabelsVisibilitySelected: (Boolean) -> Unit,
     isVisualFocusEnabled: Boolean = true,
     modifier: Modifier = Modifier,
@@ -385,17 +384,17 @@ fun HomeHeader(
             )
             HomeHeaderActionButton(
                 label = stringResource(
-                    if (menuLabelsEnabled) R.string.home_nav_collapse else R.string.home_nav_expand,
+                    if (showLabels) R.string.home_nav_collapse else R.string.home_nav_expand,
                 ),
                 subtitle = "",
-                leadingIcon = if (menuLabelsEnabled) {
+                leadingIcon = if (showLabels) {
                     HeaderActionIcon.MenuCollapse
                 } else {
                     HeaderActionIcon.MenuExpand
                 },
                 onClick = {
                     onHeaderInteraction()
-                    onHomeMenuLabelsVisibilitySelected(!menuLabelsEnabled)
+                    onHomeMenuLabelsVisibilitySelected(!showLabels)
                 },
                 onLongClick = {},
                 onInteraction = onHeaderInteraction,

@@ -173,7 +173,7 @@ class HomeScreenTest {
     }
 
     @Test
-    fun backAfterReleaseFilterChange_expandsCollapsedMenuOnFirstPress() {
+    fun backAfterReleaseFilterChange_focusesCompactMenuOnFirstPress() {
         val initial = seededState()
         val items = listOf(initial.items.first(), initial.items.last().copy(isWatched = true))
         var state by mutableStateOf(
@@ -212,13 +212,13 @@ class HomeScreenTest {
             keyDown(Key.Back)
             keyUp(Key.Back)
         }
-        composeRule.onNodeWithTag("home-mode-toggle").assertIsFocused()
-        label.assertIsDisplayed()
-        composeRule.onNodeWithText("Новые").assertIsDisplayed()
+        composeRule.onNodeWithTag("home-mode-toggle").assertIsDisplayed().assertIsFocused()
+        label.assertDoesNotExist()
+        composeRule.onNodeWithText("Новые").assertDoesNotExist()
     }
 
     @Test
-    fun emptyFilter_leftExpandsMenuOnFirstPress() {
+    fun emptyFilter_leftFocusesCompactMenuOnFirstPress() {
         var state by mutableStateOf(
             seededState().copy(isHomeMenuLabelsEnabled = false).updateMode(HomeFeedMode.AllNew) {
                 it.copy(hasNextPage = false)
@@ -240,8 +240,8 @@ class HomeScreenTest {
         composeRule.onNodeWithText("Нет просмотренных релизов").assertIsDisplayed()
         composeRule.onNodeWithText("Расписание").assertDoesNotExist()
         pressRemoteKey(KeyEvent.KEYCODE_DPAD_LEFT)
-        composeRule.onNodeWithTag("home-mode-toggle").assertIsFocused()
-        composeRule.onNodeWithText("Расписание").assertIsDisplayed()
+        composeRule.onNodeWithTag("home-mode-toggle").assertIsDisplayed().assertIsFocused()
+        composeRule.onNodeWithText("Расписание").assertDoesNotExist()
     }
 
     @Test
@@ -283,7 +283,7 @@ class HomeScreenTest {
                 KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_PROG_BLUE),
             )
         }
-        composeRule.onNodeWithText("Показать меню").assertDoesNotExist()
+        composeRule.onNodeWithText("Расписание").assertDoesNotExist()
 
         composeRule.runOnIdle {
             assertEquals(CatalogSort.Rating, state.modeData(HomeFeedMode.Movies).catalogSort)
@@ -294,7 +294,7 @@ class HomeScreenTest {
         composeRule.onNodeWithTag(
             posterTag(HOME_RAIL_MOVIES, rankedMovie.detailsUrl),
         ).assertIsFocused()
-        composeRule.onNodeWithText("Показать меню").assertDoesNotExist()
+        composeRule.onNodeWithText("Расписание").assertDoesNotExist()
     }
 
     @Test
@@ -440,7 +440,7 @@ class HomeScreenTest {
                 keyUp(Key.DirectionDown)
             }
             favorite.assertIsFocused()
-            composeRule.onNodeWithText("Показать меню").assertDoesNotExist()
+            composeRule.onNodeWithText("Расписание").assertDoesNotExist()
             favorite.performKeyInput {
                 keyDown(Key.DirectionUp)
                 keyUp(Key.DirectionUp)

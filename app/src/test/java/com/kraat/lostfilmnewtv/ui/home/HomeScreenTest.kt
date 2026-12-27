@@ -7,6 +7,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PixelMap
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.input.key.Key
@@ -22,6 +24,7 @@ import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -57,6 +60,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "ru")
@@ -447,7 +451,8 @@ class HomeScreenTest {
         composeRule.onNodeWithTag("home-action-schedule").assertIsFocused()
             .performKeyInput { pressKey(Key.DirectionDown) }
         signIn.assertIsFocused()
-        composeRule.onNodeWithText("Войти").assertExists()
+        composeRule.onNodeWithText("Войти").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Войти").assertExists()
         signIn.performKeyInput { pressKey(Key.DirectionDown) }
         composeRule.onNodeWithTag("home-action-search").assertIsFocused()
             .performKeyInput { pressKey(Key.DirectionUp) }
@@ -753,6 +758,16 @@ class HomeScreenTest {
         // home-mode-toggle; на исправленном коде эффекта нет.
         composeRule.mainClock.autoAdvance = false
 
+        showHomeHeader { true }
+
+        // Продвигаем ровно один кадр, чтобы LaunchedEffect(Unit) сработал.
+        composeRule.mainClock.advanceTimeByFrame()
+
+        // На дефектном коде home-mode-toggle будет сфокусирован — тест упадёт.
+        composeRule.onNodeWithTag("home-mode-toggle").assertIsNotFocused()
+    }
+
+    private fun showHomeHeader(showLabels: () -> Boolean) {
         val modeRequesters = HomeFeedMode.entries.associateWith { FocusRequester() }
 
         composeRule.setContent {
@@ -782,19 +797,12 @@ class HomeScreenTest {
                     settingsFocusRequester = remember { FocusRequester() },
                     menuLabelsFocusRequester = remember { FocusRequester() },
                     downTarget = null,
-                    showLabels = true,
-                    menuLabelsEnabled = true,
+                    showLabels = showLabels(),
                     onHomeMenuLabelsVisibilitySelected = {},
                     isVisualFocusEnabled = true,
                 )
             }
         }
-
-        // Продвигаем ровно один кадр, чтобы LaunchedEffect(Unit) сработал.
-        composeRule.mainClock.advanceTimeByFrame()
-
-        // На дефектном коде home-mode-toggle будет сфокусирован — тест упадёт.
-        composeRule.onNodeWithTag("home-mode-toggle").assertIsNotFocused()
     }
 
     @Test
@@ -929,28 +937,96 @@ class HomeScreenTest {
     }
 
     @Test
-    fun homeScreen_expandsHiddenMenuOnlyWhileMenuHasFocus() {
+    @Config(qualifiers = "ru-w960dp-h540dp-land-mdpi")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun focusedMenuButtonsKeepTheirFillAndIconSizeInCompactMode() {
+        var showLabels by mutableStateOf(true)
+        showHomeHeader { showLabels }
+
+        fun focusedButton(tag: String): PixelMap {
+            val button = composeRule.onNodeWithTag(tag)
+            button.performSemanticsAction(SemanticsActions.RequestFocus)
+            return button.assertIsFocused().captureToImage().toPixelMap()
+        }
+
+        val expanded = listOf(
+            "home-mode-toggle",
+            "home-mode-favorites",
+            "home-mode-movies",
+            "home-mode-series",
+            "home-action-schedule",
+            "home-action-history",
+            "home-action-search",
+            "home-action-settings",
+        ).associateWith(::focusedButton)
+        composeRule.runOnIdle { showLabels = false }
+        for ((tag, wide) in expanded) {
+            val compact = focusedButton(tag)
+            val mid = wide.height / 2
+            assertEquals(tag, wide[1, mid], compact[1, mid])
+            assertEquals(tag, wide[2, 4], compact[2, 4])
+            // При mdpi центр иконки в широком меню отстоит от края на 14 + 24 / 2 пикселей.
+            for (y in mid - 14 until mid + 14) {
+                for (x in -14 until 14) {
+                    assertEquals("$tag ($x, $y)", wide[26 + x, y], compact[compact.width / 2 + x, y])
+                }
+            }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "ru-w960dp-h540dp-land")
+    fun homeScreen_menuWidthChangesOnlyWhenToggled() {
+        var state by mutableStateOf(seededState().copy(isHomeMenuLabelsEnabled = false))
         composeRule.setContent {
             LostFilmTheme {
                 HomeScreen(
-                    state = seededState().copy(isHomeMenuLabelsEnabled = false),
+                    state = state,
+                    actions = HomeActions(
+                        onHomeMenuLabelsVisibilitySelected = { enabled ->
+                            state = state.copy(isHomeMenuLabelsEnabled = enabled)
+                        },
+                    ),
                 )
             }
         }
 
-        composeRule.onNodeWithTag("home-action-schedule")
-            .performSemanticsAction(SemanticsActions.RequestFocus)
-        composeRule.waitForIdle()
+        val poster = composeRule.onNodeWithTag(posterTag(FIRST_DETAILS_URL))
+        val mode = composeRule.onNodeWithTag("home-mode-toggle")
+        val toggle = composeRule.onNodeWithTag("home-action-menu-labels")
+        val label = composeRule.onNodeWithText("Расписание")
+        val wordmark = composeRule.onNodeWithContentDescription("LOSTFILM")
+        fun menuWidth() = composeRule.onNodeWithTag("home-mode-control").fetchSemanticsNode().size.width
 
-        composeRule.onNodeWithText("Расписание").assertExists()
-        composeRule.onNodeWithContentDescription("LOSTFILM").assertExists()
+        poster.assertIsFocused()
+        val compactWidth = menuWidth()
+        label.assertDoesNotExist()
 
-        composeRule.onNodeWithTag(posterTag(FIRST_DETAILS_URL))
-            .performSemanticsAction(SemanticsActions.RequestFocus)
-        composeRule.waitForIdle()
+        poster.performKeyInput { pressKey(Key.Back) }
+        mode.assertIsFocused()
+        label.assertDoesNotExist()
+        wordmark.assertDoesNotExist()
+        assertEquals(compactWidth, menuWidth())
+        composeRule.onNodeWithContentDescription("Новые").assertIsFocused()
 
-        assertEquals(0, composeRule.onAllNodesWithText("Расписание").fetchSemanticsNodes().size)
-        composeRule.onNodeWithContentDescription("LOSTFILM").assertDoesNotExist()
+        mode.performKeyInput { pressKey(Key.DirectionUp) }
+        toggle.assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
+        label.assertExists()
+        wordmark.assertExists()
+        val expandedWidth = menuWidth()
+        assertTrue(expandedWidth > compactWidth)
+
+        toggle.assertIsFocused().performKeyInput { pressKey(Key.DirectionRight) }
+        poster.assertIsFocused()
+        label.assertExists()
+        assertEquals(expandedWidth, menuWidth())
+
+        poster.performKeyInput { pressKey(Key.DirectionLeft) }
+        mode.assertIsFocused().performKeyInput { pressKey(Key.DirectionUp) }
+        toggle.assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
+        toggle.assertIsFocused()
+        label.assertDoesNotExist()
+        assertEquals(compactWidth, menuWidth())
     }
 
     @Test

@@ -165,9 +165,9 @@ class HomeFilterFocusTest {
             )
         }
         focus("after Back")
-        compose.onNodeWithTag("home-mode-toggle").assertIsFocused()
-        compose.onNodeWithText("Новые").assertIsDisplayed()
-        label.assertIsDisplayed()
+        compose.onNodeWithTag("home-mode-toggle").assertIsDisplayed().assertIsFocused()
+        compose.onNodeWithText("Новые").assertDoesNotExist()
+        label.assertDoesNotExist()
     }
 
     private fun checkLateFocus() {

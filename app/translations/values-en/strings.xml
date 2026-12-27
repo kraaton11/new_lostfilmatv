@@ -236,8 +236,8 @@
     <string name="settings_home_favorites_view_title">Favorites view</string>
     <string name="settings_home_movies_title">Movies</string>
     <string name="settings_home_series_title">Series</string>
-    <string name="settings_home_auto_collapse_title">Auto-collapse menu</string>
-    <string name="settings_home_auto_collapse_desc">The side menu collapses to icons when focus leaves it.</string>
+    <string name="settings_home_compact_menu_title">Compact menu</string>
+    <string name="settings_home_compact_menu_desc">Show only icons in the side menu, without labels.</string>
     <string name="settings_marking_auto_short">auto mark</string>
     <string name="settings_marking_manual_short">manual mark</string>
     <string name="settings_group_app">APPLICATION</string>
