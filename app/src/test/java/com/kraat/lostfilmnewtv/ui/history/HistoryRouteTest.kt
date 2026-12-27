@@ -1,37 +1,159 @@
 package com.kraat.lostfilmnewtv.ui.history
 
 import android.content.Context
+import android.view.KeyEvent
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.pressKey
 import androidx.test.core.app.ApplicationProvider
+import com.kraat.lostfilmnewtv.data.model.WatchHistoryFilter
 import com.kraat.lostfilmnewtv.data.repository.EpisodeWatchedChange
 import com.kraat.lostfilmnewtv.playback.PlaybackPreferencesStore
+import com.kraat.lostfilmnewtv.ui.components.PosterCardSize
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmTheme
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "ru")
 class HistoryRouteTest {
     @get:Rule
     val composeRule = createComposeRule()
+
+    @Test
+    @Config(qualifiers = "ru-w960dp-h540dp-land-hdpi")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun previewKeepsCatalogPosterProportionsWhenTitleWraps() {
+        val longTitle = "Очень длинное название сериала, которое занимает несколько строк"
+        val repository = FakeHistoryRepository {
+            listOf(
+                historyEntry("Первый"),
+                historyEntry(longTitle, watchedCount = 5).copy(titleEn = "Original title"),
+            )
+        }
+        val model = HistoryViewModel(repository, createStore(), Dispatchers.Unconfined)
+        composeRule.setContent {
+            LostFilmTheme { HistoryRoute(true, {}, {}, model) }
+        }
+
+        fun posterBounds() = composeRule.onNodeWithTag("history-preview-poster")
+            .assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+
+        val initial = posterBounds()
+        val ratio = PosterCardSize.width / PosterCardSize.height
+        assertEquals(initial.height * ratio, initial.width, 1f)
+        row("Первый").assertIsFocused().performKeyInput { pressKey(Key.DirectionDown) }
+        row(longTitle).assertIsFocused()
+        assertEquals(initial, posterBounds())
+        val title = composeRule.onNode(hasText(longTitle) and !hasClickAction())
+            .assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        assertTrue(title.top >= initial.bottom)
+        composeRule.onNodeWithText("50%").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "ru-w960dp-h540dp-land-hdpi")
+    fun previewFollowsRemoteFocusAndShowsWatchedEpisodes() {
+        val repository = FakeHistoryRepository {
+            listOf(
+                historyEntry("Сверхъестественное", watchedCount = 120, totalCount = 327)
+                    .copy(titleEn = "Supernatural"),
+                historyEntry("Во все тяжкие", watchedCount = 62, totalCount = 62),
+            )
+        }
+        val model = HistoryViewModel(repository, createStore(), Dispatchers.Unconfined)
+        composeRule.setContent {
+            LostFilmTheme { HistoryRoute(true, {}, {}, model) }
+        }
+
+        composeRule.onNodeWithText("37%").assertIsDisplayed()
+        composeRule.onNodeWithText("Просмотрено 120 из 327").assertIsDisplayed()
+        composeRule.onNode(hasText("Supernatural") and !hasClickAction()).assertIsDisplayed()
+        row("Сверхъестественное").assertIsFocused().performKeyInput { pressKey(Key.DirectionDown) }
+
+        row("Во все тяжкие").assertIsFocused()
+        composeRule.onNodeWithText("100%").assertIsDisplayed()
+        composeRule.onNodeWithText("Просмотрено 62 из 62").assertIsDisplayed()
+        composeRule.onNodeWithText("37%").assertDoesNotExist()
+        composeRule.onNode(hasText("✓") and hasText("62 / 62")).assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "ru-w960dp-h540dp-land-hdpi")
+    fun colorKeyWithEmptyResultsMovesFocusToSelectedFilter() {
+        val repository = FakeHistoryRepository { filter ->
+            if (filter == WatchHistoryFilter.All) listOf(historyEntry("Сериал")) else emptyList()
+        }
+        val model = HistoryViewModel(repository, createStore(), Dispatchers.Unconfined)
+        composeRule.setContent {
+            LostFilmTheme { HistoryRoute(true, {}, {}, model) }
+        }
+
+        row("Сериал").assertIsFocused().performKeyInput {
+            pressKey(Key(KeyEvent.KEYCODE_PROG_GREEN))
+        }
+        composeRule.onNodeWithText("Избранные").assertIsSelected().assertIsFocused()
+        composeRule.onNodeWithText("История просмотра пока пуста").assertIsDisplayed()
+        composeRule.onNodeWithText("Просмотрено 1 из 10").assertDoesNotExist()
+        composeRule.onNodeWithText("Избранные").performKeyInput {
+            pressKey(Key.DirectionLeft)
+            pressKey(Key.DirectionCenter)
+        }
+        row("Сериал").assertIsFocused()
+        composeRule.onNodeWithText("Все").assertIsSelected()
+    }
+
+    @Test
+    @Config(qualifiers = "ru-w960dp-h540dp-land-hdpi")
+    fun openingSeriesRestoresPreviewAndFocusOnReturn() {
+        val longTitle = "Очень длинное название сериала, которое занимает несколько строк"
+        val repository = FakeHistoryRepository {
+            listOf(historyEntry("Первый"), historyEntry(longTitle, "/series/2", watchedCount = 5))
+        }
+        val model = HistoryViewModel(repository, createStore(), Dispatchers.Unconfined)
+        val restoration = StateRestorationTester(composeRule)
+        var opened = ""
+        restoration.setContent {
+            LostFilmTheme { HistoryRoute(true, {}, { opened = it }, model) }
+        }
+
+        composeRule.onNodeWithContentDescription("LOSTFILM").assertIsDisplayed()
+        row("Первый").assertIsFocused().performKeyInput { pressKey(Key.DirectionUp) }
+        composeRule.onNodeWithText("Все").assertIsFocused().performKeyInput {
+            pressKey(Key.DirectionDown)
+        }
+        row("Первый").assertIsFocused().performKeyInput { pressKey(Key.DirectionDown) }
+        row(longTitle).assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
+        composeRule.runOnIdle { assertEquals("/series/2", opened) }
+        restoration.emulateSavedInstanceStateRestore()
+        row(longTitle).assertIsFocused()
+        composeRule.onNodeWithText("50%").assertIsDisplayed()
+    }
 
     @Test
     fun retryReplacesLoadErrorWithEmptyHistory() {
