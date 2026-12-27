@@ -127,6 +127,12 @@ class PlaybackPreferencesStore internal constructor(
     suspend fun writeHomeMenuLabelsEnabled(value: Boolean): Result<Unit> =
         prefs.update { this[KEY_HOME_MENU_LABELS_ENABLED] = value }
 
+    fun readHomeMenuAutoHideEnabled(): Boolean =
+        prefs.peekSnapshot()?.get(KEY_HOME_MENU_AUTO_HIDE_ENABLED) ?: false
+
+    suspend fun writeHomeMenuAutoHideEnabled(value: Boolean): Result<Unit> =
+        prefs.update { this[KEY_HOME_MENU_AUTO_HIDE_ENABLED] = value }
+
     @Volatile
     internal var syncPosition = false
 
@@ -365,6 +371,7 @@ class PlaybackPreferencesStore internal constructor(
         val KEY_HOME_MOVIES_ENABLED = booleanPreferencesKey("home_movies_enabled")
         val KEY_HOME_SERIES_ENABLED = booleanPreferencesKey("home_series_enabled")
         val KEY_HOME_MENU_LABELS_ENABLED = booleanPreferencesKey("home_menu_labels_enabled")
+        val KEY_HOME_MENU_AUTO_HIDE_ENABLED = booleanPreferencesKey("home_menu_auto_hide_enabled")
         val KEY_HOME_SELECTED_FEED_MODE = stringPreferencesKey("home_selected_feed_mode")
         val KEY_POSITION = booleanPreferencesKey("remember_position")
         val KEY_AUTO_NEXT = booleanPreferencesKey("vimu_auto_next")

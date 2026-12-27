@@ -720,6 +720,7 @@ class SettingsScreenTest {
     @Test
     fun settingsScreen_homeScreenSection_showsShowState_whenEnabled() {
         val keepMenuExpanded = mutableStateOf(true)
+        val hideMenu = mutableStateOf(false)
         composeRule.setContent {
             LostFilmTheme {
                 SettingsScreen(
@@ -729,6 +730,7 @@ class SettingsScreenTest {
                         channelMode = AndroidTvChannelMode.ALL_NEW,
                         isHomeFavoritesRailEnabled = true,
                         isHomeMenuLabelsEnabled = keepMenuExpanded.value,
+                        isHomeMenuAutoHideEnabled = hideMenu.value,
                         installedVersionText = "0.1.0",
                         latestVersionText = null,
                         statusText = null,
@@ -741,6 +743,7 @@ class SettingsScreenTest {
                         onChannelModeSelected = {},
                         onHomeFavoritesRailVisibilitySelected = {},
                         onHomeMenuLabelsVisibilitySelected = { keepMenuExpanded.value = it },
+                        onToggleHomeMenuAutoHide = { hideMenu.value = !hideMenu.value },
                         onCheckForUpdatesClick = {},
                         onInstallUpdateClick = {},
                     ),
@@ -761,7 +764,19 @@ class SettingsScreenTest {
         compactMenu.assertIsNotSelected()
         compactMenu.performSemanticsAction(SemanticsActions.OnClick)
         compactMenu.assertIsSelected()
+        composeRule.onNodeWithText("Скрывать меню").assertExists()
+        val autoHide = composeRule.onNodeWithTag("settings-home-menu-auto-hide-toggle")
+        compactMenu.performKeyInput { pressKey(Key.DirectionDown) }
+        autoHide.assertIsFocused().assertIsNotSelected()
+        autoHide.performKeyInput { pressKey(Key.DirectionCenter) }
+        autoHide.assertIsSelected().assertIsFocused()
+        compactMenu.assertIsSelected()
+        autoHide.performKeyInput { pressKey(Key.DirectionDown) }
         val hints = composeRule.onNodeWithTag("settings-hints-toggle")
+        hints.assertIsFocused()
+        hints.performKeyInput { pressKey(Key.DirectionUp) }
+        autoHide.assertIsFocused().performKeyInput { pressKey(Key.DirectionUp) }
+        compactMenu.assertIsFocused()
         hints.assertIsSelected()
         hints.performSemanticsAction(SemanticsActions.OnClick)
         hints.assertIsNotSelected()

@@ -3,6 +3,7 @@ package com.kraat.lostfilmnewtv.ui.home
 import com.kraat.lostfilmnewtv.playback.PlaybackPreferencesStore
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -80,6 +81,13 @@ internal class HomeLifecycleCoordinator(
     @Suppress("ReturnCount")
     internal fun onResume() {
         if (!isStarted()) return
+        // При быстром выходе из настроек запись может ещё стоять в очереди.
+        scope.launch(mainDispatcher, start = CoroutineStart.UNDISPATCHED) {
+            val autoHide = preferencesStore.withSettingsLock {
+                preferencesStore.readHomeMenuAutoHideEnabled()
+            }
+            uiState.update { it.copy(isHomeMenuAutoHideEnabled = autoHide) }
+        }
         val showFavoriteSeries = preferencesStore.readHomeFavoriteSeriesEnabled()
         if (uiState.value.showFavoriteSeries != showFavoriteSeries) {
             restartFavorites { it.copy(showFavoriteSeries = showFavoriteSeries) }

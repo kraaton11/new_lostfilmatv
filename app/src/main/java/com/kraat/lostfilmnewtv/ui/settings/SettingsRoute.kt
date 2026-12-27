@@ -93,6 +93,7 @@ fun SettingsRoute(
             onHomeMoviesVisibilitySelected = viewModel::onHomeMoviesVisibilitySelected,
             onHomeSeriesVisibilitySelected = viewModel::onHomeSeriesVisibilitySelected,
             onHomeMenuLabelsVisibilitySelected = viewModel::onHomeMenuLabelsVisibilitySelected,
+            onToggleHomeMenuAutoHide = viewModel::onToggleHomeMenuAutoHide,
             onCheckForUpdatesClick = viewModel::onCheckForUpdatesClick,
             onInstallUpdateClick = viewModel::installUpdate,
         ),

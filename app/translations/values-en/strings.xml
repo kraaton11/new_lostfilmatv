@@ -238,6 +238,8 @@
     <string name="settings_home_series_title">Series</string>
     <string name="settings_home_compact_menu_title">Compact menu</string>
     <string name="settings_home_compact_menu_desc">Show only icons in the side menu, without labels.</string>
+    <string name="settings_home_auto_hide_title">Hide menu</string>
+    <string name="settings_home_auto_hide_desc">Press Back or press Left on the first card to show the menu over the cards.</string>
     <string name="settings_marking_auto_short">auto mark</string>
     <string name="settings_marking_manual_short">manual mark</string>
     <string name="settings_group_app">APPLICATION</string>

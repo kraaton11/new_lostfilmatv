@@ -16,11 +16,13 @@ internal fun HomeScreenSettingsSection(
     isHomeMoviesEnabled: Boolean,
     isHomeSeriesEnabled: Boolean,
     isHomeMenuLabelsEnabled: Boolean,
+    isHomeMenuAutoHideEnabled: Boolean,
     onFavoriteSeriesSelected: (Boolean) -> Unit,
     onHomeFavoritesRailVisibilitySelected: (Boolean) -> Unit,
     onHomeMoviesVisibilitySelected: (Boolean) -> Unit,
     onHomeSeriesVisibilitySelected: (Boolean) -> Unit,
     onHomeMenuLabelsVisibilitySelected: (Boolean) -> Unit,
+    onToggleHomeMenuAutoHide: () -> Unit,
     railRequester: FocusRequester,
     contentRequesters: Map<String, FocusRequester>,
     onActionFocused: (SettingsFocusTarget) -> Unit,
@@ -143,6 +145,7 @@ internal fun HomeScreenSettingsSection(
                             )
                     },
             )
+            val autoHide = SettingsFocusTarget.HomeMenuAutoHideToggle
             SettingsRowButton(
                 title = stringResource(R.string.settings_home_compact_menu_title),
                 description = stringResource(R.string.settings_home_compact_menu_desc),
@@ -167,6 +170,25 @@ internal fun HomeScreenSettingsSection(
                         left = railRequester
                         up =
                             contentRequesters.getValue(SettingsFocusTarget.HomeSeriesToggle.toTag())
+                        down = contentRequesters.getValue(autoHide.toTag())
+                    },
+            )
+            SettingsRowButton(
+                title = stringResource(R.string.settings_home_auto_hide_title),
+                description = stringResource(R.string.settings_home_auto_hide_desc),
+                value = "",
+                toggle = true,
+                onClick = onToggleHomeMenuAutoHide,
+                isSelected = isHomeMenuAutoHideEnabled,
+                tag = autoHide.toTag(),
+                onFocused = { onActionFocused(autoHide) },
+                modifier = Modifier
+                    .focusRequester(contentRequesters.getValue(autoHide.toTag()))
+                    .focusProperties {
+                        left = railRequester
+                        up = contentRequesters.getValue(
+                            SettingsFocusTarget.HomeMenuLabelsToggle.toTag(),
+                        )
                         down = contentRequesters.getValue(SettingsFocusTarget.HintsToggle.toTag())
                     },
             )
@@ -185,9 +207,7 @@ internal fun HomeScreenSettingsSection(
                     .focusRequester(contentRequesters.getValue(toggle.toTag()))
                     .focusProperties {
                         left = railRequester
-                        up = contentRequesters.getValue(
-                            SettingsFocusTarget.HomeMenuLabelsToggle.toTag(),
-                        )
+                        up = contentRequesters.getValue(autoHide.toTag())
                         down = contentRequesters.getValue(SettingsFocusTarget.ChannelPicker.toTag())
                     },
             )

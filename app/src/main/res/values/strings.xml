@@ -312,6 +312,8 @@
     <string name="settings_home_series_title">Сериалы</string>
     <string name="settings_home_compact_menu_title">Компактное меню</string>
     <string name="settings_home_compact_menu_desc">Показывать только иконки без названий пунктов меню.</string>
+    <string name="settings_home_auto_hide_title">Скрывать меню</string>
+    <string name="settings_home_auto_hide_desc">Меню появляется поверх карточек при нажатии «Назад» или «Влево» на первой карточке.</string>
     <string name="settings_marking_auto_short">авто-отметка</string>
     <string name="settings_marking_manual_short">ручная отметка</string>
     <string name="settings_group_app">ПРИЛОЖЕНИЕ</string>

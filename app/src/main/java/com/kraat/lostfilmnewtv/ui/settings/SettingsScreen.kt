@@ -120,6 +120,7 @@ fun SettingsScreen(
             put(SettingsFocusTarget.HomeSeriesToggle.toTag(), FocusRequester())
             put(SettingsFocusTarget.HintsToggle.toTag(), FocusRequester())
             put(SettingsFocusTarget.HomeMenuLabelsToggle.toTag(), FocusRequester())
+            put(SettingsFocusTarget.HomeMenuAutoHideToggle.toTag(), FocusRequester())
             put(SettingsFocusTarget.TorrServePhoneAddress.toTag(), FocusRequester())
             put(SettingsFocusTarget.TorrServeConfigure.toTag(), FocusRequester())
             put(SettingsFocusTarget.TorrServeLogin.toTag(), FocusRequester())
@@ -378,6 +379,7 @@ fun SettingsScreen(
                                 isHomeMoviesEnabled = state.isHomeMoviesEnabled,
                                 isHomeSeriesEnabled = state.isHomeSeriesEnabled,
                                 isHomeMenuLabelsEnabled = state.isHomeMenuLabelsEnabled,
+                                isHomeMenuAutoHideEnabled = state.isHomeMenuAutoHideEnabled,
                                 onFavoriteSeriesSelected = actions.onFavoriteSeriesSelected,
                                 onHomeFavoritesRailVisibilitySelected =
                                 actions.onHomeFavoritesRailVisibilitySelected,
@@ -387,6 +389,7 @@ fun SettingsScreen(
                                 actions.onHomeSeriesVisibilitySelected,
                                 onHomeMenuLabelsVisibilitySelected =
                                 actions.onHomeMenuLabelsVisibilitySelected,
+                                onToggleHomeMenuAutoHide = actions.onToggleHomeMenuAutoHide,
                                 railRequester = railRequesters.getValue(SettingsSection.INTERFACE),
                                 contentRequesters = contentRequesters,
                                 onActionFocused = rememberAction,

@@ -19,6 +19,7 @@ data class SettingsUiState(
     val isHomeMoviesEnabled: Boolean = true,
     val isHomeSeriesEnabled: Boolean = true,
     val isHomeMenuLabelsEnabled: Boolean = true,
+    val isHomeMenuAutoHideEnabled: Boolean = false,
     val autoNext: Boolean = false,
     val rememberPosition: Boolean = true,
     val syncPosition: Boolean = false,

@@ -28,6 +28,35 @@ class HomeViewModelLifecycleTest {
     private val dispatcher = StandardTestDispatcher()
 
     @Test
+    fun menuAutoHideRefreshesOnReturnAndSurvivesRecreation() = runTest(dispatcher) {
+        val repository = FakeHomeLostFilmRepository(
+            pageResults = mapOf(1 to PageState.Content(1, emptyList(), false, false)),
+        )
+        val prefsName = "home-menu-auto-hide-test"
+        val home = createHomeViewModel(
+            repository, SavedStateHandle(), ioDispatcher = dispatcher, prefsName = prefsName,
+        )
+        home.onStart()
+        assertEquals(false, home.uiState.value.isHomeMenuAutoHideEnabled)
+        val store = checkNotNull(lastHomePreferencesStore)
+        store.withSettingsLock {
+            home.onResume()
+            store.writeHomeMenuAutoHideEnabled(true).getOrThrow()
+        }
+        runCurrent()
+        assertEquals(true, home.uiState.value.isHomeMenuAutoHideEnabled)
+        val recreated = createHomeViewModel(
+            repository,
+            SavedStateHandle(),
+            ioDispatcher = dispatcher,
+            prefsName = prefsName,
+            reusePreferences = true,
+        )
+        assertEquals(true, recreated.uiState.value.isHomeMenuAutoHideEnabled)
+        assertEquals(true, recreated.uiState.value.isHomeMenuLabelsEnabled)
+    }
+
+    @Test
     fun startupPrioritizesVisibleFeedAndSwitchingSkipsPreloadDelay() = runTest(dispatcher) {
         val repository = FakeHomeLostFilmRepository(
             pageResults = mapOf(1 to PageState.Content(1, emptyList(), false, false)),

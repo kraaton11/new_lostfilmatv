@@ -46,6 +46,7 @@ sealed class SettingsFocusTarget {
     data object HomeSeriesToggle : SettingsFocusTarget()
     data object HintsToggle : SettingsFocusTarget()
     data object HomeMenuLabelsToggle : SettingsFocusTarget()
+    data object HomeMenuAutoHideToggle : SettingsFocusTarget()
     data class UpdateChannel(val mode: UpdateCheckMode) : SettingsFocusTarget()
     data object CheckForUpdates : SettingsFocusTarget()
     data object InstallUpdate : SettingsFocusTarget()
@@ -96,6 +97,7 @@ fun SettingsFocusTarget.toTag(): String = when (this) {
     SettingsFocusTarget.HomeSeriesToggle -> "settings-home-series-toggle"
     SettingsFocusTarget.HintsToggle -> "settings-hints-toggle"
     SettingsFocusTarget.HomeMenuLabelsToggle -> "settings-home-menu-labels-toggle"
+    SettingsFocusTarget.HomeMenuAutoHideToggle -> "settings-home-menu-auto-hide-toggle"
     is SettingsFocusTarget.UpdateChannel -> when (mode) {
         UpdateCheckMode.MANUAL -> "settings-update-mode-manual"
         UpdateCheckMode.QUIET_CHECK -> "settings-update-mode-quiet"

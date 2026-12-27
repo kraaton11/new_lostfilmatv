@@ -48,6 +48,7 @@ class SettingsActions(
     val onHomeMoviesVisibilitySelected: (Boolean) -> Unit = {},
     val onHomeSeriesVisibilitySelected: (Boolean) -> Unit = {},
     val onHomeMenuLabelsVisibilitySelected: (Boolean) -> Unit = {},
+    val onToggleHomeMenuAutoHide: () -> Unit = {},
     val onCheckForUpdatesClick: () -> Unit,
     val onInstallUpdateClick: () -> Unit,
 )

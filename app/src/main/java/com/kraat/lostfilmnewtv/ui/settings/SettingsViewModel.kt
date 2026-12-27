@@ -189,6 +189,12 @@ class SettingsViewModel @Inject constructor(
             ) {
                 preferencesStore.readHomeMenuLabelsEnabled()
             },
+            isHomeMenuAutoHideEnabled = stored(
+                SettingsPersistKey.HOME_MENU_AUTO_HIDE,
+                isHomeMenuAutoHideEnabled,
+            ) {
+                preferencesStore.readHomeMenuAutoHideEnabled()
+            },
             autoNext = stored(SettingsPersistKey.AUTO_NEXT, autoNext) {
                 preferencesStore.readAutoNext()
             },
@@ -451,6 +457,19 @@ class SettingsViewModel @Inject constructor(
         )
     }
 
+    fun onToggleHomeMenuAutoHide() {
+        val enabled = !_uiState.value.isHomeMenuAutoHideEnabled
+        persist(
+            key = SettingsPersistKey.HOME_MENU_AUTO_HIDE,
+            write = { preferencesStore.writeHomeMenuAutoHideEnabled(enabled) },
+            apply = { _uiState.update { it.copy(isHomeMenuAutoHideEnabled = enabled) } },
+            revert = {
+                val stored = preferencesStore.readHomeMenuAutoHideEnabled()
+                _uiState.update { it.copy(isHomeMenuAutoHideEnabled = stored) }
+            },
+        )
+    }
+
     fun onToggleAutoNext() {
         val enabled = !_uiState.value.autoNext
         persist(
@@ -680,6 +699,7 @@ private enum class SettingsPersistKey {
     HOME_MOVIES,
     HOME_SERIES,
     HOME_MENU_LABELS,
+    HOME_MENU_AUTO_HIDE,
     AUTO_NEXT,
     REMEMBER_POSITION,
     SAVE_TORRENTS,

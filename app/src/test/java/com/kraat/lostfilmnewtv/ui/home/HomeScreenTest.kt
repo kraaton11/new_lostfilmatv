@@ -19,12 +19,14 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -36,6 +38,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.text.TextLayoutResult
 import com.kraat.lostfilmnewtv.data.model.MovieMetadata
@@ -972,6 +975,95 @@ class HomeScreenTest {
                 }
             }
         }
+    }
+
+    @Test
+    @Config(qualifiers = "ru-w960dp-h540dp-land")
+    fun autoHideMenuRestoresSettingsFocusAndClosesOnContinueControls() {
+        val movie = ViewingPosition("/movies/Test/", "Movie", "", null, null, 90_000, 0, false)
+        val state = seededState().copy(isHomeMenuAutoHideEnabled = true)
+        composeRule.setContent {
+            CompositionLocalProvider(LocalViewing provides ViewingList(listOf(movie))) {
+                LostFilmTheme {
+                    HomeScreen(
+                        state = state,
+                        services = HomeScreenServices(selectedNavItem = NavItem.SETTINGS),
+                    )
+                }
+            }
+        }
+
+        val settings = composeRule.onNodeWithTag("home-action-settings")
+        settings.assertIsFocused().assertIsDisplayed()
+        val resume = composeRule.onNodeWithTag("home-continue")
+        resume.performSemanticsAction(SemanticsActions.RequestFocus)
+        resume.assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
+        resume.assertIsFocused().assertIsDisplayed().performKeyInput { pressKey(Key.DirectionCenter) }
+        val filter = composeRule.onNodeWithTag("home-color-key-red")
+        filter.assertIsFocused()
+        resume.assertIsNotDisplayed()
+        filter.performKeyInput { pressKey(Key.Back) }
+        resume.assertIsFocused().assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "ru-w960dp-h540dp-land")
+    fun autoHideMenuOverlaysCardsWithoutMovingThem() {
+        var state by mutableStateOf(seededState())
+        composeRule.setContent {
+            LostFilmTheme { HomeScreen(state = state) }
+        }
+        val first = composeRule.onNodeWithTag(posterTag(FIRST_DETAILS_URL))
+        val second = composeRule.onNodeWithTag(posterTag(SECOND_DETAILS_URL))
+        val mode = composeRule.onNodeWithTag("home-mode-toggle")
+        val heading = composeRule.onNodeWithTag("home-rail-section-header")
+        fun contentLeft() = heading.fetchSemanticsNode().boundsInRoot.left
+
+        first.assertIsFocused()
+        mode.assertIsDisplayed()
+        val pinnedLeft = contentLeft()
+        composeRule.runOnIdle { state = state.copy(isHomeMenuAutoHideEnabled = true) }
+        mode.assertIsNotDisplayed()
+        first.assertIsFocused()
+        val fullWidthLeft = contentLeft()
+        assertTrue(fullWidthLeft < pinnedLeft)
+
+        first.performKeyInput { pressKey(Key.DirectionRight) }
+        second.assertIsFocused().performKeyInput { pressKey(Key.DirectionLeft) }
+        first.assertIsFocused()
+        mode.assertIsNotDisplayed()
+        val hiddenLeft = mode.fetchSemanticsNode().positionInRoot.x
+        composeRule.mainClock.autoAdvance = false
+        first.performKeyInput { pressKey(Key.DirectionLeft) }
+        composeRule.mainClock.advanceTimeBy(96)
+        val slidingLeft = mode.fetchSemanticsNode().positionInRoot.x
+        assertTrue(slidingLeft > hiddenLeft && slidingLeft < 0f)
+        assertEquals(fullWidthLeft, contentLeft(), 0f)
+        composeRule.mainClock.autoAdvance = true
+        mode.assertIsFocused().assertIsDisplayed()
+        assertTrue(mode.fetchSemanticsNode().positionInRoot.x > 0f)
+        composeRule.onNodeWithText("Расписание").assertIsDisplayed()
+        assertEquals(fullWidthLeft, contentLeft(), 0f)
+        mode.performKeyInput { pressKey(Key.DirectionRight) }
+        first.assertIsFocused()
+        mode.assertIsNotDisplayed()
+
+        composeRule.runOnIdle { state = state.copy(isHomeMenuLabelsEnabled = false) }
+        first.performKeyInput { pressKey(Key.DirectionRight) }
+        second.assertIsFocused().performKeyInput { pressKey(Key.Back) }
+        mode.assertIsFocused().assertIsDisplayed()
+        composeRule.onNodeWithText("Расписание").assertDoesNotExist()
+        assertEquals(fullWidthLeft, contentLeft(), 0f)
+        mode.performKeyInput { pressKey(Key.DirectionRight) }
+        second.assertIsFocused()
+        mode.assertIsNotDisplayed()
+        assertEquals(fullWidthLeft, contentLeft(), 0f)
+
+        second.performKeyInput { pressKey(Key.Back) }
+        mode.assertIsFocused().assertIsDisplayed()
+        composeRule.onRoot().performTouchInput { click(center) }
+        second.assertIsFocused()
+        mode.assertIsNotDisplayed()
     }
 
     @Test

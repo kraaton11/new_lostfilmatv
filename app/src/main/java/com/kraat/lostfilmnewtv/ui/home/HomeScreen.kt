@@ -2,10 +2,12 @@ package com.kraat.lostfilmnewtv.ui.home
 
 import android.view.KeyEvent
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -26,11 +28,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -206,6 +214,8 @@ fun HomeScreen(
     val menuGap = 26.dp
     val startInset = 22.dp
     val endInset = 10.dp
+    val autoHide = state.isHomeMenuAutoHideEnabled
+    val contentStart = if (autoHide) startInset else startInset + menuWidth + menuGap
 
     LaunchedEffect(services.focusStateFlow, state.selectedItemKey, activeRailId, itemKeys) {
         if (continuing) return@LaunchedEffect
@@ -494,6 +504,23 @@ fun HomeScreen(
         focusRequest = HomeFocusRequest.Direct(headerPrimaryRequester)
     }
 
+    fun backToContent(): Boolean {
+        if (contentFocusTarget == null) return false
+        if (!autoHide && !continuing) focusedItemKey = newestContentDetailsUrl
+        // Видимой карточке возвращаем фокус без прокрутки. Для другой вкладки
+        // сначала прокручиваем ленту к её сохранённой позиции.
+        val current = focusedItemKey
+        val visible = autoHide && listState.layoutInfo.visibleItemsInfo.any {
+            itemKeys.getOrNull(it.index) == current
+        }
+        focusRequest = if (visible && current != null) {
+            HomeFocusRequest.Direct(cardFocusRequesters.getValue(homeItemKey(activeRailId, current)))
+        } else {
+            HomeFocusRequest.Content()
+        }
+        return true
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -576,7 +603,7 @@ fun HomeScreen(
             ),
     ) {
         HomeSelectionBackdrop(
-            expandedMenu = state.isHomeMenuLabelsEnabled,
+            expandedMenu = !autoHide && state.isHomeMenuLabelsEnabled,
             selection = selection,
             actions = actions,
             prefetchSeries = (isSeriesCatalog || isFavoriteSeries) &&
@@ -586,17 +613,48 @@ fun HomeScreen(
             isAuthenticated = services.isAuthenticated,
         )
 
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(start = startInset, top = 22.dp, end = endInset, bottom = 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(menuGap),
-        ) {
+        Box(Modifier.fillMaxSize()) {
             BackHandler(
                 enabled = (controlsFocused || isContentRailFocused || reload != null) &&
                     canReturnToMenu,
                 onBack = ::backToMenu,
             )
+
+            val panel = if (autoHide) {
+                var menuHasFocus by remember { mutableStateOf(false) }
+                val open = menuHasFocus && canReturnToMenu &&
+                    (request == null || request is HomeFocusRequest.Direct)
+                val reveal = animateFloatAsState(
+                    targetValue = if (open) 1f else 0f,
+                    animationSpec = tween(200),
+                    label = "homeMenuSlide",
+                )
+                val dismiss = if (open) {
+                    Modifier.pointerInput(contentFocusTarget) {
+                        detectTapGestures { backToContent() }
+                    }
+                } else {
+                    Modifier
+                }
+                Box(
+                    Modifier.matchParentSize()
+                        .zIndex(1f)
+                        .drawBehind {
+                            if (reveal.value > 0f) drawRect(Color.Black, alpha = 0.35f * reveal.value)
+                        }
+                        .then(dismiss),
+                )
+                // Оставляем кнопки в дереве фокуса для перехода с первой карточки.
+                Modifier
+                    .zIndex(2f)
+                    .onFocusChanged { menuHasFocus = it.hasFocus }
+                    .focusGroup()
+                    .graphicsLayer { translationX = (reveal.value - 1f) * size.width }
+                    .background(LocalLostFilmColors.current.backgroundSurface)
+                    .padding(end = startInset)
+            } else {
+                Modifier
+            }
 
             HomeHeader(
                 onContinue = if (!hasProgress) {
@@ -633,13 +691,7 @@ fun HomeScreen(
                         isHomeMenuFocused = true
                     }
                 },
-                onBackToContent = {
-                    if (contentFocusTarget != null) {
-                        if (!continuing) focusedItemKey = newestContentDetailsUrl
-                        focusRequest = HomeFocusRequest.Content()
-                    }
-                    contentFocusTarget != null
-                },
+                onBackToContent = ::backToContent,
                 onSearchClick = actions.onSearchClick,
                 onScheduleClick = actions.onScheduleClick,
                 onAccountClick = if (services.isAuthenticated) {
@@ -680,7 +732,8 @@ fun HomeScreen(
                 onHomeMenuLabelsVisibilitySelected = actions.onHomeMenuLabelsVisibilitySelected,
                 isVisualFocusEnabled = !isSwitchingModeFromRail && !isContentRailFocused,
                 modeSegmentsFocusable = !(loading && reload != null),
-                modifier = Modifier
+                modifier = panel
+                    .padding(start = startInset, top = 22.dp, bottom = 14.dp)
                     .width(menuWidth)
                     .fillMaxHeight(),
             )
@@ -766,9 +819,8 @@ fun HomeScreen(
                     null
                 },
                 modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .padding(top = 8.dp),
+                    .fillMaxSize()
+                    .padding(start = contentStart, top = 30.dp, end = endInset, bottom = 14.dp),
             )
         }
         if (undoKey != null) {
@@ -786,7 +838,7 @@ fun HomeScreen(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .padding(
-                        start = startInset + menuWidth + menuGap,
+                        start = contentStart,
                         end = endInset,
                         bottom = 9.dp,
                     ),

@@ -5,7 +5,6 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -41,7 +40,7 @@ import com.kraat.lostfilmnewtv.ui.theme.HomeTextSecondary
 // рейл не перехватывает Up/Down — их обрабатывает стандартная навигация фокуса Compose.
 @Suppress("CyclomaticComplexMethod")
 @Composable
-internal fun RowScope.HomeContentColumn(
+internal fun HomeContentColumn(
     episodeCount: (String) -> Int,
     continueControls: @Composable () -> Unit,
     state: HomeUiState,

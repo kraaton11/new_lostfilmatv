@@ -81,6 +81,7 @@ class HomeViewModel @Inject constructor(
         isMoviesModeVisible = initialMoviesModeVisible,
         isSeriesModeVisible = initialSeriesModeVisible,
         isHomeMenuLabelsEnabled = initialHomeMenuLabelsEnabled,
+        isHomeMenuAutoHideEnabled = preferencesStore.readHomeMenuAutoHideEnabled(),
     ).copy(
         newReleaseFilter = preferencesStore.readReleaseFilter(HomeFeedMode.AllNew)
             .takeUnless { it == ReleaseWatchFilter.Favorites } ?: ReleaseWatchFilter.All,

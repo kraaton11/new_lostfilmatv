@@ -409,6 +409,30 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun menuAutoHidePersistsIndependentlyOfLabels() = runTest(dispatcher) {
+        val viewModel = createViewModel(
+            installedVersion = "1.0.0",
+            initialPlaybackQuality = PlaybackQualityPreference.Q1080,
+            initialUpdateMode = UpdateCheckMode.MANUAL,
+            savedUpdateState = MutableStateFlow(null),
+            refreshSavedUpdateState = FakeUpdateRefresher()::invoke,
+            ioDispatcher = dispatcher,
+        )
+        val store = checkNotNull(lastSettingsPreferencesStore)
+        assertEquals(false, viewModel.uiState.value.isHomeMenuAutoHideEnabled)
+        viewModel.onToggleHomeMenuAutoHide()
+        awaitStoreCondition { store.readHomeMenuAutoHideEnabled() }
+        assertEquals(true, viewModel.uiState.value.isHomeMenuAutoHideEnabled)
+        assertEquals(true, store.readHomeMenuLabelsEnabled())
+        viewModel.onHomeMenuLabelsVisibilitySelected(false)
+        awaitStoreCondition { !store.readHomeMenuLabelsEnabled() }
+        assertEquals(true, store.readHomeMenuAutoHideEnabled())
+        viewModel.onToggleHomeMenuAutoHide()
+        awaitStoreCondition { !store.readHomeMenuAutoHideEnabled() }
+        assertEquals(false, store.readHomeMenuLabelsEnabled())
+    }
+
+    @Test
     fun onHomeModeVisibilitySelected_persistsState_andNotifiesCaller() = runTest(dispatcher) {
         val viewModel = createViewModel(
             installedVersion = "1.0.0",
