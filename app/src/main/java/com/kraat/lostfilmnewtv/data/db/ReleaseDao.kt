@@ -63,13 +63,45 @@ interface ReleaseDao {
         """
         UPDATE release_details
         SET episodeOverviewRu = :overview, episodeOverviewSource = :source
-        WHERE detailsUrl = :detailsUrl
+        WHERE detailsUrl = :detailsUrl AND fetchedAt = :expectedTimestamp
+          AND episodeOverviewSource IS NOT :source
     """,
     )
-    suspend fun updateDetailsOverview(detailsUrl: String, overview: String?, source: String)
+    suspend fun updateDetailsOverview(
+        detailsUrl: String,
+        overview: String?,
+        source: String,
+        expectedTimestamp: Long,
+    ): Int
 
     @Upsert
     suspend fun upsertDetails(details: ReleaseDetailsEntity)
+
+    @Transaction
+    suspend fun savePreview(preview: ReleaseDetailsEntity, expectedTimestamp: Long?) {
+        val current = getReleaseDetails(preview.detailsUrl)
+        if (current?.fetchedAt != expectedTimestamp) return
+        if (current == null) {
+            upsertDetails(preview)
+            return
+        }
+        upsertDetails(
+            preview.copy(
+                playEpisodeId = preview.playEpisodeId ?: current.playEpisodeId,
+                torrentLinksJson = if (preview.playEpisodeId == null ||
+                    preview.playEpisodeId == current.playEpisodeId
+                ) {
+                    current.torrentLinksJson ?: preview.torrentLinksJson
+                } else {
+                    preview.torrentLinksJson
+                },
+                seriesStatusRu = preview.seriesStatusRu ?: current.seriesStatusRu,
+                favoriteTargetId = preview.favoriteTargetId ?: current.favoriteTargetId,
+                favoriteTargetKind = preview.favoriteTargetKind ?: current.favoriteTargetKind,
+                isFavorite = preview.isFavorite ?: current.isFavorite,
+            ),
+        )
+    }
 
     // Playback and metadata finish independently. Never replace the other result
     // or apply an old request to a newer preview of the same episode.

@@ -5,6 +5,7 @@ import com.kraat.lostfilmnewtv.data.model.ReleaseKind
 import com.kraat.lostfilmnewtv.data.model.ReleaseSummary
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.jsoup.Jsoup
+import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
 
 const val BASE_URL = LostFilmBaseUrl.DEFAULT
@@ -14,21 +15,56 @@ private val episodePathRegex = Regex(
     """/series/[^/]+/(?:season_(\d+)|additional)/episode_(\d+)/?""",
     RegexOption.IGNORE_CASE,
 )
+private val paginatorRegex = Regex("""/new/page_(\d+)""")
 private val yearRegex = Regex("""\b(19|20)\d{2}\b""")
 
 data class ReleaseWatchMarker(val detailsUrl: String, val episodeId: String, val serialId: String)
 
-class LostFilmListParser(private val baseUrl: () -> String) {
-    fun parse(html: String, pageNumber: Int, fetchedAt: Long = 0L): List<ReleaseSummary> {
-        val document = Jsoup.parse(html, baseUrl())
+internal data class ParsedReleasePage(
+    val items: List<ReleaseSummary>,
+    val watchMarkers: List<ReleaseWatchMarker>,
+    val hasNextPage: Boolean,
+)
 
-        val rows = document.selectFirst(".serials-list")?.let { list ->
+class LostFilmListParser(private val baseUrl: () -> String) {
+    fun parse(html: String, pageNumber: Int, fetchedAt: Long = 0L): List<ReleaseSummary> =
+        parseItems(Jsoup.parse(html, baseUrl()).selectFirst(".serials-list"), pageNumber, fetchedAt, null)
+
+    internal fun parsePage(
+        html: String,
+        pageNumber: Int,
+        fetchedAt: Long,
+        collectMarkers: Boolean,
+    ): ParsedReleasePage {
+        val document = Jsoup.parse(html, baseUrl())
+        val lists = if (collectMarkers) document.select(".serials-list") else null
+        val list = if (lists == null) document.selectFirst(".serials-list") else lists.firstOrNull()
+        // Карточки берём из первого списка, а маркеры — из всех списков страницы.
+        val markers = if (lists?.size == 1) mutableListOf<ReleaseWatchMarker>() else null
+        val items = parseItems(list, pageNumber, fetchedAt, markers)
+        val watchMarkers = if (collectMarkers) markers ?: parseWatchMarkers(document) else emptyList()
+        val hasNext = items.isNotEmpty() && document.select("a[href*=/new/page_]")
+            .asSequence()
+            .mapNotNull { paginatorRegex.find(it.attr("href"))?.groupValues?.get(1)?.toIntOrNull() }
+            .maxOrNull()
+            .let { it == null || pageNumber < it }
+        return ParsedReleasePage(items, watchMarkers, hasNext)
+    }
+
+    private fun parseItems(
+        container: Element?,
+        pageNumber: Int,
+        fetchedAt: Long,
+        markers: MutableList<ReleaseWatchMarker>?,
+    ): List<ReleaseSummary> {
+        val rows = container?.let { list ->
             list.select(".row").takeIf { it.isNotEmpty() || list.children().isEmpty() }
         } ?: throw LostFilmMarkupException("Unrecognized release list")
         val items = rows.mapIndexedNotNull { index, row ->
             try {
                 parseRow(
                     row = row,
+                    markers = markers,
                     pageNumber = pageNumber,
                     positionInPage = index,
                     fetchedAt = fetchedAt,
@@ -49,36 +85,26 @@ class LostFilmListParser(private val baseUrl: () -> String) {
         return items
     }
 
-    fun parseWatchMarkers(html: String): List<ReleaseWatchMarker> {
-        val document = Jsoup.parse(html, baseUrl())
+    fun parseWatchMarkers(html: String): List<ReleaseWatchMarker> =
+        parseWatchMarkers(Jsoup.parse(html, baseUrl()))
 
-        return document.select(".serials-list .row").mapNotNull { row ->
-            val detailsUrl = row.selectFirst("a[href]:not(.comment-blue-box)")
-                .absoluteUrl("href", baseUrl())
-                .takeIf { it.isNotBlank() }
-                ?: return@mapNotNull null
-            val watchedButton = row.selectFirst(".haveseen-btn, .isawthat-btn")
-                ?: return@mapNotNull null
-            val episodeId = watchedButton.attr("data-episode")
-                .trim()
-                .takeIf { it.isNotEmpty() }
-                ?: return@mapNotNull null
-            val serialId = watchedButton.attr("data-code")
-                .substringBefore('-')
-                .trim()
-                .takeIf { it.isNotEmpty() }
-                ?: return@mapNotNull null
-
-            ReleaseWatchMarker(
-                detailsUrl = detailsUrl,
-                episodeId = episodeId,
-                serialId = serialId,
-            )
+    private fun parseWatchMarkers(document: Document): List<ReleaseWatchMarker> =
+        document.select(".serials-list .row").mapNotNull { row ->
+            val link = row.selectFirst("a[href]:not(.comment-blue-box)")
+            row.watchMarker(link.absoluteUrl("href", baseUrl()))
         }
+
+    private fun Element.watchMarker(detailsUrl: String): ReleaseWatchMarker? {
+        if (detailsUrl.isBlank()) return null
+        val button = selectFirst(".haveseen-btn, .isawthat-btn") ?: return null
+        val episodeId = button.attr("data-episode").trim().ifEmpty { return null }
+        val serialId = button.attr("data-code").substringBefore('-').trim().ifEmpty { return null }
+        return ReleaseWatchMarker(detailsUrl, episodeId, serialId)
     }
 
     private fun parseRow(
         row: Element,
+        markers: MutableList<ReleaseWatchMarker>?,
         pageNumber: Int,
         positionInPage: Int,
         fetchedAt: Long,
@@ -87,15 +113,17 @@ class LostFilmListParser(private val baseUrl: () -> String) {
             ?: return null
         val overlayLabel = contentLink.selectFirst(".overlay .left-part").textOrEmpty()
         val detailsUrl = contentLink.absoluteUrl("href", baseUrl())
+        if (markers != null) row.watchMarker(detailsUrl)?.let(markers::add)
         val isMovie =
             overlayLabel.contains("Фильм", ignoreCase = true) || detailsUrl.contains("/movies/")
         val availabilityLabel = contentLink.selectFirst(".picture-box .small-block")
             .textOrEmpty()
             .takeIf { it.isNotBlank() }
-        val detailsPane = contentLink.selectFirst(".details-pane")
         val detailsPaneValues = contentLink.select(".details-pane .alpha, .details-pane .beta")
             .map { it.text().normalizeText() }
-            .ifEmpty { listOfNotNull(detailsPane?.text()?.normalizeText()) }
+            .ifEmpty {
+                listOfNotNull(contentLink.selectFirst(".details-pane")?.text()?.normalizeText())
+            }
 
         val posterUrl = contentLink.lostFilmImagePath(
             "img.thumb, .picture-box img",

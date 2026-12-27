@@ -305,6 +305,7 @@ private class FakeSeriesGuideRepository(
     override fun observeFavoriteReleases(
         pageNumber: Int,
         filter: ReleaseWatchFilter,
+        latestOnly: Boolean,
     ): Flow<FavoriteReleasesResult> = flow { emit(FavoriteReleasesResult.Unavailable()) }
     override suspend fun invalidateCache() {}
     val loadedGuideUrls = CopyOnWriteArrayList<String>()

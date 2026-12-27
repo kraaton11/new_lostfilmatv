@@ -297,6 +297,7 @@ class LostFilmRepositoryFeedTest : LostFilmRepositoryTestBase() {
         val contents = emissions.filterIsInstance<PageState.Content>()
         assertEquals(2, contents.size)
         assertTrue(contents.all { it.isStale })
+        assertEquals("Не удалось загрузить новинки", contents.last().refreshErrorMessage)
         assertEquals(cachedAt, releaseDao.getPageMetadata(1)?.fetchedAt)
     }
 
@@ -320,13 +321,37 @@ class LostFilmRepositoryFeedTest : LostFilmRepositoryTestBase() {
         val cachedAt = NOW - 30 * 60 * 1000L
         seedPage(pageNumber = 2, fetchedAt = cachedAt)
         val cached = releaseDao.getPageSummaries(2)
-        for (html in listOf("<h1>Ошибка</h1>", "<form>Вход</form>", "<main>Unknown</main>")) {
+        val invalidPages = listOf(
+            "<h1>Ошибка</h1>",
+            "<form>Вход</form>",
+            "<main>Unknown</main>",
+            "<div class=serials-list><div class=row><span>broken",
+            "<div class=serials-list><article>unknown</article></div>",
+        )
+        for (html in invalidPages) {
             val repository = createRepository(pageHandler = { html })
             val fallback = repository.loadPage(2) as PageState.Content
             assertEquals(cached.map { it.detailsUrl }, fallback.items.map { it.detailsUrl })
             assertEquals(cached, releaseDao.getPageSummaries(2))
             assertEquals(cachedAt, releaseDao.getPageMetadata(2)?.fetchedAt)
         }
+    }
+
+    @Test
+    fun observePage_reportsRefreshFailureEvenWithEmptyFirstPageMetadata() = runTest {
+        var offline = false
+        val repository = createRepository(
+            pageHandler = {
+                if (offline) throw IOException("offline")
+                """<div class="serials-list"></div>"""
+            },
+        )
+        repository.loadPage(1)
+        assertEquals(0, releaseDao.getPageMetadata(1)?.itemCount)
+        offline = true
+        val fallback = repository.observePage(1).toList().single() as PageState.Content
+        assertTrue(fallback.items.isEmpty())
+        assertEquals("Не удалось загрузить новинки", fallback.refreshErrorMessage)
     }
 
     @Test

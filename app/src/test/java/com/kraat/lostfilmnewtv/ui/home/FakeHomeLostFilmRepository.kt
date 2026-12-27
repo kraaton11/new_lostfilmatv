@@ -71,6 +71,7 @@ internal class FakeHomeLostFilmRepository(
     val seriesRequests = mutableListOf<Pair<Int, CatalogSort>>()
     val seriesStatuses = mutableListOf<SeriesStatus>()
     val favoriteReleaseRequests = mutableListOf<Int>()
+    val favoriteReleaseFilters = mutableListOf<Pair<ReleaseWatchFilter, Boolean>>()
     var favoriteReleaseCalls = 0
     val observePageCalls = mutableListOf<Int>()
 
@@ -143,9 +144,11 @@ internal class FakeHomeLostFilmRepository(
     override fun observeFavoriteReleases(
         pageNumber: Int,
         filter: ReleaseWatchFilter,
+        latestOnly: Boolean,
     ): Flow<FavoriteReleasesResult> {
         favoriteReleaseCalls += 1
         favoriteReleaseRequests += pageNumber
+        favoriteReleaseFilters += filter to latestOnly
         return flow {
             emit(
                 favoriteReleaseResults.removeFirstOrNull() ?: FavoriteReleasesResult.Unavailable(),

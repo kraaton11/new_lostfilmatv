@@ -62,14 +62,20 @@ class LostFilmRepositoryImpl(
         mirror,
     )
 
+    private suspend fun readContext(): ReadContext = ReadContext(
+        mirror.selection,
+        favoritesRepository.get().readRevision(),
+        hasAuthenticatedSession(),
+    )
+
     private val feedLoader = ReleaseFeedLoader(
         strings,
         httpClient, anonymousHttpClient, releaseDao, listParser, mirror, seasonEpisodesParser,
-        seriesCatalogParser, hasAuthenticatedSession, clock, ::cleanupExpiredDataIfNeeded,
+        seriesCatalogParser, clock, ::cleanupExpiredDataIfNeeded, ::readContext,
     )
     private val detailsLoader = ReleaseDetailsLoader(
         strings,
-        ReleaseDetailsLoader.Source(httpClient, mirror, hasAuthenticatedSession),
+        ReleaseDetailsLoader.Source(httpClient, mirror, hasAuthenticatedSession, ::readContext),
         releaseDao,
         detailsParser,
         clock,
@@ -82,6 +88,7 @@ class LostFilmRepositoryImpl(
         seasonEpisodesParser,
         seriesOverviewParser,
         hasAuthenticatedSession,
+        ::readContext,
     )
     private val searchLoader = LostFilmSearch(strings, anonymousHttpClient, searchParser)
     private val scheduleLoader =
@@ -143,10 +150,12 @@ class LostFilmRepositoryImpl(
 
     override suspend fun resolveSeriesEntryUrl(seriesUrl: String): String? {
         val root = seriesRootUrl(seriesUrl, mirror) ?: return null
+        val context = readContext()
         val key = SeriesEntryCache.Key(
             root,
-            favoritesRepository.get().sessionRevision,
-            hasAuthenticatedSession(),
+            context.revision,
+            context.authenticated,
+            context.selection.revision,
         )
         return seriesEntries.resolve(key) { guideLoader.resolveEntryEpisodeUrl(root, strings) }
     }

@@ -21,8 +21,6 @@ import com.kraat.lostfilmnewtv.data.parser.toEntity
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 private const val TAG = "LostFilmRepository"
@@ -30,7 +28,6 @@ private const val TAG = "LostFilmRepository"
 private const val FRESH_WINDOW_MS = 6 * 60 * 60 * 1000L
 
 private const val DETAILS_RETRY_DELAY_MS = 15 * 60 * 1000L
-private const val DETAILS_REFRESH_LOCK_COUNT = 32
 
 private fun seriesFavoritePageRegex(baseUrl: String) =
     Regex("""${Regex.escape(baseUrl)}/series/([^/]+)/season_\d+/episode_\d+/?""")
@@ -47,8 +44,11 @@ internal class ReleaseDetailsLoader(
         val httpClient: LostFilmHttpClient,
         val mirror: LostFilmBaseUrl,
         val hasAuthenticatedSession: suspend () -> Boolean,
+        val readContext: suspend () -> ReadContext,
     )
 
+    private val readContext = source.readContext
+    private val detailsReads = SingleFlight<Pair<ReadContext, String>, ReleaseDetails>()
     private val httpClient = source.httpClient
     private val mirror = source.mirror
     private val hasAuthenticatedSession = source.hasAuthenticatedSession
@@ -61,8 +61,8 @@ internal class ReleaseDetailsLoader(
     )
     private val moviePreviewMetadata = LruCache<String, MovieMetadata>(64)
 
-    private val failedRefreshes = LruCache<String, Long>(128)
-    private val refreshLocks = List(DETAILS_REFRESH_LOCK_COUNT) { Mutex() }
+    private val failedRefreshes = LruCache<String, Pair<ReadContext, Long>>(128)
+    private val refreshes = SingleFlight<Pair<ReadContext, String>, ReleaseDetails?>()
 
     fun clearCache() {
         moviePreviewMetadata.evictAll()
@@ -71,21 +71,20 @@ internal class ReleaseDetailsLoader(
 
     suspend fun refreshStaleDetails(detailsUrl: String): ReleaseDetails? {
         val url = resolveUrl(detailsUrl, mirror.get())
-        val lock = refreshLocks[Math.floorMod(url.hashCode(), refreshLocks.size)]
-        return lock.withLock {
+        val context = readContext()
+        return refreshes.readPage(context, url) {
             val cached = releaseDao.getReleaseDetails(url)?.toModel()
             val now = clock()
             if (cached != null && now - cached.fetchedAt <= FRESH_WINDOW_MS) {
-                return@withLock cached.copy(movieMetadata = moviePreviewMetadata.get(url))
+                return@readPage cached.copy(movieMetadata = moviePreviewMetadata.get(url))
             }
-            val failedAt = failedRefreshes.get(url)
+            val failedAt = failedRefreshes.get(url)?.takeIf { it.first == context }?.second
             if (failedAt != null && now - failedAt in 0 until DETAILS_RETRY_DELAY_MS) {
-                return@withLock null
+                return@readPage null
             }
 
             val refreshed = loadOptionalDetail("Failed to refresh episode details") {
-                val html = httpClient.fetchDetails(url)
-                val parsed = enrichWithSummaryEpisodeTitle(parseDetails(html, url, clock()))
+                val parsed = enrichWithSummaryEpisodeTitle(fetchDetails(url, clock(), context))
                 if (
                     cached != null &&
                     parsed.playEpisodeId != null &&
@@ -97,9 +96,9 @@ internal class ReleaseDetailsLoader(
                 }
             }
             if (refreshed == null) {
-                failedRefreshes.put(url, clock())
+                failedRefreshes.put(url, context to clock())
             } else {
-                releaseDao.upsertDetails(refreshed.toEntity())
+                releaseDao.savePreview(refreshed.toEntity(), cached?.fetchedAt)
                 refreshed.movieMetadata?.let { moviePreviewMetadata.put(url, it) }
                 failedRefreshes.remove(url)
             }
@@ -129,10 +128,9 @@ internal class ReleaseDetailsLoader(
         }
 
         return try {
-            val html = httpClient.fetchDetails(normalizedDetailsUrl)
             val parsed = enrichWithSummaryEpisodeTitle(
                 refreshFavoriteMetadataIfNeeded(
-                    torrents.enrich(parseDetails(html, normalizedDetailsUrl, now)),
+                    torrents.enrich(fetchDetails(normalizedDetailsUrl, now)),
                 ),
             )
             releaseDao.upsertDetails(parsed.toEntity())
@@ -198,9 +196,8 @@ internal class ReleaseDetailsLoader(
         }
 
         return try {
-            val html = httpClient.fetchDetails(normalizedDetailsUrl)
             val parsed =
-                enrichWithSummaryEpisodeTitle(parseDetails(html, normalizedDetailsUrl, now))
+                enrichWithSummaryEpisodeTitle(fetchDetails(normalizedDetailsUrl, now))
             parsed.movieMetadata?.let { moviePreviewMetadata.put(normalizedDetailsUrl, it) }
             if (reusableDetails != null) {
                 return DetailsResult.Success(
@@ -221,18 +218,23 @@ internal class ReleaseDetailsLoader(
                     mirror.get(),
                 )
             ) {
-                releaseDao.updateDetailsOverview(
+                val updated = releaseDao.updateDetailsOverview(
                     normalizedDetailsUrl,
                     parsed.episodeOverviewRu,
                     LOSTFILM_OVERVIEW_SOURCE,
+                    freshDetails.fetchedAt,
                 )
-                freshDetails.toModel().copy(
-                    episodeOverviewRu = parsed.episodeOverviewRu,
-                    episodeOverviewSource = LOSTFILM_OVERVIEW_SOURCE,
-                    movieMetadata = parsed.movieMetadata,
-                )
+                if (updated == 0) {
+                    releaseDao.getReleaseDetails(normalizedDetailsUrl)?.toModel() ?: parsed
+                } else {
+                    freshDetails.toModel().copy(
+                        episodeOverviewRu = parsed.episodeOverviewRu,
+                        episodeOverviewSource = LOSTFILM_OVERVIEW_SOURCE,
+                        movieMetadata = parsed.movieMetadata,
+                    )
+                }
             } else {
-                releaseDao.upsertDetails(parsed.toEntity())
+                releaseDao.savePreview(parsed.toEntity(), currentCachedDetails?.fetchedAt)
                 parsed
             }
             DetailsResult.Success(
@@ -299,6 +301,17 @@ internal class ReleaseDetailsLoader(
         loadOptionalDetail("Failed to refresh favorite metadata") {
             refreshFavoriteMetadataIfNeeded(details)
         } ?: details
+
+    private suspend fun fetchDetails(url: String, now: Long): ReleaseDetails =
+        fetchDetails(url, now, readContext())
+
+    private suspend fun fetchDetails(url: String, now: Long, context: ReadContext): ReleaseDetails {
+        val parsed = detailsReads.readPage(context, url) {
+            parseDetails(httpClient.fetchDetails(url), url, now)
+        }
+        context.checkCurrent(readContext())
+        return parsed
+    }
 
     private suspend fun parseDetails(
         html: String,
@@ -368,14 +381,13 @@ internal class ReleaseDetailsLoader(
                 Log.w(TAG, "Failed to fetch favorite metadata page", e)
                 continue
             }
-            enriched = enriched.withSeriesStatus(detailsParser.parseSeriesStatus(metadataHtml))
-            if (needsFavoriteMetadata) {
-                val favoriteMetadata = detailsParser.parseFavoriteMetadata(metadataHtml)
-                if (favoriteMetadata != null) {
-                    enriched = enriched.withFavoriteMetadata(favoriteMetadata)
-                    break
-                }
-            } else {
+            val (status, favoriteMetadata) = withContext(Dispatchers.Default) {
+                detailsParser.parseMetadata(metadataHtml, needsFavoriteMetadata)
+            }
+            enriched = enriched.withSeriesStatus(status)
+            if (!needsFavoriteMetadata) break
+            if (favoriteMetadata != null) {
+                enriched = enriched.withFavoriteMetadata(favoriteMetadata)
                 break
             }
         }

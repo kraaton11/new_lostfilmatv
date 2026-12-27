@@ -32,14 +32,12 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
-import org.jsoup.Jsoup
 
 private const val TAG = "LostFilmRepository"
 
 // How long a Room-persisted new releases page stays fresh. While the cache is fresh,
 // observePage skips the network request and serves data directly from Room.
 private const val NEW_RELEASES_ROOM_FRESH_MS = 30 * 60 * 1000L
-private val paginatorRegex = Regex("""/new/page_(\d+)""")
 
 private data class FetchedPage(val items: List<ReleaseSummary>, val hasNextPage: Boolean)
 
@@ -52,10 +50,21 @@ internal class ReleaseFeedLoader(
     private val mirror: LostFilmBaseUrl,
     private val seasonEpisodesParser: LostFilmSeasonEpisodesParser,
     private val seriesCatalogParser: LostFilmSeriesCatalogParser,
-    private val hasAuthenticatedSession: suspend () -> Boolean,
     private val clock: () -> Long,
     private val cleanupExpiredDataIfNeeded: suspend () -> Unit,
+    private val readContext: suspend () -> ReadContext,
 ) {
+    private val pages = SingleFlight<Pair<ReadContext, Int>, FetchedPage>()
+    private val movies = SingleFlight<Triple<ReadContext, Int, CatalogSort>, PageState>()
+    private val series = SingleFlight<CatalogKey, PageState>()
+
+    private data class CatalogKey(
+        val context: ReadContext,
+        val page: Int,
+        val sort: CatalogSort,
+        val status: SeriesStatus,
+    )
+
     suspend fun loadPage(pageNumber: Int): PageState {
         cleanupExpiredDataIfNeeded()
 
@@ -134,7 +143,10 @@ internal class ReleaseFeedLoader(
         )
     }
 
-    suspend fun loadMovies(pageNumber: Int, sort: CatalogSort): PageState {
+    suspend fun loadMovies(pageNumber: Int, sort: CatalogSort): PageState =
+        movies.read(Triple(readContext(), pageNumber, sort)) { fetchMovies(pageNumber, sort) }
+
+    private suspend fun fetchMovies(pageNumber: Int, sort: CatalogSort): PageState {
         cleanupExpiredDataIfNeeded()
 
         return try {
@@ -173,9 +185,15 @@ internal class ReleaseFeedLoader(
         sort: CatalogSort,
         status: SeriesStatus,
     ): PageState {
+        val key = CatalogKey(readContext(), pageNumber, sort, status)
+        return series.read(key) { fetchCatalog(key) }
+    }
+
+    private suspend fun fetchCatalog(key: CatalogKey): PageState {
+        val (context, pageNumber, sort, status) = key
         return try {
             val fetchedAt = clock()
-            if (status == SeriesStatus.Favorites && !hasAuthenticatedSession()) {
+            if (status == SeriesStatus.Favorites && !context.authenticated) {
                 return PageState.Error(
                     pageNumber = pageNumber,
                     message = strings[R.string.favorites_login],
@@ -185,6 +203,7 @@ internal class ReleaseFeedLoader(
             }
             val client = if (status == SeriesStatus.Favorites) httpClient else anonymousHttpClient
             val json = client.fetchSeriesCatalogPage(pageNumber, sort, status)
+            if (status == SeriesStatus.Favorites) context.checkCurrent(readContext())
             val parsedItems = withContext(Dispatchers.Default) {
                 seriesCatalogParser.parseSearchJson(
                     json = json,
@@ -223,27 +242,20 @@ internal class ReleaseFeedLoader(
     }
 
     private suspend fun fetchAndPersistPage(pageNumber: Int): FetchedPage {
+        val context = readContext()
+        return pages.read(context to pageNumber) { fetchPage(pageNumber, context) }
+    }
+
+    private suspend fun fetchPage(pageNumber: Int, context: ReadContext): FetchedPage {
         val fetchedAt = clock()
-        val hasAuthenticatedSession = hasAuthenticatedSession()
         val html = anonymousHttpClient.fetchNewPage(pageNumber)
-        val parsedItems = withContext(Dispatchers.Default) {
-            listParser.parse(
-                html = html,
-                pageNumber = pageNumber,
-                fetchedAt = fetchedAt,
-            )
-        }
-        val markers = if (hasAuthenticatedSession) {
-            listParser.parseWatchMarkers(
-                html,
-            )
-        } else {
-            emptyList()
+        val (parsedItems, markers, pageHasNext) = withContext(Dispatchers.Default) {
+            listParser.parsePage(html, pageNumber, fetchedAt, context.authenticated)
         }
         val watchedStateByUrl = fetchWatchedStateByUrl(pageNumber, markers)
         val itemsToPersist = mergeWatchedState(pageNumber, parsedItems, watchedStateByUrl)
         val watchedStateComplete = markers.all { it.detailsUrl in watchedStateByUrl }
-        val pageHasNext = hasNextPage(html, pageNumber, parsedItems.isNotEmpty())
+        context.checkCurrent(readContext())
         releaseDao.replacePage(
             pageNumber = pageNumber,
             summaries = itemsToPersist.toSummaryEntities(),
@@ -282,6 +294,7 @@ internal class ReleaseFeedLoader(
                 hasNextPage = cachedMetadata.hasNextPage,
                 isStale = now - cachedMetadata.fetchedAt >= NEW_RELEASES_ROOM_FRESH_MS,
                 pagingErrorMessage = message.takeIf { pageNumber > 1 },
+                refreshErrorMessage = message.takeIf { pageNumber == 1 },
             )
         }
 
@@ -385,18 +398,5 @@ internal class ReleaseFeedLoader(
                 item
             }
         }
-    }
-
-    private fun hasNextPage(html: String, pageNumber: Int, hasParsedItems: Boolean): Boolean {
-        if (!hasParsedItems) {
-            return false
-        }
-
-        val highestPageNumber = Jsoup.parse(html)
-            .select("a[href*=/new/page_]")
-            .mapNotNull { paginatorRegex.find(it.attr("href"))?.groupValues?.get(1)?.toIntOrNull() }
-            .maxOrNull()
-
-        return highestPageNumber?.let { pageNumber < it } ?: true
     }
 }

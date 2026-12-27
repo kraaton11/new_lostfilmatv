@@ -18,6 +18,24 @@ private val ruReleaseDateRegex = Regex("""Ru:\s*(\d{2}\.\d{2}\.\d{4})""")
 private val ruReleaseLabelRegex = Regex("""Ru:\s*(.*?)(?:\s*Eng:|$)""", RegexOption.IGNORE_CASE)
 private val seasonSerialIdRegex = Regex("""\bserial_id\s*=\s*['"](\d+)['"]""")
 
+internal class ParsedFavoriteSeasons(
+    val serialId: String?,
+    val items: List<ReleaseSummary>,
+    val episodeIdsByUrl: Map<String, String>?,
+    private val displayedIds: Map<String, String?>,
+) {
+    fun withWatchedIds(ids: Set<String>): List<ReleaseSummary> {
+        if (ids.isEmpty()) return items
+        return items.map { item ->
+            if (!item.isWatched && displayedIds[item.detailsUrl] in ids) {
+                item.copy(isWatched = true)
+            } else {
+                item
+            }
+        }
+    }
+}
+
 class LostFilmSeasonEpisodesParser(private val baseUrl: () -> String) {
     fun parseSerialId(html: String): String? =
         seasonSerialIdRegex.find(html)?.groupValues?.getOrNull(1)
@@ -25,35 +43,29 @@ class LostFilmSeasonEpisodesParser(private val baseUrl: () -> String) {
     fun parseWatchedEpisodeIdsFromPage(html: String): Set<String> =
         parseWatchMarksFromPage(html).filterValues { it }.keys
 
-    internal fun parseWatchMarksFromPage(html: String): Map<String, Boolean> {
+    internal fun parseWatchMarksFromPage(html: String): Map<String, Boolean> =
+        parseWatchMarksFromPage(Jsoup.parse(html, baseUrl()))
+
+    internal fun parseGuideRoot(html: String): Pair<String?, Set<String>> {
         val document = Jsoup.parse(html, baseUrl())
-        return document.select(".haveseen-btn, .isawthat-btn")
-            .mapNotNull { watchedElement ->
-                val isWatched = watchedElement.hasClass("checked") ||
-                    watchedElement.attr("title").contains("серия просмотрена", ignoreCase = true) ||
-                    watchedElement.attr("title").contains("фильм просмотрен", ignoreCase = true) ||
-                    watchedElement.text().contains("серия просмотрена", ignoreCase = true) ||
-                    watchedElement.text().contains("фильм просмотрен", ignoreCase = true)
-
-                watchedElement.attr("data-episode")
-                    .trim()
-                    .takeIf { it.isNotEmpty() }
-                    ?.let { it to isWatched }
-            }
-            .toMap()
+        val poster = document.lostFilmImagePath(".main_poster img", baseUrl())
+        return poster to parseWatchMarksFromPage(document).filterValues { it }.keys
     }
 
-    internal fun parseSeasonEpisodeIdsByUrl(html: String): Map<String, String>? {
-        val tables = Jsoup.parse(html, baseUrl())
-            .select("table.movie-parts-list, table.movie-details-block")
-        if (tables.isEmpty()) return null
-
-        val rows = tables.select("tr:has(.haveseen-btn), tr:has(td.beta + td.gamma)")
-        val episodes = rows.mapNotNull { parseEpisodeRow(it, emptySet()) }
-        return episodes.mapNotNull { row -> row.episodeId?.let { row.detailsUrl to it } }
-            .toMap()
-            .takeIf { episodes.size == rows.size }
+    private fun parseWatchMarksFromPage(document: Element): Map<String, Boolean> = buildMap {
+        for (button in document.select(".haveseen-btn, .isawthat-btn")) {
+            val id = button.attr("data-episode").trim()
+            if (id.isEmpty()) continue
+            val watched = button.hasClass("checked") ||
+                isWatchedLabel(button.attr("title")) ||
+                isWatchedLabel(button.text())
+            put(id, watched)
+        }
     }
+
+    private fun isWatchedLabel(value: String): Boolean =
+        value.contains("серия просмотрена", ignoreCase = true) ||
+            value.contains("фильм просмотрен", ignoreCase = true)
 
     fun parseWatchedEpisodeIds(response: String): Set<String>? {
         val watchedIds = try {
@@ -98,25 +110,58 @@ class LostFilmSeasonEpisodesParser(private val baseUrl: () -> String) {
             return emptyList()
         }
 
-        val document = Jsoup.parse(html, baseUrl())
+        return parseFavoriteSeasons(html, series, fetchedAt, maxEpisodesPerSeason, maxSeasons)
+            .withWatchedIds(watchedEpisodeIds)
+    }
 
+    internal fun parseFavoriteSeasons(
+        html: String,
+        series: FavoriteSeriesRef,
+        fetchedAt: Long,
+        maxEpisodesPerSeason: Int,
+        maxSeasons: Int,
+    ): ParsedFavoriteSeasons {
+        val document = Jsoup.parse(html, baseUrl())
+        val tables = document.select("table.movie-parts-list, table.movie-details-block")
+        val requiredRows = tables.select("tr:has(.haveseen-btn), tr:has(td.beta + td.gamma)").toSet()
+        var complete = tables.isNotEmpty()
+        val episodeIds = mutableMapOf<String, String>()
+        val displayedIds = mutableMapOf<String, String?>()
         val seriesPoster = document.lostFilmImagePath(".main_poster img", baseUrl())
             ?: lostFilmArtworkPath(series.posterUrl, baseUrl())
         val seasonPosters = document.select(".serie-block").associateWith { season ->
             season.lostFilmImagePath(".movie-cover-box img.cover", baseUrl())
         }
-        val episodes = document.select("tr")
-            .mapNotNull { row ->
-                parseFavoriteEpisodeRow(
-                    row = row,
-                    series = series,
-                    posterUrl = seasonPosters[row.closest(".serie-block")] ?: seriesPoster,
-                    fetchedAt = fetchedAt,
-                    watchedEpisodeIds = watchedEpisodeIds,
-                )
+        val episodes = document.select("tr").mapNotNull { row ->
+            val parsed = parseEpisodeRow(row, emptySet())
+            if (row in requiredRows) {
+                if (parsed == null) complete = false
+                parsed?.episodeId?.let { episodeIds[parsed.detailsUrl] = it }
             }
-            .distinctBy { it.detailsUrl }
+            // Для проверки нужны все строки, для показа — первая с подходящей датой.
+            if (parsed?.releaseDateRu == null || parsed.detailsUrl in displayedIds) {
+                return@mapNotNull null
+            }
+            displayedIds[parsed.detailsUrl] = parsed.episodeId
+            parsed.toSummary(
+                series,
+                seasonPosters[row.closest(".serie-block")] ?: seriesPoster,
+                fetchedAt,
+            )
+        }
+        return ParsedFavoriteSeasons(
+            parseSerialId(html),
+            limitEpisodes(episodes, maxEpisodesPerSeason, maxSeasons),
+            episodeIds.takeIf { complete },
+            displayedIds,
+        )
+    }
 
+    private fun limitEpisodes(
+        episodes: List<ReleaseSummary>,
+        maxEpisodesPerSeason: Int,
+        maxSeasons: Int,
+    ): List<ReleaseSummary> {
         if (maxEpisodesPerSeason == Int.MAX_VALUE && maxSeasons == Int.MAX_VALUE) {
             return episodes
         }
@@ -135,30 +180,25 @@ class LostFilmSeasonEpisodesParser(private val baseUrl: () -> String) {
             }
     }
 
-    private fun parseFavoriteEpisodeRow(
-        row: Element,
+    private fun ParsedEpisodeRow.toSummary(
         series: FavoriteSeriesRef,
         posterUrl: String?,
         fetchedAt: Long,
-        watchedEpisodeIds: Set<String>,
-    ): ReleaseSummary? {
-        val parsed = parseEpisodeRow(row, watchedEpisodeIds) ?: return null
-        val releaseDateRu = parsed.releaseDateRu ?: return null
-
+    ): ReleaseSummary {
         return ReleaseSummary(
-            id = parsed.detailsUrl,
+            id = detailsUrl,
             kind = ReleaseKind.SERIES,
             titleRu = series.titleRu,
-            episodeTitleRu = parsed.episodeTitleRu,
-            seasonNumber = parsed.seasonNumber,
-            episodeNumber = parsed.episodeNumber,
-            releaseDateRu = releaseDateRu,
+            episodeTitleRu = episodeTitleRu,
+            seasonNumber = seasonNumber,
+            episodeNumber = episodeNumber,
+            releaseDateRu = requireNotNull(releaseDateRu),
             posterUrl = posterUrl.orEmpty(),
-            detailsUrl = parsed.detailsUrl,
+            detailsUrl = detailsUrl,
             pageNumber = 0,
             positionInPage = 0,
             fetchedAt = fetchedAt,
-            isWatched = parsed.isWatched,
+            isWatched = isWatched,
         )
     }
 

@@ -53,7 +53,9 @@ class LostFilmDetailsParser(private val baseUrl: () -> String) {
             favoriteTargetId = favoriteMetadata?.targetId,
             favoriteTargetKind = favoriteMetadata?.targetKind,
             isFavorite = favoriteMetadata?.isFavorite,
-            originalReleaseYear = document.originalReleaseYear(),
+            originalReleaseYear = document.selectFirst(".details-pane .left-box")
+                .textOrEmpty()
+                .originalReleaseYear(),
         )
     }
 
@@ -82,14 +84,25 @@ class LostFilmDetailsParser(private val baseUrl: () -> String) {
             favoriteTargetId = favoriteMetadata?.targetId,
             favoriteTargetKind = favoriteMetadata?.targetKind,
             isFavorite = favoriteMetadata?.isFavorite,
-            originalReleaseYear = document.originalReleaseYear(),
+            originalReleaseYear = facts.normalizeText().originalReleaseYear(),
             episodeOverviewRu = document.releaseDescriptionRu(),
             movieMetadata = movieMetadata,
         )
     }
 
-    fun parseSeriesStatus(html: String): String? {
-        val statusText = Jsoup.parse(html, baseUrl())
+    fun parseSeriesStatus(html: String): String? = parseSeriesStatus(Jsoup.parse(html, baseUrl()))
+
+    internal fun parseMetadata(
+        html: String,
+        includeFavorite: Boolean,
+    ): Pair<String?, FavoriteMetadata?> {
+        val document = Jsoup.parse(html, baseUrl())
+        val favorite = if (includeFavorite) parseFavoriteMetadata(document) else null
+        return parseSeriesStatus(document) to favorite
+    }
+
+    private fun parseSeriesStatus(document: Document): String? {
+        val statusText = document
             .selectFirst(".title-block .status")
             ?.text()
             ?.normalizeText()
@@ -266,19 +279,17 @@ class LostFilmDetailsParser(private val baseUrl: () -> String) {
     }
 }
 
-private fun Document.releaseDateRu(): String = select(".details-pane span[data-released]")
-    .firstOrNull()
+private fun Document.releaseDateRu(): String = selectFirst(".details-pane span[data-released]")
     ?.attr("data-released")
     ?.normalizeText()
     .orEmpty()
 
-private fun Document.originalReleaseYear(): Int? = selectFirst(".details-pane .left-box")
-    .textOrEmpty()
+private fun String.originalReleaseYear(): Int? = this
     .substringAfterIgnoreCase("Дата выхода eng:")
     .extractYear()
 
 private fun Document.releaseDescriptionRu(): String? = select(".text-block.description .body .body")
-    .map { it.text().normalizeText().replace(Regex("""\s+"""), " ") }
+    .map { it.text().normalizeText().replace(whitespaceRegex, " ") }
     .maxByOrNull { it.length }
     ?.takeIf { it.isNotBlank() }
 

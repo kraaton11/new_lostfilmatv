@@ -1054,6 +1054,7 @@ private open class PreviewThenExtrasRepository(
     override fun observeFavoriteReleases(
         pageNumber: Int,
         filter: ReleaseWatchFilter,
+        latestOnly: Boolean,
     ): Flow<FavoriteReleasesResult> = flow { emit(FavoriteReleasesResult.Unavailable()) }
     override suspend fun invalidateCache() {}
     override suspend fun loadPage(pageNumber: Int): PageState {
@@ -1098,6 +1099,7 @@ private class FakeDetailsRepository(
     override fun observeFavoriteReleases(
         pageNumber: Int,
         filter: ReleaseWatchFilter,
+        latestOnly: Boolean,
     ): Flow<FavoriteReleasesResult> = flow { emit(FavoriteReleasesResult.Unavailable()) }
     override suspend fun invalidateCache() {}
     override suspend fun loadPage(pageNumber: Int): PageState {
@@ -1136,6 +1138,7 @@ private class SequencedDetailsRepository(
     override fun observeFavoriteReleases(
         pageNumber: Int,
         filter: ReleaseWatchFilter,
+        latestOnly: Boolean,
     ): Flow<FavoriteReleasesResult> = flow { emit(FavoriteReleasesResult.Unavailable()) }
     override suspend fun invalidateCache() {}
     private var index = 0
@@ -1169,6 +1172,7 @@ private class ReloadingDetailsRepository(private val results: List<DetailsResult
     override fun observeFavoriteReleases(
         pageNumber: Int,
         filter: ReleaseWatchFilter,
+        latestOnly: Boolean,
     ): Flow<FavoriteReleasesResult> = flow { emit(FavoriteReleasesResult.Unavailable()) }
     override suspend fun invalidateCache() {}
     val loadedDetailsUrls = mutableListOf<String>()

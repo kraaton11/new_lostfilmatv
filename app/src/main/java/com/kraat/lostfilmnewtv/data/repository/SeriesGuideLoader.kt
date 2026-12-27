@@ -37,39 +37,58 @@ internal class SeriesGuideLoader(
     private val seasonEpisodesParser: LostFilmSeasonEpisodesParser,
     private val seriesOverviewParser: LostFilmSeriesOverviewParser,
     private val hasAuthenticatedSession: suspend () -> Boolean,
+    private val readContext: suspend () -> ReadContext,
 ) {
+    private val overviews = SingleFlight<Pair<ReadContext, String>, SeriesOverviewResult>()
+    private val guides = SingleFlight<Pair<ReadContext, String>, SeriesGuideResult>()
+
     suspend fun loadSeriesGuide(detailsUrl: String, strings: AppStrings): SeriesGuideResult {
         val normalizedDetailsUrl = resolveUrl(detailsUrl, mirror.get())
         val seriesRootUrl = seriesRootUrl(normalizedDetailsUrl, mirror)
             ?: return SeriesGuideResult.Error(strings[R.string.guide_unavailable])
+        val context = readContext()
+        return guides.readPage(context, seriesRootUrl) {
+            fetchGuide(seriesRootUrl, context, strings)
+        }.let { result ->
+            if (result is SeriesGuideResult.Success) {
+                result.copy(guide = result.guide.copy(selectedEpisodeDetailsUrl = normalizedDetailsUrl))
+            } else {
+                result
+            }
+        }
+    }
+
+    private suspend fun fetchGuide(
+        seriesRootUrl: String,
+        context: ReadContext,
+        strings: AppStrings,
+    ): SeriesGuideResult {
         val seasonsUrl = "${seriesRootUrl.trimEnd('/')}/seasons"
 
         return try {
             withContext(Dispatchers.Default) {
                 val root = async {
                     val html = httpClient.fetchDetails(seriesRootUrl)
-                    html to seasonEpisodesParser.parseWatchedEpisodeIdsFromPage(html)
+                    seasonEpisodesParser.parseGuideRoot(html)
                 }
                 val seasonsHtml = httpClient.fetchDetails(seasonsUrl)
                 val watchedEpisodeIdsFromMarks = loadWatchedMarks(seasonsUrl, seasonsHtml)
+                val (rootPoster, rootWatchedIds) = root.await()
+                context.checkCurrent(readContext())
                 val guideDocument = Jsoup.parse(seasonsHtml, mirror.get())
-                val (seriesRootHtml, rootWatchedIds) = root.await()
                 val seriesTitleRu = guideDocument
                     .selectFirst(".title-block .title-ru, h1.title-ru, h1")
                     .textOrEmpty()
                     .ifBlank { fallbackSeriesTitle(seriesRootUrl) }
 
                 val posterUrl = guideDocument.lostFilmImagePath(".main_poster img", mirror.get())
-                    ?: Jsoup.parse(
-                        seriesRootHtml,
-                        mirror.get(),
-                    ).lostFilmImagePath(".main_poster img", mirror.get())
+                    ?: rootPoster
 
                 SeriesGuideResult.Success(
                     guide = SeriesGuide(
                         seriesTitleRu = seriesTitleRu,
                         posterUrl = posterUrl,
-                        selectedEpisodeDetailsUrl = normalizedDetailsUrl,
+                        selectedEpisodeDetailsUrl = seriesRootUrl,
                         seasons = seasonEpisodesParser.parseGuide(
                             document = guideDocument,
                             watchedEpisodeIds = rootWatchedIds + watchedEpisodeIdsFromMarks,
@@ -130,7 +149,13 @@ internal class SeriesGuideLoader(
         val seriesRootUrl = seriesRootUrl(normalizedDetailsUrl, mirror)
             ?: return SeriesOverviewResult.Error(strings[R.string.overview_unavailable])
 
-        return try {
+        return overviews.readPage(readContext(), seriesRootUrl) {
+            fetchOverview(seriesRootUrl, strings)
+        }
+    }
+
+    private suspend fun fetchOverview(seriesRootUrl: String, strings: AppStrings): SeriesOverviewResult =
+        try {
             val overviewHtml = anonymousHttpClient.fetchDetails(seriesRootUrl)
             val parsedOverview = withContext(Dispatchers.Default) {
                 seriesOverviewParser.parse(
@@ -146,7 +171,6 @@ internal class SeriesGuideLoader(
         } catch (exception: IllegalStateException) {
             SeriesOverviewResult.Error(strings.loadError(exception, R.string.overview_failed))
         }
-    }
 
     private fun fallbackSeriesTitle(seriesRootUrl: String): String = seriesRootUrl
         .removePrefix("${mirror.get()}/series/")

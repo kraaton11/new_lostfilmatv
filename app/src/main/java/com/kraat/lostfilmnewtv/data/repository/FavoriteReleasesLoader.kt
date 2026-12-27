@@ -5,6 +5,7 @@ import com.kraat.lostfilmnewtv.data.mirror.LostFilmBaseUrl
 import com.kraat.lostfilmnewtv.data.model.ReleaseSummary
 import com.kraat.lostfilmnewtv.data.network.LostFilmConcurrencyLimits.FAVORITE_SERIES_LOAD_CONCURRENCY
 import com.kraat.lostfilmnewtv.data.network.LostFilmHttpClient
+import com.kraat.lostfilmnewtv.data.network.RequestAdmission
 import com.kraat.lostfilmnewtv.data.parser.FavoriteSeriesRef
 import com.kraat.lostfilmnewtv.data.parser.LostFilmDetailsParser
 import com.kraat.lostfilmnewtv.data.parser.LostFilmFavoriteSeriesParser
@@ -17,14 +18,13 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
 import java.util.concurrent.ConcurrentHashMap
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 
 private const val TAG = "FavoritesRepository"
@@ -55,12 +55,17 @@ internal class FavoriteReleasesLoader(
     private val mirror: LostFilmBaseUrl,
     private val clock: () -> Long,
     private val cacheMutex: Mutex,
+    private val parserDispatcher: CoroutineDispatcher,
     private val currentGeneration: () -> Long,
 ) {
+    private val seasons = SingleFlight<Pair<ReadContext, String>, String>()
     private val favoriteSeriesParser = LostFilmFavoriteSeriesParser(mirror::get)
     private val seasonEpisodesParser = LostFilmSeasonEpisodesParser(mirror::get)
     private val detailsParser = LostFilmDetailsParser(mirror::get)
-    private val favoriteRefreshRequests = Semaphore(FAVORITE_SERIES_LOAD_CONCURRENCY)
+    private val favoriteRefreshRequests = RequestAdmission(
+        limit = FAVORITE_SERIES_LOAD_CONCURRENCY,
+        reserveSlots = false,
+    )
     private val favoriteSeriesRoute = "/my/type_1"
 
     // Watched marks cache in memory to avoid repetitive AJAX network hits
@@ -89,45 +94,38 @@ internal class FavoriteReleasesLoader(
         publishedTodayCache.clear()
     }
 
-    suspend fun loadSeries(): List<FavoriteSeriesRef> =
-        favoriteSeriesParser.parse(httpClient.fetchAccountPage(favoriteSeriesRoute))
+    suspend fun loadSeries(): List<FavoriteSeriesRef> {
+        val html = httpClient.fetchAccountPage(favoriteSeriesRoute)
+        return withContext(parserDispatcher) { favoriteSeriesParser.parse(html) }
+    }
 
     suspend fun fetch(
         generation: Long,
         previouslyWatched: Set<String>,
-        onPartial: suspend (items: List<ReleaseSummary>, favoriteSeriesCount: Int) -> Unit,
-    ): AllFavoriteReleasesFetch? {
-        val favoriteSeries = favoriteRefreshRequests.withPermit { loadSeries() }
+        batch: FavoriteReleaseBatch,
+        onPartial: suspend (AllFavoriteReleasesFetch) -> Unit,
+    ): AllFavoriteReleasesFetch? = coroutineScope {
+        val favoriteSeries = favoriteRefreshRequests.execute { loadSeries() }
         if (favoriteSeries.isEmpty()) {
-            return AllFavoriteReleasesFetch(allItems = emptyList(), favoriteSeriesCount = 0)
+            return@coroutineScope AllFavoriteReleasesFetch(emptyList(), 0)
         }
         val fetchedAt = clock()
         val today = currentFavoriteReleaseDate()
-        val accumulatedMutex = Mutex()
-        var accumulatedItems: List<ReleaseSummary> = emptyList()
-        val seriesResults = coroutineScope {
-            favoriteSeries.map { series ->
+        launch { batch.publish(onPartial) }
+        try {
+            val results = favoriteSeries.map { series ->
                 async {
-                    favoriteRefreshRequests.withPermit {
-                        val result =
-                            loadSeriesEpisodes(series, fetchedAt, generation, previouslyWatched)
-                        val confirmed = result.items.filter {
-                            it.releaseDateRu.isBlank() ||
-                                parseFavoriteReleaseDate(it.releaseDateRu)?.isBefore(today) == true
-                        }
-                        if (confirmed.isNotEmpty()) {
-                            accumulatedMutex.withLock {
-                                accumulatedItems =
-                                    (accumulatedItems + confirmed).distinctBy { it.detailsUrl }
-                                onPartial(accumulatedItems, favoriteSeries.size)
-                            }
-                        }
-                        result
+                    val result = favoriteRefreshRequests.execute {
+                        loadSeriesEpisodes(series, fetchedAt, generation, previouslyWatched)
                     }
+                    batch.add(result.items, favoriteSeries.size, today)
+                    result
                 }
             }.awaitAll()
+            buildFeed(results, today, generation, batch)
+        } finally {
+            batch.finish()
         }
-        return buildFeed(seriesResults, today, generation)
     }
 
     private suspend fun loadSeriesEpisodes(
@@ -136,28 +134,29 @@ internal class FavoriteReleasesLoader(
         generation: Long,
         previouslyWatched: Set<String>,
     ): SeriesLoadResult {
+        if (generation != currentGeneration()) return SeriesLoadResult(emptyList(), loaded = false)
         val seasonsUrl = "${series.seriesUrl.trimEnd('/')}/seasons"
         val html = try {
-            httpClient.fetchDetails(seasonsUrl)
+            val context = ReadContext(mirror.selection, generation, authenticated = true)
+            seasons.readPage(context, seasonsUrl) { httpClient.fetchDetails(seasonsUrl) }
         } catch (e: IOException) {
             Log.w(TAG, "Failed to fetch seasons page for favorite series", e)
             return SeriesLoadResult(emptyList(), loaded = false)
         }
 
-        suspend fun parseEpisodes(watchedIds: Set<String>) = withContext(Dispatchers.Default) {
-            seasonEpisodesParser.parse(
+        val page = withContext(parserDispatcher) {
+            seasonEpisodesParser.parseFavoriteSeasons(
                 html = html,
                 series = series,
                 fetchedAt = fetchedAt,
-                watchedEpisodeIds = watchedIds,
                 maxEpisodesPerSeason = FAVORITE_RELEASES_MAX_EPISODES_PER_SEASON,
                 maxSeasons = FAVORITE_RELEASES_MAX_SEASONS_PER_SERIES,
             )
         }
 
-        val serialId = seasonEpisodesParser.parseSerialId(html)
-        val unchecked = parseEpisodes(emptySet())
-        val episodeIds = seasonEpisodesParser.parseSeasonEpisodeIdsByUrl(html)
+        val serialId = page.serialId
+        val unchecked = page.items
+        val episodeIds = page.episodeIdsByUrl
         val watchedIds = if (serialId != null && unchecked.isNotEmpty() && episodeIds != null) {
             val requiredIds = unchecked.mapNotNull { item -> episodeIds[item.detailsUrl] }.toSet()
             getOrFetchWatchedMarks(serialId, seasonsUrl, series.seriesUrl, generation, requiredIds)
@@ -168,8 +167,7 @@ internal class FavoriteReleasesLoader(
             watchedIds == null -> unchecked.map { item ->
                 if (item.detailsUrl in previouslyWatched) item.copy(isWatched = true) else item
             }
-            watchedIds.isEmpty() -> unchecked
-            else -> parseEpisodes(watchedIds)
+            else -> page.withWatchedIds(watchedIds)
         }
         return SeriesLoadResult(
             items = items,
@@ -181,21 +179,19 @@ internal class FavoriteReleasesLoader(
         seriesResults: List<SeriesLoadResult>,
         today: LocalDate,
         generation: Long,
+        batch: FavoriteReleaseBatch,
     ): AllFavoriteReleasesFetch? {
         val loadedAnySeasonPage = seriesResults.any { it.loaded }
         val rawItems = seriesResults
             .flatMap { it.items }
             .distinctBy { it.detailsUrl }
 
-        val datedItems = rawItems.map { item ->
-            item to parseFavoriteReleaseDate(item.releaseDateRu)
-        }
-        val todaysItems = datedItems.filter { (_, date) -> date == today }
+        val todaysItems = rawItems.filter { batch.date(it) == today }
         data class TodayCheckResult(val detailsUrl: String, val published: Boolean?)
         val todayChecks = coroutineScope {
-            todaysItems.map { (item, _) ->
+            todaysItems.map { item ->
                 async {
-                    favoriteRefreshRequests.withPermit {
+                    favoriteRefreshRequests.execute {
                         TodayCheckResult(
                             detailsUrl = item.detailsUrl,
                             published = isFavoriteReleasePublishedToday(
@@ -213,14 +209,9 @@ internal class FavoriteReleasesLoader(
         // A failed "published today" check must not mark the pass as complete: the missing
         // verdict is retried on the next pass instead of being cached as "not published".
         val hasIncompleteTodayCheck = todayChecks.any { it.published == null }
-        val allItems = datedItems
-            .filter { (item, date) ->
-                item.detailsUrl in publishedToday ||
-                    item.releaseDateRu.isBlank() ||
-                    date?.isBefore(today) == true
-            }
-            .sortedByDescending { (_, date) -> date ?: LocalDate.MIN }
-            .mapIndexed { index, (item, _) -> item.copy(positionInPage = index) }
+        val allItems = rawItems.filter { item ->
+            item.detailsUrl in publishedToday || batch.confirmed(item, today)
+        }
 
         if (!loadedAnySeasonPage && rawItems.isEmpty()) {
             return null
@@ -283,7 +274,9 @@ internal class FavoriteReleasesLoader(
         }
         return ajaxMarks?.takeIf { it.isNotEmpty() } ?: try {
             val rootHtml = httpClient.fetchDetails(seriesUrl)
-            val marks = seasonEpisodesParser.parseWatchMarksFromPage(rootHtml)
+            val marks = withContext(parserDispatcher) {
+                seasonEpisodesParser.parseWatchMarksFromPage(rootHtml)
+            }
             marks.filterValues { it }.keys.takeIf {
                 requiredIds.isNotEmpty() && marks.keys.containsAll(requiredIds)
             }
@@ -316,7 +309,9 @@ internal class FavoriteReleasesLoader(
         } else {
             val published = try {
                 val detailsHtml = httpClient.fetchDetails(resolveUrl(detailsUrl, mirror.get()))
-                detailsParser.parsePlayEpisodeId(detailsHtml) != null
+                withContext(parserDispatcher) {
+                    detailsParser.parsePlayEpisodeId(detailsHtml) != null
+                }
             } catch (e: IOException) {
                 Log.w(TAG, "Failed to check if favorite release is published today", e)
                 null

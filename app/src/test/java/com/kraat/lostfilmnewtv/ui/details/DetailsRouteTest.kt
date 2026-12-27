@@ -1062,6 +1062,7 @@ private class RouteFakeDetailsRepository(
     override fun observeFavoriteReleases(
         pageNumber: Int,
         filter: ReleaseWatchFilter,
+        latestOnly: Boolean,
     ): Flow<FavoriteReleasesResult> = flow {
         emit(FavoriteReleasesResult.Unavailable())
     }
