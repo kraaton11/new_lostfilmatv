@@ -71,7 +71,7 @@ class HomeScreenTest {
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     @Test
-    fun longOkRemovesOnlyOneCardAndBackRestoresEvenTheLastCard() {
+    fun menuRemovesOnlyOneCardAndBackRestoresEvenTheLastCard() {
         val context = composeRule.activity.applicationContext
         val db = Room.inMemoryDatabaseBuilder(context, ProgressDatabase::class.java).build()
         val mirror = LostFilmBaseUrl()
@@ -98,12 +98,16 @@ class HomeScreenTest {
                     KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_CENTER),
                 )
             }
-            waitForTag(tag, false)
+            waitForTag("home-card-menu", true)
             composeRule.runOnIdle {
                 composeRule.activity.dispatchKeyEvent(
                     KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DPAD_CENTER),
                 )
             }
+            composeRule.onNodeWithTag(tag).assertExists()
+            composeRule.onNodeWithTag("home-card-menu-item:1").assertIsFocused()
+            pressRemoteKey(KeyEvent.KEYCODE_DPAD_CENTER)
+            waitForTag(tag, false)
             composeRule.onNodeWithTag("home-card-menu").assertDoesNotExist()
             assertEquals("", opened)
         }

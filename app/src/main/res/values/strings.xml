@@ -511,9 +511,10 @@
     <string name="resume_left">Осталось %1$s</string>
     <string name="resume_hint_to_cards">Нажмите →, чтобы перейти к недосмотренным фильмам и сериям · ОК — фильтры</string>
     <string name="resume_hint_settings">Управлять сохранением прогресса можно в настройках воспроизведения</string>
-    <string name="resume_hint_open">Нажмите ОК, чтобы открыть карточку и продолжить просмотр</string>
-    <string name="resume_remove">Удерживайте ОК, чтобы убрать карточку из списка</string>
-    <string name="resume_hint_latest">Для каждого сериала отображается последняя недосмотренная серия</string>
+    <string name="resume_hint_menu">Удерживайте ОК для удаления и настройки фильтров</string>
+    <string name="resume_card_actions">Действия с карточкой</string>
+    <string name="resume_filters">Фильтры</string>
+    <string name="resume_remove">Убрать из «Продолжить»</string>
     <string name="resume_hint_rewind">При продолжении воспроизведение начинается на 5 секунд раньше</string>
     <string name="resume_removed">Удалено из «Продолжить просмотр» · Нажмите «Назад», чтобы отменить</string>
     <string name="resume_clear">Очистить прогресс просмотра</string>

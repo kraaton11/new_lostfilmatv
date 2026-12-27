@@ -79,6 +79,52 @@ internal fun ViewingList.visibleEntries(filter: ContinueFilter, allEpisodes: Boo
     ContinueFilter.Movies -> latest.filterNot { it.series }
 }
 
+private data class ContinueOption(
+    val key: RemoteColorKey,
+    val label: Int,
+    val selected: Boolean,
+    val enabled: Boolean,
+)
+
+private fun continueOptions(filter: ContinueFilter, allEpisodes: Boolean) = RemoteColorKey.entries.map { key ->
+    val option = ContinueFilter.entries.firstOrNull { it.key == key }
+    ContinueOption(
+        key = key,
+        label = option?.label ?: if (allEpisodes) R.string.resume_all_episodes else R.string.resume_one,
+        selected = option == filter,
+        enabled = key != RemoteColorKey.Blue || filter != ContinueFilter.Movies,
+    )
+}
+
+@Composable
+internal fun MutableList<HomeCardMenuItem>.addContinueMenuItems(
+    filter: ContinueFilter,
+    allEpisodes: Boolean,
+    onRemove: () -> Unit,
+    onSelect: (RemoteColorKey) -> Unit,
+) {
+    add(HomeCardMenuItem(stringResource(R.string.resume_card_actions), isHeader = true))
+    add(
+        HomeCardMenuItem(
+            label = stringResource(R.string.resume_remove),
+            iconRes = R.drawable.ic_remove_card,
+            onClick = onRemove,
+        ),
+    )
+    add(HomeCardMenuItem(stringResource(R.string.resume_filters), isHeader = true))
+    continueOptions(filter, allEpisodes).forEach { (key, label, selected, enabled) ->
+        add(
+            HomeCardMenuItem(
+                label = stringResource(label),
+                isSelected = selected,
+                enabled = enabled,
+                shortcut = key,
+                onClick = { onSelect(key) },
+            ),
+        )
+    }
+}
+
 @Composable
 internal fun ContinueControls(
     filter: ContinueFilter,
@@ -92,14 +138,11 @@ internal fun ContinueControls(
         modifier = Modifier.onFocusChanged { onFocus(it.hasFocus) }.focusGroup(),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        RemoteColorKey.entries.forEach { key ->
-            val option = ContinueFilter.entries.firstOrNull { it.key == key }
-            val enabled = key != RemoteColorKey.Blue || filter != ContinueFilter.Movies
-            val label = option?.label ?: if (allEpisodes) R.string.resume_all_episodes else R.string.resume_one
+        continueOptions(filter, allEpisodes).forEach { (key, label, selected, enabled) ->
             TvColorKeyLabel(
                 label = stringResource(label),
                 key = key,
-                selected = option == filter,
+                selected = selected,
                 modifier = Modifier.alpha(if (enabled) 1f else 0.45f).focusRequester(requesters.getValue(key))
                     .testTag("home-color-key-${key.name.lowercase()}"),
                 enabled = enabled,

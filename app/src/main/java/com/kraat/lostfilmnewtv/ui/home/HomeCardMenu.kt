@@ -1,21 +1,26 @@
 package com.kraat.lostfilmnewtv.ui.home
 
-import android.os.SystemClock
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -25,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
@@ -35,9 +41,11 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kraat.lostfilmnewtv.ui.components.RemoteColorKey
 import com.kraat.lostfilmnewtv.ui.components.TvMenuTitle
 import com.kraat.lostfilmnewtv.ui.components.isTvActivationKey
 import com.kraat.lostfilmnewtv.ui.components.tvPanelSurface
@@ -54,11 +62,11 @@ internal data class HomeCardMenuItem(
     val label: String,
     val isSelected: Boolean = false,
     val isHeader: Boolean = false,
+    val enabled: Boolean = true,
+    val shortcut: RemoteColorKey? = null,
+    @DrawableRes val iconRes: Int? = null,
     val onClick: () -> Unit = {},
 )
-
-/** Окно после открытия меню, в котором отпускание клавиши-открывашки не считается нажатием. */
-private const val OPENING_PRESS_WINDOW_MILLIS = 1500L
 
 /** Модальное меню карточки: открывается долгим нажатием OK на постере. */
 @Composable
@@ -69,24 +77,24 @@ internal fun HomeCardMenu(
     modifier: Modifier = Modifier,
 ) {
     val firstRequester = remember { FocusRequester() }
-    val firstFocusableIndex = items.indexOfFirst { !it.isHeader }
-    val lastFocusableIndex = items.indexOfLast { !it.isHeader }
+    val firstFocusableIndex = items.indexOfFirst { !it.isHeader && it.enabled }
+    val lastFocusableIndex = items.indexOfLast { !it.isHeader && it.enabled }
     LaunchedEffect(items.size) { requestFocusWhenReady(firstRequester) }
-    val openedAt = remember { SystemClock.uptimeMillis() }
-    var swallowedOpeningRelease by remember { mutableStateOf(false) }
+    var openingPress by remember { mutableStateOf(openedByLongPress) }
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
             .onPreviewKeyEvent { event ->
-                val isOpeningRelease = openedByLongPress &&
-                    !swallowedOpeningRelease &&
-                    event.type == KeyEventType.KeyUp &&
-                    event.key.isTvActivationKey() &&
-                    SystemClock.uptimeMillis() - openedAt < OPENING_PRESS_WINDOW_MILLIS
-                if (isOpeningRelease) {
-                    swallowedOpeningRelease = true
+                val freshPress = event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0
+                val option = items.firstOrNull { it.shortcut?.keyCode == event.nativeKeyEvent.keyCode }
+                if (option != null) {
+                    if (freshPress && option.enabled) option.onClick()
+                    return@onPreviewKeyEvent true
                 }
-                isOpeningRelease
+                // Автоповтор и отпускание открывающей кнопки OK не должны выбрать удаление.
+                if (!openingPress || !event.key.isTvActivationKey()) return@onPreviewKeyEvent false
+                if (freshPress || event.type == KeyEventType.KeyUp) openingPress = false
+                !freshPress
             }
             .menuScrim(),
         contentAlignment = Alignment.Center,
@@ -111,9 +119,10 @@ internal fun HomeCardMenu(
                         modifier = Modifier.padding(top = 6.dp),
                     )
                 } else {
-                    var focused by remember(index, item) { mutableStateOf(false) }
+                    var focused by remember(index) { mutableStateOf(false) }
                     Button(
                         onClick = item.onClick,
+                        enabled = item.enabled,
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("home-card-menu-item:$index")
@@ -127,13 +136,25 @@ internal fun HomeCardMenu(
                                 },
                             )
                             .focusProperties {
-                                canFocus = true
+                                canFocus = item.enabled
                                 left = FocusRequester.Cancel
                                 right = FocusRequester.Cancel
                                 if (index == firstFocusableIndex) up = FocusRequester.Cancel
                                 if (index == lastFocusableIndex) down = FocusRequester.Cancel
                             },
                     ) {
+                        item.iconRes?.let { res ->
+                            Icon(painterResource(res), contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                        }
+                        item.shortcut?.let { key ->
+                            Box(
+                                Modifier.size(9.dp)
+                                    .alpha(if (item.enabled) 1f else 0.45f)
+                                    .background(key.color, CircleShape),
+                            )
+                            Spacer(Modifier.width(8.dp))
+                        }
                         Text(
                             text = item.label + if (item.isSelected) " ✓" else "",
                             maxLines = 2,

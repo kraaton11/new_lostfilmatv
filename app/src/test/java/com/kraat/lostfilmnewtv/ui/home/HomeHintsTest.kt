@@ -20,7 +20,7 @@ class HomeHintsTest {
     val compose = createComposeRule()
 
     @Test
-    fun continueHintsRotateSeparatelyForMenuAndCards() {
+    fun continueCardHintStaysVisibleWhileMenuHintsRotate() {
         val hints = HomeHints(ApplicationProvider.getApplicationContext())
         val menu = mutableStateOf(true)
         compose.setContent {
@@ -41,15 +41,9 @@ class HomeHintsTest {
         compose.mainClock.advanceTimeBy(10_100)
         expect("в настройках воспроизведения")
         compose.runOnIdle { menu.value = false }
-        expect("открыть карточку и продолжить просмотр")
-        compose.mainClock.advanceTimeBy(10_100)
-        expect("убрать карточку из списка")
-        compose.mainClock.advanceTimeBy(10_100)
-        expect("последняя недосмотренная серия")
-        compose.mainClock.advanceTimeBy(10_100)
-        expect("на 5 секунд раньше")
-        compose.mainClock.advanceTimeBy(10_100)
-        expect("открыть карточку и продолжить просмотр")
+        expect("Удерживайте ОК для удаления и настройки фильтров")
+        compose.mainClock.advanceTimeBy(30_100)
+        expect("Удерживайте ОК для удаления и настройки фильтров")
         compose.runOnIdle { menu.value = true }
         expect("перейти к недосмотренным")
     }

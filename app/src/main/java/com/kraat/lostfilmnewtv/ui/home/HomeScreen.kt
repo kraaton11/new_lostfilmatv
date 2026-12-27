@@ -28,7 +28,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -46,7 +45,6 @@ import com.kraat.lostfilmnewtv.ui.components.LocalLostFilmBaseUrl
 import com.kraat.lostfilmnewtv.ui.components.LocalProgressActions
 import com.kraat.lostfilmnewtv.ui.components.LocalViewing
 import com.kraat.lostfilmnewtv.ui.components.RemoteColorKey
-import com.kraat.lostfilmnewtv.ui.components.isTvActivationKey
 import com.kraat.lostfilmnewtv.ui.theme.BackgroundPrimary
 import com.kraat.lostfilmnewtv.ui.theme.LocalLostFilmColors
 import com.kraat.lostfilmnewtv.updates.SavedAppUpdate
@@ -82,7 +80,6 @@ fun HomeScreen(
     var continueGroup by rememberSaveable { mutableStateOf<String?>(null) }
     var removedCard by remember { mutableStateOf<ReleaseSummary?>(null) }
     var restoringKey by remember { mutableStateOf<String?>(null) }
-    var ignoreActivationRelease by remember { mutableStateOf(false) }
     val continueRequester = remember { FocusRequester() }
     val continuing = continueSelected && hasProgress
     // Local progress is independent of the server feed and its filters.
@@ -506,13 +503,6 @@ fun HomeScreen(
                 val keyEvent = event.nativeKeyEvent
                 val isInitialPress =
                     keyEvent.action == KeyEvent.ACTION_DOWN && keyEvent.repeatCount == 0
-                // The key-up may reach a different poster after the old one disappears.
-                if (ignoreActivationRelease && event.key.isTvActivationKey()) {
-                    if (isInitialPress || keyEvent.action == KeyEvent.ACTION_UP) {
-                        ignoreActivationRelease = false
-                    }
-                    if (!isInitialPress) return@onPreviewKeyEvent true
-                }
                 if (keyEvent.keyCode == KeyEvent.KEYCODE_BACK && undoKey != null) {
                     if (keyEvent.action == KeyEvent.ACTION_UP) undoRemoval()
                     return@onPreviewKeyEvent true
@@ -752,22 +742,7 @@ fun HomeScreen(
                         actions.onItemFocused(detailsUrl)
                     }
                 },
-                onItemLongClick = { item ->
-                    if (continuing) {
-                        positions[item.detailsUrl]?.let {
-                            ignoreActivationRelease = true
-                            removedCard = item
-                            // Последний узел исчезнет, поэтому передаём фокус до удаления.
-                            if (item.positionInPage == itemKeys.lastIndex && itemKeys.size > 1) {
-                                val previous = itemKeys[itemKeys.lastIndex - 1]
-                                cardFocusRequesters[homeItemKey(activeRailId, previous)]?.requestFocus()
-                            }
-                            progressActions?.remove(it.key)
-                        }
-                    } else {
-                        cardMenuTarget = CardMenuOrigin(item)
-                    }
-                },
+                onItemLongClick = { item -> cardMenuTarget = CardMenuOrigin(item) },
                 onRailFocusChanged = { isFocused ->
                     isContentRailFocused = isFocused
                     if (isFocused) {
@@ -803,7 +778,6 @@ fun HomeScreen(
             HomeHintLine(
                 hints = hints,
                 continuing = continuing,
-                grouped = grouped,
                 mode = state.selectedMode,
                 seriesView = isFavoriteSeries,
                 canSwitch = modeSwitchOrder.size > 1,
@@ -840,6 +814,24 @@ fun HomeScreen(
                 title = menuTarget.poster?.titleRu ?: stringResource(R.string.home_list_options),
                 openedByLongPress = menuTarget.poster != null,
                 items = buildList {
+                    if (continuing && menuTarget.poster != null) {
+                        addContinueMenuItems(
+                            filter = filter,
+                            allEpisodes = allEpisodes,
+                            onRemove = {
+                                closeCardMenu()
+                                val item = menuTarget.poster
+                                if (progressActions != null && positions[item.detailsUrl] != null) {
+                                    removedCard = item
+                                    progressActions.remove(item.id)
+                                }
+                            },
+                            onSelect = { key ->
+                                closeCardMenu()
+                                selectContinue(key)
+                            },
+                        )
+                    }
                     if (isCatalog || isFavoriteSeries) {
                         add(
                             HomeCardMenuItem(
