@@ -150,7 +150,7 @@ internal fun PlaybackLoadingPanel(
 ) {
     val colors = LocalLostFilmColors.current
     val edge = colors.accentSecondary.copy(alpha = 0.6f)
-    BoxWithConstraints(Modifier.fillMaxWidth(0.81f).aspectRatio(2f)) {
+    BoxWithConstraints(Modifier.fillMaxWidth(0.68f).aspectRatio(2f)) {
         // Keep the same proportions on TVs with different logical densities.
         val panelDensity =
             Density(constraints.maxWidth / PANEL_WIDTH, LocalDensity.current.fontScale)
@@ -158,7 +158,7 @@ internal fun PlaybackLoadingPanel(
             Surface(
                 modifier = Modifier.fillMaxSize(),
                 shape = LostFilmShapes.ExtraLarge,
-                color = colors.backgroundSurface.copy(alpha = 0.90f),
+                color = colors.backgroundSurface.copy(alpha = 0.85f),
                 border = BorderStroke(1.5.dp, edge),
             ) {
                 Column(Modifier.padding(horizontal = 25.dp)) {
