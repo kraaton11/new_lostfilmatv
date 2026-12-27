@@ -38,6 +38,12 @@ private val lostFilmSeasonThumbnail =
 private val lostFilmSeriesThumbnail =
     Regex("""(/Static/Images/\d+/Posters/)(?:image|icon)\.jpg""", RegexOption.IGNORE_CASE)
 
+internal fun seriesCoverPath(posterPath: String?): String? {
+    val path = posterPath?.substringBefore('?') ?: return null
+    val series = lostFilmSeriesThumbnail.matchEntire(path) ?: return null
+    return "${series.groupValues[1]}image.jpg"
+}
+
 private val lostFilmSeriesIcon =
     Regex("""(/Static/Images/\d+/Posters/)icon\.jpg""", RegexOption.IGNORE_CASE)
 

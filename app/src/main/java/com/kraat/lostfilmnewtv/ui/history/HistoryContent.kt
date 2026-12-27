@@ -45,15 +45,18 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Button
 import androidx.tv.material3.ButtonDefaults
+import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.data.model.WatchHistoryEntry
 import com.kraat.lostfilmnewtv.data.network.PREFER_SERIES_PORTRAIT
+import com.kraat.lostfilmnewtv.data.parser.seriesCoverPath
 import com.kraat.lostfilmnewtv.ui.components.PosterCardSize
 import com.kraat.lostfilmnewtv.ui.components.PosterImage
 import com.kraat.lostfilmnewtv.ui.components.ShimmerSkeletonBox
 import com.kraat.lostfilmnewtv.ui.components.rememberShimmerSkeletonBrush
 import com.kraat.lostfilmnewtv.ui.components.resolveArtworkForDisplay
+import com.kraat.lostfilmnewtv.ui.home.isWideBackdrop
 import com.kraat.lostfilmnewtv.ui.theme.BackgroundSurface
 import com.kraat.lostfilmnewtv.ui.theme.DetailsAccentGold
 import com.kraat.lostfilmnewtv.ui.theme.DetailsTextSecondary
@@ -196,11 +199,58 @@ private fun OriginalTitle(entry: WatchHistoryEntry, color: Color) {
     }
 }
 
-private fun ColumnScope.posterFrame() = Modifier
-    .weight(1f)
-    .fillMaxWidth()
+private const val WIDE_POSTER_RATIO = 16f / 9f
+
+private fun Modifier.posterFrame(ratio: Float) = this
     .wrapContentSize()
-    .aspectRatio(PosterCardSize.width / PosterCardSize.height, matchHeightConstraintsFirst = true)
+    .aspectRatio(ratio)
+
+@Composable
+private fun HistoryPoster(path: String?) {
+    val cover = resolveArtworkForDisplay(remember(path) { seriesCoverPath(path) })
+    var wideRatio by remember(cover) { mutableStateOf<Float?>(WIDE_POSTER_RATIO) }
+    val ratio = wideRatio
+    val showWide = cover != null && ratio != null
+    val frame = Modifier.fillMaxSize()
+        .posterFrame(if (showWide) ratio else PosterCardSize.width / PosterCardSize.height)
+        .testTag("history-preview-poster")
+        .clip(LostFilmShapes.Medium)
+        .background(BackgroundSurface)
+    if (showWide) {
+        AsyncImage(
+            model = cover,
+            contentDescription = null,
+            modifier = frame,
+            contentScale = ContentScale.Fit,
+            onSuccess = { state ->
+                val image = state.result.image
+                wideRatio = if (isWideBackdrop(image.width, image.height)) {
+                    image.width.toFloat() / image.height
+                } else {
+                    null
+                }
+            },
+            onError = { wideRatio = null },
+        )
+    } else {
+        val url = resolveArtworkForDisplay(path)
+        val context = LocalContext.current
+        val request = remember(context, url) {
+            url?.let {
+                ImageRequest.Builder(context)
+                    .data(it)
+                    .apply { extras.set(PREFER_SERIES_PORTRAIT, true) }
+                    .build()
+            }
+        }
+        PosterImage(
+            model = request,
+            contentDescription = null,
+            modifier = frame,
+            contentScale = ContentScale.Fit,
+        )
+    }
+}
 
 @Composable
 private fun PreviewTitles(content: @Composable ColumnScope.() -> Unit) {
@@ -217,28 +267,12 @@ private fun PreviewTitles(content: @Composable ColumnScope.() -> Unit) {
 private fun HistoryPreview(entry: WatchHistoryEntry, modifier: Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(HistorySpacing)) {
         Crossfade(
-            targetState = resolveArtworkForDisplay(entry.posterUrl),
-            modifier = posterFrame()
-                .testTag("history-preview-poster")
-                .clip(LostFilmShapes.Medium).background(BackgroundSurface),
+            targetState = entry.posterUrl,
+            modifier = Modifier.weight(1f).fillMaxWidth(),
             animationSpec = tween(180),
             label = "historyPoster",
-        ) { url ->
-            val context = LocalContext.current
-            val request = remember(context, url) {
-                url?.let {
-                    ImageRequest.Builder(context)
-                        .data(it)
-                        .apply { extras.set(PREFER_SERIES_PORTRAIT, true) }
-                        .build()
-                }
-            }
-            PosterImage(
-                model = request,
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Fit,
-            )
+        ) { path ->
+            HistoryPoster(path)
         }
         PreviewTitles {
             Text(
@@ -302,7 +336,10 @@ internal fun HistoryLoadingSkeleton() {
         },
         preview = { modifier ->
             Column(modifier, verticalArrangement = Arrangement.spacedBy(HistorySpacing)) {
-                ShimmerSkeletonBox(brush, posterFrame())
+                ShimmerSkeletonBox(
+                    brush,
+                    Modifier.weight(1f).fillMaxWidth().posterFrame(WIDE_POSTER_RATIO),
+                )
                 PreviewTitles {
                     ShimmerSkeletonBox(brush, Modifier.fillMaxWidth(0.8f).height(26.dp))
                     ShimmerSkeletonBox(brush, Modifier.fillMaxWidth(0.55f).height(18.dp))

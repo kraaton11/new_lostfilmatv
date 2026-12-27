@@ -2,7 +2,9 @@ package com.kraat.lostfilmnewtv.ui.history
 
 import android.content.Context
 import android.view.KeyEvent
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
@@ -22,6 +24,12 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.pressKey
 import androidx.test.core.app.ApplicationProvider
+import coil3.ColorImage
+import coil3.annotation.ExperimentalCoilApi
+import coil3.compose.AsyncImagePainter
+import coil3.compose.AsyncImagePreviewHandler
+import coil3.compose.LocalAsyncImagePreviewHandler
+import coil3.request.ErrorResult
 import com.kraat.lostfilmnewtv.data.model.WatchHistoryFilter
 import com.kraat.lostfilmnewtv.data.repository.EpisodeWatchedChange
 import com.kraat.lostfilmnewtv.playback.PlaybackPreferencesStore
@@ -44,6 +52,53 @@ import org.robolectric.annotation.GraphicsMode
 class HistoryRouteTest {
     @get:Rule
     val composeRule = createComposeRule()
+
+    @Test
+    @OptIn(ExperimentalCoilApi::class)
+    @Config(qualifiers = "ru-w960dp-h540dp-land-hdpi")
+    fun previewUsesWideArtworkOnlyWhenAvailable() {
+        val repository = FakeHistoryRepository {
+            (1..3).map { index ->
+                historyEntry("Сериал $index")
+                    .copy(posterUrl = "/Static/Images/$index/Posters/icon.jpg")
+            }
+        }
+        val model = HistoryViewModel(repository, createStore(), Dispatchers.Unconfined)
+        val success = AsyncImagePreviewHandler { request ->
+            if (request.data.toString().endsWith("/1/Posters/image.jpg")) {
+                ColorImage(width = 800, height = 450)
+            } else {
+                ColorImage(width = 112, height = 172)
+            }
+        }
+        val images = AsyncImagePreviewHandler { loader, request ->
+            if (request.data.toString().endsWith("/2/Posters/image.jpg")) {
+                AsyncImagePainter.State.Error(null, ErrorResult(null, request, IOException()))
+            } else {
+                success.handle(loader, request)
+            }
+        }
+        composeRule.setContent {
+            CompositionLocalProvider(
+                LocalInspectionMode provides true,
+                LocalAsyncImagePreviewHandler provides images,
+            ) {
+                LostFilmTheme { HistoryRoute(true, {}, {}, model) }
+            }
+        }
+
+        fun poster() = composeRule.onNodeWithTag("history-preview-poster")
+            .assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+
+        val wide = poster()
+        assertEquals(wide.height * 16 / 9, wide.width, 1f)
+        for (index in 1..2) {
+            row("Сериал $index").assertIsFocused().performKeyInput { pressKey(Key.DirectionDown) }
+            val fallback = poster()
+            val ratio = PosterCardSize.width / PosterCardSize.height
+            assertEquals(fallback.height * ratio, fallback.width, 1f)
+        }
+    }
 
     @Test
     @Config(qualifiers = "ru-w960dp-h540dp-land-hdpi")
