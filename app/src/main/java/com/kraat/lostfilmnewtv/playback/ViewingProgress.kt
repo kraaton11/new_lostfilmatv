@@ -59,7 +59,7 @@ internal data class ViewingPosition(
 }
 
 internal class ViewingList(
-    entries: List<ViewingPosition> = emptyList(),
+    val entries: List<ViewingPosition> = emptyList(),
     val removedKey: String? = null,
 ) {
     private val positions = entries.associateBy { it.key }

@@ -17,6 +17,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
@@ -60,6 +61,53 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "ru")
 class HomeScreenTest {
+    @Test
+    @Config(qualifiers = "ru-w960dp-h540dp-land-hdpi")
+    fun continueFiltersShareGroupingAndDisableBlueForMovies() {
+        val a = ViewingPosition("/series/A/season_1/episode_3/", "A", "", 1, 3, 60000, 0, true)
+        val older = a.copy(detailsUrl = "/series/A/season_2/episode_8/", season = 2, episode = 8)
+        val movie = ViewingPosition("/movies/M/", "M", "", null, null, 60000, 0, false)
+        var progress by mutableStateOf(ViewingList(listOf(a, movie, older)))
+        composeRule.setContent {
+            CompositionLocalProvider(LocalViewing provides progress) {
+                LostFilmTheme { HomeScreen(state = seededState(), actions = HomeActions()) }
+            }
+        }
+        fun color(name: String) = composeRule.onNodeWithTag("home-color-key-$name")
+        fun card(item: ViewingPosition) = composeRule.onNodeWithTag(posterTag(HOME_RAIL_CONTINUE, item.detailsUrl))
+        val menu = composeRule.onNodeWithTag("home-continue")
+        menu.performClick()
+        menu.performClick()
+        color("red").assertIsFocused()
+        composeRule.onNodeWithText("2").assertExists()
+        color("blue").assertExists()
+        card(older).assertDoesNotExist()
+        color("green").performClick()
+        card(movie).assertDoesNotExist()
+        color("green").performKeyInput { pressKey(Key(android.view.KeyEvent.KEYCODE_PROG_BLUE)) }
+        composeRule.onNodeWithText("Все серии").assertExists()
+        composeRule.onNodeWithText("2").assertDoesNotExist()
+        card(older).assertExists()
+        color("blue").assertIsFocused().performKeyInput { pressKey(Key.DirectionDown) }
+        card(a).assertIsFocused().performKeyInput { pressKey(Key.DirectionRight) }
+        card(older).assertIsFocused().performKeyInput { pressKey(Key(android.view.KeyEvent.KEYCODE_PROG_RED)) }
+        card(older).assertIsFocused().performKeyInput { pressKey(Key(android.view.KeyEvent.KEYCODE_PROG_BLUE)) }
+        card(a).assertIsFocused()
+        card(older).assertDoesNotExist()
+        card(a).performKeyInput { pressKey(Key(android.view.KeyEvent.KEYCODE_PROG_YELLOW)) }
+        color("blue").assertIsNotEnabled()
+        card(movie).assertIsFocused().performKeyInput { pressKey(Key(android.view.KeyEvent.KEYCODE_PROG_BLUE)) }
+        composeRule.runOnIdle { progress = ViewingList(listOf(a, older)) }
+        composeRule.onNodeWithText("Нет недосмотренных фильмов").assertExists()
+        color("yellow").assertIsFocused()
+        color("red").performClick()
+        card(older).assertDoesNotExist()
+        color("blue").performClick()
+        card(older).assertExists()
+        color("green").performClick()
+        card(older).assertExists()
+    }
+
     @get:Rule
     val composeRule = createComposeRule()
 

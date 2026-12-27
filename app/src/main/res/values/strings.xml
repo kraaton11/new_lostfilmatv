@@ -493,13 +493,23 @@
     <string name="phone_login_failed">Не удалось войти</string>
     <string name="phone_login_request_failed">Ошибка сети или ссылка устарела</string>
     <string name="phone_login_qr_required">Отсканируйте QR-код на телевизоре.</string>
+    <string name="resume_one">По одной серии</string>
+    <string name="resume_all_episodes">Все серии</string>
+    <string name="resume_no_movies">Нет недосмотренных фильмов</string>
+    <string name="resume_no_series">Нет недосмотренных серий</string>
+    <plurals name="resume_episode_count">
+        <item quantity="one">серия</item>
+        <item quantity="few">серии</item>
+        <item quantity="many">серий</item>
+        <item quantity="other">серии</item>
+    </plurals>
     <string name="resume_title">Продолжить просмотр</string>
     <string name="resume_short">Продолжить</string>
     <string name="resume_at">Продолжить с %1$s</string>
     <string name="resume_restart_hint">Удерживайте ОК, чтобы смотреть с начала</string>
     <string name="resume_time">%1$s из %2$s</string>
     <string name="resume_left">Осталось %1$s</string>
-    <string name="resume_hint_to_cards">Нажмите →, чтобы перейти к недосмотренным фильмам и сериям</string>
+    <string name="resume_hint_to_cards">Нажмите →, чтобы перейти к недосмотренным фильмам и сериям · ОК — фильтры</string>
     <string name="resume_hint_settings">Управлять сохранением прогресса можно в настройках воспроизведения</string>
     <string name="resume_hint_open">Нажмите ОК, чтобы открыть карточку и продолжить просмотр</string>
     <string name="resume_remove">Удерживайте ОК, чтобы убрать карточку из списка</string>

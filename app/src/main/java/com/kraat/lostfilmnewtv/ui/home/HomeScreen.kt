@@ -71,7 +71,12 @@ fun HomeScreen(
 
     val lifecycleOwner = LocalLifecycleOwner.current
     val positions = LocalViewing.current
-    val entries = positions.latest
+    var filter by rememberSaveable { mutableStateOf(ContinueFilter.All) }
+    var allEpisodes by rememberSaveable { mutableStateOf(false) }
+    var controlsFocused by remember { mutableStateOf(false) }
+    var continueKey by rememberSaveable { mutableStateOf<String?>(null) }
+    val hasProgress = positions.latest.isNotEmpty()
+    val entries = remember(positions, filter, allEpisodes) { positions.visibleEntries(filter, allEpisodes) }
     val progressActions = LocalProgressActions.current
     var continueSelected by rememberSaveable { mutableStateOf(false) }
     var continueGroup by rememberSaveable { mutableStateOf<String?>(null) }
@@ -79,9 +84,13 @@ fun HomeScreen(
     var restoringKey by remember { mutableStateOf<String?>(null) }
     var ignoreActivationRelease by remember { mutableStateOf(false) }
     val continueRequester = remember { FocusRequester() }
-    val continuing = continueSelected && entries.isNotEmpty()
+    val continuing = continueSelected && hasProgress
     // Local progress is independent of the server feed and its filters.
     val mode = state.selectedMode.takeUnless { continuing }
+    val grouped = continuing && filter != ContinueFilter.Movies && !allEpisodes
+    val episodeCounts = remember(grouped, positions) {
+        if (grouped) positions.entries.filter { it.series }.groupingBy { it.group }.eachCount() else emptyMap()
+    }
     val activeModeData = if (mode == null) {
         remember(entries) { continueWatchingData(entries) }
     } else {
@@ -136,7 +145,7 @@ fun HomeScreen(
             it in state.availableModes && (services.isAuthenticated || it != HomeFeedMode.Favorites)
         }
     }
-    val modeSwitchOrder = if (entries.isEmpty()) visibleModes else visibleModes + listOf(null)
+    val modeSwitchOrder = if (!hasProgress) visibleModes else visibleModes + listOf(null)
     LaunchedEffect(services.isAuthenticated, mode) {
         if (!services.isAuthenticated && mode == HomeFeedMode.Favorites) {
             actions.onModeSelected(HomeFeedMode.AllNew)
@@ -154,9 +163,10 @@ fun HomeScreen(
         val preferred = if (continuing) {
             val removed = removedCard
             if (removed != null && removed.detailsUrl !in itemKeys) {
-                itemKeys[removed.positionInPage.coerceAtMost(itemKeys.lastIndex)]
+                itemKeys.getOrNull(removed.positionInPage.coerceAtMost(itemKeys.lastIndex))
             } else {
-                activeItems.firstOrNull { it.id == continueGroup }?.detailsUrl
+                activeItems.firstOrNull { it.id == continueKey }?.detailsUrl
+                    ?: entries.firstOrNull { it.group == continueGroup }?.detailsUrl
             }
         } else {
             focusState.selectedItemKey?.takeIf { it in itemKeys }
@@ -317,24 +327,47 @@ fun HomeScreen(
     }
 
     val headerPrimaryRequester = mode?.let(modeFocusRequesters::getValue) ?: continueRequester
-    LaunchedEffect(entries, restoringKey) {
-        val restored = restoringKey?.let { key -> entries.firstOrNull { it.key == key } }
+    val filterTarget = colorFocusRequesters.getValue(filter.key)
+    fun selectContinue(key: RemoteColorKey) {
+        val option = ContinueFilter.entries.firstOrNull { it.key == key }
+        if (option != null) {
+            filter = option
+        } else if (filter != ContinueFilter.Movies) {
+            allEpisodes = !allEpisodes
+        } else {
+            return
+        }
+        if (controlsFocused) {
+            focusRequest = HomeFocusRequest.Direct(colorFocusRequesters.getValue(key))
+        } else if (isContentRailFocused) {
+            focusRequest = HomeFocusRequest.Content()
+        }
+    }
+    LaunchedEffect(positions, entries, restoringKey, continuing) {
+        val restored = restoringKey?.let { key -> positions.entries.firstOrNull { it.key == key } }
         val previous = removedCard
-        if (restored != null) {
+        if (restored != null && restored !in entries) {
+            restoringKey = null
+        } else if (restored != null) {
+            continueKey = restored.key
             restoringKey = null
             continueSelected = true
             continueGroup = restored.group
             focusedItemKey = restored.detailsUrl
             focusRequest = HomeFocusRequest.Content()
-        } else if (entries.isEmpty() && continueSelected) {
+        } else if (!hasProgress && continueSelected) {
             continueSelected = false
             continueGroup = null
             removedCard = null
             focusRequest = HomeFocusRequest.Direct(headerPrimaryRequester)
+        } else if (continuing && entries.isEmpty()) {
+            removedCard = null
+            focusRequest = HomeFocusRequest.Direct(filterTarget)
         } else if (continuing && previous != null && previous.detailsUrl !in itemKeys) {
             removedCard = null
             val index = (railAnchor?.index ?: previous.positionInPage).coerceAtMost(entries.lastIndex)
             val next = entries[index]
+            continueKey = next.key
             continueGroup = next.group
             focusedItemKey = next.detailsUrl
             railAnchor = RailAnchor(next.detailsUrl, index)
@@ -349,6 +382,7 @@ fun HomeScreen(
         request is HomeFocusRequest.SwitchMode && request.mode != mode -> null
         loading && reload != null -> reload.target ?: filterFocusRequester
         reload?.matches?.invoke(state) == false -> null
+        continuing && entries.isEmpty() -> filterTarget
         activeModeState is HomeModeContentState.Content ->
             itemKeys.getOrNull(targetIndex)?.let {
                 cardFocusRequesters[homeItemKey(activeRailId, it)]
@@ -490,6 +524,21 @@ fun HomeScreen(
                     if (isInitialPress) backToMenu()
                     return@onPreviewKeyEvent true
                 }
+                if (continuing) {
+                    val key = RemoteColorKey.entries.firstOrNull { it.keyCode == keyEvent.keyCode }
+                    if (key != null) {
+                        if (isInitialPress) selectContinue(key)
+                        return@onPreviewKeyEvent true
+                    }
+                    if (controlsFocused && keyEvent.keyCode == KeyEvent.KEYCODE_BACK) {
+                        if (isInitialPress) backToMenu()
+                        return@onPreviewKeyEvent true
+                    }
+                    if (controlsFocused && keyEvent.keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
+                        if (isInitialPress && entries.isNotEmpty()) focusRequest = HomeFocusRequest.Content()
+                        return@onPreviewKeyEvent true
+                    }
+                }
                 val channelStep = when (keyEvent.keyCode) {
                     KeyEvent.KEYCODE_CHANNEL_UP, KeyEvent.KEYCODE_PAGE_UP -> 1
                     KeyEvent.KEYCODE_CHANNEL_DOWN, KeyEvent.KEYCODE_PAGE_DOWN -> -1
@@ -555,19 +604,19 @@ fun HomeScreen(
             horizontalArrangement = Arrangement.spacedBy(menuGap),
         ) {
             BackHandler(
-                enabled = (isContentRailFocused || reload != null) &&
+                enabled = (controlsFocused || isContentRailFocused || reload != null) &&
                     canReturnToMenu,
                 onBack = ::backToMenu,
             )
 
             HomeHeader(
-                onContinue = if (entries.isEmpty()) {
+                onContinue = if (!hasProgress) {
                     null
                 } else {
                     {
                         continueSelected = true
                         isHomeMenuFocused = true
-                        focusRequest = HomeFocusRequest.Direct(continueRequester)
+                        focusRequest = HomeFocusRequest.Direct(if (continuing) filterTarget else continueRequester)
                     }
                 },
                 continueRequester = continueRequester,
@@ -630,7 +679,9 @@ fun HomeScreen(
                 updateFocusRequester = updateRequester,
                 settingsFocusRequester = settingsRequester,
                 menuLabelsFocusRequester = menuLabelsRequester,
-                downTarget = if (continuing) {
+                downTarget = if (continuing && entries.isEmpty()) {
+                    filterTarget
+                } else if (continuing) {
                     focusedItemKey?.let { cardFocusRequesters[homeItemKey(activeRailId, it)] }
                         ?: contentFocusTarget
                 } else {
@@ -647,6 +698,14 @@ fun HomeScreen(
             )
 
             HomeContentColumn(
+                episodeCount = { url -> episodeCounts[positions[url]?.group] ?: 0 },
+                continueControls = {
+                    ContinueControls(
+                        filter, allEpisodes, entries.isEmpty(), colorFocusRequesters,
+                        onFocus = { controlsFocused = it },
+                        onSelect = ::selectContinue,
+                    )
+                },
                 state = state,
                 actions = actions,
                 activeModeData = activeModeData,
@@ -689,6 +748,7 @@ fun HomeScreen(
                     railAnchor = RailAnchor(detailsUrl, itemKeys.indexOf(detailsUrl))
                     focusedItemKey = detailsUrl
                     if (continuing) {
+                        continueKey = positions[detailsUrl]?.key
                         continueGroup = positions[detailsUrl]?.group
                     } else {
                         actions.onItemFocused(detailsUrl)
@@ -745,6 +805,7 @@ fun HomeScreen(
             HomeHintLine(
                 hints = hints,
                 continuing = continuing,
+                grouped = grouped,
                 mode = state.selectedMode,
                 seriesView = isFavoriteSeries,
                 canSwitch = modeSwitchOrder.size > 1,

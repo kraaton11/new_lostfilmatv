@@ -48,6 +48,7 @@ internal fun TvColorKeyLabel(
     underlineSelection: Boolean = !isFocusable,
     fillSelection: Boolean = false,
     onFocusChanged: (Boolean) -> Unit = {},
+    enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
     val color = key.color
@@ -62,7 +63,7 @@ internal fun TvColorKeyLabel(
                 isFocused = it
                 onFocusChanged(it)
             }
-            .clickable(onClick = onClick)
+            .clickable(enabled = enabled, onClick = onClick)
             .keySurface(color, highlighted, marked, fillSelection)
             .selectionUnderline(selected && !marked)
             .padding(horizontal = 8.dp, vertical = 4.dp),

@@ -84,6 +84,7 @@ internal fun HomeHintLine(
     inMenu: Boolean = false,
     hasCards: Boolean = true,
     continuing: Boolean = false,
+    grouped: Boolean = true,
 ) {
     if (!hints.enabled) return
     val options = when {
@@ -91,10 +92,10 @@ internal fun HomeHintLine(
             R.string.resume_hint_to_cards,
             R.string.resume_hint_settings,
         )
-        continuing -> listOf(
+        continuing -> listOfNotNull(
             R.string.resume_hint_open,
             R.string.resume_remove,
-            R.string.resume_hint_latest,
+            R.string.resume_hint_latest.takeIf { grouped },
             R.string.resume_hint_rewind,
         )
         inMenu -> buildList {

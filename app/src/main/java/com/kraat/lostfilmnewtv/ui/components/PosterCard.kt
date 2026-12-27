@@ -4,11 +4,13 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -21,6 +23,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -61,6 +65,7 @@ fun PosterCard(
     modifier: Modifier = Modifier,
     preferSeriesPortrait: Boolean = false,
     showReleaseLabel: Boolean = false,
+    episodeCount: Int = 0,
 ) {
     val shape = LostFilmShapes.Medium
     val colors = LocalLostFilmColors.current
@@ -161,7 +166,7 @@ fun PosterCard(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier
-                            .widthIn(max = PosterCardSize.width - 34.dp)
+                            .widthIn(max = PosterCardSize.width - if (episodeCount > 1) 54.dp else 34.dp)
                             .testTag("poster-meta:${item.detailsUrl}")
                             .background(PosterTextScrim, LostFilmShapes.Small)
                             .padding(horizontal = 6.dp, vertical = 3.dp),
@@ -202,7 +207,29 @@ fun PosterCard(
                 }
             }
 
-            if (item.isWatched) {
+            if (episodeCount > 1) {
+                Row(
+                    modifier = Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 6.dp)
+                        .background(Color.Black.copy(alpha = 0.72f), LostFilmShapes.Small)
+                        .padding(horizontal = 4.dp, vertical = 3.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_episode_layers),
+                        contentDescription = pluralStringResource(R.plurals.resume_episode_count, episodeCount),
+                        tint = Color.White,
+                        modifier = Modifier.size(13.dp),
+                    )
+                    Text(
+                        text = episodeCount.toString(),
+                        modifier = Modifier.padding(start = 2.dp),
+                        color = Color.White,
+                        fontSize = 10.sp,
+                        lineHeight = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            } else if (item.isWatched) {
                 val badgeModifier = if (showReleaseLabel) Modifier.size(15.dp) else Modifier
                 val accentBadge = colors.isAmoled && isFocused
                 val badgeColor = if (accentBadge) {

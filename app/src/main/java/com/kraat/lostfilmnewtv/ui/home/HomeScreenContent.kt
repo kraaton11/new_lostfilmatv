@@ -42,6 +42,8 @@ import com.kraat.lostfilmnewtv.ui.theme.HomeTextSecondary
 @Suppress("CyclomaticComplexMethod")
 @Composable
 internal fun RowScope.HomeContentColumn(
+    episodeCount: (String) -> Int,
+    continueControls: @Composable () -> Unit,
     state: HomeUiState,
     actions: HomeActions,
     activeModeData: HomeModeData,
@@ -89,6 +91,7 @@ internal fun RowScope.HomeContentColumn(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        if (activeRailId == HOME_RAIL_CONTINUE) continueControls()
         if (hasReleaseWatchFilter || isFavoriteSeries) {
             Row(
                 modifier = Modifier
@@ -221,6 +224,7 @@ internal fun RowScope.HomeContentColumn(
                                 showFavoriteSeries = isFavoriteSeries,
                             )
                             HomeRail(
+                                episodeCount = episodeCount,
                                 railId = activeRailId,
                                 items = activeModeState.items,
                                 modifier = if (isCatalog) {

@@ -92,6 +92,7 @@ fun HomeRail(
     modifier: Modifier = Modifier,
     favoritePageToLoad: Int? = null,
     preferSeriesPortrait: Boolean = false,
+    episodeCount: (String) -> Int = { 0 },
 ) {
     fun cardKey(index: Int, item: ReleaseSummary) =
         if (railId == HOME_RAIL_CONTINUE) index.toString() else item.detailsUrl
@@ -255,6 +256,7 @@ fun HomeRail(
                         )
                     } else {
                         PosterCard(
+                            episodeCount = if (railId == HOME_RAIL_CONTINUE) episodeCount(item.detailsUrl) else 0,
                             item = item,
                             onClick = open,
                             isFocused = focused,
