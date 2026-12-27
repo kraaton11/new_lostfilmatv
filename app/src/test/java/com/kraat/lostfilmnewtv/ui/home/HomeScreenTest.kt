@@ -41,7 +41,10 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewModelScope
 import com.kraat.lostfilmnewtv.data.model.MovieMetadata
+import com.kraat.lostfilmnewtv.data.model.PageState
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
 import com.kraat.lostfilmnewtv.data.model.ReleaseSummary
 import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
@@ -54,7 +57,10 @@ import com.kraat.lostfilmnewtv.ui.theme.AppTheme
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmTheme
 import com.kraat.lostfilmnewtv.ui.theme.colors
 import com.kraat.lostfilmnewtv.updates.SavedAppUpdate
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.StandardTestDispatcher
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -68,6 +74,16 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "ru")
 class HomeScreenTest {
+    @Test
+    fun latePreviewCannotReplaceTheFocusedCard() {
+        val key = mutableStateOf<String?>("A")
+        val selection = HomeSelection(listOf("A", "B", "C", "D").map { homeSummary(it) }, key, null)
+        for (url in listOf("B", "C", "D")) key.value = url
+        selection.update("D", HomeReleasePreview(description = "current"))
+        selection.update("A", HomeReleasePreview(description = "late"))
+        assertEquals("current", selection.preview.description)
+    }
+
     @Test
     @Config(qualifiers = "ru-w960dp-h540dp-land-hdpi")
     fun continueFiltersShareGroupingAndDisableBlueForMovies() {
@@ -128,6 +144,48 @@ class HomeScreenTest {
             ),
             favoriteFilterOptions.map { it.filter },
         )
+    }
+
+    @Test
+    @Config(qualifiers = "ru-w960dp-h540dp-land-hdpi")
+    fun favoriteEpisodesToggleLatestWithBlue() {
+        val latest = homeSummary("/series/A/season_9/episode_13/")
+        val older = homeSummary("/series/A/season_9/episode_12/").copy(episodeNumber = 12)
+        val items = listOf(latest, older)
+        var latestOnly by mutableStateOf(false)
+        composeRule.setContent {
+            val favorites = if (latestOnly) listOf(latest) else items
+            LostFilmTheme {
+                HomeScreen(
+                    state = homeStateWithModes(HomeFeedMode.Favorites, items, favorites)
+                        .copy(latestFavoriteEpisodesOnly = latestOnly),
+                    actions = HomeActions(onToggleFavoriteEpisodes = { latestOnly = !latestOnly }),
+                )
+            }
+        }
+
+        val blue = composeRule.onNodeWithTag("home-color-key-blue")
+        val first = composeRule.onNodeWithTag(posterTag(HOME_RAIL_FAVORITES, latest.detailsUrl))
+        val second = composeRule.onNodeWithTag(posterTag(HOME_RAIL_FAVORITES, older.detailsUrl))
+        val key = Key(android.view.KeyEvent.KEYCODE_PROG_BLUE)
+        blue.assertIsDisplayed().assertTextContains("Все серии")
+        first.assertIsFocused().performKeyInput { pressKey(Key.DirectionRight) }
+        second.assertIsFocused().performKeyInput { pressKey(key) }
+        blue.assertIsDisplayed().assertTextContains("По одной серии")
+        composeRule.onNodeWithText("CH± / Page± · Эпизоды ↔ Сериалы").assertIsDisplayed()
+        second.assertDoesNotExist()
+        first.assertIsFocused().performKeyInput { pressKey(key) }
+        blue.assertTextContains("Все серии")
+        second.assertIsDisplayed()
+        first.assertIsFocused().performSemanticsAction(SemanticsActions.OnLongClick)
+        composeRule.onNodeWithText("Только последняя серия").performClick()
+        composeRule.onNodeWithTag("home-card-menu").assertDoesNotExist()
+        second.assertDoesNotExist()
+        first.assertIsFocused().performSemanticsAction(SemanticsActions.OnLongClick)
+        composeRule.onNodeWithText("Только последняя серия ✓").assertIsDisplayed()
+        composeRule.onNodeWithTag("home-card-menu").performKeyInput { pressKey(key) }
+        second.assertIsDisplayed()
+        first.assertIsFocused()
     }
 
     @Test
@@ -288,6 +346,10 @@ class HomeScreenTest {
                     )
                 }
             }
+        }
+        composeRule.runOnIdle {
+            assertEquals(1, pages)
+            pages = 0
         }
         val menu = composeRule.onNodeWithTag("home-continue")
         menu.performClick()
@@ -1270,7 +1332,10 @@ class HomeScreenTest {
             composeRule.waitForIdle()
         }
         assertEquals(emptyList<HomeFeedMode>(), selections)
-        composeRule.mainClock.advanceTimeBy(550)
+        composeRule.mainClock.advanceTimeBy(300)
+        composeRule.waitForIdle()
+        assertEquals(emptyList<HomeFeedMode>(), selections)
+        composeRule.mainClock.advanceTimeBy(250)
         composeRule.waitForIdle()
         assertEquals(listOf(HomeFeedMode.Series), selections)
     }
@@ -1368,6 +1433,60 @@ class HomeScreenTest {
         }
 
         composeRule.onNodeWithTag("home-mode-retry-action").assertIsFocused()
+    }
+
+    @Test
+    @Config(qualifiers = "ru-w960dp-h540dp-land")
+    fun homeScreen_returnToScreen_keepsFocusDuringRefresh() {
+        val dispatcher = StandardTestDispatcher()
+        val items = List(12) { homeSummary("/series/item-$it") }
+        val pages = mutableMapOf(1 to PageState.Content(1, items, false, false))
+        val repository = FakeHomeLostFilmRepository(pageResults = pages)
+        var now = 1_000L
+        val home = runBlocking {
+            createHomeViewModel(repository, SavedStateHandle(), ioDispatcher = dispatcher, clock = { now })
+        }
+        home.onStart()
+        var state by mutableStateOf(home.uiState.value)
+        composeRule.setContent {
+            LostFilmTheme {
+                HomeScreen(
+                    state = state,
+                    actions = HomeActions(onCardFocused = home::onCardFocused),
+                    services = HomeScreenServices(focusStateFlow = home.focusState),
+                )
+            }
+        }
+        composeRule.onNodeWithTag("home-loading-skeleton").assertExists()
+        fun publish() = composeRule.runOnIdle { state = home.uiState.value }
+        dispatcher.scheduler.runCurrent()
+        publish()
+        assertEquals(items, state.items)
+        fun cardAt(index: Int) = composeRule.onNodeWithTag(posterTag(items[index].detailsUrl))
+        cardAt(0).performSemanticsAction(SemanticsActions.RequestFocus)
+        repeat(8) { index ->
+            cardAt(index).assertIsFocused().performKeyInput { pressKey(Key.DirectionRight) }
+        }
+        val card = cardAt(8).assertIsFocused()
+        val bounds = card.fetchSemanticsNode().boundsInRoot
+        now += 30 * 60 * 1000L
+        home.onResume()
+        publish()
+        card.assertIsDisplayed().assertIsFocused()
+        composeRule.onNodeWithTag("home-loading-skeleton").assertDoesNotExist()
+        dispatcher.scheduler.runCurrent()
+        publish()
+        card.assertIsFocused()
+        assertEquals(bounds, card.fetchSemanticsNode().boundsInRoot)
+
+        pages[1] = pages.getValue(1).copy(items = items - items[8])
+        now += 30 * 60 * 1000L
+        home.onResume()
+        dispatcher.scheduler.runCurrent()
+        publish()
+        card.assertDoesNotExist()
+        cardAt(9).assertIsDisplayed().assertIsFocused()
+        home.viewModelScope.cancel()
     }
 
     @Test
@@ -1655,6 +1774,32 @@ class HomeScreenTest {
     }
 
     @Test
+    @Config(qualifiers = "ru-w960dp-h540dp-land")
+    fun prefetchWithFourRemainingKeepsFocusOnAppend() {
+        val first = seededState().items.first()
+        val items = List(7) { first.copy(detailsUrl = "${first.detailsUrl}$it") }
+        fun feed(size: Int) = homeStateWithModes(HomeFeedMode.AllNew, items.take(size), items)
+        var state by mutableStateOf(feed(6))
+        var requests = 0
+        composeRule.setContent {
+            LostFilmTheme {
+                HomeScreen(state = state, actions = HomeActions(onEndReached = { requests++ }))
+            }
+        }
+        fun card(index: Int) =
+            composeRule.onNodeWithTag(posterTag(HOME_RAIL_ALL_NEW, items[index].detailsUrl))
+        card(0).performSemanticsAction(SemanticsActions.RequestFocus)
+        composeRule.runOnIdle { assertEquals(0, requests) }
+        card(1).performSemanticsAction(SemanticsActions.RequestFocus)
+        composeRule.runOnIdle {
+            assertEquals(1, requests)
+            state = feed(7)
+        }
+        card(1).assertIsFocused()
+        composeRule.runOnIdle { assertEquals(1, requests) }
+    }
+
+    @Test
     fun favorites_loadsNextPageWhenItBecomesAvailableWhileLastCardIsFocused() {
         val items = seededState().items
         val favorite = items.first()
@@ -1682,6 +1827,15 @@ class HomeScreenTest {
             state = state.updateMode(HomeFeedMode.Favorites) {
                 it.copy(hasNextPage = true, nextPage = 2)
             }
+        }
+        card.assertIsFocused()
+        composeRule.runOnIdle {
+            assertEquals(1, requests)
+            state = state.updateMode(HomeFeedMode.Favorites) { it.copy(isPaging = true) }
+        }
+        card.assertIsFocused()
+        composeRule.runOnIdle {
+            state = state.updateMode(HomeFeedMode.Favorites) { it.copy(isPaging = false, nextPage = 3) }
         }
         card.assertIsFocused()
         composeRule.runOnIdle { assertEquals(1, requests) }

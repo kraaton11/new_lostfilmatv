@@ -1,6 +1,7 @@
 package com.kraat.lostfilmnewtv.ui.home
 
 import com.kraat.lostfilmnewtv.data.model.PageState
+import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -25,11 +26,15 @@ internal class HomeFeedLoader(
     private val resolveSelection: (HomeUiState) -> HomeUiState,
     private val homeChannelSyncManager: com.kraat.lostfilmnewtv.tvchannel.HomeChannelSyncManager,
     private val onFreshAllNewContent: () -> Unit,
+    private val focusedKey: () -> String?,
     private val continueFilteredFeed: (Int) -> Unit,
 ) {
     private val requestLock = Any()
     private var loadJob: Job? = null
     private var pagingPage: Int? = null
+    // До свежей страницы пагинация не должна отменять обновление даже при видимых карточках.
+    private var pendingFirstPage: Long? = null
+    private var deferredEnd: Pair<ReleaseWatchFilter, String>? = null
     private var requestGeneration = 0L
 
     private fun startRequest(
@@ -38,21 +43,54 @@ internal class HomeFeedLoader(
         collect: suspend CoroutineScope.(Long) -> Unit,
     ) {
         val job = synchronized(requestLock) {
+            if (page != null && pendingFirstPage != null) {
+                // Если фокус останется на последней карточке, нового onFocusChanged не будет.
+                deferredEnd = focusedEnd()
+                return
+            }
+            deferredEnd = null
             if (page != null && page == pagingPage && uiState.value.isPaging) return
             val generation = ++requestGeneration
             loadJob?.cancel()
             pagingPage = page
+            pendingFirstPage = generation.takeIf { page == null }
+            val demand = uiState.demandFor(HomeFeedMode.AllNew)
             uiState.update(transform)
-            scope.launch(ioDispatcher, start = CoroutineStart.LAZY) {
+            scope.launch(ioDispatcher + demand, start = CoroutineStart.LAZY) {
                 collect(generation)
             }.also { loadJob = it }
         }
         job.start()
     }
 
+    private fun focusedEnd(): Pair<ReleaseWatchFilter, String>? {
+        val state = uiState.value
+        if (state.selectedMode != HomeFeedMode.AllNew) return null
+        val last = state.visibleNewItems.lastOrNull()?.detailsUrl ?: return null
+        return if (last == focusedKey()) state.newReleaseFilter to last else null
+    }
+
+    private fun resumeDeferredPaging(generation: Long) {
+        synchronized(requestLock) {
+            if (generation != requestGeneration) return
+            val end = deferredEnd ?: return
+            deferredEnd = null
+            val state = uiState.value
+            if (state.hasNextPage && state.pagingErrorMessage == null && end == focusedEnd()) {
+                collectNextPage(state.nextPage, isPagingRequest = true)
+            }
+        }
+    }
+
     private fun updateCurrentRequest(generation: Long, transform: (HomeUiState) -> HomeUiState) {
         synchronized(requestLock) {
             if (generation == requestGeneration) uiState.update(transform)
+        }
+    }
+
+    private fun finishFirstPage(generation: Long) {
+        synchronized(requestLock) {
+            if (pendingFirstPage == generation) pendingFirstPage = null
         }
     }
 
@@ -69,20 +107,20 @@ internal class HomeFeedLoader(
     internal fun observeAllNewPage() {
         startRequest(transform = { state ->
             state.copy(
-                isInitialLoading = true,
+                isInitialLoading = state.items.isEmpty(),
                 fullScreenErrorMessage = null,
             ).updateMode(HomeFeedMode.AllNew) { md ->
                 md.copy(
                     isPaging = false,
                     pagingErrorMessage = null,
-                    contentState = HomeModeContentState.Loading,
+                    contentState = if (md.items.isEmpty()) HomeModeContentState.Loading else md.contentState,
                 )
             }
         }) { generation ->
-            var hadCacheEmission = false
             var sawFreshContent = false
             repository.observePage(1)
                 .onCompletion { cause ->
+                    finishFirstPage(generation)
                     // Синхронизируем канал после сохранения свежей страницы в Room.
                     // Отдельная корутина позволяет коллектору завершиться сразу.
                     //
@@ -98,13 +136,20 @@ internal class HomeFeedLoader(
                     }
                 }
                 .collect { result ->
+                    ensureActive()
                     when (result) {
                         is PageState.Content -> {
-                            val isStale = result.isStale
+                            val fresh = !result.isStale && result.refreshErrorMessage == null
                             updateCurrentRequest(generation) { state ->
+                                // Первая страница из Room может быть короче уже загруженной ленты.
+                                if (!fresh && state.items.isNotEmpty()) {
+                                    return@updateCurrentRequest state.copy(
+                                        fullScreenErrorMessage = result.refreshErrorMessage,
+                                    )
+                                }
                                 state.copy(
                                     isInitialLoading = false,
-                                    fullScreenErrorMessage = null,
+                                    fullScreenErrorMessage = result.refreshErrorMessage,
                                 ).updateMode(HomeFeedMode.AllNew) { md ->
                                     md.copy(
                                         items = result.items,
@@ -112,60 +157,39 @@ internal class HomeFeedLoader(
                                         pagingErrorMessage = result.pagingErrorMessage,
                                         nextPage = result.pageNumber + 1,
                                         hasNextPage = result.hasNextPage,
-                                        contentState = HomeModeContentState.Content(
-                                            result.items,
-                                        ),
+                                        contentState = if (result.items.isEmpty() &&
+                                            result.refreshErrorMessage != null
+                                        ) {
+                                            HomeModeContentState.Error(result.refreshErrorMessage)
+                                        } else {
+                                            HomeModeContentState.Content(result.items)
+                                        },
                                     )
                                 }.let(resolveSelection)
                             }
-                            when {
-                                isStale -> hadCacheEmission = true
-                                // sawFreshContent отмечает приход свежей страницы
-                                // (isStale = false) — только тогда канал
-                                // синхронизируется, как и до прогрессивной ленты.
-                                // Свежий кэш попадает сюда тоже (в observePage
-                                // isStale = !cacheFresh), и там это оправдано;
-                                // stale-эмиссия и ошибка — нет.
-                                // lastAllNewRefreshAt — про гейт onResume, не про канал.
-                                else -> if (!sawFreshContent) {
-                                    sawFreshContent = true
-                                    onFreshAllNewContent()
-                                }
+                            if (fresh && !sawFreshContent) {
+                                sawFreshContent = true
+                                onFreshAllNewContent()
+                                finishFirstPage(generation)
                             }
                         }
-                        is PageState.Error -> {
-                            if (hadCacheEmission) {
-                                updateCurrentRequest(generation) { state ->
-                                    state.copy(
-                                        isInitialLoading = false,
-                                    ).updateMode(HomeFeedMode.AllNew) { md ->
-                                        md.copy(
-                                            isPaging = false,
-                                            pagingErrorMessage = result.message,
-                                        )
-                                    }.let(resolveSelection)
+                        is PageState.Error -> updateCurrentRequest(generation) { state ->
+                            state.copy(
+                                isInitialLoading = false,
+                                fullScreenErrorMessage = result.message,
+                            ).updateMode(HomeFeedMode.AllNew) { md ->
+                                if (md.items.isEmpty()) {
+                                    md.copy(contentState = HomeModeContentState.Error(result.message))
+                                } else {
+                                    md
                                 }
-                            } else {
-                                updateCurrentRequest(generation) { state ->
-                                    state.copy(
-                                        isInitialLoading = false,
-                                        fullScreenErrorMessage = result.message,
-                                    ).updateMode(HomeFeedMode.AllNew) { md ->
-                                        md.copy(
-                                            isPaging = false,
-                                            pagingErrorMessage = null,
-                                            contentState = HomeModeContentState.Error(
-                                                result.message,
-                                            ),
-                                        )
-                                    }.let(resolveSelection)
-                                }
-                            }
+                            }.let(resolveSelection)
                         }
                     }
                 }
             ensureActive()
             continueFilteredFeed(0)
+            if (sawFreshContent && uiState.value.fullScreenErrorMessage == null) resumeDeferredPaging(generation)
         }
     }
 

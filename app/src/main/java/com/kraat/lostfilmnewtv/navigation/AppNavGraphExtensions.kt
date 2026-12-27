@@ -105,11 +105,12 @@ internal fun NavGraphBuilder.homeGraph(
                 selectedNavItem = selectedNavItem,
             ),
             actions = HomeActions(
-                onItemFocused = homeViewModel::onItemFocused,
+                onCardFocused = homeViewModel::onCardFocused,
                 loadReleasePreview = homeViewModel::loadReleasePreview,
                 onModeSelected = homeViewModel::onModeSelected,
                 onCatalogSortSelected = homeViewModel::onCatalogSortSelected,
                 onReleaseFilterSelected = homeViewModel::onReleaseFilterSelected,
+                onToggleFavoriteEpisodes = homeViewModel::onToggleFavoriteEpisodes,
                 onFavoriteSeriesSelected = homeViewModel::onFavoriteSeriesSelected,
                 onSeriesStatusSelected = homeViewModel::onSeriesStatusSelected,
                 onOpenDetails = { url ->

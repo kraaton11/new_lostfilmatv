@@ -93,6 +93,8 @@ internal class HomeCatalogLoader(
             HomeFeedMode.AllNew -> return
         }
         val selection = uiState.value.modeData(mode)
+        if (!selection.isVisible) return
+        val demand = uiState.demandFor(mode)
         val isMovies = mode == HomeFeedMode.Movies
         val isFavorites = mode == HomeFeedMode.Favorites
         val requestToken = if (isFavorites) {
@@ -117,7 +119,7 @@ internal class HomeCatalogLoader(
                 )
             }
         }
-        feedLoads[feed] = scope.launch(ioDispatcher) {
+        feedLoads[feed] = scope.launch(ioDispatcher + demand) {
             val result = if (isMovies) {
                 repository.loadMovies(pageNumber, selection.catalogSort)
             } else {

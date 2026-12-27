@@ -31,11 +31,18 @@ internal class HomeInteractionCoordinator(
 ) {
     private val releaseFilterWriteJobs = mutableMapOf<HomeFeedMode, Job>()
 
-    internal fun onItemFocused(itemKey: String) {
+    internal fun onItemFocused(itemKey: String, indexHint: Int = -1) {
         val state = uiState.value
-        val mode = itemMode(state, itemKey)
-        val index = state.itemsForMode(mode).indexOfFirst { it.detailsUrl == itemKey }
-        focusTracker.onItemFocused(mode, state.selectedMode, itemKey, index.coerceAtLeast(0))
+        val mode = if (indexHint >= 0) state.selectedMode else itemMode(state, itemKey)
+        val items = state.itemsForMode(mode)
+        val url = preferredDetailsUrl(itemKey) ?: itemKey
+        val index = if (items.getOrNull(indexHint)?.detailsUrl == url) {
+            indexHint
+        } else {
+            items.indexOfFirst { it.detailsUrl == url }
+        }
+        if (indexHint >= 0 && index < 0) return
+        focusTracker.onItemFocused(mode, state.selectedMode, url, index.coerceAtLeast(0))
     }
 
     @Suppress("ComplexCondition", "SpreadOperator")
@@ -127,6 +134,12 @@ internal class HomeInteractionCoordinator(
         }
         persistReleaseFilter(HomeFeedMode.Favorites, filter)
         restartFavorites { it.copy(favoriteReleaseFilter = filter) }
+    }
+
+    internal fun onToggleFavoriteEpisodes() {
+        val state = uiState.value
+        if (state.selectedMode != HomeFeedMode.Favorites || state.showFavoriteSeries) return
+        restartFavorites { it.copy(latestFavoriteEpisodesOnly = !it.latestFavoriteEpisodesOnly) }
     }
 
     internal fun onFavoriteSeriesSelected(showSeries: Boolean) {

@@ -3,6 +3,7 @@ package com.kraat.lostfilmnewtv.ui.home
 import com.kraat.lostfilmnewtv.AppStrings
 import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
+import com.kraat.lostfilmnewtv.data.network.RequestDemand
 import com.kraat.lostfilmnewtv.data.parser.LOSTFILM_OVERVIEW_SOURCE
 import com.kraat.lostfilmnewtv.data.repository.DetailsResult
 import com.kraat.lostfilmnewtv.data.repository.LostFilmRepository
@@ -22,7 +23,7 @@ internal class HomeReleasePreviewLoader(
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
     internal suspend fun loadReleasePreview(detailsUrl: String): HomeReleasePreview =
-        withContext(ioDispatcher) {
+        withContext(ioDispatcher + RequestDemand.preview) {
             val isSeriesOverview =
                 detailsUrl.contains("/series/") && !detailsUrl.contains("/episode_")
             val result = when {

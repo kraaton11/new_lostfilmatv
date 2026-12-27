@@ -28,6 +28,27 @@ class HomeViewModelLifecycleTest {
     private val dispatcher = StandardTestDispatcher()
 
     @Test
+    fun invalidationBeforePreloadConsumesPendingFavorites() = runTest(dispatcher) {
+        val repository = FakeHomeLostFilmRepository(
+            pageResults = mapOf(1 to PageState.Content(1, emptyList(), false, false)),
+        )
+        val home = createHomeViewModel(
+            repository,
+            SavedStateHandle(),
+            initialFavoritesRailVisible = true,
+            ioDispatcher = dispatcher,
+        )
+        home.onStart()
+        runCurrent()
+        home.onFavoriteContentInvalidated()
+        runCurrent()
+        assertEquals(1, repository.favoriteReleaseCalls)
+        home.onModeSelected(HomeFeedMode.Favorites)
+        advanceUntilIdle()
+        assertEquals(1, repository.favoriteReleaseCalls)
+    }
+
+    @Test
     fun menuAutoHideRefreshesOnReturnAndSurvivesRecreation() = runTest(dispatcher) {
         val repository = FakeHomeLostFilmRepository(
             pageResults = mapOf(1 to PageState.Content(1, emptyList(), false, false)),
@@ -502,5 +523,175 @@ class HomeViewModelLifecycleTest {
         viewModel.viewModelScope.cancel()
         advanceUntilIdle()
         assertEquals(0, repository.watchedChanges.subscriptionCount.value)
+    }
+
+    @Test
+    fun keepsSelectionAndBlocksPagingAfterInterval() = runTest(dispatcher) {
+        var now = 1_000L
+        val first = homeSummary("/first")
+        val selected = homeSummary("/selected")
+        val items = listOf(first, selected)
+        val cache = CompletableDeferred<Unit>()
+        val fresh = CompletableDeferred<Unit>()
+        var calls = 0
+        val repository = FakeHomeLostFilmRepository(
+            observePageFlows = mapOf(
+                1 to flow {
+                    if (++calls == 1) {
+                        emit(PageState.Content(1, items, true, false))
+                    } else {
+                        cache.await()
+                        emit(PageState.Content(1, listOf(first), true, true))
+                        fresh.await()
+                        emit(PageState.Content(1, listOf(first), true, false))
+                    }
+                },
+            ),
+        )
+        val home = createHomeViewModel(
+            repository,
+            SavedStateHandle(),
+            ioDispatcher = dispatcher,
+            clock = { now },
+        )
+        home.onStart()
+        runCurrent()
+        home.onCardFocused(selected.detailsUrl, 1)
+        now += 30 * 60 * 1000L - 1
+        home.onResume()
+        runCurrent()
+        assertEquals(listOf(1), repository.observePageCalls)
+        now++
+        home.onResume()
+        runCurrent()
+        fun checkRefresh() {
+            assertEquals(HomeModeContentState.Content(items), home.uiState.value.allNewModeState)
+            assertEquals(false, home.uiState.value.isInitialLoading)
+            assertEquals(selected.detailsUrl, home.focusState.value.selectedItemKey)
+            home.onEndReached()
+            home.onResume()
+            runCurrent()
+            assertEquals(listOf(1, 1), repository.observePageCalls)
+        }
+        checkRefresh()
+        cache.complete(Unit)
+        runCurrent()
+        checkRefresh()
+        fresh.complete(Unit)
+        runCurrent()
+        assertEquals(first.detailsUrl, home.uiState.value.selectedItemKey)
+        home.viewModelScope.cancel()
+    }
+
+    @Test
+    fun lastCardReachedDuringRefreshLoadsNextPageAfterInterval() = runTest(dispatcher) {
+        var now = 1000L
+        val items = List(8) { homeSummary("/item-$it") }
+        val more = items + homeSummary("/more")
+        val repository = FakeHomeLostFilmRepository(
+            pageResults = mapOf(
+                1 to PageState.Content(1, items, true, false),
+                2 to PageState.Content(2, more, false, false),
+            ),
+        )
+        val home = createHomeViewModel(repository, SavedStateHandle(), ioDispatcher = dispatcher, clock = { now })
+        home.onStart()
+        runCurrent()
+        now += 30 * 60 * 1000L
+        home.onResume()
+        for (index in items.lastIndex - 4..items.lastIndex) {
+            home.onCardFocused(items[index].detailsUrl, index)
+            home.onEndReached()
+        }
+        assertEquals(false, home.uiState.value.isPaging)
+        runCurrent()
+        assertEquals(listOf(1, 1, 2), repository.observePageCalls)
+        assertEquals(more, home.uiState.value.items)
+        assertEquals(items.last().detailsUrl, home.focusState.value.selectedItemKey)
+        home.viewModelScope.cancel()
+    }
+
+    @Test
+    fun retryKeepsCardsAfterInterval() = runTest(dispatcher) {
+        var now = 1_000L
+        val items = listOf(homeSummary("/first"))
+        var calls = 0
+        val repository = FakeHomeLostFilmRepository(
+            observePageFlows = mapOf(
+                1 to flow {
+                    if (++calls == 2) {
+                        emit(PageState.Error(1, "offline"))
+                    } else {
+                        emit(PageState.Content(1, items, true, false))
+                    }
+                },
+            ),
+        )
+        val home = createHomeViewModel(
+            repository,
+            SavedStateHandle(),
+            ioDispatcher = dispatcher,
+            clock = { now },
+        )
+        home.onStart()
+        runCurrent()
+        now += 30 * 60 * 1000L
+        home.onResume()
+        runCurrent()
+        assertEquals("offline", home.uiState.value.fullScreenErrorMessage)
+        assertEquals(HomeModeContentState.Content(items), home.uiState.value.allNewModeState)
+        home.onRetry()
+        assertEquals(HomeModeContentState.Content(items), home.uiState.value.allNewModeState)
+        runCurrent()
+        assertEquals(null, home.uiState.value.fullScreenErrorMessage)
+        assertEquals(listOf(1, 1, 1), repository.observePageCalls)
+        home.viewModelScope.cancel()
+    }
+
+    @Test
+    fun refreshRespectsCurrentModeAndFilterAfterInterval() = runTest(dispatcher) {
+        var now = 1_000L
+        val first = homeSummary("/one")
+        val watched = homeSummary("/watched", isWatched = true)
+        val movie = homeSummary("/movie")
+        val fresh = CompletableDeferred<Unit>()
+        var calls = 0
+        val repository = FakeHomeLostFilmRepository(
+            movieResults = mutableMapOf(1 to PageState.Content(1, listOf(movie), false, false)),
+            observePageFlows = mapOf(
+                1 to flow {
+                    if (++calls == 1) {
+                        emit(PageState.Content(1, listOf(first), true, false))
+                    } else {
+                        fresh.await()
+                        emit(PageState.Content(1, listOf(first, watched), true, false))
+                    }
+                },
+            ),
+        )
+        val home = createHomeViewModel(
+            repository,
+            SavedStateHandle(),
+            ioDispatcher = dispatcher,
+            clock = { now },
+        )
+        home.onStart()
+        runCurrent()
+        now += 30 * 60 * 1000L
+        home.onResume()
+        home.onReleaseFilterSelected(ReleaseWatchFilter.Watched)
+        runCurrent()
+        assertEquals(0, home.uiState.value.visibleNewItems.size)
+        home.onModeSelected(HomeFeedMode.Movies)
+        runCurrent()
+        fresh.complete(Unit)
+        runCurrent()
+        assertEquals(movie.detailsUrl, home.uiState.value.selectedItemKey)
+        home.onModeSelected(HomeFeedMode.AllNew)
+        runCurrent()
+        assertEquals(listOf(watched), home.uiState.value.visibleNewItems)
+        assertEquals(watched.detailsUrl, home.uiState.value.selectedItemKey)
+        assertEquals(listOf(1, 1), repository.observePageCalls)
+        home.viewModelScope.cancel()
     }
 }

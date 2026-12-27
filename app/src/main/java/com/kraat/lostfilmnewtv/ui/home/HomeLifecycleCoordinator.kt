@@ -66,6 +66,10 @@ internal class HomeLifecycleCoordinator(
         }
     }
 
+    internal fun markRequested(mode: HomeFeedMode) {
+        pendingModes.remove(mode)
+    }
+
     internal fun loadPendingMode(mode: HomeFeedMode): Boolean {
         if (!pendingModes.remove(mode)) return false
         when (mode) {

@@ -10,6 +10,7 @@ import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
@@ -43,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import com.kraat.lostfilmnewtv.data.model.ReleaseSummary
 import com.kraat.lostfilmnewtv.ui.components.PosterCard
 import com.kraat.lostfilmnewtv.ui.components.PosterCardSize
+import com.kraat.lostfilmnewtv.ui.components.ShimmerBrush
 import com.kraat.lostfilmnewtv.ui.components.ShimmerSkeletonBox
 import com.kraat.lostfilmnewtv.ui.components.rememberShimmerSkeletonBrush
 import com.kraat.lostfilmnewtv.ui.theme.HomePanelBorder
@@ -63,6 +65,7 @@ internal val HomeRailPadding = PaddingValues(
 internal val HomeSectionSpacing = 7.dp
 internal val CatalogRailBottom = 30.dp
 private const val CAROUSEL_ASPECT_RATIO = 16f / 9f
+private const val PREFETCH_REMAINING = 4
 private const val CAROUSEL_OVERLAP = 0.15f
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -82,7 +85,7 @@ fun HomeRail(
     listState: LazyListState,
     leftTargetRequester: FocusRequester?,
     isPaging: Boolean,
-    onItemFocused: (String) -> Unit,
+    onItemFocused: (String, Int) -> Unit,
     onRailFocusChanged: (Boolean) -> Unit,
     onOpenDetails: (String) -> Unit,
     onItemLongClick: (ReleaseSummary) -> Unit = {},
@@ -90,7 +93,8 @@ fun HomeRail(
     onMoveToNextMode: (() -> Unit)? = null,
     onEndReached: () -> Unit,
     modifier: Modifier = Modifier,
-    favoritePageToLoad: Int? = null,
+    hasNextPage: Boolean,
+    pagingFailed: Boolean,
     preferSeriesPortrait: Boolean = false,
     episodeCount: (String) -> Int = { 0 },
 ) {
@@ -101,17 +105,22 @@ fun HomeRail(
     val selectedKey by remember(railId, items, focusedItemKey) {
         derivedStateOf {
             focusedCardKey ?: focusedItemKey.value?.takeIf { key ->
-                items.any { it.detailsUrl == key }
+                key in cardFocusRequesters
             } ?: items.firstOrNull()?.detailsUrl
         }
     }
-    val isLastCardFocused by remember(railId, items) {
-        derivedStateOf {
-            focusedCardKey != null && focusedCardKey == items.lastOrNull()?.detailsUrl
+    val canPrefetch = hasNextPage && !isPaging && !pagingFailed
+    // Favorites can publish hasNextPage after focus has already settled.
+    // Finishing a request alone must never trigger the next one.
+    var waitingForPage by remember(railId) { mutableStateOf(false) }
+    LaunchedEffect(hasNextPage) {
+        if (hasNextPage && waitingForPage) {
+            waitingForPage = false
+            val start = (items.lastIndex - PREFETCH_REMAINING).coerceAtLeast(0)
+            if (canPrefetch && (start..items.lastIndex).any { items[it].detailsUrl == focusedCardKey }) {
+                onEndReached()
+            }
         }
-    }
-    LaunchedEffect(favoritePageToLoad, isLastCardFocused) {
-        if (favoritePageToLoad != null && isLastCardFocused) onEndReached()
     }
     fun handleVerticalNavigation(key: Key): Boolean = when {
         key == Key.DirectionUp && onMoveToPreviousMode != null -> {
@@ -147,10 +156,17 @@ fun HomeRail(
             LocalBringIntoViewSpec provides
                 if (isCarousel) carouselCentering else LocalBringIntoViewSpec.current,
         ) {
+            val showPaging by remember(listState, items.size, isPaging) {
+                derivedStateOf {
+                    isPaging && listState.layoutInfo.visibleItemsInfo.any { it.index >= items.size }
+                }
+            }
+            val shimmer = if (showPaging) pagingShimmer() else null
             LazyRow(
                 state = listState,
                 modifier = Modifier
                     .fillMaxWidth()
+                    .onFocusChanged { onRailFocusChanged(it.hasFocus) }
                     .focusRequester(entryFocusRequester)
                     .focusProperties {
                         // Cancel только когда вертикальная навигация реально переключает
@@ -191,9 +207,8 @@ fun HomeRail(
                     val focused by remember(railId, focusKey) {
                         derivedStateOf { focusedCardKey == focusKey }
                     }
-                    val itemKey = homeItemKey(railId, item.detailsUrl)
                     val cardModifier = Modifier
-                        .focusRequester(cardFocusRequesters.getValue(itemKey))
+                        .focusRequester(cardFocusRequesters.getValue(item.detailsUrl))
                         .focusProperties {
                             // См. комментарий у LazyRow: Cancel только при активном
                             // переключении режимов, иначе стандартная навигация фокуса.
@@ -213,14 +228,13 @@ fun HomeRail(
                         .testTag(posterTag(railId, item.detailsUrl))
                         .onFocusChanged { focusState ->
                             if (focusState.isFocused) {
-                                onRailFocusChanged(true)
                                 focusedCardKey = focusKey
-                                onItemFocused(item.detailsUrl)
-                                if (railId != HOME_RAIL_FAVORITES && index == items.lastIndex) {
+                                onItemFocused(item.detailsUrl, index)
+                                waitingForPage = railId == HOME_RAIL_FAVORITES && !hasNextPage
+                                if (canPrefetch && items.lastIndex - index <= PREFETCH_REMAINING) {
                                     onEndReached()
                                 }
                             } else if (focusedCardKey == focusKey) {
-                                onRailFocusChanged(false)
                                 focusedCardKey = null
                             }
                         }
@@ -281,6 +295,7 @@ fun HomeRail(
                             exit = fadeOut(),
                         ) {
                             HomePagingPosterSkeleton(
+                                shimmerBrush = shimmer,
                                 size = if (isCarousel) {
                                     carouselCardSize * 0.82f
                                 } else {
@@ -313,21 +328,16 @@ internal fun carouselSpacing(size: DpSize): Dp = size.width * -CAROUSEL_OVERLAP
 internal fun posterTag(railId: String, detailsUrl: String): String = "poster:$railId:$detailsUrl"
 
 @Composable
-private fun HomePagingPosterSkeleton(size: DpSize, modifier: Modifier = Modifier) {
+private fun HomePagingPosterSkeleton(
+    size: DpSize,
+    shimmerBrush: ShimmerBrush?,
+    modifier: Modifier = Modifier,
+) {
     val shape = LostFilmShapes.Medium
-    val shimmerBrush = rememberShimmerSkeletonBrush(
-        label = "homePagingSkeleton",
-        baseColor = HomePanelSurfaceStrong,
-        highlightColor = LocalLostFilmColors.current.highlight,
-        baseAlpha = 0.72f,
-        highlightAlpha = 0.12f,
-        startOffset = -220f,
-        endOffset = 420f,
-        shimmerWidth = 180f,
-        verticalOffset = 264f,
-        durationMillis = 1_150,
-    )
-
+    if (shimmerBrush == null) {
+        Spacer(modifier.size(size))
+        return
+    }
     ShimmerSkeletonBox(
         brush = shimmerBrush,
         modifier = modifier.size(size),
@@ -336,3 +346,17 @@ private fun HomePagingPosterSkeleton(size: DpSize, modifier: Modifier = Modifier
         borderColor = HomePanelBorder.copy(alpha = 0.20f),
     )
 }
+
+@Composable
+private fun pagingShimmer() = rememberShimmerSkeletonBrush(
+    label = "homePagingSkeleton",
+    baseColor = HomePanelSurfaceStrong,
+    highlightColor = LocalLostFilmColors.current.highlight,
+    baseAlpha = 0.72f,
+    highlightAlpha = 0.12f,
+    startOffset = -220f,
+    endOffset = 420f,
+    shimmerWidth = 180f,
+    verticalOffset = 264f,
+    durationMillis = 1_150,
+)

@@ -32,6 +32,7 @@ import com.kraat.lostfilmnewtv.data.model.SeriesStatus
 import com.kraat.lostfilmnewtv.playback.playbackTime
 import com.kraat.lostfilmnewtv.ui.components.LocalViewing
 import com.kraat.lostfilmnewtv.ui.components.RemoteColorKey
+import com.kraat.lostfilmnewtv.ui.components.TvColorKeyLabel
 import com.kraat.lostfilmnewtv.ui.components.TvErrorPanel
 import com.kraat.lostfilmnewtv.ui.components.TvLoadError
 import com.kraat.lostfilmnewtv.ui.theme.HomeTextSecondary
@@ -74,10 +75,11 @@ internal fun HomeContentColumn(
     onRetryContent: () -> Unit,
     loginActionRequester: FocusRequester,
     onSelectReleaseFilter: (ReleaseWatchFilter) -> Unit,
+    onToggleFavoriteEpisodes: () -> Unit,
     onSelectCatalogSort: (CatalogSort) -> Unit,
     onOpenSeriesStatuses: () -> Unit,
     onSwitchFavoritesView: () -> Unit,
-    onItemFocused: (String) -> Unit,
+    onItemFocused: (String, Int) -> Unit,
     onItemLongClick: (ReleaseSummary) -> Unit,
     onRailFocusChanged: (Boolean) -> Unit,
     // Nullable: null = переключение режима невозможно (доступен один режим),
@@ -119,6 +121,23 @@ internal fun HomeContentColumn(
                         isColorFocusable = isFilterFocusPending,
                         onFilterSelected = onSelectReleaseFilter,
                     )
+                    if (isFavorites) {
+                        val label = if (state.latestFavoriteEpisodesOnly) {
+                            R.string.resume_one
+                        } else {
+                            R.string.resume_all_episodes
+                        }
+                        TvColorKeyLabel(
+                            label = stringResource(label),
+                            key = RemoteColorKey.Blue,
+                            selected = false,
+                            modifier = Modifier
+                                .focusRequester(colorFocusRequesters.getValue(RemoteColorKey.Blue))
+                                .testTag("home-color-key-blue"),
+                            isFocusable = isFilterFocusPending,
+                            onClick = onToggleFavoriteEpisodes,
+                        )
+                    }
                 }
                 if (isFavorites) {
                     Text(
@@ -253,12 +272,8 @@ internal fun HomeContentColumn(
                                 onMoveToNextMode = onMoveToNextMode,
                                 onEndReached = if (continuing) ({}) else actions.onEndReached,
                                 preferSeriesPortrait = isFavoriteSeries,
-                                favoritePageToLoad = activeModeData.nextPage.takeIf {
-                                    isFavorites &&
-                                        activeModeData.hasNextPage &&
-                                        !activeModeData.isPaging &&
-                                        activeModeData.pagingErrorMessage == null
-                                },
+                                hasNextPage = !continuing && activeModeData.hasNextPage,
+                                pagingFailed = activeModeData.pagingErrorMessage != null,
                             )
                         }
                         HomeModeContentState.Empty -> {

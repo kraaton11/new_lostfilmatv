@@ -7,6 +7,7 @@ import com.kraat.lostfilmnewtv.AppStrings
 import com.kraat.lostfilmnewtv.data.model.CatalogSort
 import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
 import com.kraat.lostfilmnewtv.data.model.SeriesStatus
+import com.kraat.lostfilmnewtv.data.network.lostFilmAdmission
 import com.kraat.lostfilmnewtv.data.repository.FavoritesRepository
 import com.kraat.lostfilmnewtv.data.repository.LostFilmRepository
 import com.kraat.lostfilmnewtv.di.IoDispatcher
@@ -130,6 +131,7 @@ class HomeViewModel @Inject constructor(
         resolveSelection = { it.resolveSelection() },
         homeChannelSyncManager = homeChannelSyncManager,
         onFreshAllNewContent = { lastAllNewRefreshAt = clock() },
+        focusedKey = { focusState.value.selectedItemKey },
         continueFilteredFeed = { visibleCount ->
             interactionCoordinator.continueFilteredNewFeed(visibleCount)
         },
@@ -167,7 +169,7 @@ class HomeViewModel @Inject constructor(
             resolveSelection = { it.resolveSelection() },
             currentFavoritesRequestToken = { favoriteRequestToken },
             nextFavoritesRequestToken = {
-                favoritesLoader.requestToken++
+                favoritesLoader.cancel()
                 ++favoriteRequestToken
             },
         )
@@ -225,7 +227,10 @@ class HomeViewModel @Inject constructor(
             }
         },
         loadFavorites = { loadFavorites() },
-        cancelCatalog = { mode -> catalogLoader.cancel(mode) },
+        cancelCatalog = { mode ->
+            if (mode == HomeFeedMode.Favorites) favoritesLoader.cancel()
+            catalogLoader.cancel(mode)
+        },
     )
 
     private val pagingCoordinator = HomePagingCoordinator(
@@ -273,6 +278,8 @@ class HomeViewModel @Inject constructor(
 
     fun onSeriesOpening(url: String) = seriesPrefetch.opening(url)
 
+    fun onCardFocused(url: String, index: Int) = interactionCoordinator.onItemFocused(url, index)
+
     fun onItemFocused(itemKey: String) = interactionCoordinator.onItemFocused(itemKey)
 
     fun onNavItemSelected(item: NavItem) {
@@ -295,7 +302,7 @@ class HomeViewModel @Inject constructor(
         if (!started) return
         favoriteSessionRevision = favoritesRepository.sessionRevision
         favoriteRequestToken++
-        favoritesLoader.requestToken++
+        favoritesLoader.cancel()
         catalogLoader.cancel(HomeFeedMode.Favorites)
         _uiState.update { state ->
             state.copy(favoriteSeriesCount = null)
@@ -311,6 +318,7 @@ class HomeViewModel @Inject constructor(
         if (_uiState.value.isFavoritesRailVisible) loadFavorites()
         val series = _uiState.value.modeData(HomeFeedMode.Series)
         if (series.isVisible && series.seriesStatus == SeriesStatus.Favorites) {
+            lifecycleCoordinator.markRequested(HomeFeedMode.Series)
             catalogLoader.loadSeriesCatalog(pageNumber = 1, isPagingRequest = false)
         }
     }
@@ -339,6 +347,7 @@ class HomeViewModel @Inject constructor(
         if (_uiState.value.isFavoritesRailVisible) loadFavorites(retainVisibleItemsOnFailure = true)
         val series = _uiState.value.modeData(HomeFeedMode.Series)
         if (series.isVisible && series.seriesStatus == SeriesStatus.Favorites) {
+            lifecycleCoordinator.markRequested(HomeFeedMode.Series)
             catalogLoader.loadSeriesCatalog(pageNumber = 1, isPagingRequest = false)
         }
     }
@@ -364,6 +373,7 @@ class HomeViewModel @Inject constructor(
                 resolved
             }
         }
+        lostFilmAdmission.reconsider()
         if (_uiState.value.selectedMode == mode) lifecycleCoordinator.loadPendingMode(mode)
         if (mode == HomeFeedMode.AllNew) interactionCoordinator.continueFilteredNewFeed()
     }
@@ -375,6 +385,8 @@ class HomeViewModel @Inject constructor(
     fun onReleaseFilterSelected(filter: ReleaseWatchFilter) =
         interactionCoordinator.onReleaseFilterSelected(filter)
 
+    fun onToggleFavoriteEpisodes() = interactionCoordinator.onToggleFavoriteEpisodes()
+
     fun onFavoriteSeriesSelected(showSeries: Boolean) =
         interactionCoordinator.onFavoriteSeriesSelected(showSeries)
 
@@ -382,6 +394,7 @@ class HomeViewModel @Inject constructor(
         sort: CatalogSort? = null,
         updateSelection: (HomeUiState) -> HomeUiState = { it },
     ) {
+        lifecycleCoordinator.markRequested(HomeFeedMode.Favorites)
         favoritesLoader.restartFavorites(sort, updateSelection)
     }
 
@@ -390,6 +403,7 @@ class HomeViewModel @Inject constructor(
         isPagingRequest: Boolean = false,
         retainVisibleItemsOnFailure: Boolean = false,
     ) {
+        lifecycleCoordinator.markRequested(HomeFeedMode.Favorites)
         favoritesLoader.loadFavorites(pageNumber, isPagingRequest, retainVisibleItemsOnFailure)
     }
 

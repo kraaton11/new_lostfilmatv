@@ -49,7 +49,7 @@ internal fun HomeLoadingSkeleton(
         return
     }
 
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(HomeSectionSpacing)) {
+    Column(modifier.testTag("home-loading-skeleton"), verticalArrangement = Arrangement.spacedBy(HomeSectionSpacing)) {
         ReleaseHeroSkeleton(placeholder)
 
         HomeRailSectionHeader(

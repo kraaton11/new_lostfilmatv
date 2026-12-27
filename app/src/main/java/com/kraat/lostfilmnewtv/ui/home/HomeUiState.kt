@@ -39,13 +39,15 @@ data class HomeUiState(
     val isHomeMenuLabelsEnabled: Boolean = true,
     val isHomeMenuAutoHideEnabled: Boolean = false,
     val showFavoriteSeries: Boolean = false,
+    val latestFavoriteEpisodesOnly: Boolean = false,
     val favoriteReleaseFilter: ReleaseWatchFilter = ReleaseWatchFilter.All,
     val newReleaseFilter: ReleaseWatchFilter = ReleaseWatchFilter.All,
 ) {
     // Convenience read accessors — keep existing call sites compiling unchanged
     val items: List<ReleaseSummary> get() = modeData(HomeFeedMode.AllNew).items
-    val visibleNewItems: List<ReleaseSummary>
-        get() = newReleaseFilter.apply(items)
+    val visibleNewItems: List<ReleaseSummary> by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        newReleaseFilter.apply(items)
+    }
 
     val favoriteItems: List<ReleaseSummary> get() = modeData(HomeFeedMode.Favorites).items
     val movieItems: List<ReleaseSummary> get() = modeData(HomeFeedMode.Movies).items

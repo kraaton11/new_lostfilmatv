@@ -412,6 +412,11 @@ class HomeViewModelPagingTest {
             viewModel.uiState.value.moviesPagingErrorMessage,
         )
 
+        repository.movieRequests.clear()
+        viewModel.onEndReached()
+        advanceUntilIdle()
+        assertTrue(repository.movieRequests.isEmpty())
+
         repository.movieResults[2] = PageState.Content(
             pageNumber = 2,
             items = listOf(secondMovie),
@@ -567,6 +572,61 @@ class HomeViewModelPagingTest {
     }
 
     @Test
+    fun firstPageFailureWithoutCardsRetriesFromLoading() = runTest(dispatcher) {
+        val item = homeSummary("/one")
+        var calls = 0
+        val repository = FakeHomeLostFilmRepository(
+            observePageFlows = mapOf(
+                1 to flow {
+                    if (++calls == 1) emit(PageState.Error(1, "offline"))
+                    else emit(PageState.Content(1, listOf(item), false, false))
+                },
+            ),
+        )
+        val home = createHomeViewModel(repository, SavedStateHandle(), ioDispatcher = dispatcher)
+        home.onStart()
+        assertTrue(home.uiState.value.isInitialLoading)
+        advanceUntilIdle()
+        assertEquals(HomeModeContentState.Error("offline"), home.uiState.value.allNewModeState)
+        home.onRetry()
+        assertTrue(home.uiState.value.isInitialLoading)
+        advanceUntilIdle()
+        assertEquals(listOf(item), home.uiState.value.items)
+        assertNull(home.uiState.value.fullScreenErrorMessage)
+    }
+
+    @Test
+    fun emptyCachedFirstPageWithRefreshErrorOffersFullScreenRetry() = runTest(dispatcher) {
+        val fallback = PageState.Content(1, emptyList(), false, true, refreshErrorMessage = "offline")
+        val repository = FakeHomeLostFilmRepository(observePageEmissions = mapOf(1 to listOf(fallback)))
+        val home = createHomeViewModel(repository, SavedStateHandle(), ioDispatcher = dispatcher)
+        home.onStart()
+        advanceUntilIdle()
+        assertEquals(HomeModeContentState.Error("offline"), home.uiState.value.allNewModeState)
+        home.onRetry()
+        assertTrue(home.uiState.value.isInitialLoading)
+        advanceUntilIdle()
+        assertEquals(listOf(1, 1), repository.observePageCalls)
+    }
+
+    @Test
+    fun staleFallbackRetriesFirstPageWithoutPaging() = runTest(dispatcher) {
+        val cached = PageState.Content(1, listOf(homeSummary("/one")), true, true)
+        val repository = FakeHomeLostFilmRepository(
+            observePageEmissions = mapOf(1 to listOf(cached, cached.copy(refreshErrorMessage = "offline"))),
+        )
+        val home = createHomeViewModel(repository, SavedStateHandle(), ioDispatcher = dispatcher)
+        home.onStart()
+        advanceUntilIdle()
+        assertEquals("offline", home.uiState.value.fullScreenErrorMessage)
+        assertEquals(cached.items, home.uiState.value.items)
+        home.onEndReached()
+        home.onRetry()
+        advanceUntilIdle()
+        assertEquals(listOf(1, 1), repository.observePageCalls)
+    }
+
+    @Test
     fun onStart_whenNetworkFailsAfterCache_keepsCachedItems() = runTest(dispatcher) {
         val cachedItem =
             homeSummary(detailsUrl = "https://www.lostfilm.today/series/cached/season_1/episode_1/")
@@ -594,12 +654,10 @@ class HomeViewModelPagingTest {
         advanceUntilIdle()
 
         val state = viewModel.uiState.value
-        // Кэш остаётся на экране, fullScreenErrorMessage не выставляется
-        // (иначе UI решит, что данных нет), только pagingErrorMessage для индикации.
         assertEquals(listOf(cachedItem), state.items)
         assertFalse(state.isInitialLoading)
-        assertNull(state.fullScreenErrorMessage)
-        assertEquals("Сеть недоступна", state.pagingErrorMessage)
+        assertEquals("Сеть недоступна", state.fullScreenErrorMessage)
+        assertNull(state.pagingErrorMessage)
         assertTrue(state.allNewModeState is HomeModeContentState.Content)
     }
 

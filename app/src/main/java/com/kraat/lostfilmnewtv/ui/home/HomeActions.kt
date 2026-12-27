@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.StateFlow
 /** Все колбэки главного экрана одним объектом (раньше — 20+ параметров HomeScreen). */
 class HomeActions(
     val onItemFocused: (String) -> Unit = {},
+    val onCardFocused: (String, Int) -> Unit = { url, _ -> onItemFocused(url) },
     val onModeSelected: (HomeFeedMode) -> Unit = {},
     val onOpenDetails: (String) -> Unit = {},
     val onOpenSeriesOverview: (String) -> Unit = onOpenDetails,
@@ -27,6 +28,7 @@ class HomeActions(
     val onNavItemLongClick: (NavItem) -> Unit = {},
     val onCatalogSortSelected: (CatalogSort) -> Unit = {},
     val onReleaseFilterSelected: (ReleaseWatchFilter) -> Unit = {},
+    val onToggleFavoriteEpisodes: () -> Unit = {},
     val onFavoriteSeriesSelected: (Boolean) -> Unit = {},
     val onSeriesStatusSelected: (com.kraat.lostfilmnewtv.data.model.SeriesStatus) -> Unit = {},
     val loadReleasePreview: suspend (String) -> HomeReleasePreview = { HomeReleasePreview() },

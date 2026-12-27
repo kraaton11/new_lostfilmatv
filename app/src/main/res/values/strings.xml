@@ -13,6 +13,7 @@
     <string name="home_empty_series">Пока нет сериалов</string>
     <string name="home_favorites_by_series">Избранное · По сериалам</string>
     <string name="home_favorites_by_episode">Избранное · По эпизодам</string>
+    <string name="home_favorites_latest_only">Только последняя серия</string>
     <string name="home_hint_message">Подсказка · %1$s</string>
     <string name="home_hint_to_cards">Нажмите →, чтобы перейти к карточкам</string>
     <string name="home_hint_menu_navigation">Чтобы выбрать раздел, нажимайте ↑ или ↓ на пульте</string>

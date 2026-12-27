@@ -159,7 +159,12 @@ class RemoteHomeStressTest {
     }
 
     @Test
-    fun longHorizontalHoldAndReversalPreserveEveryPoster() {
+    fun longHorizontalHoldAndReversalPreserveEveryPoster() = checkHorizontalHold(61)
+
+    @Test
+    fun hundredStepsAndImmediateReversalKeepFocus() = checkHorizontalHold(100)
+
+    private fun checkHorizontalHold(steps: Int) {
         val items = sampleItems(120)
         val path = mutableListOf<String>()
         val opened = mutableListOf<String>()
@@ -187,14 +192,14 @@ class RemoteHomeStressTest {
         }
         waitFocused(posterTag(items.first().detailsUrl))
         rule.runOnIdle { path.clear() }
-        holdKey(android.view.KeyEvent.KEYCODE_DPAD_RIGHT, repeats = 60)
-        activate(61)
-        holdKey(android.view.KeyEvent.KEYCODE_DPAD_LEFT, repeats = 60)
+        holdKey(android.view.KeyEvent.KEYCODE_DPAD_RIGHT, repeats = steps - 1)
+        activate(steps)
+        holdKey(android.view.KeyEvent.KEYCODE_DPAD_LEFT, repeats = steps - 1)
         activate(0)
         rule.runOnIdle {
-            val expected = (1..61) + (60 downTo 0)
+            val expected = (1..steps) + (steps - 1 downTo 0)
             assertEquals(expected.map { items[it].detailsUrl }, path)
-            assertEquals(listOf(items[61].detailsUrl, items[0].detailsUrl), opened)
+            assertEquals(listOf(items[steps].detailsUrl, items[0].detailsUrl), opened)
         }
     }
 

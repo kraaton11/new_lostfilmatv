@@ -80,7 +80,7 @@ class RemoteFavoritesAuditTest {
             .performKeyInput { keyDown(Key.DirectionCenter) }
         rule.mainClock.advanceTimeBy(700)
         poster.performKeyInput { keyUp(Key.DirectionCenter) }
-        val options = if (initialSeries) catalogSortOptions.size else favoriteFilterOptions.size
+        val options = if (initialSeries) catalogSortOptions.size else favoriteFilterOptions.size + 1
         for (index in 1..options) {
             rule.onNodeWithTag("home-card-menu-item:$index").assertIsDisplayed().assertIsFocused()
                 .performKeyInput { pressKey(Key.DirectionDown) }
