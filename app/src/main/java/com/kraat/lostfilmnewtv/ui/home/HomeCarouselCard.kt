@@ -5,10 +5,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -80,36 +78,37 @@ internal fun HomeCarouselCard(
                 contentDescription = null,
                 modifier = Modifier.fillMaxSize(),
             )
-            Column(Modifier.align(Alignment.BottomStart).fillMaxWidth()) {
-                Spacer(
-                    Modifier.fillMaxWidth().height(18.dp).background(
-                        Brush.verticalGradient(listOf(Color.Transparent, PosterTextScrim)),
-                    ),
-                )
-                Column(
-                    Modifier.fillMaxWidth()
-                        .background(PosterTextScrim)
-                        .padding(horizontal = 12.dp, vertical = 9.dp),
-                ) {
-                    Text(
-                        text = item.titleRu,
-                        color = PosterTextColor,
-                        fontSize = 16.sp,
-                        lineHeight = 19.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = if (isFocused) Modifier.loopingTitle() else Modifier,
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = if (isFocused) TextOverflow.Clip else TextOverflow.Ellipsis,
+            Column(
+                Modifier.align(Alignment.BottomStart)
+                    .fillMaxWidth()
+                    .background(
+                        Brush.verticalGradient(
+                            0f to Color.Transparent,
+                            0.5f to PosterTextScrim.copy(alpha = 0.68f),
+                            1f to PosterTextScrim,
+                        ),
                     )
-                    item.originalReleaseYear?.let { year ->
-                        Text(
-                            text = year.toString(),
-                            color = PosterTextColor.copy(alpha = 0.8f),
-                            fontSize = 12.sp,
-                        )
-                    }
+                    .padding(start = 12.dp, top = 40.dp, end = 12.dp, bottom = 9.dp),
+            ) {
+                item.originalReleaseYear?.let { year ->
+                    Text(
+                        text = year.toString(),
+                        color = PosterTextColor.copy(alpha = 0.8f),
+                        fontSize = 13.sp,
+                        lineHeight = 16.sp,
+                    )
                 }
+                Text(
+                    text = item.titleRu,
+                    color = PosterTextColor,
+                    fontSize = 17.sp,
+                    lineHeight = 20.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = if (isFocused) Modifier.loopingTitle() else Modifier,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = if (isFocused) TextOverflow.Clip else TextOverflow.Ellipsis,
+                )
             }
             PlaybackIndicator(item.detailsUrl, Modifier.align(Alignment.BottomCenter))
             Box(

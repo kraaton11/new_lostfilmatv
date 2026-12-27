@@ -2060,7 +2060,7 @@ class HomeScreenTest {
                 seasonNumber = null,
                 episodeNumber = null,
                 kind = ReleaseKind.MOVIE,
-            )
+            ).copy(originalReleaseYear = if (index == 1) 2024 else null)
         }
         var opened: String? = null
         var endReached = 0
@@ -2092,6 +2092,9 @@ class HomeScreenTest {
         }
 
         composeRule.onNodeWithTag("home-hero-stage").assertDoesNotExist()
+        val year = composeRule.onNodeWithText("2024", useUnmergedTree = true)
+        val title = composeRule.onNodeWithText("Фильм 1", useUnmergedTree = true)
+        assertTrue(year.fetchSemanticsNode().boundsInRoot.bottom <= title.fetchSemanticsNode().boundsInRoot.top)
         val panel = composeRule.onNodeWithTag("home-movie-info")
         val carousel = composeRule.onNodeWithTag("home-movie-carousel")
         assertTrue(
@@ -2143,7 +2146,7 @@ class HomeScreenTest {
                 seasonNumber = null,
                 episodeNumber = null,
                 kind = ReleaseKind.SERIES,
-            )
+            ).copy(originalReleaseYear = if (index == 1) 2024 else null)
         }
         var opened: String? = null
         composeRule.setContent {
@@ -2178,6 +2181,9 @@ class HomeScreenTest {
             }
         }
 
+        val year = composeRule.onNodeWithText("2024", useUnmergedTree = true)
+        val title = composeRule.onNodeWithText("Сериал 1", useUnmergedTree = true)
+        assertTrue(year.fetchSemanticsNode().boundsInRoot.bottom <= title.fetchSemanticsNode().boundsInRoot.top)
         val panel = composeRule.onNodeWithTag("home-series-info")
         val carousel = composeRule.onNodeWithTag("home-series-carousel")
         assertTrue(
