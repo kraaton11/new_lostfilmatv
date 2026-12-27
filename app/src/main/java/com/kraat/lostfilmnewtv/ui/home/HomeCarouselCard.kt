@@ -1,7 +1,6 @@
 package com.kraat.lostfilmnewtv.ui.home
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -22,17 +22,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
-import androidx.tv.material3.Border
 import androidx.tv.material3.Card
 import androidx.tv.material3.CardDefaults
 import com.kraat.lostfilmnewtv.data.model.ReleaseSummary
 import com.kraat.lostfilmnewtv.ui.components.PlaybackIndicator
 import com.kraat.lostfilmnewtv.ui.components.PosterImage
+import com.kraat.lostfilmnewtv.ui.components.rememberCardFrame
 import com.kraat.lostfilmnewtv.ui.components.resolveArtworkForDisplay
 import com.kraat.lostfilmnewtv.ui.components.tvLongPressClickable
-import com.kraat.lostfilmnewtv.ui.theme.FocusBorder
 import com.kraat.lostfilmnewtv.ui.theme.HomePanelSurfaceStrong
-import com.kraat.lostfilmnewtv.ui.theme.LostFilmFocus
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmShapes
 import com.kraat.lostfilmnewtv.ui.theme.PosterTextColor
 import com.kraat.lostfilmnewtv.ui.theme.PosterTextScrim
@@ -50,7 +48,7 @@ internal fun HomeCarouselCard(
     val emphasis by animateFloatAsState(if (selected) 1f else 0f, label = "Carousel card focus")
     val poster = resolveArtworkForDisplay(item.posterUrl)
     val artwork = if (isSeries) poster else resolveArtworkForDisplay(item.backdropUrl) ?: poster
-    val shape = LostFilmShapes.Large
+    val frame = rememberCardFrame(LostFilmShapes.Large, 1f)
 
     Card(
         onClick = onClick,
@@ -62,11 +60,9 @@ internal fun HomeCarouselCard(
                 scaleX = 0.82f + 0.18f * emphasis
                 scaleY = scaleX
             },
-        shape = CardDefaults.shape(shape),
-        border = CardDefaults.border(
-            focusedBorder = Border(BorderStroke(LostFilmFocus.Width, FocusBorder), shape = shape),
-        ),
-        scale = CardDefaults.scale(focusedScale = 1f),
+        shape = frame.cardShape,
+        border = CardDefaults.border(focusedBorder = frame.focusedBorder),
+        scale = frame.scale,
         colors = CardDefaults.colors(
             containerColor = HomePanelSurfaceStrong,
             focusedContainerColor = HomePanelSurfaceStrong,
@@ -82,11 +78,13 @@ internal fun HomeCarouselCard(
                 Modifier.align(Alignment.BottomStart)
                     .fillMaxWidth()
                     .background(
-                        Brush.verticalGradient(
-                            0f to Color.Transparent,
-                            0.5f to PosterTextScrim.copy(alpha = 0.68f),
-                            1f to PosterTextScrim,
-                        ),
+                        remember {
+                            Brush.verticalGradient(
+                                0f to Color.Transparent,
+                                0.5f to PosterTextScrim.copy(alpha = 0.68f),
+                                1f to PosterTextScrim,
+                            )
+                        },
                     )
                     .padding(start = 12.dp, top = 40.dp, end = 12.dp, bottom = 9.dp),
             ) {

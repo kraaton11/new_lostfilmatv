@@ -11,12 +11,15 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.State
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.translate
 import com.kraat.lostfilmnewtv.ui.theme.BackgroundSurface
 import com.kraat.lostfilmnewtv.ui.theme.DetailsSurfaceSoft
 import com.kraat.lostfilmnewtv.ui.theme.LocalLostFilmColors
@@ -37,9 +40,9 @@ fun rememberShimmerSkeletonBrush(
     shimmerWidth: Float = 520f,
     verticalOffset: Float = 260f,
     durationMillis: Int = 1_350,
-): Brush {
+): ShimmerBrush {
     val transition = rememberInfiniteTransition(label = label)
-    val xOffset by transition.animateFloat(
+    val xOffset = transition.animateFloat(
         initialValue = startOffset,
         targetValue = endOffset,
         animationSpec = infiniteRepeatable(
@@ -49,17 +52,37 @@ fun rememberShimmerSkeletonBrush(
         label = "$label-offset",
     )
 
-    return Brush.linearGradient(
-        colorStops = arrayOf(
-            0f to baseColor.copy(alpha = baseAlpha),
-            0.38f to baseColor.copy(alpha = baseAlpha),
+    return remember(baseColor, highlightColor, baseAlpha, highlightAlpha, shimmerWidth, verticalOffset, xOffset) {
+        val base = baseColor.copy(alpha = baseAlpha)
+        val gradient = Brush.linearGradient(
+            0f to base,
+            0.38f to base,
             0.5f to highlightColor.copy(alpha = highlightAlpha),
-            0.62f to baseColor.copy(alpha = baseAlpha),
-            1f to baseColor.copy(alpha = baseAlpha),
-        ),
-        start = Offset(xOffset, 0f),
-        end = Offset(xOffset + shimmerWidth, verticalOffset),
-    )
+            0.62f to base,
+            1f to base,
+            start = Offset.Zero,
+            end = Offset(shimmerWidth, verticalOffset),
+        )
+        ShimmerBrush(gradient, xOffset)
+    }
+}
+
+class ShimmerBrush internal constructor(internal val gradient: Brush, internal val offset: State<Float>)
+
+@Composable
+fun ShimmerSkeletonBox(
+    brush: ShimmerBrush,
+    modifier: Modifier = Modifier,
+    shape: RoundedCornerShape = LostFilmShapes.Medium,
+    baseColor: Color = BackgroundSurface.copy(alpha = 0.46f),
+    borderColor: Color = Color.Transparent,
+) {
+    SkeletonBox(modifier, shape, baseColor, borderColor, Modifier.drawBehind {
+        val x = brush.offset.value
+        translate(left = x) {
+            drawRect(brush.gradient, topLeft = Offset(-x, 0f), size = size)
+        }
+    })
 }
 
 @Composable
@@ -70,11 +93,22 @@ fun ShimmerSkeletonBox(
     baseColor: Color = BackgroundSurface.copy(alpha = 0.46f),
     borderColor: Color = Color.Transparent,
 ) {
+    SkeletonBox(modifier, shape, baseColor, borderColor, Modifier.background(brush))
+}
+
+@Composable
+private fun SkeletonBox(
+    modifier: Modifier,
+    shape: RoundedCornerShape,
+    baseColor: Color,
+    borderColor: Color,
+    fill: Modifier,
+) {
     Box(
         modifier = modifier
             .clip(shape)
             .background(baseColor)
-            .background(brush)
+            .then(fill)
             .then(
                 if (borderColor == Color.Transparent) {
                     Modifier

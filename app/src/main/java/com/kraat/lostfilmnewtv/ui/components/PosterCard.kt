@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -44,7 +45,6 @@ import com.kraat.lostfilmnewtv.data.network.PREFER_SERIES_PORTRAIT
 import com.kraat.lostfilmnewtv.ui.theme.FocusBorder
 import com.kraat.lostfilmnewtv.ui.theme.HomeAccentGold
 import com.kraat.lostfilmnewtv.ui.theme.HomeAccentGoldGlow
-import com.kraat.lostfilmnewtv.ui.theme.HomePanelBorder
 import com.kraat.lostfilmnewtv.ui.theme.HomePanelSurfaceStrong
 import com.kraat.lostfilmnewtv.ui.theme.LocalLostFilmColors
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmFocus
@@ -55,6 +55,18 @@ import kotlin.math.roundToInt
 
 internal val PosterCardSize = DpSize(112.dp, 172.dp)
 private const val POSTER_FOCUSED_SCALE = 1.065f
+
+internal class CardFrame(shape: Shape, focusedScale: Float, focusColor: Color) {
+    val cardShape = CardDefaults.shape(shape)
+    val scale = CardDefaults.scale(focusedScale = focusedScale)
+    val focusedBorder = Border(BorderStroke(LostFilmFocus.Width, focusColor), shape = shape)
+}
+
+@Composable
+internal fun rememberCardFrame(shape: Shape, focusedScale: Float): CardFrame {
+    val focusColor = FocusBorder
+    return remember(shape, focusedScale, focusColor) { CardFrame(shape, focusedScale, focusColor) }
+}
 
 @Composable
 fun PosterCard(
@@ -68,6 +80,7 @@ fun PosterCard(
     episodeCount: Int = 0,
 ) {
     val shape = LostFilmShapes.Medium
+    val frame = rememberCardFrame(shape, POSTER_FOCUSED_SCALE)
     val colors = LocalLostFilmColors.current
     val posterRequest = resolveArtworkForDisplay(item.posterUrl)?.let {
         rememberPosterImageRequest(it, preferSeriesPortrait)
@@ -79,23 +92,24 @@ fun PosterCard(
         modifier = modifier
             .tvLongPressClickable(onLongClick = onLongClick, onClick = onClick)
             .size(PosterCardSize),
-        shape = CardDefaults.shape(shape),
-        scale = CardDefaults.scale(focusedScale = POSTER_FOCUSED_SCALE),
-        glow = CardDefaults.glow(
-            focusedGlow = Glow(
-                elevationColor = HomeAccentGoldGlow.copy(alpha = 0.42f),
-                elevation = if (colors.isAmoled) 0.dp else 20.dp,
-            ),
-        ),
+        shape = frame.cardShape,
+        scale = frame.scale,
+        glow = remember(colors.accentGlow, colors.isAmoled) {
+            CardDefaults.glow(
+                focusedGlow = Glow(
+                    elevationColor = colors.accentGlow.copy(alpha = 0.42f),
+                    elevation = if (colors.isAmoled) 0.dp else 20.dp,
+                ),
+            )
+        },
         border = CardDefaults.border(
-            border = Border(
-                border = BorderStroke(0.5.dp, HomePanelBorder.copy(alpha = 0.14f)),
-                shape = shape,
-            ),
-            focusedBorder = Border(
-                border = BorderStroke(LostFilmFocus.Width, FocusBorder),
-                shape = shape,
-            ),
+            border = remember(colors.panelBorder, shape) {
+                Border(
+                    border = BorderStroke(0.5.dp, colors.panelBorder.copy(alpha = 0.14f)),
+                    shape = shape,
+                )
+            },
+            focusedBorder = frame.focusedBorder,
         ),
         colors = CardDefaults.colors(
             containerColor = HomePanelSurfaceStrong,
@@ -114,11 +128,13 @@ fun PosterCard(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(
-                        Brush.verticalGradient(
-                            0f to Color.Transparent,
-                            0.42f to Color.Transparent,
-                            1f to PosterTextScrim,
-                        ),
+                        remember {
+                            Brush.verticalGradient(
+                                0f to Color.Transparent,
+                                0.42f to Color.Transparent,
+                                1f to PosterTextScrim,
+                            )
+                        },
                     ),
             )
 
