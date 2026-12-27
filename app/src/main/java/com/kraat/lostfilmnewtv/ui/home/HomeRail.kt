@@ -93,6 +93,9 @@ fun HomeRail(
     favoritePageToLoad: Int? = null,
     preferSeriesPortrait: Boolean = false,
 ) {
+    fun cardKey(index: Int, item: ReleaseSummary) =
+        if (railId == HOME_RAIL_CONTINUE) index.toString() else item.detailsUrl
+
     var focusedCardKey by remember(railId) { mutableStateOf<String?>(null) }
     val selectedKey by remember(railId, items, focusedItemKey) {
         derivedStateOf {
@@ -177,10 +180,15 @@ fun HomeRail(
                     HomeRailPadding
                 },
             ) {
-                itemsIndexed(items = items, key = { _, item -> item.detailsUrl }) { index, item ->
+                // В «Продолжить» при удалении сохраняем узел фокуса на той же позиции.
+                itemsIndexed(
+                    items = items,
+                    key = ::cardKey,
+                ) { index, item ->
+                    val focusKey = cardKey(index, item)
                     // При смене фокуса обновляются только старая и новая карточки.
-                    val focused by remember(railId, item.detailsUrl) {
-                        derivedStateOf { focusedCardKey == item.detailsUrl }
+                    val focused by remember(railId, focusKey) {
+                        derivedStateOf { focusedCardKey == focusKey }
                     }
                     val itemKey = homeItemKey(railId, item.detailsUrl)
                     val cardModifier = Modifier
@@ -205,12 +213,12 @@ fun HomeRail(
                         .onFocusChanged { focusState ->
                             if (focusState.isFocused) {
                                 onRailFocusChanged(true)
-                                focusedCardKey = item.detailsUrl
+                                focusedCardKey = focusKey
                                 onItemFocused(item.detailsUrl)
                                 if (railId != HOME_RAIL_FAVORITES && index == items.lastIndex) {
                                     onEndReached()
                                 }
-                            } else if (focusedCardKey == item.detailsUrl) {
+                            } else if (focusedCardKey == focusKey) {
                                 onRailFocusChanged(false)
                                 focusedCardKey = null
                             }

@@ -10,6 +10,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.SoftwareKeyboardController
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
@@ -22,6 +23,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.pressKey
 import androidx.lifecycle.Lifecycle
 import androidx.navigation.compose.NavHost
@@ -107,6 +109,9 @@ class RemoteRemovalTest {
     fun onlyPosterDisappears() = removePoster(0, 1, false)
 
     @Test
+    fun firstContinueDisappears() = removePoster(0, 5, true)
+
+    @Test
     fun middleContinueDisappears() = removePoster(2, 5, true)
 
     @Test
@@ -146,6 +151,8 @@ class RemoteRemovalTest {
             press(Key.DirectionRight)
         }
         checkCard(index)
+        val slot = rule.onNode(isFocused()).fetchSemanticsNode().id
+        if (resume) rule.onNode(isFocused()).performSemanticsAction(SemanticsActions.OnLongClick)
         rule.runOnIdle { items.value = items.value - cards[index] }
         rule.mainClock.advanceTimeBy(1_100)
         if (count == 1) {
@@ -153,6 +160,7 @@ class RemoteRemovalTest {
         } else {
             val next = if (index == count - 1) index - 1 else index + 1
             checkCard(next)
+            if (resume && next > index) assertEquals(slot, rule.onNode(isFocused()).fetchSemanticsNode().id)
             press(Key.DirectionCenter)
             rule.runOnIdle { assertEquals(cards[next].detailsUrl, opened) }
         }

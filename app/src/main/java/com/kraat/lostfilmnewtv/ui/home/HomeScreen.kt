@@ -152,7 +152,12 @@ fun HomeScreen(
     val itemKeys = remember(activeItems) { activeItems.map { it.detailsUrl } }
     val focusedKey = rememberSaveable(activeRailId, itemKeys) {
         val preferred = if (continuing) {
-            activeItems.firstOrNull { it.id == continueGroup }?.detailsUrl
+            val removed = removedCard
+            if (removed != null && removed.detailsUrl !in itemKeys) {
+                itemKeys[removed.positionInPage.coerceAtMost(itemKeys.lastIndex)]
+            } else {
+                activeItems.firstOrNull { it.id == continueGroup }?.detailsUrl
+            }
         } else {
             focusState.selectedItemKey?.takeIf { it in itemKeys }
                 ?: focusState.selectedItemIndex?.let(itemKeys::getOrNull)
@@ -328,11 +333,12 @@ fun HomeScreen(
             focusRequest = HomeFocusRequest.Direct(headerPrimaryRequester)
         } else if (continuing && previous != null && previous.detailsUrl !in itemKeys) {
             removedCard = null
-            val next = entries.firstOrNull { it.group == previous.id }
-                ?: entries[previous.positionInPage.coerceAtMost(entries.lastIndex)]
+            val index = (railAnchor?.index ?: previous.positionInPage).coerceAtMost(entries.lastIndex)
+            val next = entries[index]
             continueGroup = next.group
             focusedItemKey = next.detailsUrl
-            focusRequest = HomeFocusRequest.Content()
+            railAnchor = RailAnchor(next.detailsUrl, index)
+            if (!isContentRailFocused) focusRequest = HomeFocusRequest.Content()
         }
     }
     val loading = activeModeState == HomeModeContentState.Loading
@@ -693,6 +699,11 @@ fun HomeScreen(
                         positions[item.detailsUrl]?.let {
                             ignoreActivationRelease = true
                             removedCard = item
+                            // Последний узел исчезнет, поэтому передаём фокус до удаления.
+                            if (item.positionInPage == itemKeys.lastIndex && itemKeys.size > 1) {
+                                val previous = itemKeys[itemKeys.lastIndex - 1]
+                                cardFocusRequesters[homeItemKey(activeRailId, previous)]?.requestFocus()
+                            }
                             progressActions?.remove(it.key)
                         }
                     } else {
