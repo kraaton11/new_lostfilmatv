@@ -74,6 +74,7 @@ internal class FavoriteReleasesLoader(
     private data class WatchedMarksCacheEntry(
         val watchedIds: Set<String>,
         val coveredIds: Set<String>,
+        val removedIds: Set<String> = emptySet(),
         val fetchedAt: Long,
     )
 
@@ -92,6 +93,18 @@ internal class FavoriteReleasesLoader(
     fun clearCaches() {
         watchedMarksCache.clear()
         publishedTodayCache.clear()
+    }
+
+    // Episode IDs are unique across series. Keep the original coverage and expiry.
+    fun updateWatched(id: String, watched: Boolean) {
+        watchedMarksCache.forEach { (serialId, entry) ->
+            if (id in entry.coveredIds || id in entry.watchedIds || id in entry.removedIds) {
+                val ids = if (watched) entry.watchedIds + id else entry.watchedIds - id
+                // A season page may still contain the old checked flag after an unmark.
+                val removed = if (watched) entry.removedIds - id else entry.removedIds + id
+                watchedMarksCache[serialId] = entry.copy(watchedIds = ids, removedIds = removed)
+            }
+        }
     }
 
     suspend fun loadSeries(): List<FavoriteSeriesRef> {
@@ -157,21 +170,21 @@ internal class FavoriteReleasesLoader(
         val serialId = page.serialId
         val unchecked = page.items
         val episodeIds = page.episodeIdsByUrl
-        val watchedIds = if (serialId != null && unchecked.isNotEmpty() && episodeIds != null) {
+        val marks = if (serialId != null && unchecked.isNotEmpty() && episodeIds != null) {
             val requiredIds = unchecked.mapNotNull { item -> episodeIds[item.detailsUrl] }.toSet()
             getOrFetchWatchedMarks(serialId, seasonsUrl, series.seriesUrl, generation, requiredIds)
         } else {
             null
         }
         val items = when {
-            watchedIds == null -> unchecked.map { item ->
+            marks == null -> unchecked.map { item ->
                 if (item.detailsUrl in previouslyWatched) item.copy(isWatched = true) else item
             }
-            else -> page.withWatchedIds(watchedIds)
+            else -> page.withWatchedIds(marks.watchedIds, marks.removedIds)
         }
         return SeriesLoadResult(
             items = items,
-            loaded = episodeIds != null && (unchecked.isEmpty() || watchedIds != null),
+            loaded = episodeIds != null && (unchecked.isEmpty() || marks != null),
         )
     }
 
@@ -230,7 +243,7 @@ internal class FavoriteReleasesLoader(
         seriesUrl: String,
         generation: Long,
         requiredIds: Set<String>,
-    ): Set<String>? {
+    ): WatchedMarksCacheEntry? {
         val now = clock()
         val cacheEntry = cacheMutex.withLock {
             if (generation != currentGeneration()) return null
@@ -239,23 +252,17 @@ internal class FavoriteReleasesLoader(
         val cacheFresh = cacheEntry != null &&
             now - cacheEntry.fetchedAt < WATCHED_MARKS_TTL_MS &&
             cacheEntry.coveredIds.containsAll(requiredIds)
-        return if (cacheFresh) {
-            cacheEntry.watchedIds
-        } else {
-            val fetched = fetchWatchedMarks(serialId, refererUrl, seriesUrl, requiredIds)
-            if (fetched != null) {
-                cacheMutex.withLock {
-                    if (generation == currentGeneration()) {
-                        watchedMarksCache[serialId] = WatchedMarksCacheEntry(
-                            watchedIds = fetched,
-                            coveredIds = requiredIds,
-                            fetchedAt = now,
-                        )
-                    }
-                }
-            }
-            fetched
+        if (cacheFresh) return cacheEntry
+        val fetched = fetchWatchedMarks(serialId, refererUrl, seriesUrl, requiredIds) ?: return null
+        val entry = WatchedMarksCacheEntry(
+            watchedIds = fetched,
+            coveredIds = requiredIds,
+            fetchedAt = now,
+        )
+        cacheMutex.withLock {
+            if (generation == currentGeneration()) watchedMarksCache[serialId] = entry
         }
+        return entry
     }
 
     private suspend fun fetchWatchedMarks(

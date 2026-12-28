@@ -29,6 +29,36 @@ class HomeViewModelFavoritesTest {
     private val dispatcher = StandardTestDispatcher()
 
     @Test
+    fun latestUnwatchedReplacesMarkedEpisodeAndRestoresItOnRemoval() = runTest(dispatcher) {
+        val latest = homeSummary("/series/a/season_9/episode_13/")
+        val older = homeSummary("/series/a/season_9/episode_12/").copy(episodeNumber = 12)
+        val repository = FakeHomeLostFilmRepository(
+            pageResults = mapOf(1 to PageState.Content(1, emptyList(), false, false)),
+            favoriteReleaseResults = listOf(latest, latest, latest, older, latest)
+                .map { FavoriteReleasesResult.Success(listOf(it)) }.toMutableList(),
+        )
+        val viewModel = createHomeViewModel(
+            repository,
+            SavedStateHandle(),
+            initialFavoritesRailVisible = true,
+            initialSelectedMode = HomeFeedMode.Favorites,
+            ioDispatcher = dispatcher,
+        )
+        viewModel.onStart()
+        advanceUntilIdle()
+        viewModel.onToggleFavoriteEpisodes()
+        advanceUntilIdle()
+        viewModel.onReleaseFilterSelected(ReleaseWatchFilter.Unwatched)
+        advanceUntilIdle()
+        viewModel.onItemWatchedStateChanged(latest.detailsUrl, true)
+        advanceUntilIdle()
+        assertEquals(listOf(older), viewModel.uiState.value.favoriteItems)
+        viewModel.onItemWatchedStateChanged(latest.detailsUrl, false)
+        advanceUntilIdle()
+        assertEquals(listOf(latest), viewModel.uiState.value.favoriteItems)
+    }
+
+    @Test
     fun partialPagingCompletionAllowsManualRetryWithoutDuplicates() = runTest(dispatcher) {
         val first = homeSummary("/series/a/season_1/episode_1/")
         val second = homeSummary("/series/b/season_1/episode_1/")

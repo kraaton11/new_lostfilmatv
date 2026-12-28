@@ -134,7 +134,7 @@ class HomeViewModel @Inject constructor(
         uiState = _uiState,
         resolveSelection = { it.resolveSelection() },
         homeChannelSyncManager = homeChannelSyncManager,
-        onFreshAllNewContent = { lastAllNewRefreshAt = clock() },
+        onFreshAllNewContent = { lastAllNewRefreshAt = it ?: clock() },
         focusedKey = { focusState.value.selectedItemKey },
         continueFilteredFeed = { visibleCount ->
             interactionCoordinator.continueFilteredNewFeed(visibleCount)

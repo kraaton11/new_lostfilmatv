@@ -126,6 +126,26 @@ class HomeChannelSyncManagerTest {
     }
 
     @Test
+    fun accountSwitchClearsBothPublishedRowsBeforeLoading() = runTest {
+        val publisher = RecordingHomeChannelPublisher(primaryChannelId = 42L)
+        val manager = HomeChannelSyncManager(
+            programSource = CancellingProgramSource,
+            preferences = FakeChannelPreferences(
+                mode = AndroidTvChannelMode.ALL_NEW,
+                channelId = 42L,
+                favoriteChannelId = 77L,
+            ),
+            publisher = publisher,
+            logger = NoOpChannelLogger(),
+        )
+
+        val result = runCatching { manager.syncAfterSessionChange() }
+        assertTrue(result.exceptionOrNull() is CancellationException)
+        assertTrue(publisher.publishedDetailsUrls.single().isEmpty())
+        assertTrue(publisher.publishedFavoriteDetailsUrls.single().isEmpty())
+    }
+
+    @Test
     fun syncNow_propagatesCancellation_insteadOfReportingItAsFailure() = runTest {
         val failures = mutableListOf<Throwable>()
         val manager = HomeChannelSyncManager(

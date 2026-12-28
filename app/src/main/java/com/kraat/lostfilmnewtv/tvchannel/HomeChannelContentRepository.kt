@@ -20,6 +20,7 @@ class HomeChannelContentRepository(
         FavoriteReleasesResult.Unavailable()
     },
     private val mirror: LostFilmBaseUrl = LostFilmBaseUrl(),
+    private val sessionRevision: () -> Long = { 0L },
     private val loadMovieDetails: suspend (String) -> ReleaseDetails? = { null },
 ) : HomeChannelProgramSource {
     constructor(
@@ -28,11 +29,13 @@ class HomeChannelContentRepository(
             FavoriteReleasesResult.Unavailable()
         },
         mirror: LostFilmBaseUrl = LostFilmBaseUrl(),
+        sessionRevision: () -> Long = { 0L },
         loadMovieDetails: suspend (String) -> ReleaseDetails? = { null },
     ) : this(
         reader = DaoHomeChannelSummaryReader(releaseDao),
         loadFavoriteReleases = loadFavoriteReleases,
         mirror = mirror,
+        sessionRevision = sessionRevision,
         loadMovieDetails = loadMovieDetails,
     )
 
@@ -40,23 +43,25 @@ class HomeChannelContentRepository(
         mode: AndroidTvChannelMode,
         limit: Int,
     ): List<HomeChannelProgram> {
+        val session = sessionRevision()
         val rows = when (mode) {
             AndroidTvChannelMode.ALL_NEW -> reader.latest(limit)
             AndroidTvChannelMode.UNWATCHED -> reader.latestUnwatched(limit)
             AndroidTvChannelMode.DISABLED -> return emptyList()
         }
 
-        return mapPrograms(rows.map { it.toModel() })
+        return mapPrograms(rows.map { it.toModel() }).takeIf { session == sessionRevision() }.orEmpty()
     }
 
     override suspend fun loadFavoritePrograms(limit: Int): List<HomeChannelProgram> {
+        val session = sessionRevision()
         val items = when (val result = loadFavoriteReleases()) {
             is FavoriteReleasesResult.Success -> result.items.take(limit)
             is FavoriteReleasesResult.Partial -> result.items.take(limit)
             is FavoriteReleasesResult.Unavailable -> return emptyList()
         }
 
-        return mapPrograms(items)
+        return mapPrograms(items).takeIf { session == sessionRevision() }.orEmpty()
     }
 
     private suspend fun mapPrograms(items: List<ReleaseSummary>): List<HomeChannelProgram> {

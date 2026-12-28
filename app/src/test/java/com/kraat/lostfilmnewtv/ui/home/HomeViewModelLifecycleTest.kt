@@ -29,6 +29,69 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "ru")
 class HomeViewModelLifecycleTest {
+    @Test
+    fun resumeRechecksFuturePageOnceAfterClockRollback() = runTest(dispatcher) {
+        var now = 5_000_000L
+        val repository = FakeHomeLostFilmRepository(
+            observePageFlows = mapOf(
+                1 to flow {
+                    emit(PageState.Content(1, listOf(homeSummary("/A")), false, false, fetchedAt = now))
+                },
+            ),
+        )
+        val home = createHomeViewModel(repository, SavedStateHandle(), ioDispatcher = dispatcher, clock = { now })
+        home.onStart()
+        advanceUntilIdle()
+        now -= 60_000
+        repeat(3) {
+            home.onResume()
+            advanceUntilIdle()
+        }
+        assertEquals(listOf(1, 1), repository.observePageCalls)
+        home.viewModelScope.cancel()
+    }
+
+    @Test
+    fun refreshKeepsFocusedReleaseAcrossPageBoundary() = runTest(dispatcher) {
+        var now = 1000L
+        val a = homeSummary("/A")
+        val b = homeSummary("/B", isWatched = true)
+        val x = homeSummary("/X")
+        val c = homeSummary("/C")
+        val repository = FakeHomeLostFilmRepository(
+            observePageFlows = mapOf(
+                1 to flow {
+                    val items = if (now == 1000L) listOf(a, b) else listOf(x, a)
+                    emit(PageState.Content(1, items, true, false))
+                },
+                2 to flow {
+                    emit(PageState.Content(2, listOf(x, a, b, c), false, false))
+                },
+            ),
+        )
+        val home = createHomeViewModel(
+            repository,
+            SavedStateHandle(),
+            ioDispatcher = dispatcher,
+            clock = { now },
+        )
+        home.onStart()
+        runCurrent()
+        home.onCardFocused(b.detailsUrl, 1)
+        now += 30 * 60_000L
+        home.onResume()
+        runCurrent()
+        assertEquals(b.detailsUrl, home.uiState.value.selectedItemKey)
+        assertEquals(listOf(1, 1, 2), repository.observePageCalls)
+        home.onReleaseFilterSelected(ReleaseWatchFilter.Watched)
+        runCurrent()
+        assertEquals(listOf(b), home.uiState.value.visibleNewItems)
+        home.onReleaseFilterSelected(ReleaseWatchFilter.Unwatched)
+        runCurrent()
+        assertEquals(listOf(x, a, c), home.uiState.value.visibleNewItems)
+        home.viewModelScope.cancel()
+    }
+
     private val dispatcher = StandardTestDispatcher()
 
     @Test

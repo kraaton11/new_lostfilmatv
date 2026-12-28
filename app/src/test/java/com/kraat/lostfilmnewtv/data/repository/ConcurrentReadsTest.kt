@@ -108,7 +108,7 @@ class ConcurrentReadsTest : LostFilmRepositoryTestBase() {
     }
 
     @Test
-    fun accountCacheMirrorAndUrlSeparateOverlappingReads() = runTest {
+    fun openingKeepsWatchStateWhenHomePreviewIsCancelled() = runTest {
         releaseDao = object : ReleaseDao by releaseDao {
             override suspend fun getReleaseDetails(detailsUrl: String) = null
         }
@@ -124,7 +124,35 @@ class ConcurrentReadsTest : LostFilmRepositoryTestBase() {
                 fixture("series-details.html")
             },
         )
-        fun preview(path: String = url) = async { repository.loadDetailsPreview(path) }
+        val home = async { repository.loadDetailsPreview(url) }
+        testScheduler.runCurrent()
+        val opening = async { repository.openDetailsPreview(url) }
+        testScheduler.runCurrent()
+        home.cancelAndJoin()
+        gate.complete(Unit)
+        assertEquals(false, (opening.await() as DetailsResult.Success).watchedOnOpen)
+        assertEquals(1, calls)
+    }
+
+    @Test
+    fun accountCacheMirrorAndUrlSeparateOverlappingReads() = runTest {
+        releaseDao = object : ReleaseDao by releaseDao {
+            override suspend fun getReleaseDetails(detailsUrl: String) = null
+        }
+        val gate = CompletableDeferred<Unit>()
+        var calls = 0
+        val repository = createRepository(
+            pageHandler = { error("Unexpected page") },
+            now = 1L,
+            isAuthenticated = true,
+            detailsHandler = {
+                calls++
+                gate.await()
+                val html = fixture("series-details.html")
+                if (it.endsWith("14/")) html.replace("isawthat-btn ", "isawthat-btn checked") else html
+            },
+        )
+        fun preview(path: String = url) = async { repository.openDetailsPreview(path) }
         val old = preview()
         testScheduler.runCurrent()
         favoritesRepository.changeSession {}
@@ -141,8 +169,8 @@ class ConcurrentReadsTest : LostFilmRepositoryTestBase() {
         assertTrue(old.await() is DetailsResult.Error)
         assertTrue(changed.await() is DetailsResult.Error)
         assertTrue(invalidated.await() is DetailsResult.Error)
-        assertTrue(current.await() is DetailsResult.Success)
-        assertTrue(other.await() is DetailsResult.Success)
+        assertEquals(false, (current.await() as DetailsResult.Success).watchedOnOpen)
+        assertEquals(true, (other.await() as DetailsResult.Success).watchedOnOpen)
         assertEquals(5, calls)
     }
 

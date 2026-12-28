@@ -110,6 +110,15 @@ class DetailsViewModel @Inject constructor(
     fun onStart() {
         if (started) return
         started = true
+        viewModelScope.launch {
+            favoritesRepository.favoriteChanges.collect { changes ->
+                _uiState.update { state ->
+                    val details = state.details ?: return@update state
+                    val updated = changes.applyTo(details)
+                    if (updated === details) state else state.copy(details = updated).withFavoritePresentation()
+                }
+            }
+        }
         viewModelScope.launch(ioDispatcher) {
             authRepository.observeAuthState().collect { state ->
                 onAuthenticationChanged(state.isAuthenticated)
@@ -363,6 +372,7 @@ class DetailsViewModel @Inject constructor(
                         details = state.details?.copy(isFavorite = targetFavorite),
                         isFavoriteMutationInFlight = false,
                         favoriteStatusMessageRes = null,
+                        favoriteContentVersion = state.favoriteContentVersion + 1,
                     ).withFavoritePresentation()
                 }
                 is FavoriteMutationResult.RequiresLogin -> {
@@ -442,7 +452,8 @@ class DetailsViewModel @Inject constructor(
                     startedAt.logStage("feed")
                 }
             }
-            val preview = repository.loadDetailsPreview(detailsUrl)
+            val mutationsBeforePreview = watchedMutationCount
+            val preview = repository.openDetailsPreview(detailsUrl)
             if (loadRequestToken != requestToken) return@launch
             startedAt.logStage("preview")
             when (val result = preview) {
@@ -451,7 +462,7 @@ class DetailsViewModel @Inject constructor(
                         DetailsUiState(
                             isAuthenticated = it.isAuthenticated,
                             isAuthPending = it.isAuthPending,
-                            details = result.details,
+                            details = favoritesRepository.favoriteChanges.value.applyTo(result.details),
                             isPlaybackLoading = result.details.torrentLinks.isEmpty(),
                             isLoading = result.isStale,
                             showStaleBanner = result.isStale,
@@ -464,11 +475,15 @@ class DetailsViewModel @Inject constructor(
                         null
                     }
                     if (loadRequestToken != requestToken) return@launch
-                    val details = refreshed ?: result.details
+                    val opening = refreshed ?: result
+                    val details = opening.details
                     refreshWatchedState(
                         requestToken = requestToken,
                         detailsUrl = details.detailsUrl,
                         playEpisodeId = details.playEpisodeId,
+                        watchedOnOpen = opening.watchedOnOpen.takeIf {
+                            watchedMutationCount == mutationsBeforePreview
+                        },
                     )
                     launch {
                         refreshPlayback(details, requestToken)
@@ -513,22 +528,23 @@ class DetailsViewModel @Inject constructor(
     private suspend fun refreshStalePreview(
         detailsUrl: String,
         requestToken: Int,
-    ): ReleaseDetails? {
-        val refreshed = repository.refreshStaleDetails(detailsUrl)
+    ): DetailsResult.Success? {
+        val result = repository.refreshOpenDetails(detailsUrl)
+        val refreshed = result?.details
         if (loadRequestToken != requestToken) return null
         _uiState.update { state ->
             if (refreshed == null) {
                 state.copy(isLoading = false)
             } else {
                 state.copy(
-                    details = refreshed,
+                    details = favoritesRepository.favoriteChanges.value.applyTo(refreshed),
                     isLoading = false,
                     isPlaybackLoading = refreshed.torrentLinks.isEmpty(),
                     showStaleBanner = false,
                 ).withFavoritePresentation().withWatchedPresentation()
             }
         }
-        return refreshed
+        return result
     }
 
     private suspend fun loadMovieMetadata(
@@ -577,12 +593,14 @@ class DetailsViewModel @Inject constructor(
     }
 
     private suspend fun refreshMetadata(details: ReleaseDetails, requestToken: Int) {
-        val metadata = repository.refreshDetailsMetadata(details)
+        val result = repository.refreshDetailsMetadata(details)
         if (requestToken != loadRequestToken) return
         _uiState.update { state ->
+            val metadata = favoritesRepository.favoriteChanges.value.applyTo(result)
             state.copy(
                 details = state.details?.copy(
                     seriesStatusRu = metadata.seriesStatusRu,
+                    favoriteRevision = metadata.favoriteRevision,
                     favoriteTargetId = metadata.favoriteTargetId,
                     favoriteTargetKind = metadata.favoriteTargetKind,
                     isFavorite = if (state.details.isFavorite == details.isFavorite) {
@@ -614,6 +632,7 @@ class DetailsViewModel @Inject constructor(
         requestToken: Int,
         detailsUrl: String,
         playEpisodeId: String?,
+        watchedOnOpen: Boolean? = null,
     ) {
         if (!_uiState.value.isAuthenticated || playEpisodeId == null) {
             _uiState.update { it.copy(isWatchedStateLoading = false).withWatchedPresentation() }
@@ -625,7 +644,7 @@ class DetailsViewModel @Inject constructor(
         val mutationCountAtStart = watchedMutationCount
         watchedStateJob = viewModelScope.launch(ioDispatcher) {
             val startedAt = TimeSource.Monotonic.markNow()
-            val watchedState = repository.loadWatchedState(detailsUrl)
+            val watchedState = watchedOnOpen ?: repository.loadWatchedState(detailsUrl)
             startedAt.logStage("watched")
             if (loadRequestToken != requestToken) return@launch
             if (watchedMutationCount != mutationCountAtStart) return@launch

@@ -24,13 +24,14 @@ internal class ParsedFavoriteSeasons(
     val episodeIdsByUrl: Map<String, String>?,
     private val displayedIds: Map<String, String?>,
 ) {
-    fun withWatchedIds(ids: Set<String>): List<ReleaseSummary> {
-        if (ids.isEmpty()) return items
+    fun withWatchedIds(ids: Set<String>, removed: Set<String> = emptySet()): List<ReleaseSummary> {
+        if (ids.isEmpty() && removed.isEmpty()) return items
         return items.map { item ->
-            if (!item.isWatched && displayedIds[item.detailsUrl] in ids) {
-                item.copy(isWatched = true)
-            } else {
-                item
+            val id = displayedIds[item.detailsUrl]
+            when {
+                item.isWatched && id in removed -> item.copy(isWatched = false)
+                !item.isWatched && id in ids -> item.copy(isWatched = true)
+                else -> item
             }
         }
     }

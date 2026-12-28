@@ -28,6 +28,182 @@ private const val GENERIC_TORRENT_URL =
 @Config(sdk = [36])
 class LostFilmRepositoryDetailsTest : LostFilmRepositoryTestBase() {
 
+    private val episodeUrl = "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/"
+
+    private suspend fun LostFilmRepository.openEpisode(): Boolean? {
+        val preview = openDetailsPreview(episodeUrl) as DetailsResult.Success
+        val result = if (preview.isStale) checkNotNull(refreshOpenDetails(episodeUrl)) else preview
+        val details = result.details
+        assertEquals("362009013", details.playEpisodeId)
+        return result.watchedOnOpen ?: loadWatchedState(details.detailsUrl)
+    }
+
+    @Test
+    fun episodeOpeningWatched() = runTest { checkOpening(watched = true) }
+
+    @Test
+    fun episodeOpeningUnwatched() = runTest { checkOpening(watched = false) }
+
+    @Test
+    fun episodeOpeningStale() = runTest { checkOpening(watched = true, stale = true) }
+
+    @Test
+    fun episodeOpeningMissingState() = runTest { checkOpening(watched = false, missing = true) }
+
+    private suspend fun checkOpening(watched: Boolean, stale: Boolean = false, missing: Boolean = false) {
+        val html = fixture("series-details.html")
+        val checked = html.replace("isawthat-btn ", "isawthat-btn checked")
+        var requests = 0
+        val repository = createRepository(
+            isAuthenticated = true,
+            pageHandler = { error("Unexpected list") },
+            detailsHandler = {
+                assertEquals(episodeUrl, it)
+                requests++
+                when {
+                    requests == 1 && missing -> html.replace("isawthat-btn", "other")
+                    watched -> checked
+                    else -> html
+                }
+            },
+        )
+        if (stale) {
+            val cached = LostFilmDetailsParser { BASE_URL }.parseSeries(html, episodeUrl, NOW - 86_400_000)
+            releaseDao.upsertDetails(cached.toEntity())
+        }
+        assertEquals(watched, repository.openEpisode())
+        assertEquals(if (missing) 2 else 1, requests)
+        val beforeReopen = requests
+        assertEquals(watched, repository.openEpisode())
+        assertEquals(1, requests - beforeReopen)
+    }
+
+    @Test
+    fun episodeOpeningAnonymousUsesOnlyPreview() = runTest {
+        var calls = 0
+        val repository = createRepository(
+            pageHandler = { error("Unexpected list") },
+            detailsHandler = {
+                calls++
+                fixture("series-details.html")
+            },
+        )
+        val result = repository.openDetailsPreview(episodeUrl) as DetailsResult.Success
+        assertEquals(null, result.watchedOnOpen)
+        assertEquals(1, calls)
+    }
+
+    @Test
+    fun episodeOpeningAfterHomePreviewReadsCurrentState() = runTest {
+        var calls = 0
+        val repository = createRepository(
+            isAuthenticated = true,
+            pageHandler = { error("Unexpected list") },
+            detailsHandler = {
+                calls++
+                val html = fixture("series-details.html")
+                if (calls == 1) html else html.replace("isawthat-btn ", "isawthat-btn checked")
+            },
+        )
+        val home = repository.loadDetailsPreview(episodeUrl) as DetailsResult.Success
+        assertEquals(null, home.watchedOnOpen)
+        assertEquals(1, calls)
+        assertEquals(true, repository.openEpisode())
+        assertEquals(2, calls)
+    }
+
+    @Test
+    fun episodeOpeningRetriesAndReusesTokenForBothMutations() = runTest {
+        var calls = 0
+        val changes = mutableListOf<Boolean>()
+        val repository = createRepository(
+            isAuthenticated = true,
+            pageHandler = { error("Unexpected list") },
+            detailsHandler = {
+                if (++calls == 1) throw IOException("Offline")
+                seriesDetailsWithFavoriteState(isFavorite = false, includeSessionToken = true)
+            },
+            markEpisodeHandler = { _, _, token, target ->
+                assertTrue(token.isNotBlank())
+                changes.add(target)
+            },
+        )
+        assertTrue(repository.openDetailsPreview(episodeUrl) is DetailsResult.Error)
+        assertEquals(false, repository.openEpisode())
+        for (target in listOf(true, false)) {
+            assertEquals(target, repository.setEpisodeWatched(episodeUrl, "362009013", target))
+        }
+        assertEquals(listOf(true, false), changes)
+        assertEquals(2, calls)
+    }
+
+    @Test
+    fun episodeOpeningMissingTokenFetchesItOnlyOnMutation() = runTest {
+        var calls = 0
+        val repository = createRepository(
+            isAuthenticated = true,
+            pageHandler = { error("Unexpected list") },
+            detailsHandler = {
+                seriesDetailsWithFavoriteState(isFavorite = false, includeSessionToken = ++calls > 1)
+            },
+            markEpisodeHandler = { _, _, token, target -> token.isNotBlank() && target },
+        )
+        assertEquals(false, repository.openEpisode())
+        assertEquals(1, calls)
+        assertEquals(true, repository.setEpisodeWatched(episodeUrl, "362009013", true))
+        assertEquals(2, calls)
+    }
+
+    @Test
+    fun episodeOpeningCountsExtrasSeparately() = runTest { countExtras(reuse = true) }
+
+    @Test
+    fun episodeOpeningSeparateStatusRequestControl() = runTest { countExtras(reuse = false) }
+
+    private suspend fun countExtras(reuse: Boolean) {
+        var episodes = 0
+        var roots = 0
+        var redirects = 0
+        var options = 0
+        val repository = createRepository(
+            isAuthenticated = true,
+            pageHandler = { error("Unexpected list") },
+            detailsHandler = {
+                if (it == episodeUrl) {
+                    episodes++
+                    fixture("series-details.html")
+                } else {
+                    assertEquals("https://www.lostfilm.today/series/9-1-1/", it)
+                    roots++
+                    seriesFavoritePageHtml(isFavorite = true, includeSessionToken = false)
+                }
+            },
+            torrentHandler = {
+                redirects++
+                fixture("torrent-redirect.html")
+            },
+            torrentPageHandler = {
+                options++
+                fixture("torrent-options-page.html")
+            },
+        )
+        val preview = if (reuse) {
+            repository.openDetailsPreview(episodeUrl)
+        } else {
+            repository.loadDetailsPreview(episodeUrl)
+        }
+        val result = preview as DetailsResult.Success
+        assertEquals(false, result.watchedOnOpen ?: repository.loadWatchedState(episodeUrl))
+        repository.loadSeriesOverview(episodeUrl)
+        val overview = roots
+        assertEquals(true, repository.refreshDetailsMetadata(result.details).isFavorite)
+        repository.refreshPlayback(result.details)
+        assertEquals(
+            listOf(if (reuse) 1 else 2, 1, 1, 1, 1),
+            listOf(episodes, overview, roots - overview, redirects, options),
+        )
+    }
+
     @Test
     fun staleDetails_refreshOnceAndReuseFreshResult() = runTest {
         val url = "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/"

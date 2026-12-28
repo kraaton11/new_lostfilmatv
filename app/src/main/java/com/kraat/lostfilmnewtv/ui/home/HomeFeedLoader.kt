@@ -9,6 +9,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.lastOrNull
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -25,7 +26,7 @@ internal class HomeFeedLoader(
     private val uiState: MutableStateFlow<HomeUiState>,
     private val resolveSelection: (HomeUiState) -> HomeUiState,
     private val homeChannelSyncManager: com.kraat.lostfilmnewtv.tvchannel.HomeChannelSyncManager,
-    private val onFreshAllNewContent: () -> Unit,
+    private val onFreshAllNewContent: (Long?) -> Unit,
     private val focusedKey: () -> String?,
     private val continueFilteredFeed: (Int) -> Unit,
 ) {
@@ -104,6 +105,36 @@ internal class HomeFeedLoader(
         collectNextPage(pageNumber, isPagingRequest)
     }
 
+    // При обновлении не сбрасываем фокус на первую карточку, пока проверяем
+    // уже открытые страницы и соседнюю, куда могла сместиться выбранная серия.
+    private suspend fun restoreFocusedPage(first: PageState.Content): PageState.Content {
+        val state = uiState.value
+        if (state.selectedMode != HomeFeedMode.AllNew) {
+            return first
+        }
+        val key = focusedKey() ?: return first
+        val selected = state.visibleNewItems.firstOrNull { it.detailsUrl == key } ?: return first
+        if (selected.pageNumber == 1 &&
+            first.items.map { it.detailsUrl } == state.items.take(first.items.size).map { it.detailsUrl }
+        ) {
+            return first
+        }
+        var page = first
+        while (page.hasNextPage && page.pageNumber <= selected.pageNumber &&
+            page.items.none { it.detailsUrl == key } && focusedKey() == key
+        ) {
+            val next = page.pageNumber + 1
+            val result = repository.observePage(next).lastOrNull() ?: return page
+            if (result is PageState.Error) return page.copy(pagingErrorMessage = result.message)
+            result as PageState.Content
+            if (result.pagingErrorMessage != null || result.pageNumber != next) {
+                return result.copy(pageNumber = next - 1)
+            }
+            page = result
+        }
+        return page
+    }
+
     internal fun observeAllNewPage() {
         startRequest(transform = { state ->
             state.copy(
@@ -135,11 +166,13 @@ internal class HomeFeedLoader(
                         }
                     }
                 }
-                .collect { result ->
+                .collect { emission ->
                     ensureActive()
-                    when (result) {
+                    when (emission) {
                         is PageState.Content -> {
-                            val fresh = !result.isStale && result.refreshErrorMessage == null
+                            val fresh = !emission.isStale && emission.refreshErrorMessage == null
+                            val result = if (fresh) restoreFocusedPage(emission) else emission
+                            ensureActive()
                             updateCurrentRequest(generation) { state ->
                                 // Первая страница из Room может быть короче уже загруженной ленты.
                                 if (!fresh && state.items.isNotEmpty()) {
@@ -169,17 +202,17 @@ internal class HomeFeedLoader(
                             }
                             if (fresh && !sawFreshContent) {
                                 sawFreshContent = true
-                                onFreshAllNewContent()
+                                onFreshAllNewContent(emission.fetchedAt)
                                 finishFirstPage(generation)
                             }
                         }
                         is PageState.Error -> updateCurrentRequest(generation) { state ->
                             state.copy(
                                 isInitialLoading = false,
-                                fullScreenErrorMessage = result.message,
+                                fullScreenErrorMessage = emission.message,
                             ).updateMode(HomeFeedMode.AllNew) { md ->
                                 if (md.items.isEmpty()) {
-                                    md.copy(contentState = HomeModeContentState.Error(result.message))
+                                    md.copy(contentState = HomeModeContentState.Error(emission.message))
                                 } else {
                                     md
                                 }

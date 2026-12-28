@@ -24,6 +24,8 @@ data class ReleaseDetails(
     val episodeOverviewRu: String? = null,
     val episodeOverviewSource: String? = null,
     val movieMetadata: MovieMetadata? = null,
+    internal val accountRevision: Long = 0L,
+    internal val favoriteRevision: Long = 0L,
 ) {
     internal val seriesStatus = parseSeriesStatusText(seriesStatusRu)
 }

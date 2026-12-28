@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.pm.ResolveInfo
 import android.net.Uri
+import androidx.activity.result.ActivityResult
 import androidx.test.core.app.ApplicationProvider
 import com.kraat.lostfilmnewtv.data.mirror.LostFilmBaseUrl
 import com.kraat.lostfilmnewtv.data.model.ReleaseDetails
@@ -20,6 +21,7 @@ import com.kraat.lostfilmnewtv.playback.MatrixStream
 import com.kraat.lostfilmnewtv.playback.PlaybackPreferencesStore
 import com.kraat.lostfilmnewtv.playback.PlaybackQualityPreference
 import com.kraat.lostfilmnewtv.playback.ViewingProgress
+import com.kraat.lostfilmnewtv.playback.WatchedMarkingMode
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.Dispatcher
@@ -55,15 +57,7 @@ class PlaylistViewModelTest {
     @Test
     fun failedPlayerLaunchEndsAttemptAfterStreamPreparation() = runBlocking {
         MockWebServer().use { server ->
-            server.dispatcher = object : Dispatcher() {
-                override fun dispatch(request: RecordedRequest): MockResponse =
-                    when (request.requestUrl?.encodedPath) {
-                        "/echo" -> MockResponse().setBody("MatriX.153")
-                        "/torrents" -> MockResponse().setBody("""{"hash":"${"a".repeat(40)}"}""")
-                        "/stream" -> MockResponse().setResponseCode(206).setBody("video")
-                        else -> MockResponse().setResponseCode(404)
-                    }
-            }
+            server.dispatcher = matrixResponses()
             var attempted = false
             val result = open(server) {
                 attempted = true
@@ -74,8 +68,42 @@ class PlaylistViewModelTest {
         }
     }
 
+    @Test
+    fun confirmedVimuReturnMarksOpenedEpisodeOnce() = runBlocking {
+        MockWebServer().use { server ->
+            server.dispatcher = matrixResponses()
+            val marks = mutableListOf<Pair<String, String>>()
+            lateinit var player: PlaylistViewModel
+            val result = open(
+                server,
+                episode = true,
+                mark = { url, id -> marks.add(url to id) },
+                capture = { player = it },
+            ) {}
+            assertEquals(TorrServeOpenResult.Success, result)
+            repeat(2) {
+                player.returned(ActivityResult(1, Intent().putExtra("duration", 100000))) { error("ViMu") }
+            }
+            shadowOf(android.os.Looper.getMainLooper()).idle()
+            assertEquals(listOf("/series/example/season_1/episode_2/" to "123"), marks)
+        }
+    }
+
+    private fun matrixResponses() = object : Dispatcher() {
+        override fun dispatch(request: RecordedRequest): MockResponse =
+            when (request.requestUrl?.encodedPath) {
+                "/echo" -> MockResponse().setBody("MatriX.153")
+                "/torrents" -> MockResponse().setBody("""{"hash":"${"a".repeat(40)}"}""")
+                "/stream" -> MockResponse().setResponseCode(206).setBody("video")
+                else -> MockResponse().setResponseCode(404)
+            }
+    }
+
     private suspend fun open(
         server: MockWebServer,
+        episode: Boolean = false,
+        mark: suspend (String, String) -> Unit = { _, _ -> },
+        capture: (PlaylistViewModel) -> Unit = {},
         launch: (Intent) -> Unit,
     ): TorrServeOpenResult? {
         val context = ApplicationProvider.getApplicationContext<Context>()
@@ -105,8 +133,9 @@ class PlaylistViewModelTest {
         )
         val request = PlaybackRequest(
             ReleaseDetails(
-                detailsUrl = "/movies/example",
-                kind = ReleaseKind.MOVIE,
+                detailsUrl = if (episode) "/series/example/season_1/episode_2/" else "/movies/example",
+                kind = if (episode) ReleaseKind.SERIES else ReleaseKind.MOVIE,
+                playEpisodeId = if (episode) "123" else null,
                 titleRu = "Фильм",
                 seasonNumber = null,
                 episodeNumber = null,
@@ -120,7 +149,9 @@ class PlaylistViewModelTest {
             false,
         )
         `when`(prefs.readTorrServeBaseUrl()).thenReturn(server.url("/").toString())
-        return model.open(request, {}, { _, _ -> }, launch)
+        capture(model)
+        `when`(prefs.readWatchedMarkingMode()).thenReturn(WatchedMarkingMode.AUTO)
+        return model.open(request, {}, mark, launch)
     }
 
     private fun registerPlayer(context: Context) {

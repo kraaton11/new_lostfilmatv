@@ -189,8 +189,9 @@ class LostFilmDetailsParser(private val baseUrl: () -> String) {
         return userDataSessionRegex.find(userDataBlock)?.groupValues?.getOrNull(1)
     }
 
-    fun parseWatchedState(html: String): Boolean? {
-        val document = Jsoup.parse(html, baseUrl())
+    fun parseWatchedState(html: String): Boolean? = parseWatchedState(Jsoup.parse(html, baseUrl()))
+
+    internal fun parseWatchedState(document: Document): Boolean? {
         val buttons = document.select(".isawthat-btn, .haveseen-btn")
         val episodeId = document.playEpisodeId()
         val matchingButtons = buttons.filter { it.attr("data-episode").trim() == episodeId }

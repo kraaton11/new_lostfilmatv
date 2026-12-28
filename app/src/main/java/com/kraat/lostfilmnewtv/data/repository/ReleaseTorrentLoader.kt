@@ -30,7 +30,9 @@ internal class ReleaseTorrentLoader(
 
         val enriched = enrich(candidate)
         if (enriched.torrentLinks.isNotEmpty()) {
-            releaseDao.updatePlayback(enriched.toEntity())
+            writeAccountData {
+                releaseDao.updatePlayback(enriched.toEntity())
+            }
         }
         return enriched
     }
@@ -43,7 +45,9 @@ internal class ReleaseTorrentLoader(
         }
         return id?.let {
             val recovered = details.copy(playEpisodeId = it)
-            releaseDao.updatePlayback(recovered.toEntity())
+            writeAccountData {
+                releaseDao.updatePlayback(recovered.toEntity())
+            }
             recovered
         }
     }

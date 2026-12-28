@@ -5,6 +5,7 @@ import com.kraat.lostfilmnewtv.AppStrings
 import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.data.db.PageCacheMetadataEntity
 import com.kraat.lostfilmnewtv.data.db.ReleaseDao
+import com.kraat.lostfilmnewtv.data.db.ReleaseSummaryEntity
 import com.kraat.lostfilmnewtv.data.mirror.LostFilmBaseUrl
 import com.kraat.lostfilmnewtv.data.model.CatalogSort
 import com.kraat.lostfilmnewtv.data.model.PageState
@@ -21,7 +22,9 @@ import com.kraat.lostfilmnewtv.data.parser.ReleaseWatchMarker
 import com.kraat.lostfilmnewtv.data.parser.hasLegacyArtwork
 import com.kraat.lostfilmnewtv.data.parser.toSummaryEntities
 import com.kraat.lostfilmnewtv.data.parser.toSummaryModels
+import dagger.Lazy
 import java.io.IOException
+import java.util.TreeMap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -37,9 +40,7 @@ private const val TAG = "LostFilmRepository"
 
 // How long a Room-persisted new releases page stays fresh. While the cache is fresh,
 // observePage skips the network request and serves data directly from Room.
-private const val NEW_RELEASES_ROOM_FRESH_MS = 30 * 60 * 1000L
-
-private data class FetchedPage(val items: List<ReleaseSummary>, val hasNextPage: Boolean)
+internal const val NEW_RELEASES_ROOM_FRESH_MS = 30 * 60 * 1000L
 
 internal class ReleaseFeedLoader(
     private val strings: AppStrings,
@@ -53,8 +54,15 @@ internal class ReleaseFeedLoader(
     private val clock: () -> Long,
     private val cleanupExpiredDataIfNeeded: suspend () -> Unit,
     private val readContext: suspend () -> ReadContext,
+    private val favorites: Lazy<FavoritesRepository>,
 ) {
-    private val pages = SingleFlight<Pair<ReadContext, Int>, FetchedPage>()
+    private val pageVersions = TreeMap<Int, Any>()
+    private val pages = SingleFlight<Triple<ReadContext, Int, Any>, PageState.Content>()
+
+    private fun pageVersion(number: Int) = synchronized(pageVersions) {
+        pageVersions.getOrPut(number) { Any() }
+    }
+
     private val movies = SingleFlight<Triple<ReadContext, Int, CatalogSort>, PageState>()
     private val series = SingleFlight<CatalogKey, PageState>()
 
@@ -69,20 +77,7 @@ internal class ReleaseFeedLoader(
         cleanupExpiredDataIfNeeded()
 
         return try {
-            val fetchedPage = fetchAndPersistPage(pageNumber)
-
-            val pageItems = if (pageNumber > 1) {
-                releaseDao.getSummariesUpToPage(pageNumber).toSummaryModels()
-            } else {
-                fetchedPage.items
-            }
-
-            PageState.Content(
-                pageNumber = pageNumber,
-                items = pageItems,
-                hasNextPage = fetchedPage.hasNextPage,
-                isStale = false,
-            )
+            fetchAndPersistPage(pageNumber)
         } catch (exception: CancellationException) {
             throw exception
         } catch (exception: IOException) {
@@ -95,15 +90,20 @@ internal class ReleaseFeedLoader(
     fun observePage(pageNumber: Int): Flow<PageState> = flow {
         cleanupExpiredDataIfNeeded()
 
-        // 1. Сначала отдаём кэш из Room (если он есть), без обращения к сети.
-        //    Скелетон в HomeScreen не показывается, если items непустые и isInitialLoading=false —
-        //    поэтому в HomeViewModel на cache-эмиссии нужно одновременно сбросить этот флаг
-        //    и fullScreenErrorMessage, иначе UI решит, что данных нет.
-        val cachedItems = releaseDao.getSummariesUpToPage(pageNumber).toSummaryModels()
+        // Предыдущие страницы уже на экране. При промахе читаем их только
+        // при сборке результата или при восстановлении после ошибки.
+        val version = pageVersion(pageNumber)
+        val info = releaseDao.getFeedPageInfo(pageNumber)
+        val cachedItems = if (info != null) {
+            releaseDao.getSummariesUpToPage(pageNumber).toSummaryModels()
+        } else {
+            emptyList()
+        }
         if (cachedItems.isNotEmpty()) {
-            val metadata = releaseDao.getPageMetadata(pageNumber)
-            val cacheFresh = metadata != null &&
-                (clock() - metadata.fetchedAt) < NEW_RELEASES_ROOM_FRESH_MS &&
+            val fetchedAt = info?.fetchedAt
+            val cacheFresh = fetchedAt != null &&
+                version === pageVersion(pageNumber) &&
+                clock() - fetchedAt in 0 until NEW_RELEASES_ROOM_FRESH_MS &&
                 cachedItems.none {
                     it.pageNumber == pageNumber &&
                         hasLegacyArtwork(it.posterUrl, it.backdropUrl, mirror.get())
@@ -112,8 +112,9 @@ internal class ReleaseFeedLoader(
                 PageState.Content(
                     pageNumber = pageNumber,
                     items = cachedItems,
-                    hasNextPage = metadata?.hasNextPage ?: true,
+                    hasNextPage = info?.hasNextPage ?: true,
                     isStale = !cacheFresh,
+                    fetchedAt = fetchedAt,
                 ),
             )
             // Если кэш свежий — пропускаем сетевой запрос.
@@ -132,15 +133,7 @@ internal class ReleaseFeedLoader(
             return@flow
         }
 
-        val currentItems = releaseDao.getSummariesUpToPage(pageNumber).toSummaryModels()
-        emit(
-            PageState.Content(
-                pageNumber = pageNumber,
-                items = currentItems,
-                hasNextPage = fetchedPage.hasNextPage,
-                isStale = false,
-            ),
-        )
+        emit(fetchedPage)
     }
 
     suspend fun loadMovies(pageNumber: Int, sort: CatalogSort): PageState =
@@ -241,37 +234,77 @@ internal class ReleaseFeedLoader(
         }
     }
 
-    private suspend fun fetchAndPersistPage(pageNumber: Int): FetchedPage {
+    private suspend fun fetchAndPersistPage(pageNumber: Int): PageState.Content {
         val context = readContext()
-        return pages.read(context to pageNumber) { fetchPage(pageNumber, context) }
+        val version = pageVersion(pageNumber)
+        return pages.read(Triple(context, pageNumber, version)) {
+            fetchPage(pageNumber, context, version)
+        }
     }
 
-    private suspend fun fetchPage(pageNumber: Int, context: ReadContext): FetchedPage {
+    private suspend fun fetchPage(pageNumber: Int, context: ReadContext, version: Any): PageState.Content {
+        val session = favorites.get().sessionRevision
         val fetchedAt = clock()
         val html = anonymousHttpClient.fetchNewPage(pageNumber)
         val (parsedItems, markers, pageHasNext) = withContext(Dispatchers.Default) {
             listParser.parsePage(html, pageNumber, fetchedAt, context.authenticated)
         }
         val watchedStateByUrl = fetchWatchedStateByUrl(pageNumber, markers)
-        val itemsToPersist = mergeWatchedState(pageNumber, parsedItems, watchedStateByUrl)
         val watchedStateComplete = markers.all { it.detailsUrl in watchedStateByUrl }
         context.checkCurrent(readContext())
-        releaseDao.replacePage(
-            pageNumber = pageNumber,
-            summaries = itemsToPersist.toSummaryEntities(),
-            metadata = PageCacheMetadataEntity(
+        var itemsToPersist = parsedItems.distinctBy { it.detailsUrl }
+        var prefix = emptyList<ReleaseSummaryEntity>()
+        val saved = favorites.get().writeForSession(session) {
+            if (version !== pageVersion(pageNumber)) throw IOException("Feed changed")
+            val previous = releaseDao.getPageSummaries(pageNumber)
+            // При пересечении страниц upsert по detailsUrl не должен забирать
+            // карточку с уже открытой предыдущей страницы.
+            if (pageNumber > 1 && itemsToPersist.isNotEmpty()) {
+                val earlier = releaseDao.earlierPageUrls(pageNumber, itemsToPersist.map { it.detailsUrl })
+                itemsToPersist = itemsToPersist.filterNot { it.detailsUrl in earlier }
+            }
+            val changed = previous.map { it.detailsUrl } != itemsToPersist.map { it.detailsUrl }
+            val watched = previous.associate { it.detailsUrl to it.isWatched }
+            itemsToPersist = itemsToPersist.map { item ->
+                val marked = watchedStateByUrl[item.detailsUrl]
+                    ?: (item.isWatched || watched[item.detailsUrl] == true)
+                item.copy(isWatched = marked)
+            }
+            // Не объединяем новые запросы с уже запущенными для старых границ.
+            if (changed) {
+                synchronized(pageVersions) { pageVersions.tailMap(pageNumber, false).clear() }
+            }
+            releaseDao.replacePage(
                 pageNumber = pageNumber,
-                fetchedAt = if (watchedStateComplete) {
-                    fetchedAt
-                } else {
-                    fetchedAt -
-                        NEW_RELEASES_ROOM_FRESH_MS
-                },
-                itemCount = parsedItems.size,
-                hasNextPage = pageHasNext,
-            ),
+                summaries = itemsToPersist.toSummaryEntities(),
+                expireFollowingAt = if (changed) fetchedAt - NEW_RELEASES_ROOM_FRESH_MS else null,
+                metadata = PageCacheMetadataEntity(
+                    pageNumber = pageNumber,
+                    fetchedAt = if (watchedStateComplete) {
+                        fetchedAt
+                    } else {
+                        fetchedAt -
+                            NEW_RELEASES_ROOM_FRESH_MS
+                    },
+                    itemCount = itemsToPersist.size,
+                    hasNextPage = pageHasNext,
+                ),
+            )
+            // Берём предыдущие страницы под той же блокировкой, пока другая
+            // запись не сдвинула границу. Новая страница уже есть в памяти.
+            if (pageNumber > 1) prefix = releaseDao.getSummariesUpToPage(pageNumber - 1)
+        }
+        if (!saved) throw IOException("Account changed")
+        return PageState.Content(
+            pageNumber = pageNumber,
+            items = buildList(prefix.size + itemsToPersist.size) {
+                prefix.mapTo(this) { it.toModel() }
+                addAll(itemsToPersist)
+            },
+            hasNextPage = pageHasNext,
+            fetchedAt = fetchedAt,
+            isStale = false,
         )
-        return FetchedPage(items = itemsToPersist, hasNextPage = pageHasNext)
     }
 
     private suspend fun fallbackPageState(pageNumber: Int, exception: Exception): PageState {
@@ -292,7 +325,8 @@ internal class ReleaseFeedLoader(
                 pageNumber = pageNumber,
                 items = cachedItems,
                 hasNextPage = cachedMetadata.hasNextPage,
-                isStale = now - cachedMetadata.fetchedAt >= NEW_RELEASES_ROOM_FRESH_MS,
+                isStale = now - cachedMetadata.fetchedAt !in 0 until NEW_RELEASES_ROOM_FRESH_MS,
+                fetchedAt = cachedMetadata.fetchedAt,
                 pagingErrorMessage = message.takeIf { pageNumber > 1 },
                 refreshErrorMessage = message.takeIf { pageNumber == 1 },
             )
@@ -314,24 +348,6 @@ internal class ReleaseFeedLoader(
         return PageState.Error(
             pageNumber = pageNumber,
             message = message,
-        )
-    }
-
-    private suspend fun mergeWatchedState(
-        pageNumber: Int,
-        parsedItems: List<ReleaseSummary>,
-        watchedStateByUrl: Map<String, Boolean>,
-    ): List<ReleaseSummary> {
-        val itemsWithRemoteState = parsedItems.map { item ->
-            watchedStateByUrl[item.detailsUrl]
-                ?.let { isWatched -> item.copy(isWatched = isWatched) }
-                ?: item
-        }
-
-        return preserveWatchedState(
-            pageNumber = pageNumber,
-            parsedItems = itemsWithRemoteState,
-            skipDetailsUrls = watchedStateByUrl.keys,
         )
     }
 
@@ -380,23 +396,5 @@ internal class ReleaseFeedLoader(
                 marker.detailsUrl to watchedIds.contains(marker.episodeId)
             }
         }.toMap()
-    }
-
-    private suspend fun preserveWatchedState(
-        pageNumber: Int,
-        parsedItems: List<com.kraat.lostfilmnewtv.data.model.ReleaseSummary>,
-        skipDetailsUrls: Set<String> = emptySet(),
-    ): List<com.kraat.lostfilmnewtv.data.model.ReleaseSummary> {
-        val existingWatchedByUrl = releaseDao.getPageSummaries(pageNumber)
-            .associate { entity -> entity.detailsUrl to entity.isWatched }
-        return parsedItems.map { item ->
-            if (item.detailsUrl !in skipDetailsUrls &&
-                existingWatchedByUrl[item.detailsUrl] == true
-            ) {
-                item.copy(isWatched = true)
-            } else {
-                item
-            }
-        }
     }
 }

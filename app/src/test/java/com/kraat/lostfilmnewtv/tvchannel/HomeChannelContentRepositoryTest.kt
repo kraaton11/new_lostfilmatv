@@ -17,6 +17,20 @@ class HomeChannelContentRepositoryTest {
     private val mirror = LostFilmBaseUrl()
 
     @Test
+    fun switchingDuringMovieLookupDropsTheOldChannelRow() = runTest {
+        var session = 0L
+        val repository = HomeChannelContentRepository(
+            reader = FakeSummaryReader(allRows = listOf(movie("old", "Old"))),
+            sessionRevision = { session },
+            loadMovieDetails = {
+                session++
+                null
+            },
+        )
+        assertTrue(repository.loadPrograms(AndroidTvChannelMode.ALL_NEW, 30).isEmpty())
+    }
+
+    @Test
     fun slowMovieLookupUsesOneBudgetAndKeepsTheWholeRow() = runTest {
         val calls = mutableListOf<String>()
         val repository = HomeChannelContentRepository(

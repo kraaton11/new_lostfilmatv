@@ -3,7 +3,9 @@ package com.kraat.lostfilmnewtv.ui.details
 import androidx.lifecycle.SavedStateHandle
 import com.kraat.lostfilmnewtv.data.auth.AuthRepositoryContract
 import com.kraat.lostfilmnewtv.data.model.AuthState
+import com.kraat.lostfilmnewtv.data.model.FavoriteMetadata
 import com.kraat.lostfilmnewtv.data.model.FavoriteMutationResult
+import com.kraat.lostfilmnewtv.data.model.FavoriteTargetKind
 import com.kraat.lostfilmnewtv.data.model.FavoriteReleasesResult
 import com.kraat.lostfilmnewtv.data.model.PageState
 import com.kraat.lostfilmnewtv.data.model.ReleaseDetails
@@ -11,6 +13,7 @@ import com.kraat.lostfilmnewtv.data.model.ReleaseKind
 import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
 import com.kraat.lostfilmnewtv.data.model.TorrentLink
 import com.kraat.lostfilmnewtv.data.repository.DetailsResult
+import com.kraat.lostfilmnewtv.data.repository.FavoriteChanges
 import com.kraat.lostfilmnewtv.data.repository.RepositoryFake
 import com.kraat.lostfilmnewtv.data.repository.SeriesOverviewResult
 import com.kraat.lostfilmnewtv.navigation.AppDestination
@@ -373,6 +376,33 @@ class DetailsViewModelTest {
         advanceUntilIdle()
 
         assertEquals("Enriched", viewModel.uiState.value.details?.seriesStatusRu)
+    }
+
+    @Test
+    fun openEpisodeTracksOnlyChangesForItsSeries() = runTest(dispatcher) {
+        val item = (seriesDetailsResult() as DetailsResult.Success).details.copy(
+            favoriteTargetKind = FavoriteTargetKind.SERIES,
+            favoriteTargetId = 915,
+            isFavorite = false,
+        )
+        val repository = FakeDetailsRepository(DetailsResult.Success(item, false))
+        val handle = SavedStateHandle(mapOf(AppDestination.Details.DETAILS_URL_ARG to item.detailsUrl))
+        val viewModel = playbackViewModel(repository, dispatcher, handle) { 0L }
+        viewModel.onStart()
+        advanceUntilIdle()
+        val changes = repository.favoriteChanges
+        fun change(kind: FavoriteTargetKind, favorite: Boolean) {
+            changes.value = changes.value.updated(FavoriteMetadata(915, kind, favorite))
+        }
+        change(FavoriteTargetKind.MOVIE, true)
+        advanceUntilIdle()
+        assertEquals(false, viewModel.uiState.value.details?.isFavorite)
+        change(FavoriteTargetKind.SERIES, true)
+        advanceUntilIdle()
+        assertEquals(true, viewModel.uiState.value.details?.isFavorite)
+        change(FavoriteTargetKind.SERIES, false)
+        advanceUntilIdle()
+        assertEquals(false, viewModel.uiState.value.details?.isFavorite)
     }
 
     @Test
@@ -771,7 +801,7 @@ class DetailsViewModelTest {
     @Test
     fun onPlaybackLaunched_thenReturnTooSoon_doesNotMarkWatched() = runTest(dispatcher) {
         val repository = FakeDetailsRepository(
-            detailsResult = seriesDetailsResult(),
+            detailsResult = seriesDetailsResult().copy(watchedOnOpen = false),
             watchedStateResult = true,
         )
         var nowMs = 1_000L
@@ -783,6 +813,7 @@ class DetailsViewModelTest {
         )
         viewModel.onStart()
         advanceUntilIdle()
+        assertEquals(false, viewModel.uiState.value.isWatched)
 
         viewModel.onPlaybackLaunched(
             "https://www.lostfilm.today/series/example",
@@ -1021,7 +1052,7 @@ private fun playbackViewModel(
     clock = clock,
 )
 
-private fun seriesDetailsResult(): DetailsResult = DetailsResult.Success(
+private fun seriesDetailsResult(): DetailsResult.Success = DetailsResult.Success(
     details = ReleaseDetails(
         detailsUrl = "https://www.lostfilm.today/series/example",
         kind = ReleaseKind.SERIES,
@@ -1095,6 +1126,7 @@ private class FakeDetailsRepository(
         CompletableDeferred(FavoriteMutationResult.RequiresLogin),
     private val markedGates: MutableList<CompletableDeferred<Boolean?>> = mutableListOf(),
 ) : DetailsRepositoryFake() {
+    override val favoriteChanges = MutableStateFlow(FavoriteChanges(sessionRevision))
     val markedEpisodes = mutableListOf<Pair<String, String>>()
     override fun observeFavoriteReleases(
         pageNumber: Int,

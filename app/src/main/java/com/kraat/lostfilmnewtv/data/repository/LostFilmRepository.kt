@@ -13,7 +13,11 @@ import com.kraat.lostfilmnewtv.data.model.WatchHistoryFilter
 import kotlinx.coroutines.flow.Flow
 
 sealed interface DetailsResult {
-    data class Success(val details: ReleaseDetails, val isStale: Boolean) : DetailsResult
+    data class Success(
+        val details: ReleaseDetails,
+        val isStale: Boolean,
+        val watchedOnOpen: Boolean? = null,
+    ) : DetailsResult
 
     data class Error(val detailsUrl: String, val message: String) : DetailsResult
 }
@@ -65,6 +69,11 @@ interface LostFilmRepository {
     suspend fun loadDetails(detailsUrl: String): DetailsResult
 
     suspend fun loadDetailsPreview(detailsUrl: String): DetailsResult
+
+    suspend fun openDetailsPreview(detailsUrl: String): DetailsResult = loadDetailsPreview(detailsUrl)
+
+    suspend fun refreshOpenDetails(detailsUrl: String): DetailsResult.Success? =
+        refreshStaleDetails(detailsUrl)?.let { DetailsResult.Success(it, isStale = false) }
 
     suspend fun refreshStaleDetails(detailsUrl: String): ReleaseDetails? = null
 

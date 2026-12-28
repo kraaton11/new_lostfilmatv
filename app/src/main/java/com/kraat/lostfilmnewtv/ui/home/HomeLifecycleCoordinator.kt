@@ -117,7 +117,7 @@ internal class HomeLifecycleCoordinator(
         val now = clock()
         val state = uiState.value
         if (HomeFeedMode.AllNew in pendingModes || isAllNewLoading()) return
-        if (now - lastAllNewRefreshAt() < HOME_RESUME_REFRESH_INTERVAL_MS) return
+        if (now - lastAllNewRefreshAt() in 0 until HOME_RESUME_REFRESH_INTERVAL_MS) return
         loadFirstPage()
     }
 

@@ -17,7 +17,9 @@ import com.kraat.lostfilmnewtv.data.network.LostFilmPortraitInterceptor
 import com.kraat.lostfilmnewtv.data.network.artworkClient
 import com.kraat.lostfilmnewtv.data.network.artworkEvents
 import com.kraat.lostfilmnewtv.data.network.artworkPortrait
+import com.kraat.lostfilmnewtv.data.repository.FavoritesRepository
 import com.kraat.lostfilmnewtv.playback.PlaybackPreferencesStore
+import com.kraat.lostfilmnewtv.tvchannel.HomeChannelSyncManager
 import com.kraat.lostfilmnewtv.ui.settings.LastCrash
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
@@ -26,6 +28,7 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
 
@@ -53,6 +56,12 @@ class LostFilmApplication :
     @Inject
     lateinit var lostFilmMirror: LostFilmBaseUrl
 
+    @Inject
+    lateinit var favorites: dagger.Lazy<FavoritesRepository>
+
+    @Inject
+    lateinit var channels: dagger.Lazy<HomeChannelSyncManager>
+
     private val startupScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private lateinit var settingsReady: Deferred<Unit>
 
@@ -77,6 +86,9 @@ class LostFilmApplication :
         startupScope.launch {
             okHttpClient.get()
             database.get()
+            favorites.get().sessionChanges.collectLatest { revision ->
+                if (revision != 0L) channels.get().syncAfterSessionChange()
+            }
         }
     }
 

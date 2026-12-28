@@ -230,6 +230,17 @@ class RemoteJourneyTest {
     }
 
     @Test
+    fun accountSwitchDropsHistoryEvenWhenBothAccountsAreSignedIn() {
+        start("history")
+        row("Поиск 0")
+        rule.runOnIdle {
+            (repository as UnitTestFakeRepository).sessionChanges.value = 2L
+        }
+        focus(poster)
+        rule.onNode(hasText("Поиск 0")).assertDoesNotExist()
+    }
+
+    @Test
     fun historyGuideDetails() {
         start("history")
         for (index in 0..15) {

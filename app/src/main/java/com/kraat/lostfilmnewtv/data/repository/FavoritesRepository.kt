@@ -8,7 +8,10 @@ import com.kraat.lostfilmnewtv.data.db.FavoriteReleaseCacheEntity
 import com.kraat.lostfilmnewtv.data.db.FavoriteReleaseCacheMetadataEntity
 import com.kraat.lostfilmnewtv.data.db.ReleaseDao
 import com.kraat.lostfilmnewtv.data.mirror.LostFilmBaseUrl
+import com.kraat.lostfilmnewtv.data.model.FavoriteMetadata
 import com.kraat.lostfilmnewtv.data.model.FavoriteMutationResult
+import com.kraat.lostfilmnewtv.data.model.FavoriteTargetKind
+import com.kraat.lostfilmnewtv.data.model.ReleaseDetails
 import com.kraat.lostfilmnewtv.data.model.FavoriteReleasesResult
 import com.kraat.lostfilmnewtv.data.model.ReleaseSummary
 import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
@@ -24,12 +27,17 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 private const val TAG = "FavoritesRepository"
@@ -38,15 +46,51 @@ private const val FAVORITE_REFRESH_TIMEOUT_MS = 60_000L
 private const val FAVORITE_RELEASES_CACHE_TTL_MS = 2 * 60 * 1000L
 private const val FAVORITE_RELEASES_ROOM_FRESH_MS = 15 * 60 * 1000L
 
+// Only confirmed mutations in this session. Reads started later can accept fresh site data.
+class FavoriteChanges internal constructor(
+    private val session: Long,
+    internal val revision: Long = 0,
+    private val changes: Map<Pair<FavoriteTargetKind, Int>, Change> = emptyMap(),
+) {
+    internal data class Change(val revision: Long, val favorite: Boolean)
+
+    internal fun updated(target: FavoriteMetadata): FavoriteChanges {
+        val key = target.targetKind to target.targetId
+        val change = Change(revision + 1, checkNotNull(target.isFavorite))
+        return FavoriteChanges(session, change.revision, changes + (key to change))
+    }
+
+    internal fun applyTo(details: ReleaseDetails, since: Long = details.favoriteRevision): ReleaseDetails {
+        if (details.accountRevision != session || since > revision) return details
+        val kind = details.favoriteTargetKind ?: return details
+        val id = details.favoriteTargetId ?: return details
+        val change = changes[kind to id] ?: return details
+        if (change.revision <= details.favoriteRevision) return details
+        return details.copy(
+            isFavorite = if (change.revision > since) change.favorite else details.isFavorite,
+            favoriteRevision = change.revision,
+        )
+    }
+}
+
 interface FavoritesRepository {
+    val favoriteChanges: StateFlow<FavoriteChanges>
+        get() = MutableStateFlow(FavoriteChanges(sessionRevision))
     val sessionRevision: Long
+    val sessionChanges: Flow<Long> get() = flowOf(sessionRevision)
     suspend fun readRevision(): Long = sessionRevision
+    suspend fun writeForSession(session: Long, write: suspend () -> Unit): Boolean {
+        if (session != sessionRevision) return false
+        write()
+        return true
+    }
     fun observeFavoriteReleases(
         pageNumber: Int = 1,
         filter: ReleaseWatchFilter = ReleaseWatchFilter.All,
         latestOnly: Boolean = false,
     ): Flow<FavoriteReleasesResult>
     suspend fun setFavorite(detailsUrl: String, targetFavorite: Boolean): FavoriteMutationResult
+    suspend fun applyWatched(revision: Long, change: EpisodeWatchedChange): Boolean = false
     suspend fun invalidateCache()
     suspend fun changeSession(change: suspend () -> Unit)
 }
@@ -69,18 +113,31 @@ class FavoritesRepositoryImpl(
         FavoriteMutation(
             strings,
             httpClient,
-            releaseDao,
             detailsParser,
             hasAuthenticatedSession,
             mirror,
+            ::confirmFavorite,
         )
+
+    // The site toggles instead of setting a value. Serialize read + toggle, without
+    // holding the session/cache lock across network requests.
+    private val mutationMutex = Mutex()
+    private val confirmed = MutableStateFlow(FavoriteChanges(0))
+    override val favoriteChanges = confirmed.asStateFlow()
 
     private val favoriteReleasesCacheMutex = Mutex()
     private var favoriteReleasesCache: FavoriteReleasesCache? = null
 
-    @Volatile
-    private var sessionGeneration = 0L
-    override val sessionRevision: Long get() = sessionGeneration
+    private val sessionGeneration = MutableStateFlow(0L)
+    override val sessionChanges = sessionGeneration.asStateFlow()
+    override val sessionRevision: Long get() = sessionChanges.value
+
+    override suspend fun writeForSession(session: Long, write: suspend () -> Unit): Boolean =
+        favoriteReleasesCacheMutex.withLock {
+            if (session != sessionRevision) return@withLock false
+            write()
+            true
+        }
 
     private val loader = FavoriteReleasesLoader(
         httpClient,
@@ -95,7 +152,11 @@ class FavoritesRepositoryImpl(
         val allItems: List<ReleaseSummary>,
         val favoriteSeriesCount: Int,
         val fetchedAt: Long,
-    )
+    ) {
+        fun isFresh(now: Long): Boolean =
+            now - fetchedAt in 0 until FAVORITE_RELEASES_CACHE_TTL_MS &&
+                allItems.all { now - it.fetchedAt in 0 until FAVORITE_RELEASES_ROOM_FRESH_MS }
+    }
 
     @Volatile
     private var cacheGeneration = 0L
@@ -117,11 +178,26 @@ class FavoritesRepositoryImpl(
         val batch by lazy { FavoriteReleaseBatch() }
         var previous = emptyList<ReleaseSummary>()
 
-        fun sortedItems(fetch: AllFavoriteReleasesFetch): List<ReleaseSummary> {
+        fun readRetainedRows(now: Long) {
+            previous = rows.mapNotNull {
+                if (now - it.fetchedAt < RETENTION_WINDOW_MS) it.toModel() else null
+            }
+        }
+
+        fun isFresh(now: Long): Boolean {
+            val meta = metadata ?: return false
+            return now - meta.fetchedAt in 0 until FAVORITE_RELEASES_ROOM_FRESH_MS &&
+                previous.size == meta.itemCount && previous.size == rows.size &&
+                previous.all { now - it.fetchedAt in 0 until FAVORITE_RELEASES_ROOM_FRESH_MS }
+        }
+
+        fun sortedItems(fetch: AllFavoriteReleasesFetch, now: Long): List<ReleaseSummary> {
             val items = fetch.allItems.toMutableList()
             if (!fetch.isComplete && previous.isNotEmpty()) {
                 val seen = items.mapTo(hashSetOf()) { it.detailsUrl }
-                previous.filterTo(items) { seen.add(it.detailsUrl) }
+                previous.filterTo(items) {
+                    now - it.fetchedAt < RETENTION_WINDOW_MS && seen.add(it.detailsUrl)
+                }
             }
             items.sortByDescending(batch::date)
             return items
@@ -173,9 +249,7 @@ class FavoritesRepositoryImpl(
                 generation = cacheGeneration
                 if (!hasAuthenticatedSession()) return@withLock null
                 val memory = favoriteReleasesCache
-                if (number > 1 && memory != null &&
-                    clock() - memory.fetchedAt < FAVORITE_RELEASES_CACHE_TTL_MS
-                ) {
+                if (number > 1 && memory != null && memory.isFresh(clock())) {
                     return@withLock Refresh(
                         generation,
                         nextRequest,
@@ -198,11 +272,12 @@ class FavoritesRepositoryImpl(
                 emit(page.build(it.allItems, it.favoriteSeriesCount))
                 return@channelFlow
             }
-            refresh.previous = refresh.rows.map { it.toModel() }
+            val readAt = clock()
+            refresh.readRetainedRows(readAt)
             refresh.metadata?.let { metadata ->
                 val items = refresh.previous
                 val cached = page.build(items, metadata.favoriteSeriesCount)
-                if (clock() - metadata.fetchedAt < FAVORITE_RELEASES_ROOM_FRESH_MS &&
+                if (refresh.isFresh(readAt) &&
                     items.none { hasLegacyArtwork(it.posterUrl, it.backdropUrl, mirror.get()) }
                 ) {
                     favoriteReleasesCacheMutex.withLock {
@@ -217,7 +292,11 @@ class FavoritesRepositoryImpl(
                     emit(cached)
                     return@channelFlow
                 }
-                emit(FavoriteReleasesResult.Partial(cached.items, metadata.favoriteSeriesCount))
+                val retainedEmptyList = metadata.itemCount == 0 &&
+                    readAt - metadata.fetchedAt < RETENTION_WINDOW_MS
+                if (items.isNotEmpty() || retainedEmptyList) {
+                    emit(FavoriteReleasesResult.Partial(cached.items, metadata.favoriteSeriesCount))
+                }
             }
 
             suspend fun publish(fetch: AllFavoriteReleasesFetch, final: Boolean = false) {
@@ -271,7 +350,7 @@ class FavoritesRepositoryImpl(
         fetch: AllFavoriteReleasesFetch,
     ): AllFavoriteReleasesFetch? {
         while (true) {
-            val items = refresh.sortedItems(fetch)
+            val items = refresh.sortedItems(fetch, clock())
             val rows = items.mapIndexed { index, item ->
                 FavoriteReleaseCacheEntity.fromModel(item, positionInList = index)
             }
@@ -288,24 +367,31 @@ class FavoritesRepositoryImpl(
                     ) {
                         return fetch.copy(allItems = items)
                     }
+                    val readAt = clock()
                     return AllFavoriteReleasesFetch(
-                        refresh.previous,
+                        refresh.previous.filter { readAt - it.fetchedAt < RETENTION_WINDOW_MS },
                         latest.favoriteSeriesCount,
-                        clock() - latest.fetchedAt < FAVORITE_RELEASES_ROOM_FRESH_MS,
+                        refresh.isFresh(readAt),
                     )
                 }
                 if (refresh.version != cacheVersion) {
                     // A concurrent collector committed. Rebase only on conflict, never on each batch.
                     val metadata = releaseDao.getFavoriteReleaseCacheMetadata() ?: return null
                     refresh.rows = releaseDao.getFavoriteReleasesCache()
-                    refresh.previous = refresh.rows.map { it.toModel() }
+                    refresh.readRetainedRows(clock())
                     refresh.metadata = metadata
                     refresh.version = cacheVersion
                     return@withLock
                 }
                 val now = clock()
+                // All episodes in a complete pass share the loader's timestamp.
+                val fetchedAt = if (fetch.isComplete) {
+                    items.firstOrNull()?.fetchedAt ?: now
+                } else {
+                    now - FAVORITE_RELEASES_ROOM_FRESH_MS
+                }
                 val metadata = FavoriteReleaseCacheMetadataEntity(
-                    fetchedAt = if (fetch.isComplete) now else now - FAVORITE_RELEASES_ROOM_FRESH_MS,
+                    fetchedAt = fetchedAt,
                     favoriteSeriesCount = fetch.favoriteSeriesCount,
                     itemCount = items.size,
                 )
@@ -322,7 +408,7 @@ class FavoritesRepositoryImpl(
                 refresh.rows = rows
                 refresh.metadata = metadata
                 favoriteReleasesCache = if (fetch.isComplete) {
-                    FavoriteReleasesCache(items, fetch.favoriteSeriesCount, now)
+                    FavoriteReleasesCache(items, fetch.favoriteSeriesCount, fetchedAt)
                 } else {
                     null
                 }
@@ -330,6 +416,23 @@ class FavoritesRepositoryImpl(
             }
         }
     }
+
+    override suspend fun applyWatched(revision: Long, change: EpisodeWatchedChange): Boolean =
+        favoriteReleasesCacheMutex.withLock {
+            if (revision != cacheGeneration) return@withLock false
+            releaseDao.updateEpisodeWatched(change.detailsUrl, change.isWatched)
+            // Reject older batches and marks responses without expiring existing entries.
+            cacheGeneration++
+            change.playEpisodeId?.let { loader.updateWatched(it, change.isWatched) }
+            favoriteReleasesCache = favoriteReleasesCache?.let { cache ->
+                cache.copy(
+                    allItems = cache.allItems.map {
+                        if (it.detailsUrl == change.detailsUrl) it.copy(isWatched = change.isWatched) else it
+                    },
+                )
+            }
+            true
+        }
 
     private suspend fun invalidateFavoriteReleasesCache() = favoriteReleasesCacheMutex.withLock {
         loader.clearCaches()
@@ -345,10 +448,16 @@ class FavoritesRepositoryImpl(
 
     override suspend fun changeSession(change: suspend () -> Unit) {
         favoriteReleasesCacheMutex.withLock {
-            sessionGeneration++
+            cacheGeneration++
             loader.clearCaches()
-            clearFavoriteReleasesCache()
-            change()
+            favoriteReleasesCache = null
+            releaseDao.clearAccountData(clock() - NEW_RELEASES_ROOM_FRESH_MS)
+            try {
+                change()
+            } finally {
+                sessionGeneration.value++
+                confirmed.value = FavoriteChanges(sessionRevision)
+            }
         }
     }
 
@@ -364,12 +473,25 @@ class FavoritesRepositoryImpl(
         invalidateFavoriteReleasesCache()
     }
 
+    private suspend fun confirmFavorite(url: String, target: FavoriteMetadata): Boolean =
+        writeAccountData {
+            releaseDao.updateFavorite(url, target.targetKind.name, target.targetId, checkNotNull(target.isFavorite))
+            confirmed.value = confirmed.value.updated(target)
+            loader.clearCaches()
+            clearFavoriteReleasesCache()
+        }
+
     override suspend fun setFavorite(
         detailsUrl: String,
         targetFavorite: Boolean,
     ): FavoriteMutationResult {
-        val result = favoriteMutation.setFavorite(detailsUrl, targetFavorite)
-        if (result == FavoriteMutationResult.Updated) invalidateFavoriteReleasesCache()
-        return result
+        val session = sessionRevision
+        return mutationMutex.withLock {
+            if (session != sessionRevision) return@withLock FavoriteMutationResult.RequiresLogin
+            val result = withContext(AccountRead(this, session)) {
+                favoriteMutation.setFavorite(detailsUrl, targetFavorite)
+            }
+            if (session == sessionRevision) result else FavoriteMutationResult.RequiresLogin
+        }
     }
 }

@@ -14,7 +14,11 @@ class HomeChannelSyncManager(
 ) {
     private val syncMutex = Mutex()
 
-    suspend fun syncNow() {
+    suspend fun syncNow() = sync(resetPrograms = false)
+
+    suspend fun syncAfterSessionChange() = sync(resetPrograms = true)
+
+    private suspend fun sync(resetPrograms: Boolean) {
         syncMutex.withLock {
             logger.d(TAG, "syncNow() started")
             try {
@@ -31,6 +35,16 @@ class HomeChannelSyncManager(
                     AndroidTvChannelMode.ALL_NEW,
                     AndroidTvChannelMode.UNWATCHED,
                     -> {
+                        // Remove the previous account's rows before movie and favorite lookups
+                        // that may time out offline. Keep channel IDs and launcher preferences.
+                        if (resetPrograms) {
+                            preferences.readFavoriteChannelId()?.let { id ->
+                                publisher.reconcileFavorites(id, emptyList())
+                            }
+                            preferences.readChannelId()?.let { id ->
+                                publisher.reconcile(mode, id, emptyList())
+                            }
+                        }
                         syncPrimaryChannel(mode)
                         syncFavoriteChannel()
                     }

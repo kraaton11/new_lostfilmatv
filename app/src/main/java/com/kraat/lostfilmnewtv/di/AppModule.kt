@@ -150,6 +150,7 @@ object AppModule {
     ): HomeChannelContentRepository = HomeChannelContentRepository(
         releaseDao = releaseDao,
         mirror = mirror,
+        sessionRevision = { favoritesRepository.sessionRevision },
         loadMovieDetails = { url ->
             withContext(RequestDemand.background) {
                 (repository.loadMovieDetailsPreview(url) as? DetailsResult.Success)?.details
