@@ -193,10 +193,14 @@ internal class SettingsRowFocus {
 
 // Home opens Settings on key down. Ignore a release that started on another screen.
 @Composable
-internal fun Modifier.openSectionOnConfirm(open: () -> Unit): Modifier {
+internal fun Modifier.openSectionOnConfirm(onLeft: () -> Unit, open: () -> Unit): Modifier {
     var pressed by remember { mutableStateOf<Key?>(null) }
     return onFocusChanged { if (!it.hasFocus) pressed = null }.onPreviewKeyEvent { event ->
         when (event.key) {
+            Key.DirectionLeft -> {
+                if (event.type == KeyEventType.KeyDown) onLeft()
+                true
+            }
             Key.DirectionRight -> {
                 if (event.type == KeyEventType.KeyDown) open()
                 true

@@ -119,7 +119,7 @@
     <string name="settings_section_channel">Android TV channel</string>
     <string name="settings_section_updates">Updates</string>
     <string name="settings_section_about">About</string>
-    <string name="settings_quality_title">DEFAULT QUALITY</string>
+    <string name="settings_quality_title">Video quality</string>
     <string name="settings_auto_next">Automatically play the next episode</string>
     <string name="vimu_playlist">ViMu playlist</string>
     <string name="playlist_torrent">Fetching torrent</string>
@@ -139,7 +139,7 @@
     <string name="settings_mirror_changed_unsaved">Address changed. Save to apply.</string>
     <string name="settings_mirror_reset_default">Reset to default address (lostfilm.today).</string>
     <string name="settings_mirror_auto_title">Automatic switching</string>
-    <string name="settings_mirror_auto_desc">On public page load failure, try another server.</string>
+    <string name="settings_mirror_auto_desc">Try another mirror if a public page fails to load</string>
     <string name="settings_mirror_reset">Reset</string>
     <string name="settings_mirror_save">Save</string>
     <string name="settings_mirror_check">Check server</string>
@@ -172,8 +172,8 @@
     <string name="settings_channel_all_new_desc">Publish all fresh cards.</string>
     <string name="settings_channel_unwatched_desc">Show only what is not yet marked watched.</string>
     <string name="settings_channel_disabled_desc">Remove the app channel from the TV home screen.</string>
-    <string name="settings_home_title">Home screen</string>
-    <string name="settings_home_favorites_tab_title">Favorites tab</string>
+    <string name="settings_home_title">Tabs</string>
+    <string name="settings_home_favorites_tab_title">Favorites</string>
     <string name="settings_torrserve_checking">Checking connection…</string>
     <string name="settings_torrserve_check_title">Check</string>
     <string name="settings_torrserve_from_phone">Enter from phone</string>
@@ -195,8 +195,8 @@
     <string name="settings_updates_latest_version">Latest version: %1$s</string>
     <string name="settings_updates_manual_mode">Manual check</string>
     <string name="settings_updates_auto_mode">Automatic check</string>
-    <string name="settings_updates_manual_desc">The app does not look for updates on its own.</string>
-    <string name="settings_updates_auto_desc">Quietly check and show the available version.</string>
+    <string name="settings_updates_manual_desc">Check only when you press the button below</string>
+    <string name="settings_updates_auto_desc">Show new versions without notifications</string>
     <string name="settings_updates_manual_short">Manual</string>
     <string name="settings_updates_auto_short">Auto</string>
     <string name="settings_updates_check_now">Check now</string>
@@ -238,9 +238,9 @@
     <string name="settings_home_movies_title">Movies</string>
     <string name="settings_home_series_title">Series</string>
     <string name="settings_home_compact_menu_title">Compact menu</string>
-    <string name="settings_home_compact_menu_desc">Show only icons in the side menu, without labels.</string>
+    <string name="settings_home_compact_menu_desc">Icons without labels</string>
     <string name="settings_home_auto_hide_title">Hide menu</string>
-    <string name="settings_home_auto_hide_desc">Press Back or press Left on the first card to show the menu over the cards.</string>
+    <string name="settings_home_auto_hide_desc">Press Back or press Left on the first card to open the menu</string>
     <string name="settings_marking_auto_short">auto mark</string>
     <string name="settings_marking_manual_short">manual mark</string>
     <string name="settings_group_app">APPLICATION</string>
@@ -279,7 +279,7 @@
     <string name="playback_opening">Opening player</string>
     <string name="playback_tail">Loading end of file</string>
     <string name="playback_metadata">Getting file information</string>
-    <string name="settings_save_torrents">Save torrents to TorrServer</string>
+    <string name="settings_save_torrents">Keep torrents in TorrServe history</string>
     <string name="settings_section_playback_summary_template">%1$s · %2$s</string>
     <string name="settings_updates_checking">Checking...</string>
     <string name="settings_updates_available">Update available</string>
@@ -467,7 +467,7 @@
     <string name="home_hint_status">Press CH+ or CH− to select a series status</string>
     <string name="home_hint_exit">Hold Back to exit the app</string>
     <string name="settings_hints_toggle">Show tips</string>
-    <string name="settings_hints_desc">Remote control tips at the bottom of the home screen</string>
+    <string name="settings_hints_desc">Remote tips at the bottom of the home screen</string>
     <string name="home_hint_filter">Hold OK on a card and select Filters</string>
     <string name="home_hint_sort_status">Hold OK and select Filters to change status and sort order</string>
     <string name="home_hint_sort">Hold OK and select Filters to sort</string>
@@ -520,7 +520,7 @@
     <string name="matrix_preload">MatriX preload · %1$d%% · %2$s of %3$s</string>
     <string name="settings_credentials">Username and password</string>
     <string name="settings_undo">Discard changes</string>
-    <string name="settings_reset_server">Restore server defaults</string>
+    <string name="settings_reset_server">Reset server settings…</string>
     <string name="settings_reset_prompt">Reset the TorrServe address, username and password?</string>
     <string name="settings_sign_out_prompt">Sign out of LostFilm?</string>
     <string name="settings_drafts">Unsaved changes</string>
@@ -531,7 +531,11 @@
     <string name="settings_design">Appearance</string>
     <string name="settings_android_tv">Android TV</string>
     <string name="settings_maintenance">Cleanup and reset</string>
-    <string name="settings_progress">Manage playback progress</string>
+    <string name="settings_position_group">Playback position</string>
+    <string name="settings_menu_group">Menu and tips</string>
+    <string name="settings_project_links">Project links</string>
+    <string name="settings_check_mode">Check mode</string>
+    <string name="settings_progress">Clear progress…</string>
     <string name="settings_sync_off">Enable playback position first</string>
     <string name="settings_sync_info">Until app restart · Requires TrackTimecode</string>
     <string name="settings_sync_title">Sync with MatriX</string>

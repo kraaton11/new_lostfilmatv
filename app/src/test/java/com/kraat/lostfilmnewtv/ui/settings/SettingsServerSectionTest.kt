@@ -139,7 +139,7 @@ class SettingsServerSectionTest {
 
     @Test
     fun sourceSummary_showsActiveHostAndAccount() {
-        setServerSection(host = "")
+        setServerSection(host = "https://www.lostfilm.today")
 
         composeRule.onNodeWithTag("settings-section-source-summary", useUnmergedTree = true)
             .assertTextEquals("lostfilm.today · Без входа")
@@ -164,7 +164,7 @@ class SettingsServerSectionTest {
         composeRule.onNodeWithText("Адрес изменён. Сохраните, чтобы применить.").assertExists()
         composeRule.onNodeWithText("mirror.example.com · Сервер доступен").assertExists()
         composeRule.onNodeWithTag("settings-section-source-summary", useUnmergedTree = true)
-            .assertTextEquals("lostfilm.today · Без входа")
+            .assertTextEquals("Черновик · Без входа")
     }
 
     @Test

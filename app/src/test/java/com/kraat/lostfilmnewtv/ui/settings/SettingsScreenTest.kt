@@ -363,7 +363,7 @@ class SettingsScreenTest {
             "settings-section-interface-summary",
             useUnmergedTree = true,
         ).assertTextEquals("Золотой час · Непросмотренные")
-        composeRule.onNodeWithText("КАЧЕСТВО ПО УМОЛЧАНИЮ").assertExists()
+        composeRule.onNodeWithText("КАЧЕСТВО ВИДЕО").assertExists()
         composeRule.onNodeWithTag("settings-quality-720").assertIsSelected()
         assertEquals(
             0,
@@ -1021,11 +1021,49 @@ class SettingsScreenTest {
         ).assertIsDisplayed()
     }
 
-    private fun showPlaybackSettings() {
+    @Test
+    @Config(qualifiers = "ru-w853dp-h480dp-land-hdpi")
+    fun mirrorDraftKeepsAccountStatus() {
+        val state = mutableStateOf(SettingsUiState(lostFilmHost = "mirror.example"))
+        showPlaybackSettings { state.value }
+        val summary = composeRule.onNodeWithTag("settings-section-source-summary", useUnmergedTree = true)
+        summary.assertTextEquals("Черновик · Без входа")
+        state.value = state.value.copy(appliedLostFilmHost = "https://mirror.example")
+        summary.assertTextEquals("lostfilm.today · Без входа")
+    }
+
+    @Test
+    @Config(qualifiers = "ru-w853dp-h480dp-land-hdpi")
+    fun updateStatusReservesSpaceBeforeDownload() {
+        val state = mutableStateOf(SettingsUiState())
+        showPlaybackSettings { state.value }
+        composeRule.onNodeWithTag("settings-section-updates")
+            .performSemanticsAction(SemanticsActions.OnClick)
+        val overview = composeRule.onNodeWithTag("settings-overview-card")
+        val initial = overview.fetchSemanticsNode().boundsInRoot
+        state.value = state.value.copy(isDownloadingUpdate = true, installDownloadProgress = 42)
+        assertEquals(initial, overview.fetchSemanticsNode().boundsInRoot)
+        state.value = SettingsUiState(updateFailed = true, statusText = "Превышен лимит запросов")
+        composeRule.onNodeWithText("Превышен лимит запросов").assertIsDisplayed()
+        assertEquals(initial, overview.fetchSemanticsNode().boundsInRoot)
+    }
+
+    @Test
+    fun playbackAndInterfaceGroups() {
+        showPlaybackSettings()
+        composeRule.onNodeWithText("ПОЗИЦИЯ ПРОСМОТРА").assertExists()
+        composeRule.onNodeWithText("Очистить прогресс…").assertExists()
+        composeRule.onNodeWithTag("settings-section-interface")
+            .performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.onNodeWithText("ВКЛАДКИ").assertExists()
+        composeRule.onNodeWithText("МЕНЮ И ПОДСКАЗКИ").assertExists()
+    }
+
+    private fun showPlaybackSettings(state: () -> SettingsUiState? = { null }) {
         composeRule.setContent {
             LostFilmTheme {
                 SettingsScreen(
-                    state = SettingsUiState(
+                    state = state() ?: SettingsUiState(
                         playbackQuality = PlaybackQualityPreference.Q1080,
                         updateMode = UpdateCheckMode.MANUAL,
                         channelMode = AndroidTvChannelMode.ALL_NEW,

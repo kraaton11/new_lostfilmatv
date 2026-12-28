@@ -77,9 +77,9 @@ internal fun LostFilmServerSettingsSection(
         }
     }
     SettingsOptionsSection {
-        SettingsOverviewCard(
-            title = stringResource(R.string.settings_mirror_title),
-            subtitle = stringResource(
+        SettingsGroupLabel(stringResource(R.string.settings_mirror_title))
+        SettingsOverviewValue(
+            text = stringResource(
                 R.string.settings_mirror_active_server,
                 activeLostFilmHost.substringAfter("://"),
             ),

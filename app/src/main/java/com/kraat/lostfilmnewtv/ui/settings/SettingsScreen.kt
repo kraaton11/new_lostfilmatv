@@ -30,6 +30,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -226,10 +227,13 @@ fun SettingsScreen(
         )
     }
 
+    val pendingEntry = remember { mutableStateOf<SettingsSection?>(null) }
     var confirmExit by remember { mutableStateOf(false) }
     if (confirmExit) DraftDialog(state, actions) { confirmExit = false }
     BackHandler {
-        if (contentHasFocus) {
+        if (pendingEntry.value != null) {
+            pendingEntry.value = null
+        } else if (contentHasFocus) {
             railRequesters.getValue(selectedSection).requestFocus()
             contentHasFocus = false
         } else if (state.hasDrafts || state.savingServer || state.savingMirror) {
@@ -290,11 +294,16 @@ fun SettingsScreen(
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             SettingsSectionRail(
+                pendingEntry = pendingEntry,
                 selectedSection = selectedSection,
                 summaries = mapOf(
                     SettingsSection.PLAYBACK to playbackSummary,
                     SettingsSection.TORRSERVE to state.serverSummary(),
-                    SettingsSection.SOURCE to "$serverSummary · $accountSummary",
+                    SettingsSection.SOURCE to if (state.hasMirrorDraft) {
+                        stringResource(R.string.settings_draft_check, accountSummary)
+                    } else {
+                        "$serverSummary · $accountSummary"
+                    },
                     SettingsSection.INTERFACE to "${state.appTheme.label()} · $channelSummary",
                     SettingsSection.UPDATES to updateSummary,
                     SettingsSection.ABOUT to aboutSummary,
@@ -450,14 +459,12 @@ fun SettingsScreen(
 
                         SettingsSection.UPDATES -> {
                             SettingsOptionsSection {
-                                if (state.updateFailed && state.statusText != null) {
-                                    TvErrorPanel(state.statusText)
-                                }
                                 UpdatesSectionContent(
                                     selectedUpdateMode = state.updateMode,
                                     installedVersionText = state.installedVersionText,
                                     latestVersionText = state.latestVersionText,
-                                    statusText = state.statusText.takeUnless { state.updateFailed },
+                                    statusText = state.statusText,
+                                    updateFailed = state.updateFailed,
                                     isCheckingForUpdates = state.isCheckingForUpdates,
                                     isDownloadingUpdate = state.isDownloadingUpdate,
                                     installDownloadProgress = state.installDownloadProgress,
@@ -632,6 +639,7 @@ enum class SettingsSection(
 
 @Composable
 private fun SettingsSectionRail(
+    pendingEntry: MutableState<SettingsSection?>,
     selectedSection: SettingsSection,
     summaries: Map<SettingsSection, String>,
     sections: List<SettingsSection>,
@@ -640,11 +648,10 @@ private fun SettingsSectionRail(
     contentRequesterForSection: (SettingsSection) -> FocusRequester,
     modifier: Modifier = Modifier,
 ) {
-    var pendingEntry by remember { mutableStateOf<SettingsSection?>(null) }
-    LaunchedEffect(selectedSection, pendingEntry) {
-        if (pendingEntry == selectedSection) {
+    LaunchedEffect(selectedSection, pendingEntry.value) {
+        if (pendingEntry.value == selectedSection) {
             contentRequesterForSection(selectedSection).requestFocus()
-            pendingEntry = null
+            pendingEntry.value = null
         }
     }
     BoxWithConstraints(modifier) {
@@ -679,16 +686,16 @@ private fun SettingsSectionRail(
                     tag = section.tag,
                     onClick = { onSectionSelected(section) },
                     onFocused = {
-                        pendingEntry = null
+                        pendingEntry.value = null
                         onSectionSelected(section)
                     },
                     modifier = Modifier
                         .focusRequester(focusRequesterForSection(section))
-                        .openSectionOnConfirm {
+                        .openSectionOnConfirm(onLeft = { pendingEntry.value = null }) {
                             if (section == selectedSection) {
                                 contentRequesterForSection(section).requestFocus()
                             } else {
-                                pendingEntry = section
+                                pendingEntry.value = section
                             }
                         }
                         .focusProperties {
@@ -750,7 +757,7 @@ private fun SettingsSection.iconPath(): String = when (this) {
 }
 
 @Composable
-internal fun SettingsGroupLabel(text: String, color: Color = HomeTextMuted) {
+internal fun SettingsGroupLabel(text: String, color: Color = HomeAccentGold) {
     Text(
         text = text.uppercase(),
         color = color,

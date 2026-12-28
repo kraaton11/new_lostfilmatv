@@ -25,7 +25,7 @@
     <string name="home_hint_status">Чтобы выбрать статус сериала, нажимайте CH+ или CH− на пульте</string>
     <string name="home_hint_exit">Чтобы выйти из приложения, нажмите и удерживайте кнопку «Назад»</string>
     <string name="settings_hints_toggle">Показывать подсказки</string>
-    <string name="settings_hints_desc">Подсказки по управлению пультом внизу главного экрана</string>
+    <string name="settings_hints_desc">Подсказки для пульта внизу главного экрана</string>
     <string name="home_hint_filter">Чтобы открыть фильтры, удерживайте OK на карточке и выберите «Фильтры»</string>
     <string name="home_hint_sort_status">Для выбора статуса и сортировки удерживайте OK и выберите «Фильтры»</string>
     <string name="home_hint_sort">Для сортировки удерживайте OK и выберите «Фильтры»</string>
@@ -171,7 +171,7 @@
     <string name="settings_section_channel">Канал Android TV</string>
     <string name="settings_section_updates">Обновления</string>
     <string name="settings_section_about">О приложении</string>
-    <string name="settings_quality_title">КАЧЕСТВО ПО УМОЛЧАНИЮ</string>
+    <string name="settings_quality_title">Качество видео</string>
     <string name="settings_auto_next">Автопереход на следующую серию</string>
     <string name="vimu_playlist">Плейлист ViMu</string>
     <string name="playlist_torrent">Получаем торрент</string>
@@ -191,7 +191,7 @@
     <string name="settings_mirror_changed_unsaved">Адрес изменён. Сохраните, чтобы применить.</string>
     <string name="settings_mirror_reset_default">Вернуть адрес по умолчанию (lostfilm.today).</string>
     <string name="settings_mirror_auto_title">Автопереключение</string>
-    <string name="settings_mirror_auto_desc">При сбое загрузки публичных страниц проверить другой сервер.</string>
+    <string name="settings_mirror_auto_desc">При сбое пробовать другое зеркало для публичных страниц</string>
     <string name="settings_mirror_reset">Сбросить</string>
     <string name="settings_mirror_save">Сохранить</string>
     <string name="settings_mirror_check">Проверить сервер</string>
@@ -224,10 +224,10 @@
     <string name="settings_channel_all_new_desc">Публиковать все свежие карточки.</string>
     <string name="settings_channel_unwatched_desc">Показывать только то, что еще не отмечено просмотренным.</string>
     <string name="settings_channel_disabled_desc">Убрать канал приложения с главного экрана TV.</string>
-    <string name="settings_home_title">Главный экран</string>
-    <string name="settings_home_favorites_tab_title">Вкладка Избранное</string>
+    <string name="settings_home_title">Вкладки</string>
+    <string name="settings_home_favorites_tab_title">Избранное</string>
     <string name="settings_torrserve_checking">Проверяем подключение…</string>
-    <string name="settings_save_torrents">Сохранять торренты на TorrServer</string>
+    <string name="settings_save_torrents">Сохранять торренты в истории TorrServe</string>
     <string name="torr_search">Найти в сети</string>
     <string name="torr_search_title">Поиск TorrServe</string>
     <string name="torr_search_running">Ищем серверы в локальной сети…</string>
@@ -255,8 +255,8 @@
     <string name="settings_updates_latest_version">Последняя версия: %1$s</string>
     <string name="settings_updates_manual_mode">Ручная проверка</string>
     <string name="settings_updates_auto_mode">Автоматическая проверка</string>
-    <string name="settings_updates_manual_desc">Приложение не ищет обновления само.</string>
-    <string name="settings_updates_auto_desc">Тихо проверять и показывать доступную версию.</string>
+    <string name="settings_updates_manual_desc">Проверять только по кнопке ниже</string>
+    <string name="settings_updates_auto_desc">Показывать новую версию без уведомлений</string>
     <string name="settings_updates_manual_short">Вручную</string>
     <string name="settings_updates_auto_short">Авто</string>
     <string name="settings_updates_check_now">Проверить сейчас</string>
@@ -312,9 +312,9 @@
     <string name="settings_home_movies_title">Фильмы</string>
     <string name="settings_home_series_title">Сериалы</string>
     <string name="settings_home_compact_menu_title">Компактное меню</string>
-    <string name="settings_home_compact_menu_desc">Показывать только иконки без названий пунктов меню.</string>
+    <string name="settings_home_compact_menu_desc">Только значки без подписей</string>
     <string name="settings_home_auto_hide_title">Скрывать меню</string>
-    <string name="settings_home_auto_hide_desc">Меню появляется поверх карточек при нажатии «Назад» или «Влево» на первой карточке.</string>
+    <string name="settings_home_auto_hide_desc">Открыть меню — «Назад» или «Влево» на первой карточке</string>
     <string name="settings_marking_auto_short">авто-отметка</string>
     <string name="settings_marking_manual_short">ручная отметка</string>
     <string name="settings_group_app">ПРИЛОЖЕНИЕ</string>
@@ -528,7 +528,7 @@
     <string name="matrix_preload">Предзагрузка MatriX · %1$d%% · %2$s из %3$s</string>
     <string name="settings_credentials">Логин и пароль</string>
     <string name="settings_undo">Отменить изменения</string>
-    <string name="settings_reset_server">Вернуть настройки сервера по умолчанию</string>
+    <string name="settings_reset_server">Сбросить настройки сервера…</string>
     <string name="settings_reset_prompt">Сбросить адрес, логин и пароль TorrServe?</string>
     <string name="settings_sign_out_prompt">Выйти из аккаунта LostFilm?</string>
     <string name="settings_drafts">Есть несохранённые изменения</string>
@@ -539,7 +539,11 @@
     <string name="settings_design">Оформление</string>
     <string name="settings_android_tv">Android TV</string>
     <string name="settings_maintenance">Очистка и сброс</string>
-    <string name="settings_progress">Управление прогрессом</string>
+    <string name="settings_position_group">Позиция просмотра</string>
+    <string name="settings_menu_group">Меню и подсказки</string>
+    <string name="settings_project_links">Ссылки проекта</string>
+    <string name="settings_check_mode">Режим проверки</string>
+    <string name="settings_progress">Очистить прогресс…</string>
     <string name="settings_sync_off">Сначала включите запоминание позиции</string>
     <string name="settings_sync_info">До перезапуска приложения · Нужен TrackTimecode</string>
     <string name="settings_sync_title">Синхронизация с MatriX</string>

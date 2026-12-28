@@ -137,6 +137,7 @@ internal fun PlaybackSettingsSection(
                     down = contentRequesters.getValue(position.toTag())
                 },
             )
+            SettingsGroupLabel(stringResource(R.string.settings_position_group))
             SettingsRowButton(
                 title = stringResource(R.string.settings_position_short),
                 value = "",
@@ -224,7 +225,7 @@ internal fun PlaybackQualityPreference.buttonTag(): String =
 @Composable
 internal fun ClearProgressDialog(onDismiss: () -> Unit, onConfirm: () -> Unit) {
     TvDialog(onDismissRequest = onDismiss, interceptBackHold = false) {
-        TvDialogPanel(title = stringResource(R.string.settings_progress)) {
+        TvDialogPanel(title = stringResource(R.string.resume_clear)) {
             Text(stringResource(R.string.resume_hint_rewind), color = TextPrimary)
             Text(stringResource(R.string.resume_confirm), color = TextPrimary)
             FlowRow(

@@ -146,6 +146,7 @@ internal fun HomeScreenSettingsSection(
                     },
             )
             val autoHide = SettingsFocusTarget.HomeMenuAutoHideToggle
+            SettingsGroupLabel(stringResource(R.string.settings_menu_group))
             SettingsRowButton(
                 title = stringResource(R.string.settings_home_compact_menu_title),
                 description = stringResource(R.string.settings_home_compact_menu_desc),

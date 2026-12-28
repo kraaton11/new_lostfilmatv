@@ -104,6 +104,7 @@ internal fun AboutSettingsSection(
                         down = contentRequesters.getValue(gitHubTag)
                     },
             )
+            SettingsGroupLabel(stringResource(R.string.settings_project_links))
             SettingsRowButton(
                 title = stringResource(R.string.settings_about_source_code),
                 description = stringResource(R.string.settings_about_repo_desc),
