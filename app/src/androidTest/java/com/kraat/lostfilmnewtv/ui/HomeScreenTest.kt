@@ -292,7 +292,8 @@ class HomeScreenTest {
         composeRule.runOnIdle {
             assertEquals(CatalogSort.Rating, state.modeData(HomeFeedMode.Movies).catalogSort)
             state = state.updateMode(HomeFeedMode.Movies) {
-                HomeModeData(listOf(rankedMovie), HomeModeContentState.Content(listOf(rankedMovie)))
+                val items = listOf(rankedMovie)
+                it.copy(items = items, contentState = HomeModeContentState.Content(items))
             }
         }
         composeRule.onNodeWithTag(
@@ -835,6 +836,10 @@ class HomeScreenTest {
                 keyDown(Key.DirectionDown)
                 keyUp(Key.DirectionDown)
             }
+        }
+        composeRule.onNodeWithTag("home-action-filters").assertIsFocused().performKeyInput {
+            keyDown(Key.DirectionDown)
+            keyUp(Key.DirectionDown)
         }
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("home-action-settings").assertIsFocused()
