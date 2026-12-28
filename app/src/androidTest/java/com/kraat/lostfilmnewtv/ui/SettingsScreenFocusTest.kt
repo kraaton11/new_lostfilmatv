@@ -184,10 +184,10 @@ class SettingsScreenFocusTest {
         composeRule.onNodeWithTag("settings-remember-position").assertIsFocused()
             .performKeyInput { pressKey(Key.DirectionUp) }
         val next = composeRule.onNodeWithTag("settings-auto-next")
-        next.assertIsFocused().assertIsNotSelected().performKeyInput {
+        next.assertIsFocused().assertIsSelected().performKeyInput {
             pressKey(Key.DirectionCenter)
         }
-        next.assertIsFocused().assertIsSelected().performKeyInput { pressKey(Key.DirectionUp) }
+        next.assertIsFocused().assertIsNotSelected().performKeyInput { pressKey(Key.DirectionUp) }
         val marking = composeRule.onNodeWithTag("settings-watched-marking")
         marking.assertIsFocused().assertIsNotSelected()
             .performKeyInput { pressKey(Key.DirectionCenter) }
@@ -195,14 +195,14 @@ class SettingsScreenFocusTest {
             .performKeyInput { pressKey(Key.DirectionCenter) }
         marking.assertIsFocused().assertIsNotSelected()
             .performKeyInput { pressKey(Key.DirectionDown) }
-        next.assertIsFocused().performKeyInput { pressKey(Key.DirectionDown) }
+        next.assertIsFocused().assertIsNotSelected().performKeyInput { pressKey(Key.DirectionDown) }
         composeRule.onNodeWithTag("settings-remember-position").assertIsFocused()
             .performKeyInput { pressKey(Key.DirectionDown) }
         composeRule.onNodeWithTag("settings-sync-position").assertIsFocused()
             .performKeyInput { pressKey(Key.DirectionDown) }
         composeRule.onNodeWithTag("settings-clear-position").assertIsFocused()
             .performKeyInput { pressKey(Key.DirectionDown) }
-        composeRule.onNodeWithTag("settings-clear-position").assertIsFocused()
+        composeRule.onNodeWithTag("settings-readiness").assertIsFocused()
         composeRule.onNodeWithTag("settings-save-torrents").assertDoesNotExist()
     }
 
@@ -228,8 +228,6 @@ class SettingsScreenFocusTest {
             .performKeyInput { pressKey(Key.DirectionUp) }
         composeRule.onNodeWithTag("settings-torrserve-base-url").assertIsFocused()
             .performKeyInput { pressKey(Key.DirectionUp) }
-        composeRule.onNodeWithTag("settings-torrserve-phone-address").assertIsFocused()
-            .performKeyInput { pressKey(Key.DirectionRight) }
         check.assertIsFocused()
     }
 
@@ -290,12 +288,12 @@ class SettingsScreenFocusTest {
             "settings-remember-position",
             "settings-sync-position",
             "settings-clear-position",
-
+            "settings-readiness",
         ).forEach { tag ->
             composeRule.onNodeWithTag(tag).assertIsFocused()
                 .performKeyInput { pressKey(Key.DirectionDown) }
         }
-        composeRule.onNodeWithTag("settings-clear-position").assertIsFocused()
+        composeRule.onNodeWithTag("settings-readiness").assertIsFocused()
             .performKeyInput { pressKey(Key.DirectionLeft) }
         rail.assertIsFocused().performKeyInput { pressKey(Key.DirectionDown) }
         composeRule.onNodeWithTag("settings-section-torrserve").assertIsFocused()
