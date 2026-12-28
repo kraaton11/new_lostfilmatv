@@ -30,6 +30,132 @@ class HomeViewModelModesFocusTest {
     private val dispatcher = StandardTestDispatcher()
 
     @Test
+    fun railSwitch_preloadCannotStartPendingModeEarly() = runTest(dispatcher) {
+        val repository = FakeHomeLostFilmRepository(
+            pageResults = mapOf(1 to PageState.Content(1, emptyList(), false, false)),
+        )
+        val vm = createHomeViewModel(repository, SavedStateHandle(), ioDispatcher = dispatcher)
+        vm.onStart()
+        testScheduler.advanceTimeBy(4_900)
+        vm.onRailModeSelected(HomeFeedMode.Movies)
+        testScheduler.advanceTimeBy(150)
+        assertTrue(repository.movieRequests.isEmpty())
+        vm.onRailModeSelected(HomeFeedMode.Series)
+        testScheduler.advanceTimeBy(300)
+        assertTrue(repository.seriesRequests.isEmpty())
+        testScheduler.runCurrent()
+        assertEquals(1, repository.seriesRequests.size)
+        advanceUntilIdle()
+        assertEquals(listOf(1), repository.movieRequests)
+        assertEquals(1, repository.seriesRequests.size)
+    }
+
+    @Test
+    fun railSwitch_returnToOriginSkipsPreferenceWrite() = runTest(dispatcher) {
+        val repository = FakeHomeLostFilmRepository(
+            pageResults = mapOf(1 to PageState.Content(1, emptyList(), false, false)),
+        )
+        val vm = createHomeViewModel(repository, SavedStateHandle(), ioDispatcher = dispatcher)
+        vm.onStart()
+        val preferences = checkNotNull(lastHomePreferencesStore)
+        // Контрольное значение отличает отсутствие записи от повторной записи AllNew.
+        preferences.writeHomeSelectedFeedMode(HomeFeedMode.Series)
+        vm.onRailModeSelected(HomeFeedMode.Movies)
+        testScheduler.advanceTimeBy(150)
+        vm.onRailModeSelected(HomeFeedMode.AllNew)
+        testScheduler.advanceTimeBy(301)
+        assertEquals(HomeFeedMode.Series, preferences.readHomeSelectedFeedMode())
+        vm.onRailModeSelected(HomeFeedMode.Movies)
+        advanceUntilIdle()
+        assertEquals(HomeFeedMode.Movies, preferences.readHomeSelectedFeedMode())
+    }
+
+    @Test
+    fun railSwitch_defersFilterAndPagingUntilFinalMode() = runTest(dispatcher) {
+        val page = PageState.Content(1, listOf(homeSummary("/movie")), true, false)
+        val repository = FakeHomeLostFilmRepository(
+            pageResults = mapOf(1 to page),
+            movieResults = mutableMapOf(1 to page, 2 to PageState.Content(2, emptyList(), false, false)),
+        )
+        val vm = createHomeViewModel(repository, SavedStateHandle(), ioDispatcher = dispatcher)
+        vm.onStart()
+        vm.onRailModeSelected(HomeFeedMode.Movies)
+        vm.onCatalogSortSelected(CatalogSort.Rating)
+        testScheduler.advanceTimeBy(299)
+        assertTrue(repository.movieRequests.isEmpty())
+        vm.onRailModeSelected(HomeFeedMode.Series)
+        testScheduler.advanceTimeBy(250)
+        vm.onRailModeSelected(HomeFeedMode.AllNew)
+        testScheduler.advanceTimeBy(301)
+        assertTrue(repository.seriesRequests.isEmpty())
+        assertTrue(repository.movieRequests.isEmpty())
+        vm.onModeSelected(HomeFeedMode.Movies)
+        testScheduler.runCurrent()
+        assertEquals(listOf(CatalogSort.Rating), repository.movieSorts)
+        vm.onRailModeSelected(HomeFeedMode.AllNew)
+        vm.onRailModeSelected(HomeFeedMode.Movies)
+        vm.onEndReached()
+        testScheduler.advanceTimeBy(300)
+        assertEquals(listOf(1), repository.movieRequests)
+        testScheduler.runCurrent()
+        assertEquals(listOf(1, 2), repository.movieRequests)
+    }
+
+    @Test
+    fun railSwitch_lateMovieResponseKeepsSeriesAndFocus() = runTest(dispatcher) {
+        val gate = CompletableDeferred<Unit>()
+        fun page(url: String) = PageState.Content(1, listOf(homeSummary(url)), false, false)
+        val repository = FakeHomeLostFilmRepository(
+            pageResults = mapOf(1 to page("/new")),
+            movieResults = mutableMapOf(1 to page("/movie")),
+            seriesResults = mutableMapOf(1 to page("/series")),
+        )
+        repository.beforeMovieResult = { gate.await() }
+        val vm = createHomeViewModel(repository, SavedStateHandle(), ioDispatcher = dispatcher)
+        vm.onStart()
+        vm.onRailModeSelected(HomeFeedMode.Movies)
+        testScheduler.advanceTimeBy(350)
+        vm.onRailModeSelected(HomeFeedMode.Series)
+        testScheduler.advanceTimeBy(301)
+        vm.onCardFocused("/series", 0)
+        gate.complete(Unit)
+        testScheduler.runCurrent()
+        assertEquals(HomeFeedMode.Series, vm.uiState.value.selectedMode)
+        assertEquals("/series", vm.uiState.value.modeData(HomeFeedMode.Series).items.single().detailsUrl)
+        assertEquals("/series", vm.focusState.value.selectedItemKey)
+        vm.onModeSelected(HomeFeedMode.Movies)
+        testScheduler.runCurrent()
+        assertEquals(listOf(1), repository.movieRequests)
+        assertEquals("/movie", vm.uiState.value.movieItems.single().detailsUrl)
+    }
+
+    @Test
+    fun railSwitch_cancelOrMenuLeavesSkippedModePending() = runTest(dispatcher) {
+        val repository = FakeHomeLostFilmRepository(
+            pageResults = mapOf(1 to PageState.Content(1, emptyList(), false, false)),
+        )
+        val vm = createHomeViewModel(repository, SavedStateHandle(), ioDispatcher = dispatcher)
+        vm.onStart()
+        vm.onRailModeSelected(HomeFeedMode.Movies)
+        vm.cancelRailSelection()
+        vm.onContinuingChanged(true)
+        testScheduler.advanceTimeBy(400)
+        assertEquals(HomeFeedMode.AllNew, vm.uiState.value.selectedMode)
+        vm.onRailModeSelected(HomeFeedMode.Movies)
+        vm.onContinuingChanged(false)
+        testScheduler.advanceTimeBy(150)
+        vm.onModeSelected(HomeFeedMode.Series)
+        testScheduler.runCurrent()
+        assertEquals(1, repository.seriesRequests.size)
+        testScheduler.advanceTimeBy(400)
+        assertTrue(repository.movieRequests.isEmpty())
+        assertEquals(HomeFeedMode.Series, vm.uiState.value.selectedMode)
+        vm.onModeSelected(HomeFeedMode.Movies)
+        testScheduler.runCurrent()
+        assertEquals(listOf(1), repository.movieRequests)
+    }
+
+    @Test
     fun pendingNewFeed_waitsForOpeningAfterFilterChange() = runTest(dispatcher) {
         val repository = FakeHomeLostFilmRepository(
             pageResults = mapOf(1 to PageState.Content(1, emptyList(), false, false)),

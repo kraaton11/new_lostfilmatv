@@ -21,12 +21,15 @@ import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+private const val RAIL_LOAD_DELAY_MS = 300L
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
@@ -37,7 +40,7 @@ class HomeViewModel @Inject constructor(
     private val preferencesStore: PlaybackPreferencesStore,
     private val homeChannelSyncManager: HomeChannelSyncManager,
     private val appUpdateCoordinator: AppUpdateCoordinator,
-    @MainDispatcher mainDispatcher: CoroutineDispatcher,
+    @MainDispatcher private val mainDispatcher: CoroutineDispatcher,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
     internal var clock: () -> Long = { System.currentTimeMillis() }
@@ -186,7 +189,7 @@ class HomeViewModel @Inject constructor(
             restartFavorites = { updateSelection ->
                 restartFavorites(updateSelection = updateSelection)
             },
-            onEndReached = { pagingCoordinator.onEndReached() },
+            onEndReached = ::onEndReached,
         )
     }
 
@@ -212,6 +215,10 @@ class HomeViewModel @Inject constructor(
         },
         restartFavorites = { updateSelection ->
             restartFavorites(updateSelection = updateSelection)
+        },
+        awaitRailSelection = {
+            // После отмены таймера следующее нажатие могло запустить новый.
+            while (railJob?.isActive == true) railJob?.join()
         },
         loadFirstPage = { loadPage(pageNumber = 1, isPagingRequest = false) },
         loadCatalogForMode = { mode ->
@@ -267,7 +274,9 @@ class HomeViewModel @Inject constructor(
 
     fun onPagingRetry() = pagingCoordinator.onPagingRetry()
 
-    fun onEndReached() = pagingCoordinator.onEndReached()
+    fun onEndReached() {
+        if (railOrigin == null) pagingCoordinator.onEndReached() else pendingPaging = true
+    }
 
     suspend fun loadReleasePreview(detailsUrl: String): HomeReleasePreview =
         previewLoader.loadReleasePreview(detailsUrl)
@@ -374,16 +383,51 @@ class HomeViewModel @Inject constructor(
     fun onContinuingChanged(continuing: Boolean) {
         if (_uiState.value.isContinuing == continuing) return
         _uiState.update { it.copy(isContinuing = continuing) }
-        if (!continuing && started) {
+        if (!continuing && started && railOrigin == null) {
             lifecycleCoordinator.loadPendingMode(_uiState.value.selectedMode)
             interactionCoordinator.continueFilteredNewFeed()
         }
     }
 
-    fun onModeSelected(mode: HomeFeedMode) {
-        viewModelScope.launch(ioDispatcher) {
-            preferencesStore.writeHomeSelectedFeedMode(mode)
+    // До остановки ввода меняется только видимая лента. Очередь загрузок остаётся целой.
+    private var railOrigin: HomeFeedMode? = null
+    private var railJob: Job? = null
+    private var pendingPaging = false
+
+    fun onRailModeSelected(mode: HomeFeedMode) {
+        if (mode !in _uiState.value.availableModes) return
+        railJob?.cancel()
+        pendingPaging = false
+        if (railOrigin == null) railOrigin = _uiState.value.selectedMode
+        showMode(mode)
+        railJob = viewModelScope.launch(mainDispatcher) {
+            delay(RAIL_LOAD_DELAY_MS)
+            if (_uiState.value.selectedMode == mode) {
+                commitMode(mode, persist = mode != railOrigin)
+            }
+            railOrigin = null
+            if (pendingPaging && _uiState.value.activeMode == mode) onEndReached()
+            pendingPaging = false
         }
+    }
+
+    fun cancelRailSelection() {
+        val origin = railOrigin ?: return
+        railJob?.cancel()
+        railOrigin = null
+        pendingPaging = false
+        showMode(origin)
+    }
+
+    fun onModeSelected(mode: HomeFeedMode) {
+        railJob?.cancel()
+        railOrigin = null
+        pendingPaging = false
+        showMode(mode)
+        commitMode(mode, persist = true)
+    }
+
+    private fun showMode(mode: HomeFeedMode) {
         _uiState.update { state ->
             if (mode == state.selectedMode || mode !in state.availableModes) {
                 state
@@ -402,6 +446,14 @@ class HomeViewModel @Inject constructor(
             }
         }
         lostFilmAdmission.reconsider()
+    }
+
+    private fun commitMode(mode: HomeFeedMode, persist: Boolean) {
+        if (persist) {
+            viewModelScope.launch(ioDispatcher) {
+                preferencesStore.writeHomeSelectedFeedMode(mode)
+            }
+        }
         if (_uiState.value.selectedMode == mode) lifecycleCoordinator.loadPendingMode(mode)
         if (mode == HomeFeedMode.AllNew) interactionCoordinator.continueFilteredNewFeed()
     }
@@ -442,7 +494,7 @@ class HomeViewModel @Inject constructor(
     }
 
     private fun shouldLoadSelection(mode: HomeFeedMode): Boolean {
-        if (!started || _uiState.value.activeMode != mode) {
+        if (!started || railOrigin != null || _uiState.value.activeMode != mode) {
             lifecycleCoordinator.deferUntilOpen(mode)
             return false
         }

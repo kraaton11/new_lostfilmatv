@@ -112,6 +112,8 @@ internal fun NavGraphBuilder.homeGraph(
                 onContinueOptionsSelected = homeViewModel::onContinueOptionsSelected,
                 onContinuingChanged = homeViewModel::onContinuingChanged,
                 onModeSelected = homeViewModel::onModeSelected,
+                onRailModeSelected = homeViewModel::onRailModeSelected,
+                cancelRailSelection = homeViewModel::cancelRailSelection,
                 onModeSortSelected = homeViewModel::onCatalogSortSelected,
                 onLatestFavoriteEpisodesSelected = homeViewModel::onLatestFavoriteEpisodesSelected,
                 onModeFilterSelected = homeViewModel::onReleaseFilterSelected,

@@ -13,6 +13,8 @@ class HomeActions(
     val onContinueOptionsSelected: (ContinueFilter, Boolean) -> Unit = { _, _ -> },
     val onContinuingChanged: (Boolean) -> Unit = {},
     val onModeSelected: (HomeFeedMode) -> Unit = {},
+    val onRailModeSelected: (HomeFeedMode) -> Unit = onModeSelected,
+    val cancelRailSelection: () -> Unit = {},
     val onOpenDetails: (String) -> Unit = {},
     val onOpenSeriesOverview: (String) -> Unit = onOpenDetails,
     val onSeriesFocus: (String?) -> Unit = {},

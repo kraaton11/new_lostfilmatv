@@ -35,6 +35,7 @@ internal class HomeLifecycleCoordinator(
     private val isAllNewLoading: () -> Boolean,
     private val refreshFavoritesIfSessionChanged: () -> Unit,
     private val restartFavorites: ((HomeUiState) -> HomeUiState) -> Unit,
+    private val awaitRailSelection: suspend () -> Unit,
     private val loadFirstPage: () -> Unit,
     private val loadCatalogForMode: (HomeFeedMode) -> Unit,
     private val loadFavorites: () -> Unit,
@@ -62,6 +63,7 @@ internal class HomeLifecycleCoordinator(
         scope.launch(mainDispatcher) {
             delay(INITIAL_PRELOAD_DELAY_MS)
             for (mode in state.availableModes) {
+                awaitRailSelection()
                 if (loadPendingMode(mode)) delay(PRELOAD_INTERVAL_MS)
             }
         }
