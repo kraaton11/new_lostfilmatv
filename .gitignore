@@ -38,3 +38,5 @@ keystore.properties
 !/scripts/tv-performance-check.sh
 !/scripts/tv_performance.py
 !/scripts/test_tv_performance.py
+!/scripts/artwork_stats.py
+!/scripts/test_artwork_stats.py

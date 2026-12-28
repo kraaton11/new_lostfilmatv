@@ -8,11 +8,15 @@ import coil3.disk.DiskCache
 import coil3.disk.directory
 import coil3.memory.MemoryCache
 import coil3.network.NetworkFetcher
-import coil3.network.okhttp.asNetworkClient
 import com.kraat.lostfilmnewtv.data.db.LostFilmDatabase
 import com.kraat.lostfilmnewtv.data.mirror.LostFilmBaseUrl
+import com.kraat.lostfilmnewtv.data.network.ArtworkCacheStrategy
+import com.kraat.lostfilmnewtv.data.network.ArtworkDiskKey
 import com.kraat.lostfilmnewtv.data.network.ArtworkNetworkClient
 import com.kraat.lostfilmnewtv.data.network.LostFilmPortraitInterceptor
+import com.kraat.lostfilmnewtv.data.network.artworkClient
+import com.kraat.lostfilmnewtv.data.network.artworkEvents
+import com.kraat.lostfilmnewtv.data.network.artworkPortrait
 import com.kraat.lostfilmnewtv.playback.PlaybackPreferencesStore
 import com.kraat.lostfilmnewtv.ui.settings.LastCrash
 import dagger.hilt.android.HiltAndroidApp
@@ -78,13 +82,16 @@ class LostFilmApplication :
 
     override fun newImageLoader(context: android.content.Context): ImageLoader =
         ImageLoader.Builder(context)
+            .artworkEvents(context)
             .components {
                 add(
                     NetworkFetcher.Factory(
-                        networkClient = { ArtworkNetworkClient(okHttpClient.get().asNetworkClient()) },
+                        networkClient = { ArtworkNetworkClient(okHttpClient.get().artworkClient()) },
+                        cacheStrategy = { ArtworkCacheStrategy },
                     ),
                 )
-                add(LostFilmPortraitInterceptor { lostFilmMirror.get() })
+                artworkPortrait(LostFilmPortraitInterceptor { lostFilmMirror.get() })
+                add(ArtworkDiskKey)
             }
             .memoryCache {
                 MemoryCache.Builder()
