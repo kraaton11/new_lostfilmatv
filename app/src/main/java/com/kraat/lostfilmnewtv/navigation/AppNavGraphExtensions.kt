@@ -2,6 +2,9 @@ package com.kraat.lostfilmnewtv.navigation
 
 import android.content.Context
 import android.net.Uri
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -45,6 +48,7 @@ import com.kraat.lostfilmnewtv.updates.AppUpdateRefreshResult
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
+private const val SETTINGS_ENTER_DURATION_MS = 150
 private const val HOME_FAVORITE_CHANGED_DETAILS_URL_KEY = "home.favorite_changed_details_url"
 private const val HOME_FAVORITE_CHANGED_STATE_KEY = "home.favorite_changed_state"
 
@@ -56,7 +60,17 @@ internal fun NavGraphBuilder.homeGraph(
     isAuthenticated: Boolean,
 ) {
     // ── Home ──────────────────────────────────────────────────────────────
-    composable(AppDestination.Home.route) { backStackEntry ->
+    composable(
+        route = AppDestination.Home.route,
+        exitTransition = {
+            if (targetState.destination.route == AppDestination.Settings.route) {
+                fadeOut(tween(SETTINGS_ENTER_DURATION_MS))
+            } else {
+                null
+            }
+        },
+        popExitTransition = { null },
+    ) { backStackEntry ->
         val homeViewModel: HomeViewModel = hiltViewModel()
         val state by homeViewModel.uiState.collectAsStateWithLifecycle()
         val savedAppUpdate by homeViewModel.savedAppUpdate.collectAsStateWithLifecycle()
@@ -401,6 +415,14 @@ internal fun NavGraphBuilder.settingsGraph(
     // ── Settings ──────────────────────────────────────────────────────────
     composable(
         route = AppDestination.Settings.route,
+        enterTransition = {
+            if (initialState.destination.route == AppDestination.Home.route) {
+                fadeIn(tween(SETTINGS_ENTER_DURATION_MS))
+            } else {
+                null
+            }
+        },
+        popEnterTransition = { null },
         arguments = listOf(
             navArgument("section") {
                 type = NavType.StringType
