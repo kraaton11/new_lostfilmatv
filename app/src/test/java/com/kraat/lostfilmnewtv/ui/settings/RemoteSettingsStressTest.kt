@@ -2,8 +2,11 @@ package com.kraat.lostfilmnewtv.ui.settings
 
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
@@ -243,6 +246,46 @@ class RemoteSettingsStressTest {
         focused(SettingsSection.PLAYBACK.tag)
         holdKey(KeyEvent.KEYCODE_DPAD_CENTER, repeats = 5)
         focused("settings-quality-1080")
+    }
+
+    @Test
+    fun upAtPlaybackIsConsumedBeforeImmediateDown() {
+        checkBoundary(SettingsSection.PLAYBACK, SettingsSection.TORRSERVE)
+    }
+
+    @Test
+    fun downAtAboutIsConsumedBeforeImmediateUp() {
+        checkBoundary(SettingsSection.ABOUT, SettingsSection.UPDATES)
+    }
+
+    private fun checkBoundary(start: SettingsSection, expected: SettingsSection) {
+        val atTop = start == SettingsSection.PLAYBACK
+        val outward = if (atTop) KeyEvent.KEYCODE_DPAD_UP else KeyEvent.KEYCODE_DPAD_DOWN
+        val escaped = mutableListOf<Int>()
+        rule.setContent {
+            LostFilmTheme {
+                Box(
+                    Modifier.onKeyEvent {
+                        if (it.nativeKeyEvent.keyCode == outward) {
+                            escaped.add(it.nativeKeyEvent.action)
+                        }
+                        false
+                    },
+                ) {
+                    SettingsScreen(SettingsUiState(currentSection = start), actions())
+                }
+            }
+        }
+        focused(start.tag)
+        rule.runOnIdle {
+            val now = android.os.SystemClock.uptimeMillis()
+            rule.activity.dispatchKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_DOWN, outward, 0))
+            rule.activity.dispatchKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_DOWN, outward, 1))
+            rule.activity.dispatchKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_UP, outward, 0))
+            dispatch(if (atTop) KeyEvent.KEYCODE_DPAD_DOWN else KeyEvent.KEYCODE_DPAD_UP)
+        }
+        focused(expected.tag)
+        assertEquals(emptyList<Int>(), escaped)
     }
 
     @Test

@@ -46,6 +46,9 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -717,6 +720,14 @@ private fun SettingsSectionRail(
                     },
                     modifier = Modifier
                         .focusRequester(focusRequesterForSection(section))
+                        .onPreviewKeyEvent { event ->
+                            // На границе не запускаем общий поиск фокуса, в том числе при удержании.
+                            when (event.key) {
+                                Key.DirectionUp -> index == 0
+                                Key.DirectionDown -> index == sections.lastIndex
+                                else -> false
+                            }
+                        }
                         .openSectionOnConfirm(onLeft = { pendingEntry.value = null }) {
                             if (section == selectedSection) {
                                 contentRequesterForSection(section).requestFocus()
