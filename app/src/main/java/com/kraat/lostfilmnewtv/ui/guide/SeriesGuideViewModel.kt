@@ -3,6 +3,8 @@ package com.kraat.lostfilmnewtv.ui.guide
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.kraat.lostfilmnewtv.data.model.SPECIAL_EPISODES_SEASON_NUMBER
+import com.kraat.lostfilmnewtv.data.model.SeriesGuideSeason
 import com.kraat.lostfilmnewtv.data.repository.LostFilmRepository
 import com.kraat.lostfilmnewtv.data.repository.SeriesGuideResult
 import com.kraat.lostfilmnewtv.di.IoDispatcher
@@ -83,17 +85,25 @@ class SeriesGuideViewModel @Inject constructor(
                 is SeriesGuideResult.Success -> {
                     if (loadRequestToken != requestToken) return@launch
                     val guide = result.guide
+                    val seasons = guide.seasons
+                        .sortedWith(
+                            compareBy<SeriesGuideSeason> { it.seasonNumber == SPECIAL_EPISODES_SEASON_NUMBER }
+                                .thenBy { it.seasonNumber },
+                        )
+                        .map { season ->
+                            season.copy(episodes = season.episodes.sortedBy { it.episodeNumber })
+                        }
                     val path = releasePath(guide.selectedEpisodeDetailsUrl ?: detailsUrl)
-                    val current = guide.seasons.firstNotNullOfOrNull { season ->
+                    val current = seasons.firstNotNullOfOrNull { season ->
                         season.episodes.firstOrNull { releasePath(it.detailsUrl) == path }
                     }
-                    val index = guide.seasons.indexOfFirst {
+                    val index = seasons.indexOfFirst {
                         it.seasonNumber == current?.seasonNumber
                     }
                     _uiState.value = SeriesGuideUiState(
                         title = guide.seriesTitleRu,
                         posterUrl = guide.posterUrl,
-                        seasons = guide.seasons,
+                        seasons = seasons,
                         selectedSeasonIndex = index.coerceAtLeast(0),
                         selectedEpisodeDetailsUrl = current?.detailsUrl,
                     )
