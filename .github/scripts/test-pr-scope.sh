@@ -13,6 +13,13 @@ check() {
 }
 
 check docs README.md docs/guide.md DEVELOPMENT.md AGENTS.md
+check docs README.md docs/screenshots/home.png docs/screenshots/series-catalog.png
+check docs docs/screenshots/settings.png
+check tests docs/screenshots/home.png app/src/test/java/HomeTest.kt
+check full app/src/main/java/App.kt docs/screenshots/home.png
+check full docs/screenshots/home.png app/src/main/res/drawable/home.png
+check full docs/icons/lf_icon.png
+check full docs/screenshots/script.sh
 check tests app/src/test/resources/example.html docs/guide.md
 check tests app/src/androidTest/java/FocusTest.kt
 check full app/src/test/java/Test.kt app/src/main/java/App.kt
