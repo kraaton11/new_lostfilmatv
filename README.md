@@ -48,9 +48,9 @@ Android TV приложение для просмотра новых релиз�
 |---|---|
 | ![Гид по сериям](docs/screenshots/guide.png) | ![Экран расписания релизов](docs/screenshots/schedule.png) |
 
-| Настройки | QR-авторизация |
+| Выбор темы | Вход на ТВ |
 |---|---|
-| ![Экран настроек](docs/screenshots/settings.png) | ![Экран QR-авторизации](docs/screenshots/auth.png) |
+| ![Выбор темы в настройках](docs/screenshots/settings.png) | ![Вход в LostFilm на телевизоре](docs/screenshots/auth.png) |
 
 ## Требования
 
