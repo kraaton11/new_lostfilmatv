@@ -15,6 +15,10 @@ check() {
 check docs README.md docs/guide.md DEVELOPMENT.md AGENTS.md
 check docs README.md docs/screenshots/home.png docs/screenshots/series-catalog.png
 check docs docs/screenshots/settings.png
+check docs .github/scripts/pr-scope.sh .github/scripts/test-pr-scope.sh DEVELOPMENT.md
+check tests .github/scripts/pr-scope.sh app/src/androidTest/java/FocusTest.kt
+check full .github/scripts/pr-scope.sh app/src/main/java/App.kt
+check full .github/scripts/test-pr-scope.sh .github/scripts/release-smoke.sh
 check tests docs/screenshots/home.png app/src/test/java/HomeTest.kt
 check full app/src/main/java/App.kt docs/screenshots/home.png
 check full docs/screenshots/home.png app/src/main/res/drawable/home.png
