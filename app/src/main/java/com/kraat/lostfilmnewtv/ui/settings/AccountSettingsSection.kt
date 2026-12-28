@@ -47,7 +47,7 @@ internal fun AccountSettingsSection(
                     )
                     .focusProperties {
                         left = railRequester
-                        up = FocusRequester.Cancel
+                        up = railRequester
                         down = FocusRequester.Default
                     },
             )

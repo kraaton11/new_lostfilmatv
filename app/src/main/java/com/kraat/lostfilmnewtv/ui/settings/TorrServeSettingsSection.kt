@@ -48,6 +48,7 @@ internal val SettingsUiState.showSpeedTest: Boolean
 
 @Composable
 internal fun TorrServeSettingsSection(
+    rowFocus: SettingsRowFocus,
     state: SettingsUiState,
     actions: SettingsActions,
     expanded: Boolean,
@@ -57,6 +58,7 @@ internal fun TorrServeSettingsSection(
     onActionFocused: (SettingsFocusTarget) -> Unit,
 ) {
     val form = ServerForm(
+        rowFocus,
         state,
         actions,
         expanded,
@@ -75,6 +77,7 @@ internal fun TorrServeSettingsSection(
 }
 
 private class ServerForm(
+    val rowFocus: SettingsRowFocus,
     val state: SettingsUiState,
     val actions: SettingsActions,
     val expanded: Boolean,
@@ -110,8 +113,8 @@ private class ServerForm(
         next: SettingsFocusTarget?,
     ) = focusRequester(requester(target)).focusProperties {
         left = railRequester
-        up = previous?.let(::requester) ?: FocusRequester.Cancel
-        down = next?.let(::requester) ?: FocusRequester.Cancel
+        up = previous?.let { requester(rowFocus.resolve(it)) } ?: railRequester
+        down = next?.let { requester(rowFocus.resolve(it)) } ?: FocusRequester.Cancel
     }
 
     fun Modifier.field(
@@ -121,8 +124,8 @@ private class ServerForm(
     ) = focusRequester(requester(target)).onPreviewKeyEvent { event ->
         if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
         when (event.key) {
-            Key.DirectionUp -> requester(previous).requestFocus()
-            Key.DirectionDown -> requester(next).requestFocus()
+            Key.DirectionUp -> requester(rowFocus.resolve(previous)).requestFocus()
+            Key.DirectionDown -> requester(rowFocus.resolve(next)).requestFocus()
             else -> false
         }
     }
@@ -229,13 +232,8 @@ private fun ServerForm.Credentials(
     toggle: () -> Unit,
 ) {
     var focusLogin by remember { mutableStateOf(false) }
-    val received = state.phoneAddressSection == SettingsSection.TORRSERVE &&
-        state.phoneAddressInput == PhoneAddressInput.Received
-    LaunchedEffect(received, focusLogin) {
-        if (received) {
-            requestFocusWhenReady(requester(save))
-            actions.onClosePhoneAddressInput()
-        } else if (focusLogin && credentials) {
+    LaunchedEffect(focusLogin) {
+        if (focusLogin && credentials) {
             requestFocusWhenReady(requester(login))
         }
         focusLogin = false
@@ -367,7 +365,6 @@ private fun ServerForm.ServerOptions() {
     if (state.isTorrServeClientAvailable == false && !state.isTorrServeConnected) {
         SettingsOverviewValue(stringResource(R.string.settings_torrserve_client_unavailable_value))
     }
-    PlaybackReadiness()
     SettingsRowButton(
         stringResource(R.string.settings_reset_server),
         "",

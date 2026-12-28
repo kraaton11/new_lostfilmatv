@@ -6,9 +6,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -95,6 +97,116 @@ class RemoteSettingsTest {
             press(Key.DirectionDown)
         }
         focused(tag)
+    }
+
+    @Test
+    fun authReturnRestoresAccountAction() {
+        val restoration = StateRestorationTester(rule)
+        val signedIn = mutableStateOf(false)
+        restoration.setContent {
+            LostFilmTheme {
+                SettingsScreen(
+                    SettingsUiState(currentSection = SettingsSection.SOURCE),
+                    SettingsActions(
+                        onAuthClick = { signedIn.value = true },
+                        onQualitySelected = {},
+                        onChannelModeSelected = {},
+                        onUpdateModeSelected = {},
+                        onCheckForUpdatesClick = {},
+                        onInstallUpdateClick = {},
+                    ),
+                    isAuthenticated = signedIn.value,
+                )
+            }
+        }
+        press(Key.DirectionRight)
+        focused("settings-account-auth-action")
+        press(Key.DirectionCenter)
+        rule.runOnIdle { check(signedIn.value) }
+        restoration.emulateSavedInstanceStateRestore()
+        focused("settings-account-auth-action")
+    }
+
+    @Test
+    fun collapsingCredentialsKeepsConfigureVisibleWithDrafts() {
+        enter(SettingsSection.TORRSERVE)
+        rule.runOnIdle {
+            state.value = state.value.copy(
+                torrServeBaseUrl = "http://example.test",
+                hasUnsavedTorrServeChanges = true,
+                lostFilmHost = "mirror.test",
+            )
+        }
+        downTo("settings-torrserve-configure")
+        press(Key.DirectionCenter)
+        focused("settings-torrserve-login")
+        press(Key.DirectionUp)
+        press(Key.DirectionCenter)
+        focused("settings-torrserve-configure")
+        rule.onNodeWithTag("settings-torrserve-login").assertDoesNotExist()
+        press(Key.DirectionLeft)
+        press(Key.DirectionDown)
+        focused(SettingsSection.SOURCE.tag)
+        press(Key.DirectionUp)
+        press(Key.DirectionRight)
+        focused("settings-torrserve-configure")
+        rule.onNodeWithText("http://example.test").assertIsDisplayed()
+    }
+
+    @Test
+    fun interfaceScrollReturnsBeforeEnteringContent() {
+        enter(SettingsSection.INTERFACE)
+        val title = rule.onNodeWithTag("settings-panel-title")
+        val initialTop = title.getUnclippedBoundsInRoot().top
+        downTo("settings-channel-picker")
+        press(Key.DirectionLeft)
+        val savedTop = title.getUnclippedBoundsInRoot().top
+        check(savedTop < initialTop)
+        press(Key.DirectionDown)
+        focused(SettingsSection.UPDATES.tag)
+        assertEquals(initialTop, title.getUnclippedBoundsInRoot().top)
+        press(Key.DirectionDown)
+        focused(SettingsSection.ABOUT.tag)
+        press(Key.DirectionUp)
+        press(Key.DirectionUp)
+        focused(SettingsSection.INTERFACE.tag)
+        rule.onNodeWithTag("settings-channel-picker").assertIsDisplayed()
+        assertEquals(savedTop, title.getUnclippedBoundsInRoot().top)
+        press(Key.DirectionRight)
+        focused("settings-channel-picker")
+        assertEquals(savedTop, title.getUnclippedBoundsInRoot().top)
+    }
+
+    @Test
+    fun serverResetRemainsReachableAfterSectionHeightChanges() {
+        enter(SettingsSection.TORRSERVE)
+        downTo("settings-torrserve-reset")
+        press(Key.DirectionLeft)
+        press(Key.DirectionUp)
+        focused(SettingsSection.PLAYBACK.tag)
+        rule.runOnIdle {
+            state.value = state.value.copy(
+                showMatrixCredentials = false,
+                isTorrServeConnected = false,
+            )
+        }
+        press(Key.DirectionDown)
+        press(Key.DirectionRight)
+        focused("settings-torrserve-reset")
+    }
+
+    @Test
+    fun disabledFavoritesViewUsesAvailableRowOnReturn() {
+        enter(SettingsSection.INTERFACE)
+        downTo("settings-home-favorites-view")
+        press(Key.DirectionLeft)
+        press(Key.DirectionUp)
+        focused(SettingsSection.SOURCE.tag)
+        rule.runOnIdle { state.value = state.value.copy(isHomeFavoritesRailEnabled = false) }
+        focused(SettingsSection.SOURCE.tag)
+        press(Key.DirectionDown)
+        press(Key.DirectionRight)
+        focused("settings-home-favorites-toggle")
     }
 
     @Test
@@ -264,11 +376,11 @@ class RemoteSettingsTest {
     }
 
     @Test
-    fun missingSpeedReturnsToServerCheck() {
+    fun missingSpeedReturnsToHistory() {
         enter(SettingsSection.TORRSERVE)
         downTo(speed)
         rule.runOnIdle { state.value = state.value.copy(isTorrServeConnected = false) }
-        focused(server)
+        focused("settings-save-torrents")
     }
 
     @Test
@@ -279,7 +391,7 @@ class RemoteSettingsTest {
         rule.runOnIdle { state.value = state.value.copy(isTorrServeConnected = false) }
         focused(SettingsSection.TORRSERVE.tag)
         press(Key.DirectionCenter)
-        focused(server)
+        focused("settings-save-torrents")
     }
 
     @Test
@@ -374,5 +486,126 @@ class RemoteSettingsTest {
         focused(SettingsSection.TORRSERVE.tag)
         press(Key.DirectionRight)
         focused("settings-torrserve-login")
+    }
+
+    @Test
+    fun serverActionsRememberColumn() {
+        enter(SettingsSection.TORRSERVE)
+        for (target in listOf(server, "settings-torrserve-search")) {
+            press(Key.DirectionRight)
+            focused(target)
+            press(Key.DirectionDown)
+            press(Key.DirectionUp)
+            focused(target)
+        }
+    }
+
+    @Test
+    fun horizontalHintsIncludeServerActions() {
+        enter(SettingsSection.TORRSERVE)
+        rule.onNodeWithText("← →").assertIsDisplayed()
+    }
+
+    @Test
+    fun serverCancelFromEitherSide() {
+        enter(SettingsSection.TORRSERVE)
+        downTo("settings-torrserve-save")
+        press(Key.DirectionRight)
+        for (direction in listOf(Key.DirectionDown, Key.DirectionUp)) {
+            press(direction)
+            press(if (direction == Key.DirectionDown) Key.DirectionUp else Key.DirectionDown)
+            focused("settings-server-cancel")
+        }
+    }
+
+    @Test
+    fun mirrorCancelFromEitherSide() {
+        enter(SettingsSection.SOURCE)
+        downTo("settings-custom-mirror")
+        press(Key.DirectionCenter)
+        press(Key.DirectionDown)
+        press(Key.DirectionRight)
+        press(Key.DirectionDown)
+        press(Key.DirectionUp)
+        focused("settings-mirror-cancel")
+        press(Key.DirectionUp)
+        press(Key.DirectionDown)
+        focused("settings-mirror-cancel")
+    }
+
+    @Test
+    fun serverTopReturnsToRail() {
+        enter(SettingsSection.TORRSERVE)
+        press(Key.DirectionRight)
+        press(Key.DirectionUp)
+        focused(SettingsSection.TORRSERVE.tag)
+    }
+
+    @Test
+    fun accountTopReturnsToRail() {
+        enter(SettingsSection.SOURCE)
+        press(Key.DirectionUp)
+        focused(SettingsSection.SOURCE.tag)
+    }
+
+    @Test
+    fun latePhoneResultKeepsRailFocus() {
+        enter(SettingsSection.TORRSERVE)
+        press(Key.DirectionLeft)
+        rule.runOnIdle {
+            state.value = state.value.copy(phoneAddressInput = PhoneAddressInput.Received)
+        }
+        focused(SettingsSection.TORRSERVE.tag)
+    }
+
+    @Test
+    fun disabledSyncAndNewSpeedKeepNearestFocus() {
+        enter(SettingsSection.PLAYBACK)
+        downTo("settings-sync-position")
+        rule.runOnIdle { state.value = state.value.copy(rememberPosition = false) }
+        focused("settings-remember-position")
+        press(Key.DirectionLeft)
+        press(Key.DirectionDown)
+        press(Key.DirectionRight)
+        rule.runOnIdle { state.value = state.value.copy(isTorrServeConnected = false) }
+        downTo("settings-torrserve-reset")
+        rule.runOnIdle { state.value = state.value.copy(isTorrServeConnected = true) }
+        focused("settings-torrserve-reset")
+        press(Key.DirectionUp)
+        focused(speed)
+    }
+
+    @Test
+    fun collapsedMirrorStopsAtCustomButton() {
+        enter(SettingsSection.SOURCE)
+        downTo("settings-custom-mirror")
+        press(Key.DirectionDown)
+        focused("settings-custom-mirror")
+    }
+
+    @Test
+    fun phoneDialogMovesToSaveOnlyOnReceipt() {
+        enter(SettingsSection.TORRSERVE)
+        rule.runOnIdle {
+            state.value = state.value.copy(phoneAddressInput = PhoneAddressInput.Starting)
+        }
+        focused("settings-phone-address-close")
+        rule.runOnIdle {
+            state.value = state.value.copy(phoneAddressInput = PhoneAddressInput.Received)
+        }
+        focused("settings-torrserve-save")
+    }
+
+    @Test
+    fun lateMirrorResultKeepsRailFocus() {
+        enter(SettingsSection.SOURCE)
+        press(Key.DirectionLeft)
+        rule.runOnIdle {
+            state.value = state.value.copy(
+                phoneAddressSection = SettingsSection.SOURCE,
+                phoneAddressInput = PhoneAddressInput.Received,
+            )
+        }
+        focused(SettingsSection.SOURCE.tag)
     }
 }

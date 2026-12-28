@@ -1,5 +1,6 @@
 package com.kraat.lostfilmnewtv.ui.settings
 
+import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.input.key.Key
@@ -47,9 +48,11 @@ class RemoteSettingsStressTest {
             .config.getOrElse(SemanticsProperties.TestTag) { "" }
 
     private fun actions(
+        onNavigateBack: () -> Unit = {},
         onCheckForUpdatesClick: () -> Unit = {},
         onToggleAutoNext: () -> Unit = {},
     ) = SettingsActions(
+        onNavigateBack = onNavigateBack,
         onQualitySelected = {},
         onUpdateModeSelected = {},
         onChannelModeSelected = {},
@@ -96,7 +99,7 @@ class RemoteSettingsStressTest {
             press(Key.DirectionDown)
             rule.onNode(isFocused()).assertIsDisplayed()
         }
-        assertEquals("settings-clear-position", focusedTag())
+        assertEquals("settings-readiness", focusedTag())
         repeat(40) {
             press(Key.DirectionUp)
             rule.onNode(isFocused()).assertIsDisplayed()
@@ -115,7 +118,7 @@ class RemoteSettingsStressTest {
         focused("settings-watched-marking")
         press(Key.DirectionDown)
         focused("settings-auto-next")
-        holdKey(android.view.KeyEvent.KEYCODE_DPAD_CENTER, repeats = 5)
+        holdKey(KeyEvent.KEYCODE_DPAD_CENTER, repeats = 5)
         rule.runOnIdle { assertEquals(1, toggles) }
         focused("settings-auto-next")
     }
@@ -132,7 +135,7 @@ class RemoteSettingsStressTest {
         focused("settings-update-mode-manual")
         press(Key.DirectionDown)
         focused("settings-action-check-updates")
-        holdKey(android.view.KeyEvent.KEYCODE_DPAD_CENTER, repeats = 5)
+        holdKey(KeyEvent.KEYCODE_DPAD_CENTER, repeats = 5)
         rule.runOnIdle { assertEquals(1, checks) }
         focused("settings-action-check-updates")
     }
@@ -141,10 +144,10 @@ class RemoteSettingsStressTest {
         val start = android.os.SystemClock.uptimeMillis()
         rule.runOnIdle {
             rule.activity.dispatchKeyEvent(
-                android.view.KeyEvent(
+                KeyEvent(
                     start,
                     start,
-                    android.view.KeyEvent.ACTION_DOWN,
+                    KeyEvent.ACTION_DOWN,
                     code,
                     0,
                 ),
@@ -154,10 +157,10 @@ class RemoteSettingsStressTest {
         repeat(repeats) { index ->
             rule.runOnIdle {
                 rule.activity.dispatchKeyEvent(
-                    android.view.KeyEvent(
+                    KeyEvent(
                         start,
                         start + 500 + index * 50L,
-                        android.view.KeyEvent.ACTION_DOWN,
+                        KeyEvent.ACTION_DOWN,
                         code,
                         index + 1,
                     ),
@@ -167,15 +170,144 @@ class RemoteSettingsStressTest {
         }
         rule.runOnIdle {
             rule.activity.dispatchKeyEvent(
-                android.view.KeyEvent(
+                KeyEvent(
                     start,
                     start + 500 + repeats * 50L,
-                    android.view.KeyEvent.ACTION_UP,
+                    KeyEvent.ACTION_UP,
                     code,
                     0,
                 ),
             )
         }
         rule.waitForIdle()
+    }
+
+    private fun dispatch(code: Int) {
+        rule.activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, code))
+        rule.activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, code))
+    }
+
+    private fun burst(vararg codes: Int) {
+        rule.runOnIdle { codes.forEach(::dispatch) }
+    }
+
+    @Test
+    fun downRightBeforeRecomposition() {
+        setScreen()
+        focused(SettingsSection.PLAYBACK.tag)
+        burst(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT)
+        focused("settings-torrserve-phone-address")
+    }
+
+    @Test
+    fun downCenterBeforeRecomposition() {
+        setScreen()
+        focused(SettingsSection.PLAYBACK.tag)
+        burst(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_CENTER)
+        focused("settings-torrserve-phone-address")
+    }
+
+    @Test
+    fun changedSectionCancelsPendingEntry() {
+        setScreen()
+        focused(SettingsSection.PLAYBACK.tag)
+        burst(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_DOWN)
+        focused(SettingsSection.SOURCE.tag)
+        burst(KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_CENTER)
+        focused("settings-account-auth-action")
+    }
+
+    @Test
+    fun reverseDuringScrollAndReenter() {
+        setScreen()
+        focused(SettingsSection.PLAYBACK.tag)
+        burst(
+            KeyEvent.KEYCODE_DPAD_RIGHT,
+            *IntArray(9) { KeyEvent.KEYCODE_DPAD_DOWN },
+            KeyEvent.KEYCODE_DPAD_UP,
+        )
+        focused("settings-clear-position")
+        burst(KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT)
+        focused("settings-clear-position")
+    }
+
+    @Test
+    fun releaseFromHomeDoesNotEnterContent() {
+        setScreen()
+        focused(SettingsSection.PLAYBACK.tag)
+        rule.runOnIdle {
+            rule.activity.dispatchKeyEvent(
+                KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DPAD_CENTER),
+            )
+        }
+        focused(SettingsSection.PLAYBACK.tag)
+        holdKey(KeyEvent.KEYCODE_DPAD_CENTER, repeats = 5)
+        focused("settings-quality-1080")
+    }
+
+    @Test
+    fun heldArrowsStopAtRailBoundaries() {
+        setScreen()
+        focused(SettingsSection.PLAYBACK.tag)
+        holdKey(KeyEvent.KEYCODE_DPAD_DOWN, repeats = 8)
+        focused(SettingsSection.ABOUT.tag)
+        holdKey(KeyEvent.KEYCODE_DPAD_UP, repeats = 8)
+        focused(SettingsSection.PLAYBACK.tag)
+    }
+
+    @Test
+    fun centerDownBeforeSectionChangeAndUpAfter() {
+        setScreen()
+        focused(SettingsSection.PLAYBACK.tag)
+        rule.runOnIdle {
+            dispatch(KeyEvent.KEYCODE_DPAD_DOWN)
+            rule.activity.dispatchKeyEvent(
+                KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_CENTER),
+            )
+        }
+        focused(SettingsSection.TORRSERVE.tag)
+        rule.runOnIdle {
+            rule.activity.dispatchKeyEvent(
+                KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DPAD_CENTER),
+            )
+        }
+        focused("settings-torrserve-phone-address")
+    }
+
+    @Test
+    fun horizontalRoundTripBeforeRecomposition() {
+        state.value = SettingsUiState(currentSection = SettingsSection.TORRSERVE)
+        setScreen()
+        focused(SettingsSection.TORRSERVE.tag)
+        burst(
+            KeyEvent.KEYCODE_DPAD_RIGHT,
+            KeyEvent.KEYCODE_DPAD_RIGHT,
+            KeyEvent.KEYCODE_DPAD_RIGHT,
+            KeyEvent.KEYCODE_DPAD_DOWN,
+            KeyEvent.KEYCODE_DPAD_UP,
+        )
+        focused("settings-torrserve-search")
+    }
+
+    @Test
+    fun leftCancelsEntryBeforePanelAppears() {
+        setScreen()
+        focused(SettingsSection.PLAYBACK.tag)
+        burst(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_LEFT)
+        focused(SettingsSection.TORRSERVE.tag)
+    }
+
+    @Test
+    fun backCancelsEntryBeforePanelAppears() {
+        var exits = 0
+        setScreen(actions(onNavigateBack = { exits++ }))
+        focused(SettingsSection.PLAYBACK.tag)
+        rule.runOnIdle {
+            dispatch(KeyEvent.KEYCODE_DPAD_DOWN)
+            dispatch(KeyEvent.KEYCODE_DPAD_CENTER)
+            rule.activity.onBackPressedDispatcher.onBackPressed()
+        }
+        assertEquals(0, exits)
+        focused(SettingsSection.TORRSERVE.tag)
     }
 }

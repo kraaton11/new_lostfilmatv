@@ -39,8 +39,7 @@ internal fun LostFilmServerSettingsSection(
     onExpand: (Boolean) -> Unit,
     appliedLostFilmHost: String,
     onStartPhoneAddressInput: () -> Unit,
-    focusSaveAfterPhoneInput: Boolean,
-    onPhoneAddressHandled: () -> Unit,
+    rowFocus: SettingsRowFocus,
     railRequester: FocusRequester,
     lostFilmHost: String,
     lostFilmHostStatusText: String?,
@@ -63,6 +62,9 @@ internal fun LostFilmServerSettingsSection(
     val fieldRequester = contentRequesters.getValue(field.toTag())
     val phoneTarget = SettingsFocusTarget.LostFilmPhoneAddress
     val saveRequester = contentRequesters.getValue(SettingsFocusTarget.LostFilmHostSave.toTag())
+    fun lastSaveAction() = contentRequesters.getValue(
+        rowFocus.resolve(SettingsFocusTarget.LostFilmHostSave).toTag(),
+    )
     val saveVisibility = remember { BringIntoViewRequester() }
     var saveFocused by remember { mutableStateOf(false) }
     LaunchedEffect(saveFocused, lostFilmHostStatusText) {
@@ -72,13 +74,6 @@ internal fun LostFilmServerSettingsSection(
         if (expanded && focusField) {
             requestFocusWhenReady(fieldRequester)
             focusField = false
-        }
-    }
-    LaunchedEffect(focusSaveAfterPhoneInput, expanded) {
-        if (focusSaveAfterPhoneInput && expanded) {
-            saveVisibility.bringIntoView()
-            requestFocusWhenReady(saveRequester)
-            onPhoneAddressHandled()
         }
     }
     SettingsOptionsSection {
@@ -160,7 +155,7 @@ internal fun LostFilmServerSettingsSection(
                     .focusRequester(
                         contentRequesters.getValue(SettingsFocusTarget.LostFilmHost.toTag()),
                     )
-                    .fieldArrows(contentRequesters.getValue(phoneTarget.toTag()), saveRequester),
+                    .fieldArrows(contentRequesters.getValue(phoneTarget.toTag()), ::lastSaveAction),
             )
             if (lostFilmHost != appliedLostFilmHost &&
                 (normalizeLostFilmHost(lostFilmHost) ?: lostFilmHost.trim()) != appliedLostFilmHost
@@ -214,7 +209,7 @@ internal fun LostFilmServerSettingsSection(
                     contentRequesters.getValue(SettingsFocusTarget.LostFilmHostReset.toTag()),
                 ).focusProperties {
                     left = railRequester
-                    up = saveRequester
+                    up = lastSaveAction()
                     down = FocusRequester.Cancel
                 },
             )
@@ -264,12 +259,12 @@ private fun MirrorCheck(
     )
 }
 
-private fun Modifier.fieldArrows(up: FocusRequester, down: FocusRequester) =
+private fun Modifier.fieldArrows(up: FocusRequester, down: () -> FocusRequester) =
     onPreviewKeyEvent { event ->
         if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
         when (event.key) {
             Key.DirectionUp -> up.requestFocus()
-            Key.DirectionDown -> down.requestFocus()
+            Key.DirectionDown -> down().requestFocus()
             else -> false
         }
     }

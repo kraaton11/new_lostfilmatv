@@ -99,7 +99,9 @@ fun SettingsScreen(
                 AndroidTvChannelMode.DISABLED,
             )
         }
-    val contentScrollState = rememberScrollState()
+    val contentScrollStates = remember {
+        visibleSections.associateWith { ScrollState(0) }
+    }
     val railRequesters = remember(visibleSections) {
         visibleSections.associateWith { FocusRequester() }
     }
@@ -132,6 +134,7 @@ fun SettingsScreen(
             put(SettingsFocusTarget.RememberPosition.toTag(), FocusRequester())
             put(SettingsFocusTarget.SyncPosition.toTag(), FocusRequester())
             put(SettingsFocusTarget.ClearPosition.toTag(), FocusRequester())
+            put(SettingsFocusTarget.Readiness.toTag(), FocusRequester())
             put(SettingsFocusTarget.SaveTorrents.toTag(), FocusRequester())
             put(SettingsFocusTarget.MatrixSpeed.toTag(), FocusRequester())
             put(SettingsFocusTarget.TorrServeSearch.toTag(), FocusRequester())
@@ -162,6 +165,7 @@ fun SettingsScreen(
         mutableStateOf(emptyMap<String, SettingsFocusTarget>())
     }
 
+    val rowFocus = remember { SettingsRowFocus() }
     var activeAction by remember { mutableStateOf<SettingsFocusTarget?>(null) }
     val replacement = activeAction?.replacement(state, torrServeExpanded)
     val restoring by rememberUpdatedState(replacement != null)
@@ -172,9 +176,6 @@ fun SettingsScreen(
         }
     }
 
-    LaunchedEffect(selectedSection) {
-        contentScrollState.scrollTo(0)
-    }
     LaunchedEffect(state.currentSection) {
         if (!initialFocusRequested || selectedSectionName != state.currentSection.name) {
             selectedSectionName = state.currentSection.name
@@ -194,23 +195,27 @@ fun SettingsScreen(
     }
     var phoneDialogWasOpen by remember { mutableStateOf(false) }
     LaunchedEffect(state.phoneAddressInput, state.phoneAddressSection, selectedSection) {
-        when {
-            showPhoneDialog -> phoneDialogWasOpen = true
-            state.phoneAddressInput == PhoneAddressInput.Received -> {
-                phoneDialogWasOpen = false
-                if (state.phoneAddressSection == SettingsSection.SOURCE) mirrorExpanded = true
+        val returning = phoneDialogWasOpen
+        phoneDialogWasOpen = showPhoneDialog
+        val received = state.phoneAddressInput == PhoneAddressInput.Received
+        if (!showPhoneDialog && (returning || received)) {
+            val mirror = state.phoneAddressSection == SettingsSection.SOURCE
+            val opener = if (mirror) {
+                SettingsFocusTarget.LostFilmPhoneAddress
+            } else {
+                SettingsFocusTarget.TorrServePhoneAddress
             }
-            phoneDialogWasOpen -> {
-                phoneDialogWasOpen = false
-                if (selectedSection == state.phoneAddressSection) {
-                    val target = if (state.phoneAddressSection == SettingsSection.SOURCE) {
-                        SettingsFocusTarget.LostFilmPhoneAddress
-                    } else {
-                        SettingsFocusTarget.TorrServePhoneAddress
-                    }
-                    requestFocusWhenReady(contentRequesters.getValue(target.toTag()))
+            val target = when {
+                !received -> opener
+                mirror -> SettingsFocusTarget.LostFilmHostSave
+                else -> SettingsFocusTarget.TorrServeSave
+            }
+            if (selectedSection == state.phoneAddressSection && activeAction == opener) {
+                requestFocusWhenReady(contentRequesters.getValue(target.toTag())) {
+                    activeAction == opener
                 }
             }
+            if (received) actions.onClosePhoneAddressInput()
         }
     }
     if (showPhoneDialog) {
@@ -326,9 +331,10 @@ fun SettingsScreen(
                     .focusGroup()
                     .padding(horizontal = 16.dp, vertical = 12.dp),
             ) {
-                SettingsContentColumn(contentScrollState) {
+                SettingsContentColumn(contentScrollStates.getValue(selectedSection)) {
                     SettingsPanelTitle(selectedSection)
                     val rememberAction: (SettingsFocusTarget) -> Unit = { target ->
+                        rowFocus.record(target)
                         activeAction = target
                         rememberedActionBySection =
                             rememberedActionBySection + (selectedSection.name to target)
@@ -336,6 +342,7 @@ fun SettingsScreen(
                     when (selectedSection) {
                         SettingsSection.PLAYBACK -> {
                             PlaybackSettingsSection(
+                                rowFocus = rowFocus,
                                 autoNext = state.autoNext,
                                 rememberPosition = state.rememberPosition,
                                 syncPosition = state.syncPosition,
@@ -354,6 +361,7 @@ fun SettingsScreen(
                         }
                         SettingsSection.TORRSERVE -> {
                             TorrServeSettingsSection(
+                                rowFocus = rowFocus,
                                 state = state,
                                 actions = actions,
                                 expanded = torrServeExpanded,
@@ -417,14 +425,11 @@ fun SettingsScreen(
                                 onActionFocused = rememberAction,
                             )
                             LostFilmServerSettingsSection(
+                                rowFocus = rowFocus,
                                 expanded = mirrorExpanded,
                                 onExpand = { mirrorExpanded = it },
                                 appliedLostFilmHost = state.appliedLostFilmHost,
                                 onStartPhoneAddressInput = actions.onStartPhoneMirrorAddressInput,
-                                focusSaveAfterPhoneInput =
-                                state.phoneAddressSection == SettingsSection.SOURCE &&
-                                    state.phoneAddressInput == PhoneAddressInput.Received,
-                                onPhoneAddressHandled = actions.onClosePhoneAddressInput,
                                 railRequester = railRequesters.getValue(SettingsSection.SOURCE),
                                 lostFilmHost = state.lostFilmHost,
                                 lostFilmHostStatusText = state.lostFilmHostStatusText,
@@ -531,7 +536,7 @@ private fun SettingsRemoteHints(contentHasFocus: Boolean, focusedAction: Setting
             "OK / →" to stringResource(R.string.settings_hint_open_section),
             back to stringResource(R.string.settings_hint_exit),
         )
-        focusedAction is SettingsFocusTarget.PlaybackQuality -> listOf(
+        focusedAction?.row != null -> listOf(
             "← →" to stringResource(R.string.settings_hint_move_focus),
             "OK" to stringResource(R.string.settings_hint_select),
             back to stringResource(R.string.settings_hint_to_sections),
@@ -635,6 +640,13 @@ private fun SettingsSectionRail(
     contentRequesterForSection: (SettingsSection) -> FocusRequester,
     modifier: Modifier = Modifier,
 ) {
+    var pendingEntry by remember { mutableStateOf<SettingsSection?>(null) }
+    LaunchedEffect(selectedSection, pendingEntry) {
+        if (pendingEntry == selectedSection) {
+            contentRequesterForSection(selectedSection).requestFocus()
+            pendingEntry = null
+        }
+    }
     BoxWithConstraints(modifier) {
         val showGroupLabels = maxHeight >= 388.dp
         val spacing = if (maxHeight >= 420.dp) 6.dp else 2.dp
@@ -666,18 +678,21 @@ private fun SettingsSectionRail(
                     isSelected = section == selectedSection,
                     tag = section.tag,
                     onClick = { onSectionSelected(section) },
-                    onFocused = { onSectionSelected(section) },
+                    onFocused = {
+                        pendingEntry = null
+                        onSectionSelected(section)
+                    },
                     modifier = Modifier
                         .focusRequester(focusRequesterForSection(section))
-                        .openSectionOnConfirm(section == selectedSection) {
-                            contentRequesterForSection(section).requestFocus()
+                        .openSectionOnConfirm {
+                            if (section == selectedSection) {
+                                contentRequesterForSection(section).requestFocus()
+                            } else {
+                                pendingEntry = section
+                            }
                         }
                         .focusProperties {
-                            right = if (section == selectedSection) {
-                                contentRequesterForSection(section)
-                            } else {
-                                FocusRequester.Cancel
-                            }
+                            left = FocusRequester.Cancel
                             up =
                                 if (index >
                                     0

@@ -6,6 +6,7 @@ import androidx.activity.ComponentDialog
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager
@@ -26,10 +27,15 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.test.core.app.ApplicationProvider
 import com.kraat.lostfilmnewtv.platform.torrserve.MatrixSpeed
 import com.kraat.lostfilmnewtv.playback.PlaybackQualityPreference
@@ -49,12 +55,77 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowDialog
+import org.robolectric.shadows.ShadowSettings
 
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "ru")
 class SettingsScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
+
+    @Test
+    @Config(qualifiers = "ru-w960dp-h540dp-land-mdpi")
+    fun readinessAt540() = checkReadiness()
+
+    @Test
+    @Config(qualifiers = "ru-w853dp-h480dp-land-hdpi")
+    fun readinessAt720p() = checkReadiness()
+
+    private fun checkReadiness() {
+        showPlaybackSettings()
+        val rail = composeRule.onNodeWithTag("settings-section-playback")
+        rail.assertIsFocused().performKeyInput { pressKey(Key.DirectionRight) }
+        val quality = composeRule.onNodeWithTag("settings-quality-1080")
+        quality.assertIsFocused()
+        repeat(5) { composeRule.onRoot().performKeyInput { pressKey(Key.DirectionDown) } }
+        val clear = composeRule.onNodeWithTag("settings-clear-position")
+        clear.assertIsFocused().performKeyInput { pressKey(Key.DirectionDown) }
+        val summary = composeRule.onNodeWithTag("settings-readiness")
+        summary.assertIsFocused().assertIsDisplayed()
+        composeRule.onNodeWithText("ГОТОВНОСТЬ К ВОСПРОИЗВЕДЕНИЮ").assertIsDisplayed()
+        composeRule.onNodeWithText("Плеер по умолчанию не определён").assertIsDisplayed()
+        composeRule.onNodeWithText("Поддержка плейлистов ViMu не обнаружена").assertIsDisplayed()
+        composeRule.onNodeWithText("Показ загрузки поверх плеера не разрешён").assertIsDisplayed()
+        summary.performKeyInput { pressKey(Key.DirectionUp) }
+        clear.assertIsFocused().performKeyInput { pressKey(Key.DirectionLeft) }
+        rail.assertIsFocused().performKeyInput { pressKey(Key.DirectionDown) }
+        composeRule.onNodeWithTag("settings-panel-title").assertTextEquals("TorrServe")
+        composeRule.onNodeWithText("ГОТОВНОСТЬ К ВОСПРОИЗВЕДЕНИЮ").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "ru-w853dp-h480dp-land-hdpi")
+    fun readinessRefreshesOnResumeWithoutResizing() {
+        val owner = object : LifecycleOwner {
+            override val lifecycle = LifecycleRegistry.createUnsafe(this)
+        }
+        owner.lifecycle.currentState = Lifecycle.State.STARTED
+        composeRule.setContent {
+            LostFilmTheme {
+                CompositionLocalProvider(LocalLifecycleOwner provides owner) {
+                    PlaybackReadiness(Modifier, onFocused = {})
+                }
+            }
+        }
+        val summary = composeRule.onNodeWithTag("settings-readiness")
+        val initial = summary.fetchSemanticsNode().boundsInRoot
+        fun resumeAndCheck(text: String) {
+            composeRule.runOnIdle { owner.lifecycle.currentState = Lifecycle.State.RESUMED }
+            composeRule.waitUntil(5_000) {
+                composeRule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+            }
+            assertEquals(initial, summary.fetchSemanticsNode().boundsInRoot)
+        }
+        ShadowSettings.setCanDrawOverlays(false)
+        resumeAndCheck("Показ загрузки поверх плеера не разрешён")
+        composeRule.runOnIdle { owner.lifecycle.currentState = Lifecycle.State.STARTED }
+        try {
+            ShadowSettings.setCanDrawOverlays(true)
+            resumeAndCheck("Показ загрузки поверх плеера разрешён")
+        } finally {
+            ShadowSettings.setCanDrawOverlays(false)
+        }
+    }
 
     @Test
     @Config(qualifiers = "ru-w960dp-h540dp-land")

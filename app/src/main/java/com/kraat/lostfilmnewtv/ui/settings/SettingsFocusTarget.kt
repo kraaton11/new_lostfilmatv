@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -28,6 +29,7 @@ sealed class SettingsFocusTarget {
     data object RememberPosition : SettingsFocusTarget()
     data object SyncPosition : SettingsFocusTarget()
     data object ClearPosition : SettingsFocusTarget()
+    data object Readiness : SettingsFocusTarget()
     data object SaveTorrents : SettingsFocusTarget()
     data object MatrixSpeed : SettingsFocusTarget()
     data object TorrServeSearch : SettingsFocusTarget()
@@ -79,6 +81,7 @@ fun SettingsFocusTarget.toTag(): String = when (this) {
     SettingsFocusTarget.RememberPosition -> "settings-remember-position"
     SettingsFocusTarget.SyncPosition -> "settings-sync-position"
     SettingsFocusTarget.ClearPosition -> "settings-clear-position"
+    SettingsFocusTarget.Readiness -> "settings-readiness"
     SettingsFocusTarget.SaveTorrents -> "settings-save-torrents"
     SettingsFocusTarget.MatrixSpeed -> "settings-matrix-speed"
     SettingsFocusTarget.TorrServeSearch -> "settings-torrserve-search"
@@ -129,7 +132,7 @@ internal fun SettingsFocusTarget.replacement(
     expanded: Boolean,
 ): SettingsFocusTarget? = when (this) {
     SettingsFocusTarget.MatrixSpeed ->
-        SettingsFocusTarget.TorrServeCheck.takeUnless { state.showSpeedTest }
+        SettingsFocusTarget.SaveTorrents.takeUnless { state.showSpeedTest }
     SettingsFocusTarget.TorrServeLogin,
     SettingsFocusTarget.TorrServePassword,
     SettingsFocusTarget.TorrServePasswordVisibility,
@@ -163,17 +166,46 @@ private fun SettingsUiState.updateFallback(target: SettingsFocusTarget): Setting
     }
 }
 
+internal enum class SettingsRow { QUALITY, SERVER, SERVER_SAVE, MIRROR_SAVE }
+
+internal val SettingsFocusTarget.row: SettingsRow?
+    get() = when (this) {
+        is SettingsFocusTarget.PlaybackQuality -> SettingsRow.QUALITY
+        SettingsFocusTarget.TorrServePhoneAddress,
+        SettingsFocusTarget.TorrServeCheck,
+        SettingsFocusTarget.TorrServeSearch,
+        -> SettingsRow.SERVER
+        SettingsFocusTarget.TorrServeSave, SettingsFocusTarget.ServerCancel -> SettingsRow.SERVER_SAVE
+        SettingsFocusTarget.LostFilmHostSave, SettingsFocusTarget.MirrorCancel -> SettingsRow.MIRROR_SAVE
+        else -> null
+    }
+
+// Read at key dispatch, even when several moves arrive before the next composition.
+internal class SettingsRowFocus {
+    private val last = mutableMapOf<SettingsRow, SettingsFocusTarget>()
+
+    fun record(target: SettingsFocusTarget) {
+        target.row?.let { last[it] = target }
+    }
+
+    fun resolve(default: SettingsFocusTarget): SettingsFocusTarget = last[default.row] ?: default
+}
+
 // Home opens Settings on key down. Ignore a release that started on another screen.
 @Composable
-internal fun Modifier.openSectionOnConfirm(selected: Boolean, open: () -> Unit): Modifier {
-    var pressed by remember(selected) { mutableStateOf<Key?>(null) }
-    return onPreviewKeyEvent { event ->
+internal fun Modifier.openSectionOnConfirm(open: () -> Unit): Modifier {
+    var pressed by remember { mutableStateOf<Key?>(null) }
+    return onFocusChanged { if (!it.hasFocus) pressed = null }.onPreviewKeyEvent { event ->
         when (event.key) {
+            Key.DirectionRight -> {
+                if (event.type == KeyEventType.KeyDown) open()
+                true
+            }
             Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> {
-                if (selected && event.type == KeyEventType.KeyDown) {
+                if (event.type == KeyEventType.KeyDown) {
                     if (event.nativeKeyEvent.repeatCount == 0) pressed = event.key
                 } else {
-                    if (selected && pressed == event.key) open()
+                    if (pressed == event.key && !event.nativeKeyEvent.isCanceled) open()
                     pressed = null
                 }
                 true
