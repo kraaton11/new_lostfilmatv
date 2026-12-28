@@ -7,6 +7,7 @@ import coil3.request.ErrorResult
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
 import java.io.IOException
+import java.net.HttpURLConnection
 import okhttp3.Call
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Response
@@ -21,7 +22,8 @@ internal enum class ArtworkKind {
 internal fun kind(data: Any, backdrop: Boolean): ArtworkKind {
     val path = data.toString().toHttpUrlOrNull()?.encodedPath.orEmpty()
     return when {
-        backdrop || path.endsWith("/Background.jpg", true) ||
+        backdrop ||
+            path.endsWith("/Background.jpg", true) ||
             path.contains("/Posters/e_", true) -> ArtworkKind.BACKDROP
         path.contains("/Posters/", true) -> ArtworkKind.POSTER
         else -> ArtworkKind.OTHER
@@ -71,7 +73,8 @@ internal class ArtworkStats {
 
         override fun onCancel(request: ImageRequest) = add(category, Metric.CANCEL)
 
-        override fun onError(request: ImageRequest, result: ErrorResult) = add(category, Metric.ERROR)
+        override fun onError(request: ImageRequest, result: ErrorResult) =
+            add(category, Metric.ERROR)
 
         override fun onSuccess(request: ImageRequest, result: SuccessResult) {
             val metric = when (result.dataSource) {
@@ -102,9 +105,11 @@ internal class ArtworkStats {
         override fun responseHeadersEnd(call: Call, response: Response) {
             hasResponse = true
             length = response.header("Content-Length")?.toLongOrNull() ?: -1L
-            statusError = response.code >= 400
-            if (response.code == 404) {
-                val url = response.request.url.newBuilder().username("").password("").fragment(null).build()
+            statusError = response.code >= HttpURLConnection.HTTP_BAD_REQUEST
+            if (response.code == HttpURLConnection.HTTP_NOT_FOUND) {
+                val url = response.request.url.newBuilder().username(
+                    "",
+                ).password("").fragment(null).build()
                 val key = url.toString().encodeUtf8().sha256()
                 synchronized(this@ArtworkStats) {
                     add(category, Metric.MISSING)

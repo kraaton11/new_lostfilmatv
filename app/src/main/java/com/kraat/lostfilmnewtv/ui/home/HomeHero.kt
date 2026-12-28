@@ -14,6 +14,7 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -358,7 +359,8 @@ private class ReadyBackdrop(val url: String, painter: Painter) : Painter() {
 private fun DynamicBackdrop(selectionKey: String?, url: String?, awaitingPreview: Boolean) {
     var settled by remember { mutableStateOf(selectionKey) }
     var activeUrl by remember { mutableStateOf<String?>(null) }
-    var previous by remember { mutableStateOf<ReadyBackdrop?>(null) }
+    val backdrop = remember { mutableStateOf<ReadyBackdrop?>(null) }
+    var previous by backdrop
     LaunchedEffect(selectionKey) {
         if (settled != null && settled != selectionKey) delay(BACKDROP_SETTLE_MS)
         settled = selectionKey
@@ -375,18 +377,37 @@ private fun DynamicBackdrop(selectionKey: String?, url: String?, awaitingPreview
         }
     }
     val modifier = Modifier.fillMaxSize().testTag("home-backdrop")
-    val settling = settled != null && settled != selectionKey && activeUrl != url
+    val settling = shouldHoldBackdrop(settled, selectionKey, activeUrl, url)
     if (!settling) SideEffect { activeUrl = url }
     if (settling || url == null) {
         if (settling || awaitingPreview) {
-            ready?.let {
-                androidx.compose.foundation.Image(it, null, modifier, contentScale = ContentScale.Crop)
+            if (ready != null) {
+                androidx.compose.foundation.Image(
+                    ready,
+                    null,
+                    modifier,
+                    contentScale = ContentScale.Crop,
+                )
             }
         } else {
             SideEffect { previous = null }
         }
         return
     }
+    LoadBackdrop(url, modifier, backdrop)
+}
+
+private fun shouldHoldBackdrop(
+    settled: String?,
+    selectionKey: String?,
+    activeUrl: String?,
+    url: String?,
+) = settled != null && settled != selectionKey && activeUrl != url
+
+@Composable
+private fun LoadBackdrop(url: String, modifier: Modifier, backdrop: MutableState<ReadyBackdrop?>) {
+    var previous by backdrop
+    val ready = previous
     val context = LocalContext.current
     val request = remember(context, url) {
         ImageRequest.Builder(context)
@@ -401,7 +422,12 @@ private fun DynamicBackdrop(selectionKey: String?, url: String?, awaitingPreview
         // Re-entering the last completed URL after a cancelled focus change needs no request.
         val initialUrl = remember { ready?.url }
         if (initialUrl == url && ready != null) {
-            androidx.compose.foundation.Image(ready, null, modifier, contentScale = ContentScale.Crop)
+            androidx.compose.foundation.Image(
+                ready,
+                null,
+                modifier,
+                contentScale = ContentScale.Crop,
+            )
         } else {
             AsyncImage(
                 model = request,
@@ -416,14 +442,22 @@ private fun DynamicBackdrop(selectionKey: String?, url: String?, awaitingPreview
                 },
                 onState = { state ->
                     when (state) {
-                        is AsyncImagePainter.State.Success -> previous = ReadyBackdrop(url, state.painter)
+                        is AsyncImagePainter.State.Success ->
+                            previous =
+                                ReadyBackdrop(url, state.painter)
                         is AsyncImagePainter.State.Loading -> Unit
                         else -> previous = null
                     }
                 },
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = if (initialUrl != null && ready == null) Modifier.fillMaxSize() else modifier,
+                modifier = if (initialUrl != null &&
+                    ready == null
+                ) {
+                    Modifier.fillMaxSize()
+                } else {
+                    modifier
+                },
             )
         }
     }

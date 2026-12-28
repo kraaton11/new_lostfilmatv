@@ -165,7 +165,7 @@ class SeriesGuideRouteTest {
         val seasons = listOf(2, 0, 1).map { season ->
             val episodes = listOf(10, 2, 1).map { number ->
                 template.copy(
-                    detailsUrl = "/series/Test/season_${season}/episode_$number/",
+                    detailsUrl = "/series/Test/season_$season/episode_$number/",
                     seasonNumber = season,
                     episodeNumber = number,
                 )

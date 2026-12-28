@@ -157,7 +157,9 @@ object AppModule {
             }
         },
         loadFavoriteReleases = {
-            withContext(RequestDemand.background) { favoritesRepository.observeFavoriteReleases().last() }
+            withContext(RequestDemand.background) {
+                favoritesRepository.observeFavoriteReleases().last()
+            }
         },
     )
 

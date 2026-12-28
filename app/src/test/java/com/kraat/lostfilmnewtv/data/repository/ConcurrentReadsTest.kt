@@ -61,7 +61,11 @@ class ConcurrentReadsTest : LostFilmRepositoryTestBase() {
             status: SeriesStatus = SeriesStatus.All,
         ) = async { repository.loadSeriesCatalog(page, sort, status) }
         val results = listOf(
-            load(), load(), load(2), load(sort = CatalogSort.Rating), load(status = SeriesStatus.New),
+            load(),
+            load(),
+            load(2),
+            load(sort = CatalogSort.Rating),
+            load(status = SeriesStatus.New),
         )
         testScheduler.runCurrent()
         gate.complete(Unit)
@@ -149,7 +153,14 @@ class ConcurrentReadsTest : LostFilmRepositoryTestBase() {
                 calls++
                 gate.await()
                 val html = fixture("series-details.html")
-                if (it.endsWith("14/")) html.replace("isawthat-btn ", "isawthat-btn checked") else html
+                if (it.endsWith(
+                        "14/",
+                    )
+                ) {
+                    html.replace("isawthat-btn ", "isawthat-btn checked")
+                } else {
+                    html
+                }
             },
         )
         fun preview(path: String = url) = async { repository.openDetailsPreview(path) }

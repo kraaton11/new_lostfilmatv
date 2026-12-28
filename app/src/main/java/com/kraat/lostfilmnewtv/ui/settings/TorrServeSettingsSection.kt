@@ -62,8 +62,7 @@ internal fun TorrServeSettingsSection(
         state,
         actions,
         expanded,
-        railRequester,
-        contentRequesters,
+        ServerFocus(railRequester, contentRequesters),
         onActionFocused,
     )
     var showPassword by remember(form.credentials) { mutableStateOf(false) }
@@ -76,16 +75,18 @@ internal fun TorrServeSettingsSection(
     }
 }
 
+private class ServerFocus(val rail: FocusRequester, val rows: Map<String, FocusRequester>)
+
 private class ServerForm(
     val rowFocus: SettingsRowFocus,
     val state: SettingsUiState,
     val actions: SettingsActions,
     val expanded: Boolean,
-    val railRequester: FocusRequester,
-    val contentRequesters: Map<String, FocusRequester>,
+    private val focus: ServerFocus,
     val onActionFocused: (SettingsFocusTarget) -> Unit,
 ) {
-    fun requester(target: SettingsFocusTarget) = contentRequesters.getValue(target.toTag())
+    val railRequester = focus.rail
+    fun requester(target: SettingsFocusTarget) = focus.rows.getValue(target.toTag())
     val phone = SettingsFocusTarget.TorrServePhoneAddress
     val check = SettingsFocusTarget.TorrServeCheck
     val search = SettingsFocusTarget.TorrServeSearch

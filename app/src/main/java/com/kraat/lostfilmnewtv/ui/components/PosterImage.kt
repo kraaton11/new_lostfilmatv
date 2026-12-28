@@ -121,9 +121,11 @@ private fun PosterPlaceholder(modifier: Modifier = Modifier) {
     }
 }
 
+private const val LANDSCAPE_THUMBNAIL_WIDTH = 12
+
 // Android's scaler also accepts hardware bitmaps. Never draw those on a software Canvas.
 internal fun landscapeThumbnail(image: coil3.Image): Bitmap {
-    val width = 12
+    val width = LANDSCAPE_THUMBNAIL_WIDTH
     val height = (width * image.height.toFloat() / image.width).roundToInt().coerceAtLeast(1)
     return if (image is BitmapImage) {
         Bitmap.createScaledBitmap(image.bitmap, width, height, true)

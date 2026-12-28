@@ -76,7 +76,11 @@ class SingleFlightTest {
     @Test
     fun failureAndSuccessAreNotCached() = runTest {
         val reads = SingleFlight<Int, Int>()
-        assertTrue(runCatching { reads.read(1) { throw IOException() } }.exceptionOrNull() is IOException)
+        assertTrue(
+            runCatching {
+                reads.read(1) { throw IOException() }
+            }.exceptionOrNull() is IOException,
+        )
         assertEquals(2, reads.read(1) { 2 })
         assertEquals(3, reads.read(1) { 3 })
     }

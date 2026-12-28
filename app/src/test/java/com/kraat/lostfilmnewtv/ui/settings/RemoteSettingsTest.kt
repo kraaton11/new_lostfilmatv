@@ -33,27 +33,26 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowDialog
 
-@RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "ru-w960dp-h540dp-land-hdpi")
-class RemoteSettingsTest {
+abstract class RemoteSettingsTestBase {
     @get:Rule
     val rule = createAndroidComposeRule<ComponentActivity>()
 
-    private val state = mutableStateOf(SettingsUiState())
-    private val check = "settings-action-check-updates"
-    private val install = "settings-install-update"
-    private val manual = "settings-update-mode-manual"
-    private val speed = "settings-matrix-speed"
-    private val server = "settings-torrserve-check"
-    private val clear = "settings-clear-position"
+    protected val state = mutableStateOf(SettingsUiState())
+    protected val check = "settings-action-check-updates"
+    protected val install = "settings-install-update"
+    protected val manual = "settings-update-mode-manual"
+    protected val speed = "settings-matrix-speed"
+    protected val server = "settings-torrserve-check"
+    protected val clear = "settings-clear-position"
 
-    private fun focused(tag: String) = rule.onNodeWithTag(tag).assertIsDisplayed().assertIsFocused()
+    protected fun focused(tag: String) =
+        rule.onNodeWithTag(tag).assertIsDisplayed().assertIsFocused()
 
-    private fun press(key: Key) {
+    protected fun press(key: Key) {
         rule.onNode(isFocused()).assertIsDisplayed().performKeyInput { pressKey(key) }
     }
 
-    private fun enter(section: SettingsSection, servers: List<String> = emptyList()) {
+    protected fun enter(section: SettingsSection, servers: List<String> = emptyList()) {
         state.value = SettingsUiState(
             currentSection = section,
             isTorrServeConnected = true,
@@ -94,7 +93,9 @@ class RemoteSettingsTest {
                                 isTorrServeConnected = false,
                             )
                         },
-                        onChannelModeSelected = { state.value = state.value.copy(channelMode = it) },
+                        onChannelModeSelected = {
+                            state.value = state.value.copy(channelMode = it)
+                        },
                         onUpdateModeSelected = {},
                         onCheckForUpdatesClick = {
                             state.value = state.value.copy(isCheckingForUpdates = true)
@@ -110,7 +111,7 @@ class RemoteSettingsTest {
         press(Key.DirectionRight)
     }
 
-    private fun downTo(tag: String) {
+    protected fun downTo(tag: String) {
         repeat(12) {
             val matches = rule.onAllNodes(hasTestTag(tag) and isFocused())
             if (matches.fetchSemanticsNodes().isNotEmpty()) {
@@ -121,7 +122,11 @@ class RemoteSettingsTest {
         }
         focused(tag)
     }
+}
 
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "ru-w960dp-h540dp-land-hdpi")
+class RemoteSettingsTest : RemoteSettingsTestBase() {
     @Test
     fun authReturnRestoresAccountAction() {
         val restoration = StateRestorationTester(rule)
@@ -446,7 +451,11 @@ class RemoteSettingsTest {
         focused("clear-app-data-cancel").performKeyInput { pressKey(Key.DirectionCenter) }
         focused("settings-clear-app-data")
     }
+}
 
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "ru-w960dp-h540dp-land-hdpi")
+class RemoteSettingsNavigationTest : RemoteSettingsTestBase() {
     @Test
     @Config(qualifiers = "ru-w853dp-h480dp-land-hdpi")
     fun themeAndTabsShareActivityAndRestoreTheirOwnRow() {
@@ -557,14 +566,20 @@ class RemoteSettingsTest {
         press(Key.DirectionRight)
         focused("settings-tv-channel-all-new").performKeyInput { pressKey(Key.DirectionDown) }
         focused("settings-tv-channel-unwatched").performKeyInput { pressKey(Key.DirectionCenter) }
-        assertEquals(position, picker.assertIsDisplayed().assertIsFocused().getUnclippedBoundsInRoot())
+        assertEquals(
+            position,
+            picker.assertIsDisplayed().assertIsFocused().getUnclippedBoundsInRoot(),
+        )
         press(Key.DirectionCenter)
         focused("settings-tv-channel-unwatched").assertIsSelected()
         press(Key.DirectionDown)
         press(Key.DirectionDown)
         focused("settings-tv-channel-disabled").assertIsNotSelected()
         rule.runOnIdle { rule.activity.onBackPressedDispatcher.onBackPressed() }
-        assertEquals(position, picker.assertIsDisplayed().assertIsFocused().getUnclippedBoundsInRoot())
+        assertEquals(
+            position,
+            picker.assertIsDisplayed().assertIsFocused().getUnclippedBoundsInRoot(),
+        )
         assertEquals(AndroidTvChannelMode.UNWATCHED, state.value.channelMode)
         press(Key.DirectionLeft)
         focused(SettingsSection.INTERFACE.tag)

@@ -82,7 +82,9 @@ class PlaylistViewModelTest {
             ) {}
             assertEquals(TorrServeOpenResult.Success, result)
             repeat(2) {
-                player.returned(ActivityResult(1, Intent().putExtra("duration", 100000))) { error("ViMu") }
+                player.returned(ActivityResult(1, Intent().putExtra("duration", 100000))) {
+                    error("ViMu")
+                }
             }
             shadowOf(android.os.Looper.getMainLooper()).idle()
             assertEquals(listOf("/series/example/season_1/episode_2/" to "123"), marks)
@@ -133,7 +135,11 @@ class PlaylistViewModelTest {
         )
         val request = PlaybackRequest(
             ReleaseDetails(
-                detailsUrl = if (episode) "/series/example/season_1/episode_2/" else "/movies/example",
+                detailsUrl = if (episode) {
+                    "/series/example/season_1/episode_2/"
+                } else {
+                    "/movies/example"
+                },
                 kind = if (episode) ReleaseKind.SERIES else ReleaseKind.MOVIE,
                 playEpisodeId = if (episode) "123" else null,
                 titleRu = "Фильм",

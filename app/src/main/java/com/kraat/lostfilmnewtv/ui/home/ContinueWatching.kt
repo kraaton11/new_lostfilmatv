@@ -29,9 +29,7 @@ import com.kraat.lostfilmnewtv.ui.theme.TextPrimary
 
 internal const val HOME_RAIL_CONTINUE = "continue"
 
-internal fun continueWatchingData(
-    entries: List<ViewingPosition>,
-): HomeModeData {
+internal fun continueWatchingData(entries: List<ViewingPosition>): HomeModeData {
     val items = entries.mapIndexed { index, entry ->
         ReleaseSummary(
             id = entry.key,
@@ -79,11 +77,12 @@ enum class ContinueFilter(internal val key: RemoteColorKey, val label: Int) {
     Movies(RemoteColorKey.Yellow, R.string.home_movies),
 }
 
-internal fun ViewingList.visibleEntries(filter: ContinueFilter, allEpisodes: Boolean) = when (filter) {
-    ContinueFilter.All -> if (allEpisodes) entries else latest
-    ContinueFilter.Series -> (if (allEpisodes) entries else latest).filter { it.series }
-    ContinueFilter.Movies -> latest.filterNot { it.series }
-}
+internal fun ViewingList.visibleEntries(filter: ContinueFilter, allEpisodes: Boolean) =
+    when (filter) {
+        ContinueFilter.All -> if (allEpisodes) entries else latest
+        ContinueFilter.Series -> (if (allEpisodes) entries else latest).filter { it.series }
+        ContinueFilter.Movies -> latest.filterNot { it.series }
+    }
 
 private data class ContinueOption(
     val key: RemoteColorKey,
@@ -92,15 +91,17 @@ private data class ContinueOption(
     val enabled: Boolean,
 )
 
-private fun continueOptions(filter: ContinueFilter, allEpisodes: Boolean) = RemoteColorKey.entries.map { key ->
-    val option = ContinueFilter.entries.firstOrNull { it.key == key }
-    ContinueOption(
-        key = key,
-        label = option?.label ?: if (allEpisodes) R.string.resume_all_episodes else R.string.resume_one,
-        selected = option == filter,
-        enabled = key != RemoteColorKey.Blue || filter != ContinueFilter.Movies,
-    )
-}
+private fun continueOptions(filter: ContinueFilter, allEpisodes: Boolean) =
+    RemoteColorKey.entries.map { key ->
+        val option = ContinueFilter.entries.firstOrNull { it.key == key }
+        ContinueOption(
+            key = key,
+            label =
+            option?.label ?: if (allEpisodes) R.string.resume_all_episodes else R.string.resume_one,
+            selected = option == filter,
+            enabled = key != RemoteColorKey.Blue || filter != ContinueFilter.Movies,
+        )
+    }
 
 @Composable
 internal fun ContinueControls(
@@ -114,15 +115,18 @@ internal fun ContinueControls(
         modifier = Modifier.onFocusChanged { onFocus(it.hasFocus) }.focusGroup(),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        continueOptions(filter, allEpisodes).forEach { (key, label, selected, enabled) ->
+        continueOptions(filter, allEpisodes).forEach { option ->
+            val key = option.key
             TvColorKeyLabel(
-                label = stringResource(label),
+                label = stringResource(option.label),
                 key = key,
-                selected = selected,
-                modifier = Modifier.alpha(if (enabled) 1f else 0.45f).focusRequester(requesters.getValue(key))
+                selected = option.selected,
+                modifier = Modifier.alpha(
+                    if (option.enabled) 1f else 0.45f,
+                ).focusRequester(requesters.getValue(key))
                     .testTag("home-color-key-${key.name.lowercase()}"),
-                enabled = enabled,
-                isFocusable = enabled,
+                enabled = option.enabled,
+                isFocusable = option.enabled,
                 underlineSelection = true,
             ) { onSelect(key) }
         }

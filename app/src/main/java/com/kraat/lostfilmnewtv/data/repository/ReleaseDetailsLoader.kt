@@ -104,7 +104,10 @@ internal class ReleaseDetailsLoader(
                 failedRefreshes.put(url, context to clock())
             } else {
                 writeAccountData {
-                    releaseDao.savePreview(refreshed.details.currentFavorite().toEntity(), cached?.fetchedAt)
+                    releaseDao.savePreview(
+                        refreshed.details.currentFavorite().toEntity(),
+                        cached?.fetchedAt,
+                    )
                 }
                 refreshed.details.movieMetadata?.let { moviePreviewMetadata.put(url, it) }
                 failedRefreshes.remove(url)
@@ -247,7 +250,10 @@ internal class ReleaseDetailsLoader(
                 }
             } else {
                 writeAccountData {
-                    releaseDao.savePreview(parsed.currentFavorite().toEntity(), currentCachedDetails?.fetchedAt)
+                    releaseDao.savePreview(
+                        parsed.currentFavorite().toEntity(),
+                        currentCachedDetails?.fetchedAt,
+                    )
                 }
                 parsed
             }
@@ -353,7 +359,10 @@ internal class ReleaseDetailsLoader(
                     val watch = if (context.authenticated && details.playEpisodeId != null) {
                         detailsParser.parseWatchedState(document)?.let {
                             EpisodeWatchStore.Observation(
-                                context, detailsUrl, it, detailsParser.parseAjaxSessionToken(html),
+                                context,
+                                detailsUrl,
+                                it,
+                                detailsParser.parseAjaxSessionToken(html),
                             )
                         }
                     } else {

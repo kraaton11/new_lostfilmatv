@@ -191,7 +191,9 @@ interface ReleaseDao {
     @Query("DELETE FROM page_cache_metadata WHERE fetchedAt < :threshold")
     suspend fun deleteExpiredPageMetadata(threshold: Long)
 
-    @Query("UPDATE favorite_release_cache SET isWatched = :isWatched WHERE detailsUrl = :detailsUrl")
+    @Query(
+        "UPDATE favorite_release_cache SET isWatched = :isWatched WHERE detailsUrl = :detailsUrl",
+    )
     suspend fun updateFavoriteWatched(detailsUrl: String, isWatched: Boolean)
 
     @Transaction

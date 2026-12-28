@@ -19,11 +19,17 @@ internal class HomeFocusTracker(
     )
     val state = current.asStateFlow()
 
-    fun onItemFocused(mode: HomeFeedMode, selectedMode: HomeFeedMode, normalizedKey: String, index: Int) {
+    fun onItemFocused(
+        mode: HomeFeedMode,
+        selectedMode: HomeFeedMode,
+        normalizedKey: String,
+        index: Int,
+    ) {
         val previous = current.value
+        val sameItem = previous.selectedItemKey == normalizedKey &&
+            previous.selectedItemIndex == index
         if (mode == selectedMode &&
-            previous.selectedItemKey == normalizedKey &&
-            previous.selectedItemIndex == index &&
+            sameItem &&
             previous.rememberedItemKeyByMode[mode] == normalizedKey
         ) {
             return

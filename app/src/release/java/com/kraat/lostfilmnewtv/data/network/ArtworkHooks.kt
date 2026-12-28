@@ -10,7 +10,9 @@ import okhttp3.OkHttpClient
 
 internal inline fun ImageLoader.Builder.artworkEvents(context: Context) = this
 
-internal inline fun ComponentRegistry.Builder.artworkPortrait(portrait: LostFilmPortraitInterceptor) {
+internal inline fun ComponentRegistry.Builder.artworkPortrait(
+    portrait: LostFilmPortraitInterceptor,
+) {
     add(portrait)
 }
 

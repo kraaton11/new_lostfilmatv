@@ -55,16 +55,19 @@ internal class EpisodeWatchStore(
         val revision = favoritesRepository.get().readRevision()
         val selection = mirror.selection
         val normalizedDetailsUrl = resolveUrl(detailsUrl, selection.activeUrl)
-        if (session != favoritesRepository.get().sessionRevision) return null
         val pageKey = PageKey(normalizedDetailsUrl, session)
-        return try {
-            val detailsHtml = httpClient.fetchDetails(normalizedDetailsUrl)
-            val watchedState = detailsParser.parseWatchedState(detailsHtml)
-            val ajaxToken = detailsParser.parseAjaxSessionToken(detailsHtml)
-            record(pageKey, revision, watchedState, ajaxToken, selection)
-        } catch (e: IOException) {
-            Log.w(TAG, "Failed to load watched state", e)
+        return if (session != favoritesRepository.get().sessionRevision) {
             null
+        } else {
+            try {
+                val detailsHtml = httpClient.fetchDetails(normalizedDetailsUrl)
+                val watchedState = detailsParser.parseWatchedState(detailsHtml)
+                val ajaxToken = detailsParser.parseAjaxSessionToken(detailsHtml)
+                record(pageKey, revision, watchedState, ajaxToken, selection)
+            } catch (e: IOException) {
+                Log.w(TAG, "Failed to load watched state", e)
+                null
+            }
         }
     }
 
@@ -78,15 +81,21 @@ internal class EpisodeWatchStore(
     suspend fun accept(observation: Observation?): Boolean? {
         val page = observation ?: return null
         val session = favoritesRepository.get().sessionRevision
-        if (currentCoroutineContext()[AccountRead]?.current != true ||
+        val active = currentCoroutineContext()[AccountRead]?.current == true
+        return if (!active ||
             !hasAuthenticatedSession() ||
             !page.url.startsWith(page.context.selection.activeUrl + "/")
         ) {
-            return null
+            null
+        } else {
+            record(
+                PageKey(page.url, session),
+                page.context.revision,
+                page.watched,
+                page.token,
+                page.context.selection,
+            )
         }
-        return record(
-            PageKey(page.url, session), page.context.revision, page.watched, page.token, page.context.selection,
-        )
     }
 
     private suspend fun record(
@@ -109,7 +118,8 @@ internal class EpisodeWatchStore(
             if (watched != null) {
                 releaseDao.updateSummaryWatched(detailsUrl = key.detailsUrl, isWatched = watched)
                 watchedChanges.tryEmit(
-                    key.sessionRevision to EpisodeWatchedChange(detailsUrl = key.detailsUrl, isWatched = watched),
+                    key.sessionRevision to
+                        EpisodeWatchedChange(detailsUrl = key.detailsUrl, isWatched = watched),
                 )
             }
         }
@@ -140,52 +150,73 @@ internal class EpisodeWatchStore(
 
         val revision = favoritesRepository.get().readRevision()
         val normalizedDetailsUrl = resolveUrl(detailsUrl, mirror.get())
-        if (session != favoritesRepository.get().sessionRevision) return null
         val pageKey = PageKey(normalizedDetailsUrl, session)
-        return try {
-            val cached = watchedPageCache.get(pageKey)
-            val (currentWatched, ajaxSessionToken) = if (cached != null) {
-                cached
-            } else {
-                val detailsHtml = httpClient.fetchDetails(normalizedDetailsUrl)
-                val ws = detailsParser.parseWatchedState(detailsHtml)
-                val token = detailsParser.parseAjaxSessionToken(detailsHtml)
-                ws to token
+        return if (session != favoritesRepository.get().sessionRevision) {
+            null
+        } else {
+            try {
+                sendWatchedUpdate(pageKey, playEpisodeId, targetWatched, revision)
+            } catch (e: IOException) {
+                Log.w(TAG, "Failed to set episode watched state", e)
+                null
             }
-            if (ajaxSessionToken == null) {
+        }
+    }
+
+    private suspend fun sendWatchedUpdate(
+        pageKey: PageKey,
+        playEpisodeId: String,
+        targetWatched: Boolean,
+        revision: Long,
+    ): Boolean? {
+        val url = pageKey.detailsUrl
+        val (currentWatched, token) = watchedPageCache.get(pageKey) ?: run {
+            val html = httpClient.fetchDetails(url)
+            detailsParser.parseWatchedState(html) to detailsParser.parseAjaxSessionToken(html)
+        }
+        return when {
+            token == null -> {
                 Log.w(
                     TAG,
                     "setEpisodeWatched: no ajax token — session likely expired, cannot call API",
                 )
-                return null
+                null
             }
-            if (revision != favoritesRepository.get().readRevision()) return null
-            val requestSucceeded = currentWatched == targetWatched || httpClient.setEpisodeWatched(
-                detailsUrl = normalizedDetailsUrl,
-                playEpisodeId = playEpisodeId,
-                ajaxSessionToken = ajaxSessionToken,
-                targetWatched = targetWatched,
-            )
-            val effectiveWatched = if (requestSucceeded) {
-                targetWatched
-            } else {
-                val refreshedDetailsHtml = httpClient.fetchDetails(normalizedDetailsUrl)
-                val refreshedWatched = detailsParser.parseWatchedState(refreshedDetailsHtml)
-                if (revision != favoritesRepository.get().readRevision()) return null
-                if (refreshedWatched != targetWatched) {
-                    watchedPageCache.remove(pageKey)
-                    return refreshedWatched
+            revision != favoritesRepository.get().readRevision() -> null
+            currentWatched == targetWatched ||
+                httpClient.setEpisodeWatched(
+                    detailsUrl = url,
+                    playEpisodeId = playEpisodeId,
+                    ajaxSessionToken = token,
+                    targetWatched = targetWatched,
+                ) ->
+                publishWatched(pageKey, playEpisodeId, targetWatched, revision, token)
+            else -> {
+                val refreshed = detailsParser.parseWatchedState(httpClient.fetchDetails(url))
+                when {
+                    revision != favoritesRepository.get().readRevision() -> null
+                    refreshed == targetWatched ->
+                        publishWatched(pageKey, playEpisodeId, targetWatched, revision, token)
+                    else -> {
+                        watchedPageCache.remove(pageKey)
+                        refreshed
+                    }
                 }
-                refreshedWatched
             }
-            val change = EpisodeWatchedChange(normalizedDetailsUrl, playEpisodeId, effectiveWatched)
-            if (!favoritesRepository.get().applyWatched(revision, change)) return null
-            watchedPageCache.put(pageKey, effectiveWatched to ajaxSessionToken)
-            watchedChanges.tryEmit(pageKey.sessionRevision to change)
-            effectiveWatched
-        } catch (e: IOException) {
-            Log.w(TAG, "Failed to set episode watched state", e)
-            null
         }
+    }
+
+    private suspend fun publishWatched(
+        key: PageKey,
+        playEpisodeId: String,
+        watched: Boolean,
+        revision: Long,
+        token: String,
+    ): Boolean? {
+        val change = EpisodeWatchedChange(key.detailsUrl, playEpisodeId, watched)
+        if (!favoritesRepository.get().applyWatched(revision, change)) return null
+        watchedPageCache.put(key, watched to token)
+        watchedChanges.tryEmit(key.sessionRevision to change)
+        return watched
     }
 }

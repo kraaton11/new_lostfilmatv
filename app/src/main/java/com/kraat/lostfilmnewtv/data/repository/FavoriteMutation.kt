@@ -72,15 +72,16 @@ internal class FavoriteMutation(
                     if (!account.current) {
                         return FavoriteMutationResult.RequiresLogin
                     }
-                    val refreshedHtml = httpClient.fetchDetails(favoritePage.url)
-                    detailsParser.parseFavoriteMetadata(refreshedHtml)?.takeIf {
-                        it.targetKind == favoriteMetadata.targetKind && it.targetId == favoriteMetadata.targetId
-                    }?.isFavorite
+                    refreshedState(favoritePage)
                 }
             }
             if (effectiveFavoriteState != targetFavorite) {
                 FavoriteMutationResult.Error(strings[R.string.details_favorite_update_failed])
-            } else if (confirm(normalizedDetailsUrl, favoriteMetadata.copy(isFavorite = targetFavorite))) {
+            } else if (confirm(
+                    normalizedDetailsUrl,
+                    favoriteMetadata.copy(isFavorite = targetFavorite),
+                )
+            ) {
                 FavoriteMutationResult.Updated
             } else {
                 FavoriteMutationResult.RequiresLogin
@@ -89,6 +90,13 @@ internal class FavoriteMutation(
             Log.w(TAG, "Failed to toggle favorite", e)
             FavoriteMutationResult.Error(strings[R.string.details_favorite_update_failed])
         }
+    }
+
+    private suspend fun refreshedState(page: FavoriteMetadataPage): Boolean? {
+        val html = httpClient.fetchDetails(page.url)
+        return detailsParser.parseFavoriteMetadata(html)?.takeIf {
+            it.targetKind == page.metadata.targetKind && it.targetId == page.metadata.targetId
+        }?.isFavorite
     }
 
     private fun favoriteMetadataPageUrl(detailsUrl: String): String {
@@ -106,21 +114,20 @@ internal class FavoriteMutation(
         account: AccountRead,
     ): FavoriteMetadataPage? {
         var lastException: IOException? = null
-        for (candidateUrl in listOf(favoriteMetadataPageUrl(detailsUrl), detailsUrl).distinct()) {
+        val candidates = listOf(favoriteMetadataPageUrl(detailsUrl), detailsUrl).distinct()
+        val result = candidates.firstNotNullOfOrNull { candidateUrl ->
             if (!account.current) return null
             try {
                 val html = httpClient.fetchDetails(candidateUrl)
-                val metadata = detailsParser.parseFavoriteMetadata(html) ?: continue
-                return FavoriteMetadataPage(
-                    url = candidateUrl,
-                    html = html,
-                    metadata = metadata,
-                )
+                val metadata =
+                    detailsParser.parseFavoriteMetadata(html) ?: return@firstNotNullOfOrNull null
+                FavoriteMetadataPage(candidateUrl, html, metadata)
             } catch (exception: IOException) {
                 lastException = exception
+                null
             }
         }
-        lastException?.let { throw it }
-        return null
+        if (result == null) lastException?.let { throw it }
+        return result
     }
 }

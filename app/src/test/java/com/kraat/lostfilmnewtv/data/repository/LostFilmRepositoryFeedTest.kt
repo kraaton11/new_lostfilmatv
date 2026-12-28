@@ -35,17 +35,20 @@ import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
-class LostFilmRepositoryFeedTest : LostFilmRepositoryTestBase() {
-    private fun feed(ids: String, next: Boolean = true, watched: Char? = null): String = buildString {
-        append("<div class='serials-list'>")
-        for (id in ids) {
-            append("<div class='row'><a href='/series/$id/'><span class='name-ru'>$id</span></a>")
-            if (id == watched) append("<div class='haveseen-btn checked'></div>")
+class LostFilmRepositoryPagingTest : LostFilmRepositoryTestBase() {
+    private fun feed(ids: String, next: Boolean = true, watched: Char? = null): String =
+        buildString {
+            append("<div class='serials-list'>")
+            for (id in ids) {
+                append(
+                    "<div class='row'><a href='/series/$id/'><span class='name-ru'>$id</span></a>",
+                )
+                if (id == watched) append("<div class='haveseen-btn checked'></div>")
+                append("</div>")
+            }
             append("</div>")
+            append("<a href='/new/page_${if (next) 99 else 1}'>next</a>")
         }
-        append("</div>")
-        append("<a href='/new/page_${if (next) 99 else 1}'>next</a>")
-    }
 
     private suspend fun LostFilmRepository.openPage(number: Int) =
         observePage(number).last() as PageState.Content
@@ -179,7 +182,9 @@ class LostFilmRepositoryFeedTest : LostFilmRepositoryTestBase() {
                     buildString {
                         append("<div class='serials-list'>")
                         for (id in ids.subList((page - 1) * 10, page * 10)) {
-                            append("<div class='row'><a href='/series/$id/'><span class='name-ru'>$id</span></a></div>")
+                            append(
+                                "<div class='row'><a href='/series/$id/'><span class='name-ru'>$id</span></a></div>",
+                            )
                         }
                         append("</div><a href='/new/page_$count'>next</a>")
                     }
@@ -209,7 +214,11 @@ class LostFilmRepositoryFeedTest : LostFilmRepositoryTestBase() {
         var offline = false
         var watched: Char? = null
         var now = NOW
-        suspend fun measure(label: String, expected: String, vararg numbers: Int): PageState.Content {
+        suspend fun measure(
+            label: String,
+            expected: String,
+            vararg numbers: Int,
+        ): PageState.Content {
             val reads = FeedReads(dao)
             releaseDao = reads
             val repository = createRepository(now = now, pageHandler = {
@@ -232,7 +241,9 @@ class LostFilmRepositoryFeedTest : LostFilmRepositoryTestBase() {
         now += NEW_RELEASES_ROOM_FRESH_MS
         measure("stale", "ABCDEF", 1, 2, 3)
         watched = 'A'
-        dao.upsertPageMetadata(PageCacheMetadataEntity(1, now - NEW_RELEASES_ROOM_FRESH_MS, 2, true))
+        dao.upsertPageMetadata(
+            PageCacheMetadataEntity(1, now - NEW_RELEASES_ROOM_FRESH_MS, 2, true),
+        )
         assertTrue(measure("watch", "ABCDEF", 1, 2, 3).items.first().isWatched)
         favoritesRepository.changeSession {}
         watched = null
@@ -264,7 +275,9 @@ class LostFilmRepositoryFeedTest : LostFilmRepositoryTestBase() {
         })
         val initial = atNow()
         initial.loadPage(1)
-        val repository = object : LostFilmRepository by initial, FavoritesRepository by favoritesRepository {
+        val repository = object :
+            LostFilmRepository by initial,
+            FavoritesRepository by favoritesRepository {
             override fun observePage(pageNumber: Int) = flow {
                 val states = runBlocking { atNow().observePage(pageNumber).toList() }
                 states.forEach { emit(it) }
@@ -394,7 +407,11 @@ class LostFilmRepositoryFeedTest : LostFilmRepositoryTestBase() {
             feed(pages[it - 1], it < pages.size)
         })
         for (page in 1..3) repository.openPage(page)
-        for (changed in listOf(listOf("XY", "AB", "CD"), listOf("YX", "AB", "CD"), listOf("XA", "BC", "D"))) {
+        for (changed in listOf(
+            listOf("XY", "AB", "CD"),
+            listOf("YX", "AB", "CD"),
+            listOf("XA", "BC", "D"),
+        )) {
             pages = changed
             calls.clear()
             repository.loadPage(1)
@@ -466,7 +483,11 @@ class LostFilmRepositoryFeedTest : LostFilmRepositoryTestBase() {
         late.await()
         assertEquals("XABC", repository.openPage(2).ids())
     }
+}
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
+class LostFilmRepositoryFeedTest : LostFilmRepositoryTestBase() {
     @Test
     fun staleCacheWithinRetention_isReturnedWithStaleFlag() = runTest {
         seedPage(pageNumber = 1, fetchedAt = NOW - SIX_HOURS_MS - 2_000L)

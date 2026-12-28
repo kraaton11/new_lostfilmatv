@@ -26,7 +26,7 @@ import org.robolectric.annotation.Config
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "ru")
-class HomeViewModelModesFocusTest {
+class HomeViewModelRailSwitchTest {
     private val dispatcher = StandardTestDispatcher()
 
     @Test
@@ -75,7 +75,10 @@ class HomeViewModelModesFocusTest {
         val page = PageState.Content(1, listOf(homeSummary("/movie")), true, false)
         val repository = FakeHomeLostFilmRepository(
             pageResults = mapOf(1 to page),
-            movieResults = mutableMapOf(1 to page, 2 to PageState.Content(2, emptyList(), false, false)),
+            movieResults = mutableMapOf(
+                1 to page,
+                2 to PageState.Content(2, emptyList(), false, false),
+            ),
         )
         val vm = createHomeViewModel(repository, SavedStateHandle(), ioDispatcher = dispatcher)
         vm.onStart()
@@ -121,7 +124,10 @@ class HomeViewModelModesFocusTest {
         gate.complete(Unit)
         testScheduler.runCurrent()
         assertEquals(HomeFeedMode.Series, vm.uiState.value.selectedMode)
-        assertEquals("/series", vm.uiState.value.modeData(HomeFeedMode.Series).items.single().detailsUrl)
+        assertEquals(
+            "/series",
+            vm.uiState.value.modeData(HomeFeedMode.Series).items.single().detailsUrl,
+        )
         assertEquals("/series", vm.focusState.value.selectedItemKey)
         vm.onModeSelected(HomeFeedMode.Movies)
         testScheduler.runCurrent()
@@ -319,6 +325,13 @@ class HomeViewModelModesFocusTest {
         assertEquals(listOf(1 to CatalogSort.CompletionDate), repository.seriesRequests)
         assertEquals(listOf(SeriesStatus.Completed), repository.seriesStatuses)
     }
+}
+
+@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = "ru")
+class HomeViewModelModesFocusTest {
+    private val dispatcher = StandardTestDispatcher()
 
     @Test
     fun initialState_hidesFavoritesInAvailableModes_whenFavoritesRailIsHidden() =

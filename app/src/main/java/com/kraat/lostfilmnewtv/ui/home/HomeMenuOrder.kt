@@ -5,32 +5,42 @@ internal fun visibleHomeModes(modes: List<HomeFeedMode>, authenticated: Boolean)
         it in modes && (authenticated || it != HomeFeedMode.Favorites)
     }
 
-internal class HomeMenuOrder<T : Any>(
-    modes: List<T>,
-    resume: T?,
-    schedule: T,
-    account: T,
-    search: T,
-    update: T?,
-    filters: T,
-    settings: T,
-    compact: T,
+internal class MenuDestinations<T : Any>(
+    val schedule: T,
+    val account: T,
+    val search: T,
+    val filters: T,
+    val settings: T,
+    val compact: T,
+)
+
+internal class MenuVisibility(
     authenticated: Boolean,
-    showSchedule: Boolean,
+    val showSchedule: Boolean,
     showHistory: Boolean,
-    showFilters: Boolean,
+    val showFilters: Boolean,
 ) {
     val showAccount = !authenticated || showHistory
+}
+
+internal class HomeMenuOrder<T : Any>(
+    modes: List<T>,
+    destinations: MenuDestinations<T>,
+    resume: T?,
+    update: T?,
+    visibility: MenuVisibility,
+) {
+    val showAccount = visibility.showAccount
     val items = buildList {
         addAll(modes)
         resume?.let { add(it) }
-        if (showSchedule) add(schedule)
-        if (showAccount) add(account)
-        add(search)
+        if (visibility.showSchedule) add(destinations.schedule)
+        if (showAccount) add(destinations.account)
+        add(destinations.search)
         update?.let { add(it) }
-        if (showFilters) add(filters)
-        add(settings)
-        add(compact)
+        if (visibility.showFilters) add(destinations.filters)
+        add(destinations.settings)
+        add(destinations.compact)
     }
 
     fun up(current: T): T = items[(items.indexOf(current) + items.lastIndex) % items.size]

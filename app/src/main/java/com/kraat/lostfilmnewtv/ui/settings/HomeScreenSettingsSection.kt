@@ -154,45 +154,44 @@ private class HomeTab(
     val select: (Boolean) -> Unit,
 )
 
-private fun homeTabs(state: SettingsUiState, actions: SettingsActions): List<HomeTab> =
-    listOf(
-        HomeTab(
-            R.string.settings_home_favorites_tab_title,
-            "settings-home-favorites-toggle",
-            state.isHomeFavoritesRailEnabled,
-            actions.onHomeFavoritesRailVisibilitySelected,
-        ),
-        HomeTab(
-            R.string.settings_home_movies_title,
-            "settings-home-movies-toggle",
-            state.isHomeMoviesEnabled,
-            actions.onHomeMoviesVisibilitySelected,
-        ),
-        HomeTab(
-            R.string.settings_home_series_title,
-            "settings-home-series-toggle",
-            state.isHomeSeriesEnabled,
-            actions.onHomeSeriesVisibilitySelected,
-        ),
-        HomeTab(
-            R.string.home_nav_schedule,
-            "settings-home-schedule-toggle",
-            state.isHomeScheduleEnabled,
-            actions.onHomeScheduleVisibilitySelected,
-        ),
-        HomeTab(
-            R.string.home_nav_history,
-            "settings-home-history-toggle",
-            state.isHomeHistoryEnabled,
-            actions.onHomeHistoryVisibilitySelected,
-        ),
-        HomeTab(
-            R.string.resume_filters,
-            "settings-home-filters-toggle",
-            state.isHomeFiltersEnabled,
-            actions.onHomeFiltersVisibilitySelected,
-        ),
-    )
+private fun homeTabs(state: SettingsUiState, actions: SettingsActions): List<HomeTab> = listOf(
+    HomeTab(
+        R.string.settings_home_favorites_tab_title,
+        "settings-home-favorites-toggle",
+        state.isHomeFavoritesRailEnabled,
+        actions.onHomeFavoritesRailVisibilitySelected,
+    ),
+    HomeTab(
+        R.string.settings_home_movies_title,
+        "settings-home-movies-toggle",
+        state.isHomeMoviesEnabled,
+        actions.onHomeMoviesVisibilitySelected,
+    ),
+    HomeTab(
+        R.string.settings_home_series_title,
+        "settings-home-series-toggle",
+        state.isHomeSeriesEnabled,
+        actions.onHomeSeriesVisibilitySelected,
+    ),
+    HomeTab(
+        R.string.home_nav_schedule,
+        "settings-home-schedule-toggle",
+        state.isHomeScheduleEnabled,
+        actions.onHomeScheduleVisibilitySelected,
+    ),
+    HomeTab(
+        R.string.home_nav_history,
+        "settings-home-history-toggle",
+        state.isHomeHistoryEnabled,
+        actions.onHomeHistoryVisibilitySelected,
+    ),
+    HomeTab(
+        R.string.resume_filters,
+        "settings-home-filters-toggle",
+        state.isHomeFiltersEnabled,
+        actions.onHomeFiltersVisibilitySelected,
+    ),
+)
 
 @Composable
 internal fun HomeTabsOverlay(

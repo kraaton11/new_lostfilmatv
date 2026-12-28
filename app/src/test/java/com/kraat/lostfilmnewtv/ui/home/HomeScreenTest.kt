@@ -486,7 +486,8 @@ class HomeScreenTest {
             }
         }
         fun color(name: String) = composeRule.onNodeWithTag("home-color-key-$name")
-        fun card(item: ViewingPosition) = composeRule.onNodeWithTag(posterTag(HOME_RAIL_CONTINUE, item.detailsUrl))
+        fun card(item: ViewingPosition) =
+            composeRule.onNodeWithTag(posterTag(HOME_RAIL_CONTINUE, item.detailsUrl))
         val menu = composeRule.onNodeWithTag("home-continue")
         menu.performClick()
         menu.performClick()
@@ -502,13 +503,19 @@ class HomeScreenTest {
         card(older).assertExists()
         color("blue").assertIsFocused().performKeyInput { pressKey(Key.DirectionDown) }
         card(a).assertIsFocused().performKeyInput { pressKey(Key.DirectionRight) }
-        card(older).assertIsFocused().performKeyInput { pressKey(Key(android.view.KeyEvent.KEYCODE_PROG_RED)) }
-        card(older).assertIsFocused().performKeyInput { pressKey(Key(android.view.KeyEvent.KEYCODE_PROG_BLUE)) }
+        card(older).assertIsFocused().performKeyInput {
+            pressKey(Key(android.view.KeyEvent.KEYCODE_PROG_RED))
+        }
+        card(older).assertIsFocused().performKeyInput {
+            pressKey(Key(android.view.KeyEvent.KEYCODE_PROG_BLUE))
+        }
         card(a).assertIsFocused()
         card(older).assertDoesNotExist()
         card(a).performKeyInput { pressKey(Key(android.view.KeyEvent.KEYCODE_PROG_YELLOW)) }
         color("blue").assertIsNotEnabled()
-        card(movie).assertIsFocused().performKeyInput { pressKey(Key(android.view.KeyEvent.KEYCODE_PROG_BLUE)) }
+        card(movie).assertIsFocused().performKeyInput {
+            pressKey(Key(android.view.KeyEvent.KEYCODE_PROG_BLUE))
+        }
         composeRule.runOnIdle { progress = ViewingList(listOf(a, older)) }
         composeRule.onNodeWithText("Нет недосмотренных фильмов").assertExists()
         composeRule.onNodeWithTag("home-empty-filters").assertIsFocused().performClick()
@@ -832,27 +839,7 @@ class HomeScreenTest {
 
     @Test
     fun continueUsesHomeRailAndRestoresMenuFocus() {
-        val episode = ViewingPosition(
-            "/series/Test/season_1/episode_2/",
-            "Test",
-            "",
-            1,
-            2,
-            60_000,
-            180_000,
-            true,
-            "Episode",
-        )
-        val movie = ViewingPosition(
-            "/movies/Test/",
-            "Movie",
-            "",
-            null,
-            null,
-            90_000,
-            180_000,
-            false,
-        )
+        val (episode, movie) = continuePositions()
         var progress by mutableStateOf(ViewingList(listOf(episode, movie)))
         var opened = ""
         var pages = 0
@@ -1555,7 +1542,11 @@ class HomeScreenTest {
             // При mdpi центр иконки в широком меню отстоит от края на 14 + 24 / 2 пикселей.
             for (y in mid - 14 until mid + 14) {
                 for (x in -14 until 14) {
-                    assertEquals("$tag ($x, $y)", wide[26 + x, y], compact[compact.width / 2 + x, y])
+                    assertEquals(
+                        "$tag ($x, $y)",
+                        wide[26 + x, y],
+                        compact[compact.width / 2 + x, y],
+                    )
                 }
             }
         }
@@ -1582,7 +1573,9 @@ class HomeScreenTest {
         val resume = composeRule.onNodeWithTag("home-continue")
         resume.performSemanticsAction(SemanticsActions.RequestFocus)
         resume.assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
-        resume.assertIsFocused().assertIsDisplayed().performKeyInput { pressKey(Key.DirectionCenter) }
+        resume.assertIsFocused().assertIsDisplayed().performKeyInput {
+            pressKey(Key.DirectionCenter)
+        }
         val filter = composeRule.onNodeWithTag("home-color-key-red")
         filter.assertIsFocused()
         resume.assertIsNotDisplayed()
@@ -1672,7 +1665,8 @@ class HomeScreenTest {
         val toggle = composeRule.onNodeWithTag("home-action-menu-labels")
         val label = composeRule.onNodeWithText("Расписание")
         val wordmark = composeRule.onNodeWithContentDescription("LOSTFILM")
-        fun menuWidth() = composeRule.onNodeWithTag("home-mode-control").fetchSemanticsNode().size.width
+        fun menuWidth() =
+            composeRule.onNodeWithTag("home-mode-control").fetchSemanticsNode().size.width
 
         poster.assertIsFocused()
         val compactWidth = menuWidth()
@@ -1819,113 +1813,75 @@ class HomeScreenTest {
     @Test
     @OptIn(ExperimentalTestApi::class)
     fun homeScreen_heldVerticalRepeat_commitsOnlyAfterInputStops() {
-        val dispatcher = StandardTestDispatcher()
-        val scheduler = dispatcher.scheduler
-        val items = seededState().items
-        val page = PageState.Content(1, items, false, false)
-        val repository = FakeHomeLostFilmRepository(
-            pageResults = mapOf(1 to page),
-            movieResults = mutableMapOf(1 to page),
-            seriesResults = mutableMapOf(1 to page),
-        )
-        val vm = runBlocking {
-            createHomeViewModel(
-                repository,
-                SavedStateHandle(),
-                initialFavoritesRailVisible = true,
-                ioDispatcher = dispatcher,
-            )
-        }
-        vm.onStart()
-        scheduler.runCurrent()
-        val selections = mutableListOf<HomeFeedMode>()
-        var visible by mutableStateOf(true)
-        composeRule.setContent {
-            if (!visible) return@setContent
-            val state by vm.uiState.collectAsState()
-            LostFilmTheme {
-                HomeScreen(
-                    state = state,
-                    services = HomeScreenServices(focusStateFlow = vm.focusState),
-                    actions = HomeActions(
-                        onCardFocused = vm::onCardFocused,
-                        onModeSelected = vm::onModeSelected,
-                        onRailModeSelected = {
-                            selections += it
-                            vm.onRailModeSelected(it)
-                        },
-                        cancelRailSelection = vm::cancelRailSelection,
-                    ),
-                )
+        val scenario = RailSwitchScenario()
+        scenario.start()
+        scenario.awaitFocus()
+        with(scenario) {
+            fun advance(ms: Long) {
+                scheduler.advanceTimeBy(ms)
+                scheduler.runCurrent()
+                composeRule.mainClock.advanceTimeBy(ms, ignoreFrameDuration = true)
+                composeRule.waitForIdle()
             }
-        }
-        val poster = composeRule.onNodeWithTag(
-            posterTag(HOME_RAIL_ALL_NEW, items.first().detailsUrl),
-        )
-        composeRule.waitUntil(5_000) {
-            poster.fetchSemanticsNode().config[SemanticsProperties.Focused]
-        }
-        composeRule.mainClock.autoAdvance = false
-        fun advance(ms: Long) {
-            scheduler.advanceTimeBy(ms)
-            scheduler.runCurrent()
-            composeRule.mainClock.advanceTimeBy(ms, ignoreFrameDuration = true)
-            composeRule.waitForIdle()
-        }
-        fun press(key: Key, expected: HomeFeedMode) {
-            composeRule.onRoot().performKeyInput { pressKey(key) }
-            assertEquals(expected, vm.uiState.value.selectedMode)
-            advance(150)
-        }
+            fun press(key: Key, expected: HomeFeedMode) {
+                composeRule.onRoot().performKeyInput { pressKey(key) }
+                assertEquals(expected, vm.uiState.value.selectedMode)
+                advance(150)
+            }
 
-        press(Key.DirectionDown, HomeFeedMode.Favorites)
-        composeRule.onNodeWithTag("home-loading-skeleton").assertExists()
-        press(Key.DirectionUp, HomeFeedMode.AllNew)
-        poster.assertIsFocused()
-        press(Key.DirectionDown, HomeFeedMode.Favorites)
-        press(Key.DirectionDown, HomeFeedMode.Movies)
-        press(Key.DirectionDown, HomeFeedMode.Series)
-        advance(149)
-        assertTrue(repository.seriesRequests.isEmpty())
-        advance(1)
-        advance(96)
-        assertEquals(
-            listOf(
-                HomeFeedMode.Favorites,
-                HomeFeedMode.AllNew,
-                HomeFeedMode.Favorites,
-                HomeFeedMode.Movies,
-                HomeFeedMode.Series,
-            ),
-            selections,
-        )
-        assertEquals(0, repository.favoriteReleaseCalls)
-        assertTrue(repository.movieRequests.isEmpty())
-        assertEquals(1, repository.seriesRequests.size)
-        composeRule.onNodeWithTag(posterTag(HOME_RAIL_SERIES, items.first().detailsUrl)).assertIsFocused()
+            press(Key.DirectionDown, HomeFeedMode.Favorites)
+            composeRule.onNodeWithTag("home-loading-skeleton").assertExists()
+            press(Key.DirectionUp, HomeFeedMode.AllNew)
+            poster.assertIsFocused()
+            press(Key.DirectionDown, HomeFeedMode.Favorites)
+            press(Key.DirectionDown, HomeFeedMode.Movies)
+            press(Key.DirectionDown, HomeFeedMode.Series)
+            advance(149)
+            assertTrue(repository.seriesRequests.isEmpty())
+            advance(1)
+            advance(96)
+            assertEquals(
+                listOf(
+                    HomeFeedMode.Favorites,
+                    HomeFeedMode.AllNew,
+                    HomeFeedMode.Favorites,
+                    HomeFeedMode.Movies,
+                    HomeFeedMode.Series,
+                ),
+                selections,
+            )
+            assertEquals(0, repository.favoriteReleaseCalls)
+            assertTrue(repository.movieRequests.isEmpty())
+            assertEquals(1, repository.seriesRequests.size)
+            composeRule.onNodeWithTag(
+                posterTag(HOME_RAIL_SERIES, items.first().detailsUrl),
+            ).assertIsFocused()
 
-        // Во время загрузки Back возвращает фокус в меню, ответ не должен его отнять.
-        press(Key.DirectionUp, HomeFeedMode.Movies)
-        assertEquals(HomeModeContentState.Loading, vm.uiState.value.moviesModeState)
-        composeRule.onRoot().performKeyInput { pressKey(Key.Back) }
-        advance(96)
-        composeRule.onNodeWithTag("home-mode-toggle").assertIsFocused()
-        advance(128)
-        assertEquals(listOf(1), repository.movieRequests)
-        composeRule.onNodeWithTag("home-mode-toggle").assertIsFocused()
+            // Во время загрузки Back возвращает фокус в меню, ответ не должен его отнять.
+            press(Key.DirectionUp, HomeFeedMode.Movies)
+            assertEquals(HomeModeContentState.Loading, vm.uiState.value.moviesModeState)
+            composeRule.onRoot().performKeyInput { pressKey(Key.Back) }
+            advance(96)
+            composeRule.onNodeWithTag("home-mode-toggle").assertIsFocused()
+            advance(128)
+            assertEquals(listOf(1), repository.movieRequests)
+            composeRule.onNodeWithTag("home-mode-toggle").assertIsFocused()
 
-        val movie = composeRule.onNodeWithTag(posterTag(HOME_RAIL_MOVIES, items.first().detailsUrl))
-        movie.assertIsDisplayed()
-        composeRule.onRoot().performKeyInput { pressKey(Key.DirectionRight) }
-        repeat(8) { advance(16) }
-        movie.assertIsFocused()
-        press(Key.DirectionUp, HomeFeedMode.Favorites)
-        visible = false
-        advance(32)
-        advance(320)
-        assertEquals(0, repository.favoriteReleaseCalls)
-        assertEquals(HomeFeedMode.Movies, vm.uiState.value.selectedMode)
-        vm.viewModelScope.cancel()
+            val movie = composeRule.onNodeWithTag(
+                posterTag(HOME_RAIL_MOVIES, items.first().detailsUrl),
+            )
+            movie.assertIsDisplayed()
+            composeRule.onRoot().performKeyInput { pressKey(Key.DirectionRight) }
+            repeat(8) { advance(16) }
+            movie.assertIsFocused()
+            press(Key.DirectionUp, HomeFeedMode.Favorites)
+            visible = false
+            advance(32)
+            advance(320)
+            assertEquals(0, repository.favoriteReleaseCalls)
+            assertEquals(HomeFeedMode.Movies, vm.uiState.value.selectedMode)
+            vm.viewModelScope.cancel()
+        }
     }
 
     // Note: homeScreen_serviceInfo_staysAboveBottomEdge removed — flaky in Robolectric
@@ -2032,7 +1988,9 @@ class HomeScreenTest {
         val repository = FakeHomeLostFilmRepository(pageResults = pages)
         var now = 1_000L
         val home = runBlocking {
-            createHomeViewModel(repository, SavedStateHandle(), ioDispatcher = dispatcher, clock = { now })
+            createHomeViewModel(repository, SavedStateHandle(), ioDispatcher = dispatcher, clock = {
+                now
+            })
         }
         home.onStart()
         var state by mutableStateOf(home.uiState.value)
@@ -2423,7 +2381,8 @@ class HomeScreenTest {
         }
         card.assertIsFocused()
         composeRule.runOnIdle {
-            state = state.updateMode(HomeFeedMode.Favorites) { it.copy(isPaging = false, nextPage = 3) }
+            state =
+                state.updateMode(HomeFeedMode.Favorites) { it.copy(isPaging = false, nextPage = 3) }
         }
         card.assertIsFocused()
         composeRule.runOnIdle { assertEquals(1, requests) }
@@ -3007,7 +2966,10 @@ class HomeScreenTest {
         composeRule.onNodeWithTag("home-hero-stage").assertDoesNotExist()
         val year = composeRule.onNodeWithText("2024", useUnmergedTree = true)
         val title = composeRule.onNodeWithText("Фильм 1", useUnmergedTree = true)
-        assertTrue(year.fetchSemanticsNode().boundsInRoot.bottom <= title.fetchSemanticsNode().boundsInRoot.top)
+        assertTrue(
+            year.fetchSemanticsNode().boundsInRoot.bottom <=
+                title.fetchSemanticsNode().boundsInRoot.top,
+        )
         val panel = composeRule.onNodeWithTag("home-movie-info")
         val carousel = composeRule.onNodeWithTag("home-movie-carousel")
         assertTrue(
@@ -3096,7 +3058,10 @@ class HomeScreenTest {
 
         val year = composeRule.onNodeWithText("2024", useUnmergedTree = true)
         val title = composeRule.onNodeWithText("Сериал 1", useUnmergedTree = true)
-        assertTrue(year.fetchSemanticsNode().boundsInRoot.bottom <= title.fetchSemanticsNode().boundsInRoot.top)
+        assertTrue(
+            year.fetchSemanticsNode().boundsInRoot.bottom <=
+                title.fetchSemanticsNode().boundsInRoot.top,
+        )
         val panel = composeRule.onNodeWithTag("home-series-info")
         val carousel = composeRule.onNodeWithTag("home-series-carousel")
         assertTrue(
@@ -3721,6 +3686,87 @@ class HomeScreenTest {
             "After Up focus must be somewhere on screen, got: $afterUpFocused",
             afterUpFocused.size == 1,
         )
+    }
+
+    private fun continuePositions(): Pair<ViewingPosition, ViewingPosition> {
+        val episode = ViewingPosition(
+            "/series/Test/season_1/episode_2/",
+            "Test",
+            "",
+            1,
+            2,
+            60_000,
+            180_000,
+            true,
+            "Episode",
+        )
+        val movie = ViewingPosition(
+            "/movies/Test/",
+            "Movie",
+            "",
+            null,
+            null,
+            90_000,
+            180_000,
+            false,
+        )
+        return episode to movie
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    private inner class RailSwitchScenario {
+        val dispatcher = StandardTestDispatcher()
+        val scheduler = dispatcher.scheduler
+        val items = seededState().items
+        val page = PageState.Content(1, items, false, false)
+        val repository = FakeHomeLostFilmRepository(
+            pageResults = mapOf(1 to page),
+            movieResults = mutableMapOf(1 to page),
+            seriesResults = mutableMapOf(1 to page),
+        )
+        val vm = runBlocking {
+            createHomeViewModel(
+                repository,
+                SavedStateHandle(),
+                initialFavoritesRailVisible = true,
+                ioDispatcher = dispatcher,
+            )
+        }
+        val selections = mutableListOf<HomeFeedMode>()
+        var visible by mutableStateOf(true)
+        fun start() {
+            vm.onStart()
+            scheduler.runCurrent()
+            composeRule.setContent {
+                if (!visible) return@setContent
+                val state by vm.uiState.collectAsState()
+                LostFilmTheme {
+                    HomeScreen(
+                        state = state,
+                        services = HomeScreenServices(focusStateFlow = vm.focusState),
+                        actions = HomeActions(
+                            onCardFocused = vm::onCardFocused,
+                            onModeSelected = vm::onModeSelected,
+                            onRailModeSelected = {
+                                selections += it
+                                vm.onRailModeSelected(it)
+                            },
+                            cancelRailSelection = vm::cancelRailSelection,
+                        ),
+                    )
+                }
+            }
+        }
+
+        val poster get() = composeRule.onNodeWithTag(
+            posterTag(HOME_RAIL_ALL_NEW, items.first().detailsUrl),
+        )
+        fun awaitFocus() {
+            composeRule.waitUntil(5_000) {
+                poster.fetchSemanticsNode().config[SemanticsProperties.Focused]
+            }
+            composeRule.mainClock.autoAdvance = false
+        }
     }
 
     private fun waitForRailPosterFocus(railId: String) {

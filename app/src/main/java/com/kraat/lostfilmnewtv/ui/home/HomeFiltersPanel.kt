@@ -42,6 +42,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -105,20 +106,8 @@ internal fun HomeFiltersPanel(
             // Вне панели целью касания должен быть фон затемнения, а не лента под ним.
             .pointerInput(Unit) {}
             .padding(horizontal = 22.dp, vertical = 18.dp)
-            .onPreviewKeyEvent {
-                when {
-                    closing -> true
-                    it.key == Key.Back -> {
-                        if (it.type == KeyEventType.KeyUp) back()
-                        true
-                    }
-                    openingPress && it.key.isTvActivationKey() -> {
-                        val fresh = it.type == KeyEventType.KeyDown && it.nativeKeyEvent.repeatCount == 0
-                        if (fresh || it.type == KeyEventType.KeyUp) openingPress = false
-                        !fresh
-                    }
-                    else -> false
-                }
+            .onPreviewKeyEvent { event ->
+                handleFilterKey(event, closing, openingPress, ::back) { openingPress = false }
             },
     ) {
         Column(
@@ -332,4 +321,24 @@ private fun PanelRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         content = content,
     )
+}
+
+private fun handleFilterKey(
+    event: KeyEvent,
+    closing: Boolean,
+    openingPress: Boolean,
+    back: () -> Unit,
+    releaseOpeningPress: () -> Unit,
+): Boolean = when {
+    closing -> true
+    event.key == Key.Back -> {
+        if (event.type == KeyEventType.KeyUp) back()
+        true
+    }
+    openingPress && event.key.isTvActivationKey() -> {
+        val fresh = event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0
+        if (fresh || event.type == KeyEventType.KeyUp) releaseOpeningPress()
+        !fresh
+    }
+    else -> false
 }

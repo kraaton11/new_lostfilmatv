@@ -88,7 +88,8 @@ fun HomeScreen(
     var controlsFocused by remember { mutableStateOf(false) }
     var continueKey by rememberSaveable { mutableStateOf<String?>(null) }
     val hasProgress = positions.latest.isNotEmpty()
-    val entries = remember(positions, filter, allEpisodes) { positions.visibleEntries(filter, allEpisodes) }
+    val entries =
+        remember(positions, filter, allEpisodes) { positions.visibleEntries(filter, allEpisodes) }
     val progressActions = LocalProgressActions.current
     var continueSelected by rememberSaveable { mutableStateOf(false) }
     var continueGroup by rememberSaveable { mutableStateOf<String?>(null) }
@@ -101,7 +102,13 @@ fun HomeScreen(
     val mode = state.selectedMode.takeUnless { continuing }
     val grouped = continuing && filter != ContinueFilter.Movies && !allEpisodes
     val episodeCounts = remember(grouped, positions) {
-        if (grouped) positions.entries.filter { it.series }.groupingBy { it.group }.eachCount() else emptyMap()
+        if (grouped) {
+            positions.entries.filter {
+                it.series
+            }.groupingBy { it.group }.eachCount()
+        } else {
+            emptyMap()
+        }
     }
     val activeModeData = if (mode == null) {
         remember(entries) { continueWatchingData(entries) }
@@ -242,7 +249,10 @@ fun HomeScreen(
     LifecycleResumeEffect(Unit) {
         onPauseOrDispose {
             actions.cancelRailSelection()
-            if (focusRequest is HomeFocusRequest.SwitchMode) focusRequest = HomeFocusRequest.Content()
+            if (focusRequest is HomeFocusRequest.SwitchMode) {
+                focusRequest =
+                    HomeFocusRequest.Content()
+            }
         }
     }
     DisposableEffect(lifecycleOwner) {
@@ -305,10 +315,17 @@ fun HomeScreen(
         val pending = focusRequest as? HomeFocusRequest.SwitchMode
         val from = modeSwitchOrder.indexOf(if (pending != null) pending.mode else mode)
         if (from < 0) return
-        val nextMode = modeSwitchOrder[(from + offset + modeSwitchOrder.size) % modeSwitchOrder.size]
+        val nextIndex = (from + offset + modeSwitchOrder.size) % modeSwitchOrder.size
+        val nextMode = modeSwitchOrder[nextIndex]
         focusRequest = HomeFocusRequest.SwitchMode(nextMode)
         continueSelected = nextMode == null
-        if (nextMode == null) actions.cancelRailSelection() else actions.onRailModeSelected(nextMode)
+        if (nextMode ==
+            null
+        ) {
+            actions.cancelRailSelection()
+        } else {
+            actions.onRailModeSelected(nextMode)
+        }
     }
 
     // Снимаем позицию до удаления узла, пока Compose ещё не передал фокус меню.
@@ -382,7 +399,9 @@ fun HomeScreen(
             }
         } else if (continuing && previous != null && previous.detailsUrl !in indices) {
             removedCard = null
-            val index = (railAnchor?.index ?: previous.positionInPage).coerceAtMost(entries.lastIndex)
+            val index = (railAnchor?.index ?: previous.positionInPage).coerceAtMost(
+                entries.lastIndex,
+            )
             val next = entries[index]
             continueKey = next.key
             continueGroup = next.group
@@ -537,9 +556,10 @@ fun HomeScreen(
         // Видимой карточке возвращаем фокус без прокрутки. Для другой вкладки
         // сначала прокручиваем ленту к её сохранённой позиции.
         val current = focusedItemKey
-        val visible = autoHide && listState.layoutInfo.visibleItemsInfo.any {
-            itemKeys.getOrNull(it.index) == current
-        }
+        val visible = autoHide &&
+            listState.layoutInfo.visibleItemsInfo.any {
+                itemKeys.getOrNull(it.index) == current
+            }
         focusRequest = if (visible && current != null) {
             HomeFocusRequest.Direct(cardFocusRequesters.getValue(current))
         } else {
@@ -561,12 +581,19 @@ fun HomeScreen(
                     if (keyEvent.action == KeyEvent.ACTION_UP) undoRemoval()
                     return@onPreviewKeyEvent true
                 }
-                if (isSwitchingModeFromRail && modeSwitchOrder.size > 1 &&
-                    (keyEvent.keyCode == KeyEvent.KEYCODE_DPAD_UP ||
-                        keyEvent.keyCode == KeyEvent.KEYCODE_DPAD_DOWN)
-                ) {
+                val vertical = keyEvent.keyCode == KeyEvent.KEYCODE_DPAD_UP ||
+                    keyEvent.keyCode == KeyEvent.KEYCODE_DPAD_DOWN
+                if (isSwitchingModeFromRail && modeSwitchOrder.size > 1 && vertical) {
                     if (isInitialPress) {
-                        switchModeFromRail(if (keyEvent.keyCode == KeyEvent.KEYCODE_DPAD_UP) -1 else 1)
+                        switchModeFromRail(
+                            if (keyEvent.keyCode ==
+                                KeyEvent.KEYCODE_DPAD_UP
+                            ) {
+                                -1
+                            } else {
+                                1
+                            },
+                        )
                     }
                     return@onPreviewKeyEvent true
                 }
@@ -664,7 +691,8 @@ fun HomeScreen(
 
             val panel = if (autoHide && !filtersOpen) {
                 var menuHasFocus by remember { mutableStateOf(false) }
-                val open = menuHasFocus && canReturnToMenu &&
+                val open = menuHasFocus &&
+                    canReturnToMenu &&
                     (request == null || request is HomeFocusRequest.Direct)
                 val reveal = animateFloatAsState(
                     targetValue = if (open) 1f else 0f,
@@ -682,7 +710,11 @@ fun HomeScreen(
                     Modifier.matchParentSize()
                         .zIndex(1f)
                         .drawBehind {
-                            if (reveal.value > 0f) drawRect(Color.Black, alpha = 0.35f * reveal.value)
+                            if (reveal.value >
+                                0f
+                            ) {
+                                drawRect(Color.Black, alpha = 0.35f * reveal.value)
+                            }
                         }
                         .then(dismiss),
                 )
@@ -706,7 +738,10 @@ fun HomeScreen(
                         actions.cancelRailSelection()
                         continueSelected = true
                         isHomeMenuFocused = true
-                        focusRequest = HomeFocusRequest.Direct(if (continuing) filterTarget else continueRequester)
+                        focusRequest =
+                            HomeFocusRequest.Direct(
+                                if (continuing) filterTarget else continueRequester,
+                            )
                     }
                 },
                 continueRequester = continueRequester,

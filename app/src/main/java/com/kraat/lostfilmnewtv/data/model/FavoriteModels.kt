@@ -31,12 +31,20 @@ internal fun favoriteSeriesSlug(detailsUrl: String): String? =
 
 // The fetch timestamp affects cache retention but does not change a card.
 internal fun List<ReleaseSummary>.sameFavoriteCards(other: List<ReleaseSummary>): Boolean =
-    this === other || (size == other.size && indices.all { index ->
-        val item = this[index]
-        val next = other[index]
-        item == next || (item.detailsUrl == next.detailsUrl && item.fetchedAt != next.fetchedAt &&
-            item.copy(fetchedAt = next.fetchedAt) == next)
-    })
+    this === other ||
+        (
+            size == other.size &&
+                indices.all { index ->
+                    val item = this[index]
+                    val next = other[index]
+                    item == next ||
+                        (
+                            item.detailsUrl == next.detailsUrl &&
+                                item.fetchedAt != next.fetchedAt &&
+                                item.copy(fetchedAt = next.fetchedAt) == next
+                            )
+                }
+            )
 
 enum class ReleaseWatchFilter(private val watched: Boolean?) {
     All(null),
@@ -45,7 +53,8 @@ enum class ReleaseWatchFilter(private val watched: Boolean?) {
     Favorites(null),
     ;
 
-    internal fun matches(item: ReleaseSummary): Boolean = watched == null || item.isWatched == watched
+    internal fun matches(item: ReleaseSummary): Boolean =
+        watched == null || item.isWatched == watched
 
     fun apply(items: List<ReleaseSummary>): List<ReleaseSummary> =
         if (watched == null) items else items.filter(::matches)

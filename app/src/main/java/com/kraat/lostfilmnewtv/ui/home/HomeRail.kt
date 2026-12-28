@@ -117,7 +117,9 @@ fun HomeRail(
         if (hasNextPage && waitingForPage) {
             waitingForPage = false
             val start = (items.lastIndex - PREFETCH_REMAINING).coerceAtLeast(0)
-            if (canPrefetch && (start..items.lastIndex).any { items[it].detailsUrl == focusedCardKey }) {
+            if (canPrefetch &&
+                (start..items.lastIndex).any { items[it].detailsUrl == focusedCardKey }
+            ) {
                 onEndReached()
             }
         }
@@ -270,7 +272,13 @@ fun HomeRail(
                         )
                     } else {
                         PosterCard(
-                            episodeCount = if (railId == HOME_RAIL_CONTINUE) episodeCount(item.detailsUrl) else 0,
+                            episodeCount = if (railId ==
+                                HOME_RAIL_CONTINUE
+                            ) {
+                                episodeCount(item.detailsUrl)
+                            } else {
+                                0
+                            },
                             item = item,
                             onClick = open,
                             isFocused = focused,

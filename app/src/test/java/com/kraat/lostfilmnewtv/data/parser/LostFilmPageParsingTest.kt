@@ -113,6 +113,9 @@ class LostFilmPageParsingTest {
         val result = singleDocument(metadata) { parser.parseMetadata(metadata, true) }
         assertEquals("Завершён", result.first)
         assertEquals(42, result.second?.targetId)
-        assertEquals(parser.parseSeriesStatus(metadata) to parser.parseFavoriteMetadata(metadata), result)
+        assertEquals(
+            parser.parseSeriesStatus(metadata) to parser.parseFavoriteMetadata(metadata),
+            result,
+        )
     }
 }

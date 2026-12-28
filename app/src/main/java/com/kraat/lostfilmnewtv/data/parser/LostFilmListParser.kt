@@ -28,7 +28,12 @@ internal data class ParsedReleasePage(
 
 class LostFilmListParser(private val baseUrl: () -> String) {
     fun parse(html: String, pageNumber: Int, fetchedAt: Long = 0L): List<ReleaseSummary> =
-        parseItems(Jsoup.parse(html, baseUrl()).selectFirst(".serials-list"), pageNumber, fetchedAt, null)
+        parseItems(
+            Jsoup.parse(html, baseUrl()).selectFirst(".serials-list"),
+            pageNumber,
+            fetchedAt,
+            null,
+        )
 
     internal fun parsePage(
         html: String,
@@ -42,12 +47,21 @@ class LostFilmListParser(private val baseUrl: () -> String) {
         // Карточки берём из первого списка, а маркеры — из всех списков страницы.
         val markers = if (lists?.size == 1) mutableListOf<ReleaseWatchMarker>() else null
         val items = parseItems(list, pageNumber, fetchedAt, markers)
-        val watchMarkers = if (collectMarkers) markers ?: parseWatchMarkers(document) else emptyList()
-        val hasNext = items.isNotEmpty() && document.select("a[href*=/new/page_]")
-            .asSequence()
-            .mapNotNull { paginatorRegex.find(it.attr("href"))?.groupValues?.get(1)?.toIntOrNull() }
-            .maxOrNull()
-            .let { it == null || pageNumber < it }
+        val watchMarkers = if (collectMarkers) {
+            markers ?: parseWatchMarkers(
+                document,
+            )
+        } else {
+            emptyList()
+        }
+        val hasNext = items.isNotEmpty() &&
+            document.select("a[href*=/new/page_]")
+                .asSequence()
+                .mapNotNull {
+                    paginatorRegex.find(it.attr("href"))?.groupValues?.get(1)?.toIntOrNull()
+                }
+                .maxOrNull()
+                .let { it == null || pageNumber < it }
         return ParsedReleasePage(items, watchMarkers, hasNext)
     }
 
@@ -95,11 +109,14 @@ class LostFilmListParser(private val baseUrl: () -> String) {
         }
 
     private fun Element.watchMarker(detailsUrl: String): ReleaseWatchMarker? {
-        if (detailsUrl.isBlank()) return null
         val button = selectFirst(".haveseen-btn, .isawthat-btn") ?: return null
-        val episodeId = button.attr("data-episode").trim().ifEmpty { return null }
-        val serialId = button.attr("data-code").substringBefore('-').trim().ifEmpty { return null }
-        return ReleaseWatchMarker(detailsUrl, episodeId, serialId)
+        val episodeId = button.attr("data-episode").trim()
+        val serialId = button.attr("data-code").substringBefore('-').trim()
+        return if (detailsUrl.isNotBlank() && episodeId.isNotEmpty() && serialId.isNotEmpty()) {
+            ReleaseWatchMarker(detailsUrl, episodeId, serialId)
+        } else {
+            null
+        }
     }
 
     private fun parseRow(

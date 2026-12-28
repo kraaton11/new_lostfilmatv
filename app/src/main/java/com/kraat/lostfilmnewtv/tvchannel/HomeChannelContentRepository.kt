@@ -50,7 +50,11 @@ class HomeChannelContentRepository(
             AndroidTvChannelMode.DISABLED -> return emptyList()
         }
 
-        return mapPrograms(rows.map { it.toModel() }).takeIf { session == sessionRevision() }.orEmpty()
+        return mapPrograms(
+            rows.map {
+                it.toModel()
+            },
+        ).takeIf { session == sessionRevision() }.orEmpty()
     }
 
     override suspend fun loadFavoritePrograms(limit: Int): List<HomeChannelProgram> {

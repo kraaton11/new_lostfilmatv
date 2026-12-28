@@ -61,9 +61,9 @@ internal class RequestAdmission(
     fun reconsider() {
         while (true) {
             val next = synchronized(waiting) {
-                if (running >= limit) return
+                if (running >= limit || waiting.isEmpty()) return
                 // After a full round even background work may use the next available slot.
-                val first = waiting.minByOrNull { rank(it) } ?: return
+                val first = waiting.minBy { rank(it) }
                 if (reserveSlots && running >= limit - rank(first)) return
                 for (ticket in waiting) {
                     if (ticket === first) break

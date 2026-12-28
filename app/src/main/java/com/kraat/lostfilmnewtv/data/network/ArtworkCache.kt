@@ -14,9 +14,14 @@ private val mirrors = LostFilmBaseUrl.selectableMirrors.map { it.toHttpUrl() }
 
 private fun sharedKey(address: String): String? {
     val url = address.toHttpUrlOrNull() ?: return null
-    if (!url.encodedPath.startsWith("/Static/Images/")) return null
-    if (mirrors.none { it.scheme == url.scheme && it.host == url.host && it.port == url.port }) return null
-    return LostFilmBaseUrl.DEFAULT + url.encodedPath + (url.encodedQuery?.let { "?$it" } ?: "")
+    val knownMirror = mirrors.any {
+        it.scheme == url.scheme && it.host == url.host && it.port == url.port
+    }
+    return if (knownMirror && url.encodedPath.startsWith("/Static/Images/")) {
+        LostFilmBaseUrl.DEFAULT + url.encodedPath + (url.encodedQuery?.let { "?$it" } ?: "")
+    } else {
+        null
+    }
 }
 
 // Run after portrait selection so each fallback gets its own key.
@@ -29,13 +34,15 @@ internal object ArtworkDiskKey : Interceptor {
 }
 
 internal object ArtworkCacheStrategy : CacheStrategy {
+    private val successCodes = 200..299
+
     override suspend fun read(
         cacheResponse: NetworkResponse,
         networkRequest: NetworkRequest,
         options: Options,
     ): CacheStrategy.ReadResult {
         // Older versions could store a 404 under the primary mirror's URL.
-        if (cacheResponse.code !in 200..299 && sharedKey(networkRequest.url) != null) {
+        if (cacheResponse.code !in successCodes && sharedKey(networkRequest.url) != null) {
             return CacheStrategy.ReadResult(networkRequest)
         }
         return CacheStrategy.DEFAULT.read(cacheResponse, networkRequest, options)
@@ -47,7 +54,7 @@ internal object ArtworkCacheStrategy : CacheStrategy {
         networkResponse: NetworkResponse,
         options: Options,
     ): CacheStrategy.WriteResult {
-        if (networkResponse.code !in 200..299 && sharedKey(networkRequest.url) != null) {
+        if (networkResponse.code !in successCodes && sharedKey(networkRequest.url) != null) {
             return CacheStrategy.WriteResult.DISABLED
         }
         return CacheStrategy.DEFAULT.write(cacheResponse, networkRequest, networkResponse, options)

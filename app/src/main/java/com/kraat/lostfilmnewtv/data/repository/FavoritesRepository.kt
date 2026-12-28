@@ -10,9 +10,9 @@ import com.kraat.lostfilmnewtv.data.db.ReleaseDao
 import com.kraat.lostfilmnewtv.data.mirror.LostFilmBaseUrl
 import com.kraat.lostfilmnewtv.data.model.FavoriteMetadata
 import com.kraat.lostfilmnewtv.data.model.FavoriteMutationResult
+import com.kraat.lostfilmnewtv.data.model.FavoriteReleasesResult
 import com.kraat.lostfilmnewtv.data.model.FavoriteTargetKind
 import com.kraat.lostfilmnewtv.data.model.ReleaseDetails
-import com.kraat.lostfilmnewtv.data.model.FavoriteReleasesResult
 import com.kraat.lostfilmnewtv.data.model.ReleaseSummary
 import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
 import com.kraat.lostfilmnewtv.data.model.favoriteSeriesSlug
@@ -31,8 +31,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.channelFlow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
@@ -60,16 +60,22 @@ class FavoriteChanges internal constructor(
         return FavoriteChanges(session, change.revision, changes + (key to change))
     }
 
-    internal fun applyTo(details: ReleaseDetails, since: Long = details.favoriteRevision): ReleaseDetails {
+    internal fun applyTo(
+        details: ReleaseDetails,
+        since: Long = details.favoriteRevision,
+    ): ReleaseDetails {
         if (details.accountRevision != session || since > revision) return details
-        val kind = details.favoriteTargetKind ?: return details
-        val id = details.favoriteTargetId ?: return details
-        val change = changes[kind to id] ?: return details
-        if (change.revision <= details.favoriteRevision) return details
-        return details.copy(
-            isFavorite = if (change.revision > since) change.favorite else details.isFavorite,
-            favoriteRevision = change.revision,
-        )
+        val kind = details.favoriteTargetKind
+        val id = details.favoriteTargetId
+        val change = if (kind != null && id != null) changes[kind to id] else null
+        return if (change == null || change.revision <= details.favoriteRevision) {
+            details
+        } else {
+            details.copy(
+                isFavorite = if (change.revision > since) change.favorite else details.isFavorite,
+                favoriteRevision = change.revision,
+            )
+        }
     }
 }
 
@@ -165,7 +171,9 @@ class FavoritesRepositoryImpl(
     private var cacheVersion = 0L
 
     // Session changes increment cacheGeneration before replacing credentials under the same lock.
-    override suspend fun readRevision(): Long = favoriteReleasesCacheMutex.withLock { cacheGeneration }
+    override suspend fun readRevision(): Long = favoriteReleasesCacheMutex.withLock {
+        cacheGeneration
+    }
 
     private class Refresh(
         val generation: Long,
@@ -187,8 +195,31 @@ class FavoritesRepositoryImpl(
         fun isFresh(now: Long): Boolean {
             val meta = metadata ?: return false
             return now - meta.fetchedAt in 0 until FAVORITE_RELEASES_ROOM_FRESH_MS &&
-                previous.size == meta.itemCount && previous.size == rows.size &&
+                previous.size == meta.itemCount &&
+                previous.size == rows.size &&
                 previous.all { now - it.fetchedAt in 0 until FAVORITE_RELEASES_ROOM_FRESH_MS }
+        }
+
+        fun latest(
+            fetch: AllFavoriteReleasesFetch,
+            items: List<ReleaseSummary>,
+            sameRows: Boolean,
+            now: Long,
+        ): AllFavoriteReleasesFetch? {
+            val latest = metadata ?: return null
+            // A newer partial batch may have published the same rows.
+            return if (fetch.isComplete &&
+                sameRows &&
+                latest.favoriteSeriesCount == fetch.favoriteSeriesCount
+            ) {
+                fetch.copy(allItems = items)
+            } else {
+                AllFavoriteReleasesFetch(
+                    previous.filter { now - it.fetchedAt < RETENTION_WINDOW_MS },
+                    latest.favoriteSeriesCount,
+                    isFresh(now),
+                )
+            }
         }
 
         fun sortedItems(fetch: AllFavoriteReleasesFetch, now: Long): List<ReleaseSummary> {
@@ -209,24 +240,30 @@ class FavoritesRepositoryImpl(
         private val filter: ReleaseWatchFilter,
         private val latestOnly: Boolean,
     ) {
+        private fun isFirstInSeries(item: ReleaseSummary, seen: MutableSet<String>?): Boolean =
+            seen == null || seen.add(favoriteSeriesSlug(item.detailsUrl) ?: item.detailsUrl)
+
         fun build(items: List<ReleaseSummary>, count: Int): FavoriteReleasesResult.Success {
             val seen = if (latestOnly) hashSetOf<String>() else null
             val offset = (number - 1L) * FAVORITE_RELEASES_PAGE_SIZE
-            var position = 0
             var hasNext = false
+            val matching = items.asSequence().filter {
+                filter.matches(it) && isFirstInSeries(it, seen)
+            }
             val visible = buildList {
-                for (item in items) {
-                    if (!filter.matches(item)) continue
-                    if (seen != null && !seen.add(favoriteSeriesSlug(item.detailsUrl) ?: item.detailsUrl)) {
-                        continue
+                for ((index, item) in matching.withIndex()) {
+                    if (index >= offset) {
+                        if (size == FAVORITE_RELEASES_PAGE_SIZE) {
+                            hasNext = true
+                            break
+                        }
+                        val row = if (item.positionInPage == index) {
+                            item
+                        } else {
+                            item.copy(positionInPage = index)
+                        }
+                        add(row)
                     }
-                    val index = position++
-                    if (index < offset) continue
-                    if (size == FAVORITE_RELEASES_PAGE_SIZE) {
-                        hasNext = true
-                        break
-                    }
-                    add(if (item.positionInPage == index) item else item.copy(positionInPage = index))
                 }
             }
             return FavoriteReleasesResult.Success(visible, number, hasNext, count)
@@ -260,7 +297,13 @@ class FavoritesRepositoryImpl(
                     )
                 }
                 val metadata = releaseDao.getFavoriteReleaseCacheMetadata()
-                val rows = if (metadata == null) emptyList() else releaseDao.getFavoriteReleasesCache()
+                val rows = if (metadata ==
+                    null
+                ) {
+                    emptyList()
+                } else {
+                    releaseDao.getFavoriteReleasesCache()
+                }
                 Refresh(cacheGeneration, ++nextRequest, cacheVersion, metadata, rows)
             }
             if (refresh == null) {
@@ -281,7 +324,9 @@ class FavoritesRepositoryImpl(
                     items.none { hasLegacyArtwork(it.posterUrl, it.backdropUrl, mirror.get()) }
                 ) {
                     favoriteReleasesCacheMutex.withLock {
-                        if (refresh.generation == cacheGeneration && refresh.version == cacheVersion) {
+                        if (refresh.generation == cacheGeneration &&
+                            refresh.version == cacheVersion
+                        ) {
                             favoriteReleasesCache = FavoriteReleasesCache(
                                 items,
                                 metadata.favoriteSeriesCount,
@@ -339,7 +384,8 @@ class FavoritesRepositoryImpl(
         if (generation == cacheGeneration) result else FavoriteReleasesResult.Unavailable()
     }.distinctUntilChanged { old, new ->
         if (old is FavoriteReleasesResult.Partial && new is FavoriteReleasesResult.Partial) {
-            old.favoriteSeriesCount == new.favoriteSeriesCount && old.items.sameFavoriteCards(new.items)
+            old.favoriteSeriesCount == new.favoriteSeriesCount &&
+                old.items.sameFavoriteCards(new.items)
         } else {
             old == new
         }
@@ -357,64 +403,64 @@ class FavoritesRepositoryImpl(
             val sameRows = rows == refresh.rows
             favoriteReleasesCacheMutex.withLock {
                 currentCoroutineContext().ensureActive()
-                if (refresh.generation != cacheGeneration) return null
-                if (lastWriter > refresh.request && refresh.version == cacheVersion) {
-                    val latest = refresh.metadata ?: return null
-                    // A newer collector may have published the same rows as a partial batch.
-                    // Complete this reader without advancing the newer writer's metadata.
-                    if (fetch.isComplete && sameRows &&
-                        latest.favoriteSeriesCount == fetch.favoriteSeriesCount
-                    ) {
-                        return fetch.copy(allItems = items)
+                return when {
+                    refresh.generation != cacheGeneration -> null
+                    refresh.version != cacheVersion -> {
+                        // A concurrent collector committed. Rebase only on conflict.
+                        val metadata = releaseDao.getFavoriteReleaseCacheMetadata()
+                        if (metadata != null) {
+                            refresh.rows = releaseDao.getFavoriteReleasesCache()
+                            refresh.readRetainedRows(clock())
+                            refresh.metadata = metadata
+                            refresh.version = cacheVersion
+                            return@withLock
+                        }
+                        null
                     }
-                    val readAt = clock()
-                    return AllFavoriteReleasesFetch(
-                        refresh.previous.filter { readAt - it.fetchedAt < RETENTION_WINDOW_MS },
-                        latest.favoriteSeriesCount,
-                        refresh.isFresh(readAt),
-                    )
+                    lastWriter > refresh.request -> refresh.latest(fetch, items, sameRows, clock())
+                    else -> commitRefresh(refresh, fetch, items, rows, sameRows)
                 }
-                if (refresh.version != cacheVersion) {
-                    // A concurrent collector committed. Rebase only on conflict, never on each batch.
-                    val metadata = releaseDao.getFavoriteReleaseCacheMetadata() ?: return null
-                    refresh.rows = releaseDao.getFavoriteReleasesCache()
-                    refresh.readRetainedRows(clock())
-                    refresh.metadata = metadata
-                    refresh.version = cacheVersion
-                    return@withLock
-                }
-                val now = clock()
-                // All episodes in a complete pass share the loader's timestamp.
-                val fetchedAt = if (fetch.isComplete) {
-                    items.firstOrNull()?.fetchedAt ?: now
-                } else {
-                    now - FAVORITE_RELEASES_ROOM_FRESH_MS
-                }
-                val metadata = FavoriteReleaseCacheMetadataEntity(
-                    fetchedAt = fetchedAt,
-                    favoriteSeriesCount = fetch.favoriteSeriesCount,
-                    itemCount = items.size,
-                )
-                if (!sameRows) {
-                    releaseDao.replaceFavoriteReleasesCache(rows, metadata)
-                } else if (fetch.isComplete ||
-                    (refresh.metadata?.fetchedAt ?: Long.MIN_VALUE) > metadata.fetchedAt ||
-                    refresh.metadata?.favoriteSeriesCount != metadata.favoriteSeriesCount
-                ) {
-                    releaseDao.upsertFavoriteReleasesCacheMetadata(metadata)
-                }
-                lastWriter = refresh.request
-                refresh.version = ++cacheVersion
-                refresh.rows = rows
-                refresh.metadata = metadata
-                favoriteReleasesCache = if (fetch.isComplete) {
-                    FavoriteReleasesCache(items, fetch.favoriteSeriesCount, fetchedAt)
-                } else {
-                    null
-                }
-                return fetch.copy(allItems = items)
             }
         }
+    }
+
+    private suspend fun commitRefresh(
+        refresh: Refresh,
+        fetch: AllFavoriteReleasesFetch,
+        items: List<ReleaseSummary>,
+        rows: List<FavoriteReleaseCacheEntity>,
+        sameRows: Boolean,
+    ): AllFavoriteReleasesFetch {
+        val now = clock()
+        // All episodes in a complete pass share the loader's timestamp.
+        val fetchedAt = if (fetch.isComplete) {
+            items.firstOrNull()?.fetchedAt ?: now
+        } else {
+            now - FAVORITE_RELEASES_ROOM_FRESH_MS
+        }
+        val metadata = FavoriteReleaseCacheMetadataEntity(
+            fetchedAt = fetchedAt,
+            favoriteSeriesCount = fetch.favoriteSeriesCount,
+            itemCount = items.size,
+        )
+        if (!sameRows) {
+            releaseDao.replaceFavoriteReleasesCache(rows, metadata)
+        } else if (fetch.isComplete ||
+            (refresh.metadata?.fetchedAt ?: Long.MIN_VALUE) > metadata.fetchedAt ||
+            refresh.metadata?.favoriteSeriesCount != metadata.favoriteSeriesCount
+        ) {
+            releaseDao.upsertFavoriteReleasesCacheMetadata(metadata)
+        }
+        lastWriter = refresh.request
+        refresh.version = ++cacheVersion
+        refresh.rows = rows
+        refresh.metadata = metadata
+        favoriteReleasesCache = if (fetch.isComplete) {
+            FavoriteReleasesCache(items, fetch.favoriteSeriesCount, fetchedAt)
+        } else {
+            null
+        }
+        return fetch.copy(allItems = items)
     }
 
     override suspend fun applyWatched(revision: Long, change: EpisodeWatchedChange): Boolean =
@@ -427,7 +473,13 @@ class FavoritesRepositoryImpl(
             favoriteReleasesCache = favoriteReleasesCache?.let { cache ->
                 cache.copy(
                     allItems = cache.allItems.map {
-                        if (it.detailsUrl == change.detailsUrl) it.copy(isWatched = change.isWatched) else it
+                        if (it.detailsUrl ==
+                            change.detailsUrl
+                        ) {
+                            it.copy(isWatched = change.isWatched)
+                        } else {
+                            it
+                        }
                     },
                 )
             }
@@ -475,7 +527,12 @@ class FavoritesRepositoryImpl(
 
     private suspend fun confirmFavorite(url: String, target: FavoriteMetadata): Boolean =
         writeAccountData {
-            releaseDao.updateFavorite(url, target.targetKind.name, target.targetId, checkNotNull(target.isFavorite))
+            releaseDao.updateFavorite(
+                url,
+                target.targetKind.name,
+                target.targetId,
+                checkNotNull(target.isFavorite),
+            )
             confirmed.value = confirmed.value.updated(target)
             loader.clearCaches()
             clearFavoriteReleasesCache()

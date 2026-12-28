@@ -100,7 +100,8 @@ internal class HomeFavoritesLoader(
                     isPaging = isPagingRequest,
                     pagingErrorMessage = null,
                     hasNextPage = isPagingRequest && md.hasNextPage,
-                    contentState = if (isPagingRequest || md.items.isNotEmpty() ||
+                    contentState = if (isPagingRequest ||
+                        md.items.isNotEmpty() ||
                         retainVisibleItemsOnFailure
                     ) {
                         md.contentState
@@ -128,7 +129,8 @@ internal class HomeFavoritesLoader(
                 }
                 uiState.update { state ->
                     if (this@HomeFavoritesLoader.requestToken != capturedToken) return@update state
-                    if (favoritesRepository.sessionRevision != revision ||
+                    if (favoritesRepository.sessionRevision != revision) return@update state
+                    if (
                         state.showFavoriteSeries ||
                         state.favoriteReleaseFilter != filter ||
                         state.latestFavoriteEpisodesOnly != latestOnly
@@ -150,10 +152,13 @@ internal class HomeFavoritesLoader(
                             } else {
                                 result.items
                             }
-                            if (updatedItems === md.items && !md.isPaging &&
+                            val samePage = !md.isPaging &&
                                 md.nextPage == result.pageNumber + 1 &&
-                                md.hasNextPage == result.hasNextPage &&
-                                state.favoriteSeriesCount == result.favoriteSeriesCount &&
+                                md.hasNextPage == result.hasNextPage
+                            val sameItems = updatedItems === md.items &&
+                                state.favoriteSeriesCount == result.favoriteSeriesCount
+                            if (sameItems &&
+                                samePage &&
                                 md.contentState is HomeModeContentState.Content
                             ) {
                                 return@update state
@@ -228,22 +233,26 @@ internal class HomeFavoritesLoader(
         } else {
             state.copy(favoriteSeriesCount = result.favoriteSeriesCount)
         }
-        if (md.contentState is HomeModeContentState.Content) {
-            if (md.items.sameFavoriteCards(result.items)) return counted
+        val keepCurrent = if (md.contentState is HomeModeContentState.Content) {
             val selected = focusTracker.state.value.selectedItemKey ?: state.selectedItemKey
-            if (state.selectedMode == HomeFeedMode.Favorites && selected != null &&
+            val losesFocus = selected != null &&
                 result.items.none { it.detailsUrl == selected } &&
                 md.items.any { it.detailsUrl == selected }
-            ) {
-                return counted
-            }
+            md.items.sameFavoriteCards(result.items) ||
+                (state.selectedMode == HomeFeedMode.Favorites && losesFocus)
+        } else {
+            false
         }
-        return counted.updateMode(HomeFeedMode.Favorites) {
-            it.copy(
-                items = result.items,
-                contentState = HomeModeContentState.Content(result.items),
-                isPaging = false,
-            )
-        }.let(resolveSelection)
+        return if (keepCurrent) {
+            counted
+        } else {
+            counted.updateMode(HomeFeedMode.Favorites) {
+                it.copy(
+                    items = result.items,
+                    contentState = HomeModeContentState.Content(result.items),
+                    isPaging = false,
+                )
+            }.let(resolveSelection)
+        }
     }
 }

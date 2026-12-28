@@ -112,8 +112,14 @@ internal class HomeLifecycleCoordinator(
                     HomeFeedMode.Favorites,
                     preferencesStore.readHomeFavoritesRailEnabled(),
                 )
-                onHomeModeVisibilityChanged(HomeFeedMode.Movies, preferencesStore.readHomeMoviesEnabled())
-                onHomeModeVisibilityChanged(HomeFeedMode.Series, preferencesStore.readHomeSeriesEnabled())
+                onHomeModeVisibilityChanged(
+                    HomeFeedMode.Movies,
+                    preferencesStore.readHomeMoviesEnabled(),
+                )
+                onHomeModeVisibilityChanged(
+                    HomeFeedMode.Series,
+                    preferencesStore.readHomeSeriesEnabled(),
+                )
                 val autoHide = preferencesStore.readHomeMenuAutoHideEnabled()
                 uiState.update {
                     it.copy(

@@ -58,7 +58,9 @@ class PosterImageTest {
             {"data":[{"title":"Друзья и соседи","link":"/series/Your_Friends_and_Neighbors",
             "img":"/Static/Images/956/Posters/image.jpg","status_season":"2"}]}
         """.trimIndent()
-        val favorite = LostFilmSeriesCatalogParser { base }.parseSearchJson(json, 1, favoritesOnly = true).single()
+        val favorite = LostFilmSeriesCatalogParser {
+            base
+        }.parseSearchJson(json, 1, favoritesOnly = true).single()
         val item = mutableStateOf(favorite.copy(seasonNumber = null))
         val portrait = AtomicReference<String>()
         val images = AsyncImagePreviewHandler { request ->
@@ -73,7 +75,10 @@ class PosterImageTest {
             ColorImage(width = 180, height = 270)
         }
         rule.setContent {
-            CompositionLocalProvider(LocalInspectionMode provides true, LocalAsyncImagePreviewHandler provides images) {
+            CompositionLocalProvider(
+                LocalInspectionMode provides true,
+                LocalAsyncImagePreviewHandler provides images,
+            ) {
                 LostFilmTheme { PosterCard(item.value, onClick = {}, preferSeriesPortrait = true) }
             }
         }
@@ -81,7 +86,9 @@ class PosterImageTest {
             assertEquals("$base/Static/Images/956/Posters/shmoster_s1.jpg", portrait.get())
             item.value = favorite
         }
-        rule.runOnIdle { assertEquals("$base/Static/Images/956/Posters/shmoster_s2.jpg", portrait.get()) }
+        rule.runOnIdle {
+            assertEquals("$base/Static/Images/956/Posters/shmoster_s2.jpg", portrait.get())
+        }
     }
 
     @Test
@@ -117,7 +124,10 @@ class PosterImageTest {
         val fill = mutableStateOf(true)
         val theme = mutableStateOf(AppTheme.CLASSIC)
         rule.setContent {
-            CompositionLocalProvider(LocalInspectionMode provides true, LocalAsyncImagePreviewHandler provides images) {
+            CompositionLocalProvider(
+                LocalInspectionMode provides true,
+                LocalAsyncImagePreviewHandler provides images,
+            ) {
                 LostFilmTheme(theme.value) {
                     if (visible.value) {
                         PosterImage(
@@ -198,11 +208,16 @@ class PosterImageTest {
 
     private fun showPoster(images: AsyncImagePreviewHandler, model: () -> String) {
         rule.setContent {
-            CompositionLocalProvider(LocalInspectionMode provides true, LocalAsyncImagePreviewHandler provides images) {
+            CompositionLocalProvider(
+                LocalInspectionMode provides true,
+                LocalAsyncImagePreviewHandler provides images,
+            ) {
                 PosterImage(
                     model(),
                     null,
-                    Modifier.size(100.dp).testTag("poster").background(androidx.compose.ui.graphics.Color.Black),
+                    Modifier.size(
+                        100.dp,
+                    ).testTag("poster").background(androidx.compose.ui.graphics.Color.Black),
                 )
             }
         }

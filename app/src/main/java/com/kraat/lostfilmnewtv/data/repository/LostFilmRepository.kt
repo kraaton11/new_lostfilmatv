@@ -70,7 +70,8 @@ interface LostFilmRepository {
 
     suspend fun loadDetailsPreview(detailsUrl: String): DetailsResult
 
-    suspend fun openDetailsPreview(detailsUrl: String): DetailsResult = loadDetailsPreview(detailsUrl)
+    suspend fun openDetailsPreview(detailsUrl: String): DetailsResult =
+        loadDetailsPreview(detailsUrl)
 
     suspend fun refreshOpenDetails(detailsUrl: String): DetailsResult.Success? =
         refreshStaleDetails(detailsUrl)?.let { DetailsResult.Success(it, isStale = false) }

@@ -12,6 +12,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import com.kraat.lostfilmnewtv.data.mirror.LostFilmBaseUrl
 import com.kraat.lostfilmnewtv.playback.PlaybackQualityPreference
 import com.kraat.lostfilmnewtv.tvchannel.AndroidTvChannelMode
 import com.kraat.lostfilmnewtv.updates.UpdateCheckMode
@@ -171,8 +172,12 @@ internal val SettingsFocusTarget.row: SettingsRow?
         SettingsFocusTarget.TorrServeCheck,
         SettingsFocusTarget.TorrServeSearch,
         -> SettingsRow.SERVER
-        SettingsFocusTarget.TorrServeSave, SettingsFocusTarget.ServerCancel -> SettingsRow.SERVER_SAVE
-        SettingsFocusTarget.LostFilmHostSave, SettingsFocusTarget.MirrorCancel -> SettingsRow.MIRROR_SAVE
+        SettingsFocusTarget.TorrServeSave,
+        SettingsFocusTarget.ServerCancel,
+        -> SettingsRow.SERVER_SAVE
+        SettingsFocusTarget.LostFilmHostSave,
+        SettingsFocusTarget.MirrorCancel,
+        -> SettingsRow.MIRROR_SAVE
         else -> null
     }
 
@@ -212,5 +217,33 @@ internal fun Modifier.openSectionOnConfirm(onLeft: () -> Unit, open: () -> Unit)
             }
             else -> false
         }
+    }
+}
+
+internal fun SettingsSection.targetContentTag(
+    state: SettingsUiState,
+    torrServeExpanded: Boolean,
+    isAuthenticated: Boolean,
+    activeLostFilmHost: String,
+    rememberedActionBySection: Map<String, SettingsFocusTarget>,
+): SettingsFocusTarget {
+    val remembered = rememberedActionBySection[name]
+    if (remembered != null) return remembered.replacement(state, torrServeExpanded) ?: remembered
+    return when (this) {
+        SettingsSection.PLAYBACK -> SettingsFocusTarget.PlaybackQuality(state.playbackQuality)
+        SettingsSection.INTERFACE -> SettingsFocusTarget.ThemePicker
+        SettingsSection.TORRSERVE -> SettingsFocusTarget.TorrServePhoneAddress
+        SettingsSection.UPDATES -> SettingsFocusTarget.UpdateChannel(state.updateMode)
+        SettingsSection.SOURCE -> {
+            val host = activeLostFilmHost.ifBlank { LostFilmBaseUrl.DEFAULT }
+            if (!isAuthenticated) {
+                SettingsFocusTarget.AccountAuth
+            } else if (host in LostFilmBaseUrl.selectableMirrors) {
+                SettingsFocusTarget.MirrorPicker
+            } else {
+                SettingsFocusTarget.CustomMirror
+            }
+        }
+        SettingsSection.ABOUT -> SettingsFocusTarget.RemoteHelp
     }
 }

@@ -101,7 +101,9 @@ class HomePagingArtworkTest {
             assertSame(frames.first().focusedBorder, frames.last().focusedBorder)
             theme.value = AppTheme.AMOLED
         }
-        rule.runOnIdle { assertNotEquals(frames.first().focusedBorder, frames.last().focusedBorder) }
+        rule.runOnIdle {
+            assertNotEquals(frames.first().focusedBorder, frames.last().focusedBorder)
+        }
     }
 
     @OptIn(ExperimentalCoilApi::class)
@@ -110,7 +112,8 @@ class HomePagingArtworkTest {
         val keys = listOf("a", "b", "c")
         val requesters = keys.associateWith { FocusRequester() }
         val selected = mutableStateOf<String?>(null)
-        val items = mutableStateOf(keys.map { homeSummary(it).copy(posterUrl = "/Static/Images/$it.jpg") })
+        val items =
+            mutableStateOf(keys.map { homeSummary(it).copy(posterUrl = "/Static/Images/$it.jpg") })
         val thumbnails = keys.associateWith { AtomicInteger() }
         val requests = mutableListOf<String>()
         val images = AsyncImagePreviewHandler { request ->
@@ -118,7 +121,11 @@ class HomePagingArtworkTest {
             requests.add(file)
             object : Image by ColorImage(width = 320, height = 180) {
                 override fun draw(canvas: Canvas) {
-                    if (canvas.width == 12) thumbnails.getValue(file.removeSuffix(".jpg")).incrementAndGet()
+                    if (canvas.width ==
+                        12
+                    ) {
+                        thumbnails.getValue(file.removeSuffix(".jpg")).incrementAndGet()
+                    }
                 }
             }
         }
@@ -155,7 +162,9 @@ class HomePagingArtworkTest {
         }
         rule.runOnIdle { assertEquals(keys.map { "$it.jpg" }, requests.sorted()) }
         rule.onNodeWithTag("poster-watched:c", useUnmergedTree = true).assertDoesNotExist()
-        rule.runOnIdle { items.value = items.value.map { it.copy(isWatched = it.detailsUrl == "c") } }
+        rule.runOnIdle {
+            items.value = items.value.map { it.copy(isWatched = it.detailsUrl == "c") }
+        }
         rule.onNodeWithTag("poster-watched:c", useUnmergedTree = true).assertExists()
         rule.onNodeWithTag(posterTag("c")).assertIsFocused()
         assertEquals(listOf(1, 1, 1), thumbnails.values.map { it.get() })

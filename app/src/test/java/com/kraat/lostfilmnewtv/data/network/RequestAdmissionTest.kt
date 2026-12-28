@@ -24,7 +24,12 @@ class RequestAdmissionTest {
             }
         }
         repeat(6) { submit(it, RequestDemand.background) }
-        submit(6, RequestDemand { if (selected) RequestPriority.Screen else RequestPriority.Background })
+        submit(
+            6,
+            RequestDemand {
+                if (selected) RequestPriority.Screen else RequestPriority.Background
+            },
+        )
         testScheduler.runCurrent()
         assertEquals((0..4).toList(), order)
         selected = true

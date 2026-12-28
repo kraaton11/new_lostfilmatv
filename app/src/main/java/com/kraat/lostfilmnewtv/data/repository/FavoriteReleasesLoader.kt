@@ -123,7 +123,9 @@ internal class FavoriteReleasesLoader(
             return@coroutineScope AllFavoriteReleasesFetch(emptyList(), 0)
         }
         val fetchedAt = clock()
-        val today = currentFavoriteReleaseDate()
+        val today = Instant.ofEpochMilli(clock())
+            .atZone(ZoneId.of("Europe/Moscow"))
+            .toLocalDate()
         launch { batch.publish(onPartial) }
         try {
             val results = favoriteSeries.map { series ->
@@ -141,21 +143,28 @@ internal class FavoriteReleasesLoader(
         }
     }
 
+    private suspend fun readSeasons(generation: Long, seasonsUrl: String): String? {
+        if (generation != currentGeneration()) return null
+        return try {
+            val context = ReadContext(mirror.selection, generation, authenticated = true)
+            seasons.readPage(context, seasonsUrl) { httpClient.fetchDetails(seasonsUrl) }
+        } catch (e: IOException) {
+            Log.w(TAG, "Failed to fetch seasons page for favorite series", e)
+            null
+        }
+    }
+
     private suspend fun loadSeriesEpisodes(
         series: FavoriteSeriesRef,
         fetchedAt: Long,
         generation: Long,
         previouslyWatched: Set<String>,
     ): SeriesLoadResult {
-        if (generation != currentGeneration()) return SeriesLoadResult(emptyList(), loaded = false)
         val seasonsUrl = "${series.seriesUrl.trimEnd('/')}/seasons"
-        val html = try {
-            val context = ReadContext(mirror.selection, generation, authenticated = true)
-            seasons.readPage(context, seasonsUrl) { httpClient.fetchDetails(seasonsUrl) }
-        } catch (e: IOException) {
-            Log.w(TAG, "Failed to fetch seasons page for favorite series", e)
-            return SeriesLoadResult(emptyList(), loaded = false)
-        }
+        val html = readSeasons(generation, seasonsUrl) ?: return SeriesLoadResult(
+            emptyList(),
+            loaded = false,
+        )
 
         val page = withContext(parserDispatcher) {
             seasonEpisodesParser.parseFavoriteSeasons(
@@ -252,17 +261,21 @@ internal class FavoriteReleasesLoader(
         val cacheFresh = cacheEntry != null &&
             now - cacheEntry.fetchedAt < WATCHED_MARKS_TTL_MS &&
             cacheEntry.coveredIds.containsAll(requiredIds)
-        if (cacheFresh) return cacheEntry
-        val fetched = fetchWatchedMarks(serialId, refererUrl, seriesUrl, requiredIds) ?: return null
-        val entry = WatchedMarksCacheEntry(
-            watchedIds = fetched,
-            coveredIds = requiredIds,
-            fetchedAt = now,
-        )
-        cacheMutex.withLock {
-            if (generation == currentGeneration()) watchedMarksCache[serialId] = entry
+        return if (cacheFresh) {
+            cacheEntry
+        } else {
+            fetchWatchedMarks(serialId, refererUrl, seriesUrl, requiredIds)?.let { fetched ->
+                val entry = WatchedMarksCacheEntry(
+                    watchedIds = fetched,
+                    coveredIds = requiredIds,
+                    fetchedAt = now,
+                )
+                cacheMutex.withLock {
+                    if (generation == currentGeneration()) watchedMarksCache[serialId] = entry
+                }
+                entry
+            }
         }
-        return entry
     }
 
     private suspend fun fetchWatchedMarks(
@@ -293,12 +306,6 @@ internal class FavoriteReleasesLoader(
         } ?: ajaxMarks
     }
 
-    private fun currentFavoriteReleaseDate(): LocalDate = Instant.ofEpochMilli(clock())
-        .atZone(ZoneId.of("Europe/Moscow"))
-        .toLocalDate()
-
-    // Returns true/false on a successful check (result is cached for the TTL), or null when the
-    // check could not be completed (network error or stale session); null is never cached.
     private suspend fun isFavoriteReleasePublishedToday(
         detailsUrl: String,
         today: LocalDate,

@@ -117,7 +117,9 @@ internal fun PlaybackSettingsSection(
                 modifier = Modifier.focusRequester(watchedRequester).focusProperties {
                     left = railRequester
                     up = contentRequesters.getValue(
-                        rowFocus.resolve(SettingsFocusTarget.PlaybackQuality(selectedQuality)).toTag(),
+                        rowFocus.resolve(
+                            SettingsFocusTarget.PlaybackQuality(selectedQuality),
+                        ).toTag(),
                     )
                     down = nextRequester
                 },

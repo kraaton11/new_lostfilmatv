@@ -423,13 +423,7 @@ internal fun NavGraphBuilder.settingsGraph(
             }
         },
         popEnterTransition = { null },
-        arguments = listOf(
-            navArgument("section") {
-                type = NavType.StringType
-                nullable = true
-                defaultValue = null
-            },
-        ),
+        arguments = settingsArguments,
     ) { backStackEntry ->
         val sectionArg = backStackEntry.arguments?.getString("section")
         val homeBackStack = remember(backStackEntry) {
@@ -488,3 +482,11 @@ internal fun NavGraphBuilder.authGraph(
         )
     }
 }
+
+private val settingsArguments = listOf(
+    navArgument("section") {
+        type = NavType.StringType
+        nullable = true
+        defaultValue = null
+    },
+)

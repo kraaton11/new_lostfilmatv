@@ -85,18 +85,17 @@ fun HomeHeader(
         } else {
             emptyList()
         },
+        destinations = MenuDestinations(
+            scheduleFocusRequester,
+            accountFocusRequester,
+            searchFocusRequester,
+            filtersRequester,
+            settingsFocusRequester,
+            menuLabelsFocusRequester,
+        ),
         resume = resume,
-        schedule = scheduleFocusRequester,
-        account = accountFocusRequester,
-        search = searchFocusRequester,
         update = updateFocusRequester.takeIf { hasUpdate },
-        filters = filtersRequester,
-        settings = settingsFocusRequester,
-        compact = menuLabelsFocusRequester,
-        authenticated = isAuthenticated,
-        showSchedule = showSchedule,
-        showHistory = showHistory,
-        showFilters = showFilters,
+        visibility = MenuVisibility(isAuthenticated, showSchedule, showHistory, showFilters),
     )
 
     val updateActionLabel = when {

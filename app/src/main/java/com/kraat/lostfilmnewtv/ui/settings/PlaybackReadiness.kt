@@ -70,7 +70,11 @@ internal fun PlaybackReadiness(modifier: Modifier, onFocused: () -> Unit) {
                 if (focused) onFocused()
             }
             .focusable()
-            .border(2.dp, if (focused) HomeAccentGold else Color.Transparent, RoundedCornerShape(12.dp))
+            .border(
+                2.dp,
+                if (focused) HomeAccentGold else Color.Transparent,
+                RoundedCornerShape(12.dp),
+            )
             .padding(10.dp),
     ) {
         SettingsGroupLabel(stringResource(R.string.settings_ready), HomeAccentGold)

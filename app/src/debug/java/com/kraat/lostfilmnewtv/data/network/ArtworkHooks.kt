@@ -63,7 +63,10 @@ internal fun ComponentRegistry.Builder.artworkPortrait(
 internal fun OkHttpClient.artworkClient(metrics: ArtworkStats = stats): NetworkClient {
     val clients = ArtworkKind.entries.associateWith { category ->
         newBuilder()
-            .eventListenerFactory { call -> eventListenerFactory.create(call) + metrics.http(category) }
+            .eventListenerFactory { call ->
+                eventListenerFactory.create(call) +
+                    metrics.http(category)
+            }
             .build()
             .asNetworkClient()
     }
@@ -72,7 +75,9 @@ internal fun OkHttpClient.artworkClient(metrics: ArtworkStats = stats): NetworkC
             request: NetworkRequest,
             block: suspend (NetworkResponse) -> T,
         ): T {
-            val category = coroutineContext[Attempts]?.category ?: kind(request.url, request.extras[IS_BACKDROP] == true)
+            val category =
+                coroutineContext[Attempts]?.category
+                    ?: kind(request.url, request.extras[IS_BACKDROP] == true)
             return clients.getValue(category).executeRequest(request, block)
         }
     }

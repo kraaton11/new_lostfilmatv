@@ -98,7 +98,9 @@ class LostFilmApplication :
             .components {
                 add(
                     NetworkFetcher.Factory(
-                        networkClient = { ArtworkNetworkClient(okHttpClient.get().artworkClient()) },
+                        networkClient = {
+                            ArtworkNetworkClient(okHttpClient.get().artworkClient())
+                        },
                         cacheStrategy = { ArtworkCacheStrategy },
                     ),
                 )

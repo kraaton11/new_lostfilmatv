@@ -2,8 +2,8 @@ package com.kraat.lostfilmnewtv.ui.home
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -61,12 +61,18 @@ class HomeBackdropTest {
             assertEquals(Size(1280, 720), request.sizeResolver.size())
             calls.add(request.data.toString())
             onLoad(request.data.toString())
-            ColorImage(width = 800, height = if (request.data.toString().endsWith("/portrait.jpg")) 1200 else 450)
+            ColorImage(
+                width = 800,
+                height = if (request.data.toString().endsWith("/portrait.jpg")) 1200 else 450,
+            )
         }
         val images = AsyncImagePreviewHandler { loader, request ->
             if (request.data.toString().endsWith("/error.jpg")) {
                 calls.add(request.data.toString())
-                AsyncImagePainter.State.Error(null, ErrorResult(null, request, IllegalStateException()))
+                AsyncImagePainter.State.Error(
+                    null,
+                    ErrorResult(null, request, IllegalStateException()),
+                )
             } else {
                 success.handle(loader, request)
             }
@@ -134,7 +140,10 @@ class HomeBackdropTest {
 
     @Test
     fun imageErrorClearsPreviousBackdrop() {
-        actions = HomeActions(loadReleasePreview = { HomeReleasePreview(backdropUrl = "/Static/Images/error.jpg") })
+        actions =
+            HomeActions(loadReleasePreview = {
+                HomeReleasePreview(backdropUrl = "/Static/Images/error.jpg")
+            })
         show()
         rule.runOnUiThread { key.value = "21" }
         tick(400)
@@ -161,7 +170,10 @@ class HomeBackdropTest {
     @Test
     fun slowImageCannotExtendPreviewDeadline() {
         val image = CompletableDeferred<Unit>()
-        actions = HomeActions(loadReleasePreview = { HomeReleasePreview(backdropUrl = "/Static/Images/b.jpg") })
+        actions =
+            HomeActions(loadReleasePreview = {
+                HomeReleasePreview(backdropUrl = "/Static/Images/b.jpg")
+            })
         show { if (it.endsWith("/b.jpg")) image.await() }
         rule.runOnUiThread { key.value = "21" }
         tick(768)
@@ -176,18 +188,26 @@ class HomeBackdropTest {
 
     @Test
     fun earlyRefinementSkipsOriginalAndSameUrlDoesNotReload() {
-        actions = HomeActions(loadReleasePreview = { HomeReleasePreview(backdropUrl = "/Static/Images/final.jpg") })
+        actions =
+            HomeActions(loadReleasePreview = {
+                HomeReleasePreview(backdropUrl = "/Static/Images/final.jpg")
+            })
         show()
         rule.runOnUiThread { key.value = "2" }
         tick(80)
-        rule.runOnUiThread { selection.update("2", HomeReleasePreview(backdropUrl = "/Static/Images/final.jpg")) }
+        rule.runOnUiThread {
+            selection.update("2", HomeReleasePreview(backdropUrl = "/Static/Images/final.jpg"))
+        }
         tick(320)
         assertEquals(listOf("1.jpg", "final.jpg"), calls.map { it.substringAfterLast('/') })
     }
 
     @Test
     fun portraitClearsPreviousWideImage() {
-        actions = HomeActions(loadReleasePreview = { HomeReleasePreview(backdropUrl = "/Static/Images/portrait.jpg") })
+        actions =
+            HomeActions(loadReleasePreview = {
+                HomeReleasePreview(backdropUrl = "/Static/Images/portrait.jpg")
+            })
         show()
         rule.runOnUiThread { key.value = "21" }
         tick(400)
@@ -201,7 +221,13 @@ class HomeBackdropTest {
         val response = CompletableDeferred<HomeReleasePreview>()
         actions = HomeActions(loadReleasePreview = {
             previews.add(it)
-            if (it == "21") HomeReleasePreview(backdropUrl = "/Static/Images/a.jpg") else response.await()
+            if (it ==
+                "21"
+            ) {
+                HomeReleasePreview(backdropUrl = "/Static/Images/a.jpg")
+            } else {
+                response.await()
+            }
         })
         key.value = "21"
         show()
@@ -245,9 +271,13 @@ class HomeBackdropTest {
         tick(112)
         assertEquals(listOf("1.jpg", "20.jpg"), calls.map { it.substringAfterLast('/') })
         tick(160)
-        rule.runOnUiThread { selection.update("20", HomeReleasePreview(backdropUrl = "/Static/Images/better.jpg")) }
+        rule.runOnUiThread {
+            selection.update("20", HomeReleasePreview(backdropUrl = "/Static/Images/better.jpg"))
+        }
         tick()
-        rule.runOnUiThread { selection.update("2", HomeReleasePreview(backdropUrl = "/Static/Images/late.jpg")) }
+        rule.runOnUiThread {
+            selection.update("2", HomeReleasePreview(backdropUrl = "/Static/Images/late.jpg"))
+        }
         tick()
         assertEquals("https://one.invalid/Static/Images/better.jpg", calls.last())
         assertEquals(3, calls.size)
@@ -319,7 +349,9 @@ class HomeBackdropTest {
         val repository = FakeHomeLostFilmRepository(pageResults = pages)
         var now = 1000L
         val home = runBlocking {
-            createHomeViewModel(repository, SavedStateHandle(), ioDispatcher = dispatcher, clock = { now })
+            createHomeViewModel(repository, SavedStateHandle(), ioDispatcher = dispatcher, clock = {
+                now
+            })
         }
         home.onStart()
         dispatcher.scheduler.runCurrent()
@@ -327,39 +359,9 @@ class HomeBackdropTest {
         val late = CompletableDeferred<HomeReleasePreview>()
         val loading = CompletableDeferred<Unit>()
         val previews = mutableListOf<String>()
-        val images = AsyncImagePreviewHandler { request ->
-            val url = request.data.toString()
-            if (url.endsWith("-wide.jpg")) {
-                calls.add(url.substringAfterLast('/'))
-                if (url.endsWith("C-wide.jpg")) loading.await()
-            }
-            ColorImage(width = 800, height = 450)
-        }
-        actions = HomeActions(
-            onCardFocused = home::onCardFocused,
-            loadReleasePreview = {
-                previews.add(it)
-                if (it == "B") late.await() else HomeReleasePreview(
-                    description = "Preview $it",
-                    backdropUrl = "/Static/Images/$it-wide.jpg",
-                )
-            },
-        )
-        rule.setContent {
-            CompositionLocalProvider(
-                LocalInspectionMode provides true,
-                LocalAsyncImagePreviewHandler provides images,
-                LocalLostFilmBaseUrl provides mirror.value,
-            ) {
-                LostFilmTheme(theme.value) {
-                    HomeScreen(
-                        state = state.value,
-                        actions = actions,
-                        services = HomeScreenServices(focusStateFlow = home.focusState),
-                    )
-                }
-            }
-        }
+        val images = refreshImages(loading)
+        actions = refreshActions(home, late, previews)
+        showRefreshingHome(home, images) { state.value }
         fun card(id: String) = rule.onNodeWithTag(posterTag(id))
         card("A").performSemanticsAction(SemanticsActions.RequestFocus)
         rule.mainClock.advanceTimeBy(400)
@@ -379,7 +381,9 @@ class HomeBackdropTest {
         assertEquals("C-wide.jpg", calls.last())
         rule.runOnIdle { theme.value = AppTheme.AMOLED }
         rule.onNodeWithTag("home-backdrop").assertDoesNotExist()
-        late.complete(HomeReleasePreview(description = "Late B", backdropUrl = "/Static/Images/B-wide.jpg"))
+        late.complete(
+            HomeReleasePreview(description = "Late B", backdropUrl = "/Static/Images/B-wide.jpg"),
+        )
         loading.complete(Unit)
         rule.runOnIdle { theme.value = AppTheme.CLASSIC }
         rule.mainClock.advanceTimeBy(400)
@@ -391,5 +395,56 @@ class HomeBackdropTest {
         rule.onNodeWithTag("home-backdrop").assertExists()
         assertEquals(listOf("A-wide.jpg", "C-wide.jpg", "C-wide.jpg"), calls)
         home.viewModelScope.cancel()
+    }
+
+    private fun refreshImages(loading: CompletableDeferred<Unit>) =
+        AsyncImagePreviewHandler { request ->
+            val url = request.data.toString()
+            if (url.endsWith("-wide.jpg")) {
+                calls.add(url.substringAfterLast('/'))
+                if (url.endsWith("C-wide.jpg")) loading.await()
+            }
+            ColorImage(width = 800, height = 450)
+        }
+
+    private fun refreshActions(
+        home: HomeViewModel,
+        late: CompletableDeferred<HomeReleasePreview>,
+        previews: MutableList<String>,
+    ) = HomeActions(
+        onCardFocused = home::onCardFocused,
+        loadReleasePreview = {
+            previews.add(it)
+            if (it == "B") {
+                late.await()
+            } else {
+                HomeReleasePreview(
+                    description = "Preview $it",
+                    backdropUrl = "/Static/Images/$it-wide.jpg",
+                )
+            }
+        },
+    )
+
+    private fun showRefreshingHome(
+        home: HomeViewModel,
+        images: AsyncImagePreviewHandler,
+        state: () -> HomeUiState,
+    ) {
+        rule.setContent {
+            CompositionLocalProvider(
+                LocalInspectionMode provides true,
+                LocalAsyncImagePreviewHandler provides images,
+                LocalLostFilmBaseUrl provides mirror.value,
+            ) {
+                LostFilmTheme(theme.value) {
+                    HomeScreen(
+                        state = state(),
+                        actions = actions,
+                        services = HomeScreenServices(focusStateFlow = home.focusState),
+                    )
+                }
+            }
+        }
     }
 }

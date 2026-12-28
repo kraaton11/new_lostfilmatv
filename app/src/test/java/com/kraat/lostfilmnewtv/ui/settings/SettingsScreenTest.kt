@@ -787,7 +787,9 @@ class SettingsScreenTest {
         composeRule.onNodeWithTag("settings-section-interface")
             .performSemanticsAction(SemanticsActions.OnClick)
 
-        composeRule.onNodeWithTag("settings-home-tabs").performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.onNodeWithTag(
+            "settings-home-tabs",
+        ).performSemanticsAction(SemanticsActions.OnClick)
         composeRule.onNodeWithTag("settings-home-favorites-toggle")
             .performSemanticsAction(SemanticsActions.OnClick)
 
@@ -802,17 +804,10 @@ class SettingsScreenTest {
             LostFilmTheme {
                 SettingsScreen(
                     state = SettingsUiState(
-                        playbackQuality = PlaybackQualityPreference.Q1080,
                         updateMode = UpdateCheckMode.MANUAL,
-                        channelMode = AndroidTvChannelMode.ALL_NEW,
-                        isHomeFavoritesRailEnabled = true,
                         isHomeMenuLabelsEnabled = keepMenuExpanded.value,
                         isHomeMenuAutoHideEnabled = hideMenu.value,
                         installedVersionText = "0.1.0",
-                        latestVersionText = null,
-                        statusText = null,
-                        isCheckingForUpdates = false,
-                        installUrl = null,
                     ),
                     actions = SettingsActions(
                         onQualitySelected = {},
@@ -1031,7 +1026,10 @@ class SettingsScreenTest {
     fun mirrorDraftKeepsAccountStatus() {
         val state = mutableStateOf(SettingsUiState(lostFilmHost = "mirror.example"))
         showPlaybackSettings { state.value }
-        val summary = composeRule.onNodeWithTag("settings-section-source-summary", useUnmergedTree = true)
+        val summary = composeRule.onNodeWithTag(
+            "settings-section-source-summary",
+            useUnmergedTree = true,
+        )
         summary.assertTextEquals("Черновик · Без входа")
         state.value = state.value.copy(appliedLostFilmHost = "https://mirror.example")
         summary.assertTextEquals("lostfilm.today · Без входа")

@@ -520,7 +520,11 @@ private fun SettingsFrame(
             content = content,
         )
         when (picker) {
-            InterfacePicker.THEME -> ThemePickerOverlay(state.appTheme, actions.onThemeSelected, onDismissPicker)
+            InterfacePicker.THEME -> ThemePickerOverlay(
+                state.appTheme,
+                actions.onThemeSelected,
+                onDismissPicker,
+            )
             InterfacePicker.TABS -> HomeTabsOverlay(state, actions, onDismissPicker)
             InterfacePicker.CHANNEL -> ChannelPickerOverlay(
                 state.channelMode,
@@ -813,34 +817,6 @@ internal fun SettingsOptionsSection(content: @Composable ColumnScope.() -> Unit)
         verticalArrangement = Arrangement.spacedBy(10.dp),
         content = content,
     )
-}
-
-private fun SettingsSection.targetContentTag(
-    state: SettingsUiState,
-    torrServeExpanded: Boolean,
-    isAuthenticated: Boolean,
-    activeLostFilmHost: String,
-    rememberedActionBySection: Map<String, SettingsFocusTarget>,
-): SettingsFocusTarget {
-    val remembered = rememberedActionBySection[name]
-    if (remembered != null) return remembered.replacement(state, torrServeExpanded) ?: remembered
-    return when (this) {
-        SettingsSection.PLAYBACK -> SettingsFocusTarget.PlaybackQuality(state.playbackQuality)
-        SettingsSection.INTERFACE -> SettingsFocusTarget.ThemePicker
-        SettingsSection.TORRSERVE -> SettingsFocusTarget.TorrServePhoneAddress
-        SettingsSection.UPDATES -> SettingsFocusTarget.UpdateChannel(state.updateMode)
-        SettingsSection.SOURCE -> {
-            val host = activeLostFilmHost.ifBlank { LostFilmBaseUrl.DEFAULT }
-            if (!isAuthenticated) {
-                SettingsFocusTarget.AccountAuth
-            } else if (host in LostFilmBaseUrl.selectableMirrors) {
-                SettingsFocusTarget.MirrorPicker
-            } else {
-                SettingsFocusTarget.CustomMirror
-            }
-        }
-        SettingsSection.ABOUT -> SettingsFocusTarget.RemoteHelp
-    }
 }
 
 @Composable

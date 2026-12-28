@@ -35,11 +35,22 @@ class HomeViewModelLifecycleTest {
         val repository = FakeHomeLostFilmRepository(
             observePageFlows = mapOf(
                 1 to flow {
-                    emit(PageState.Content(1, listOf(homeSummary("/A")), false, false, fetchedAt = now))
+                    emit(
+                        PageState.Content(
+                            1,
+                            listOf(homeSummary("/A")),
+                            false,
+                            false,
+                            fetchedAt = now,
+                        ),
+                    )
                 },
             ),
         )
-        val home = createHomeViewModel(repository, SavedStateHandle(), ioDispatcher = dispatcher, clock = { now })
+        val home =
+            createHomeViewModel(repository, SavedStateHandle(), ioDispatcher = dispatcher, clock = {
+                now
+            })
         home.onStart()
         advanceUntilIdle()
         now -= 60_000
@@ -172,7 +183,10 @@ class HomeViewModelLifecycleTest {
         )
         val prefsName = "home-menu-auto-hide-test"
         val home = createHomeViewModel(
-            repository, SavedStateHandle(), ioDispatcher = dispatcher, prefsName = prefsName,
+            repository,
+            SavedStateHandle(),
+            ioDispatcher = dispatcher,
+            prefsName = prefsName,
         )
         home.onStart()
         assertEquals(false, home.uiState.value.isHomeMenuAutoHideEnabled)
@@ -385,6 +399,13 @@ class HomeViewModelLifecycleTest {
 
         assertEquals(ReleaseWatchFilter.All, recreated.uiState.value.newReleaseFilter)
     }
+}
+
+@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = "ru")
+class HomeViewModelRefreshTest {
+    private val dispatcher = StandardTestDispatcher()
 
     @Test
     fun onResume_refreshesFirstPageAfterInterval() = runTest(dispatcher) {
@@ -774,7 +795,10 @@ class HomeViewModelLifecycleTest {
                 2 to PageState.Content(2, more, false, false),
             ),
         )
-        val home = createHomeViewModel(repository, SavedStateHandle(), ioDispatcher = dispatcher, clock = { now })
+        val home =
+            createHomeViewModel(repository, SavedStateHandle(), ioDispatcher = dispatcher, clock = {
+                now
+            })
         home.onStart()
         runCurrent()
         now += 30 * 60 * 1000L

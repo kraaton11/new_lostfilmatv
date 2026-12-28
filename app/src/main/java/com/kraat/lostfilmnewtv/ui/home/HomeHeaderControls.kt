@@ -51,6 +51,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kraat.lostfilmnewtv.R
+import com.kraat.lostfilmnewtv.ui.components.isTvActivationKey
 import com.kraat.lostfilmnewtv.ui.theme.HomeAccentGold
 import com.kraat.lostfilmnewtv.ui.theme.HomePanelBorder
 import com.kraat.lostfilmnewtv.ui.theme.HomeTextMuted
@@ -233,7 +234,7 @@ internal fun HomeModeSegmentButton(
                     onInteraction()
                     return@onPreviewKeyEvent onBackClick()
                 }
-                if (event.key.isHeaderActivationKey()) {
+                if (event.key.isTvActivationKey()) {
                     if (event.type == KeyEventType.KeyDown &&
                         event.nativeKeyEvent.repeatCount == 0
                     ) {
@@ -344,7 +345,7 @@ internal fun HomeHeaderActionButton(
                             onInteraction()
                             return@onPreviewKeyEvent onBackClick()
                         }
-                        if (event.key.isHeaderActivationKey()) {
+                        if (event.key.isTvActivationKey()) {
                             if (event.type == KeyEventType.KeyDown &&
                                 event.nativeKeyEvent.repeatCount == 0
                             ) {
@@ -460,15 +461,6 @@ private fun Key.isHeaderInteractionKey(): Boolean = when (this) {
     Key.DirectionDown,
     Key.DirectionLeft,
     Key.DirectionRight,
-    Key.DirectionCenter,
-    Key.Enter,
-    Key.NumPadEnter,
-    -> true
-
-    else -> false
-}
-
-private fun Key.isHeaderActivationKey(): Boolean = when (this) {
     Key.DirectionCenter,
     Key.Enter,
     Key.NumPadEnter,

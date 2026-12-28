@@ -87,7 +87,10 @@ class SeriesGuideViewModel @Inject constructor(
                     val guide = result.guide
                     val seasons = guide.seasons
                         .sortedWith(
-                            compareBy<SeriesGuideSeason> { it.seasonNumber == SPECIAL_EPISODES_SEASON_NUMBER }
+                            compareBy<SeriesGuideSeason> {
+                                it.seasonNumber ==
+                                    SPECIAL_EPISODES_SEASON_NUMBER
+                            }
                                 .thenBy { it.seasonNumber },
                         )
                         .map { season ->

@@ -578,8 +578,11 @@ class HomeViewModelPagingTest {
         val repository = FakeHomeLostFilmRepository(
             observePageFlows = mapOf(
                 1 to flow {
-                    if (++calls == 1) emit(PageState.Error(1, "offline"))
-                    else emit(PageState.Content(1, listOf(item), false, false))
+                    if (++calls == 1) {
+                        emit(PageState.Error(1, "offline"))
+                    } else {
+                        emit(PageState.Content(1, listOf(item), false, false))
+                    }
                 },
             ),
         )
@@ -597,8 +600,18 @@ class HomeViewModelPagingTest {
 
     @Test
     fun emptyCachedFirstPageWithRefreshErrorOffersFullScreenRetry() = runTest(dispatcher) {
-        val fallback = PageState.Content(1, emptyList(), false, true, refreshErrorMessage = "offline")
-        val repository = FakeHomeLostFilmRepository(observePageEmissions = mapOf(1 to listOf(fallback)))
+        val fallback = PageState.Content(
+            1,
+            emptyList(),
+            false,
+            true,
+            refreshErrorMessage = "offline",
+        )
+        val repository = FakeHomeLostFilmRepository(
+            observePageEmissions = mapOf(
+                1 to listOf(fallback),
+            ),
+        )
         val home = createHomeViewModel(repository, SavedStateHandle(), ioDispatcher = dispatcher)
         home.onStart()
         advanceUntilIdle()
@@ -613,7 +626,9 @@ class HomeViewModelPagingTest {
     fun staleFallbackRetriesFirstPageWithoutPaging() = runTest(dispatcher) {
         val cached = PageState.Content(1, listOf(homeSummary("/one")), true, true)
         val repository = FakeHomeLostFilmRepository(
-            observePageEmissions = mapOf(1 to listOf(cached, cached.copy(refreshErrorMessage = "offline"))),
+            observePageEmissions = mapOf(
+                1 to listOf(cached, cached.copy(refreshErrorMessage = "offline")),
+            ),
         )
         val home = createHomeViewModel(repository, SavedStateHandle(), ioDispatcher = dispatcher)
         home.onStart()

@@ -43,7 +43,11 @@ internal fun SettingsPickerOverlay(
             .menuScrim(),
         contentAlignment = Alignment.Center,
     ) {
-        Box(Modifier.matchParentSize().pointerInput(onDismiss) { detectTapGestures { onDismiss() } })
+        Box(
+            Modifier.matchParentSize().pointerInput(onDismiss) {
+                detectTapGestures { onDismiss() }
+            },
+        )
         val requesters = remember(itemCount) { List(itemCount) { FocusRequester() } }
         LaunchedEffect(initialIndex) { requestFocusWhenReady(requesters[initialIndex]) }
         TvDialogPanel(

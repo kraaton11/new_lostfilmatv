@@ -33,6 +33,7 @@ internal class HomeFeedLoader(
     private val requestLock = Any()
     private var loadJob: Job? = null
     private var pagingPage: Int? = null
+
     // До свежей страницы пагинация не должна отменять обновление даже при видимых карточках.
     private var pendingFirstPage: Long? = null
     private var deferredEnd: Pair<ReleaseWatchFilter, String>? = null
@@ -67,8 +68,8 @@ internal class HomeFeedLoader(
     private fun focusedEnd(): Pair<ReleaseWatchFilter, String>? {
         val state = uiState.value
         if (state.selectedMode != HomeFeedMode.AllNew) return null
-        val last = state.visibleNewItems.lastOrNull()?.detailsUrl ?: return null
-        return if (last == focusedKey()) state.newReleaseFilter to last else null
+        val last = state.visibleNewItems.lastOrNull()?.detailsUrl
+        return if (last != null && last == focusedKey()) state.newReleaseFilter to last else null
     }
 
     private fun resumeDeferredPaging(generation: Long) {
@@ -109,28 +110,24 @@ internal class HomeFeedLoader(
     // уже открытые страницы и соседнюю, куда могла сместиться выбранная серия.
     private suspend fun restoreFocusedPage(first: PageState.Content): PageState.Content {
         val state = uiState.value
-        if (state.selectedMode != HomeFeedMode.AllNew) {
-            return first
+        val key = if (state.selectedMode == HomeFeedMode.AllNew) focusedKey() else null
+        val selected = key?.let {
+            state.visibleNewItems.firstOrNull { item -> item.detailsUrl == it }
         }
-        val key = focusedKey() ?: return first
-        val selected = state.visibleNewItems.firstOrNull { it.detailsUrl == key } ?: return first
-        if (selected.pageNumber == 1 &&
-            first.items.map { it.detailsUrl } == state.items.take(first.items.size).map { it.detailsUrl }
-        ) {
-            return first
-        }
+        if (selected == null || (selected.pageNumber == 1 && first.samePrefix(state))) return first
         var page = first
-        while (page.hasNextPage && page.pageNumber <= selected.pageNumber &&
-            page.items.none { it.detailsUrl == key } && focusedKey() == key
+        while (page.canSearchThrough(selected.pageNumber) &&
+            page.items.none { it.detailsUrl == key } &&
+            focusedKey() == key
         ) {
             val next = page.pageNumber + 1
-            val result = repository.observePage(next).lastOrNull() ?: return page
-            if (result is PageState.Error) return page.copy(pagingErrorMessage = result.message)
-            result as PageState.Content
-            if (result.pagingErrorMessage != null || result.pageNumber != next) {
-                return result.copy(pageNumber = next - 1)
+            val result = repository.observePage(next).lastOrNull()
+            if (result is PageState.Content && result.isCompletePage(next)) {
+                page = result
+            } else {
+                page = page.afterFailedPaging(result)
+                break
             }
-            page = result
         }
         return page
     }
@@ -144,7 +141,11 @@ internal class HomeFeedLoader(
                 md.copy(
                     isPaging = false,
                     pagingErrorMessage = null,
-                    contentState = if (md.items.isEmpty()) HomeModeContentState.Loading else md.contentState,
+                    contentState = if (md.items.isEmpty()) {
+                        HomeModeContentState.Loading
+                    } else {
+                        md.contentState
+                    },
                 )
             }
         }) { generation ->
@@ -170,7 +171,7 @@ internal class HomeFeedLoader(
                     ensureActive()
                     when (emission) {
                         is PageState.Content -> {
-                            val fresh = !emission.isStale && emission.refreshErrorMessage == null
+                            val fresh = emission.isFreshContent()
                             val result = if (fresh) restoreFocusedPage(emission) else emission
                             ensureActive()
                             updateCurrentRequest(generation) { state ->
@@ -190,13 +191,7 @@ internal class HomeFeedLoader(
                                         pagingErrorMessage = result.pagingErrorMessage,
                                         nextPage = result.pageNumber + 1,
                                         hasNextPage = result.hasNextPage,
-                                        contentState = if (result.items.isEmpty() &&
-                                            result.refreshErrorMessage != null
-                                        ) {
-                                            HomeModeContentState.Error(result.refreshErrorMessage)
-                                        } else {
-                                            HomeModeContentState.Content(result.items)
-                                        },
+                                        contentState = result.homeContentState(),
                                     )
                                 }.let(resolveSelection)
                             }
@@ -212,7 +207,9 @@ internal class HomeFeedLoader(
                                 fullScreenErrorMessage = emission.message,
                             ).updateMode(HomeFeedMode.AllNew) { md ->
                                 if (md.items.isEmpty()) {
-                                    md.copy(contentState = HomeModeContentState.Error(emission.message))
+                                    md.copy(
+                                        contentState = HomeModeContentState.Error(emission.message),
+                                    )
                                 } else {
                                     md
                                 }
@@ -222,7 +219,11 @@ internal class HomeFeedLoader(
                 }
             ensureActive()
             continueFilteredFeed(0)
-            if (sawFreshContent && uiState.value.fullScreenErrorMessage == null) resumeDeferredPaging(generation)
+            if (sawFreshContent &&
+                uiState.value.fullScreenErrorMessage == null
+            ) {
+                resumeDeferredPaging(generation)
+            }
         }
     }
 
@@ -340,4 +341,28 @@ internal class HomeFeedLoader(
             }
         }
     }
+}
+
+private fun PageState.Content.canSearchThrough(lastPage: Int) =
+    hasNextPage && pageNumber <= lastPage
+
+private fun PageState.Content.samePrefix(state: HomeUiState) =
+    items.map { it.detailsUrl } == state.items.take(items.size).map { it.detailsUrl }
+
+private fun PageState.Content.homeContentState() =
+    if (items.isEmpty() && refreshErrorMessage != null) {
+        HomeModeContentState.Error(refreshErrorMessage)
+    } else {
+        HomeModeContentState.Content(items)
+    }
+
+private fun PageState.Content.isCompletePage(number: Int) =
+    pagingErrorMessage == null && pageNumber == number
+
+private fun PageState.Content.isFreshContent() = !isStale && refreshErrorMessage == null
+
+private fun PageState.Content.afterFailedPaging(result: PageState?) = when (result) {
+    is PageState.Error -> copy(pagingErrorMessage = result.message)
+    is PageState.Content -> result.copy(pageNumber = this.pageNumber)
+    null -> this
 }

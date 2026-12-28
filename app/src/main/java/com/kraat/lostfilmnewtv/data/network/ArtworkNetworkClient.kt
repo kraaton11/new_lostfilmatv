@@ -17,7 +17,13 @@ internal class ArtworkNetworkClient(
         request: NetworkRequest,
         block: suspend (NetworkResponse) -> T,
     ): T {
-        val demand = if (request.extras[IS_BACKDROP] == true) RequestDemand.background else RequestDemand.preview
+        val demand = if (request.extras[IS_BACKDROP] ==
+            true
+        ) {
+            RequestDemand.background
+        } else {
+            RequestDemand.preview
+        }
         return withContext(demand) {
             admission.execute { delegate.executeRequest(request, block) }
         }

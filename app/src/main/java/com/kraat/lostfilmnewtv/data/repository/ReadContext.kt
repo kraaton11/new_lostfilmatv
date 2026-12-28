@@ -15,12 +15,18 @@ internal suspend fun <V> SingleFlight<Pair<ReadContext, String>, V>.readPage(
     url: String,
     load: suspend () -> V,
 ): V {
-    if (!url.startsWith(context.selection.activeUrl + "/") || '?' in url || '#' in url) return load()
+    if (!url.startsWith(context.selection.activeUrl + "/") ||
+        '?' in url ||
+        '#' in url
+    ) {
+        return load()
+    }
     return read(context to url, load)
 }
 
 internal fun ReadContext.checkCurrent(current: ReadContext) {
-    if (revision != current.revision || authenticated != current.authenticated ||
+    if (revision != current.revision ||
+        authenticated != current.authenticated ||
         selection.revision != current.selection.revision
     ) {
         throw IOException("Read context changed")

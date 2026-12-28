@@ -50,7 +50,8 @@ class ContinueCardMenuTest {
     @get:Rule
     val rule = createAndroidComposeRule<ComponentActivity>()
 
-    private val episode = ViewingPosition("/series/A/season_1/episode_2/", "A", "", 1, 2, 60000, 0, true)
+    private val episode =
+        ViewingPosition("/series/A/season_1/episode_2/", "A", "", 1, 2, 60000, 0, true)
     private val older = episode.copy(detailsUrl = "/series/A/season_1/episode_1/", episode = 1)
     private val movie = ViewingPosition("/movies/M/", "M", "", null, null, 60000, 0, false)
     private val state = HomeUiState().updateMode(HomeFeedMode.AllNew) {
@@ -70,7 +71,9 @@ class ContinueCardMenuTest {
         rule.mainClock.advanceTimeBy(700)
         rule.onRoot().performKeyInput { keyUp(Key.DirectionCenter) }
         rule.onNodeWithTag("home-card-menu").assertIsDisplayed()
-        rule.onNodeWithTag("home-card-menu-item:1").assertIsFocused().assertTextContains("Убрать из «Продолжить»")
+        rule.onNodeWithTag(
+            "home-card-menu-item:1",
+        ).assertIsFocused().assertTextContains("Убрать из «Продолжить»")
     }
 
     @Test
@@ -175,7 +178,10 @@ class ContinueCardMenuTest {
         val previous = row.copy(path = older.key, episode = 1, updated = 1)
         var active by mutableStateOf(true)
         fun waitFor(tag: String, visible: Boolean = true) {
-            rule.waitUntil(5000) { rule.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() == visible }
+            rule.waitUntil(5000) {
+                rule.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() ==
+                    visible
+            }
         }
         try {
             runBlocking {
@@ -185,7 +191,10 @@ class ContinueCardMenuTest {
             rule.setContent {
                 if (active) {
                     val entries by progress.entries.collectAsState(ViewingList())
-                    CompositionLocalProvider(LocalViewing provides entries, LocalProgressActions provides progress) {
+                    CompositionLocalProvider(
+                        LocalViewing provides entries,
+                        LocalProgressActions provides progress,
+                    ) {
                         LostFilmTheme { HomeScreen(state = state) }
                     }
                 }

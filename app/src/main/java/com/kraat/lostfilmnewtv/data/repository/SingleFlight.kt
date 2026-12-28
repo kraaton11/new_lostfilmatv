@@ -28,7 +28,9 @@ internal class SingleFlight<K, V> {
         context.ensureActive()
         val consumer = context[RequestDemand] ?: RequestDemand.user
         val flight = synchronized(flights) {
-            val existing = flights[key]?.takeUnless { it.result.isCompleted || it.result.isCancelled }
+            val existing = flights[key]?.takeUnless {
+                it.result.isCompleted || it.result.isCancelled
+            }
             val current = existing ?: Flight<V>().also { fresh ->
                 // The consumers jointly own this job. No parent tied to the first caller.
                 val scope = object : CoroutineScope {

@@ -40,8 +40,7 @@ private val lostFilmSeriesThumbnail =
 
 internal fun seriesCoverPath(posterPath: String?): String? {
     val path = posterPath?.substringBefore('?') ?: return null
-    val series = lostFilmSeriesThumbnail.matchEntire(path) ?: return null
-    return "${series.groupValues[1]}image.jpg"
+    return lostFilmSeriesThumbnail.matchEntire(path)?.let { "${it.groupValues[1]}image.jpg" }
 }
 
 private val lostFilmSeriesIcon =

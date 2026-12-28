@@ -162,7 +162,11 @@ class RemoteRemovalTest {
         } else {
             val next = if (index == count - 1) index - 1 else index + 1
             checkCard(next)
-            if (resume && next > index) assertEquals(slot, rule.onNode(isFocused()).fetchSemanticsNode().id)
+            if (resume &&
+                next > index
+            ) {
+                assertEquals(slot, rule.onNode(isFocused()).fetchSemanticsNode().id)
+            }
             press(Key.DirectionCenter)
             rule.runOnIdle { assertEquals(cards[next].detailsUrl, opened) }
         }

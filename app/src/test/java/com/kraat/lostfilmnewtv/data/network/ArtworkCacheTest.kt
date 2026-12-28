@@ -64,7 +64,9 @@ class ArtworkCacheTest : NetworkClient {
             }
         }
         transfers.add(url to body.size.toInt())
-        return block(NetworkResponse(code = if (absent) 404 else 200, body = NetworkResponseBody(body)))
+        return block(
+            NetworkResponse(code = if (absent) 404 else 200, body = NetworkResponseBody(body)),
+        )
     }
 
     private suspend fun session(
@@ -84,7 +86,9 @@ class ArtworkCacheTest : NetworkClient {
                 add(
                     NetworkFetcher.Factory(
                         networkClient = { this@ArtworkCacheTest },
-                        cacheStrategy = { if (legacy) CacheStrategy.DEFAULT else ArtworkCacheStrategy },
+                        cacheStrategy = {
+                            if (legacy) CacheStrategy.DEFAULT else ArtworkCacheStrategy
+                        },
                     ),
                 )
                 add(LostFilmPortraitInterceptor { base })
@@ -167,7 +171,12 @@ class ArtworkCacheTest : NetworkClient {
             memoryCache!!.clear()
             assertEquals(DataSource.DISK, show(primary + poster, Color.RED))
         }
-        assertEquals(listOf(primary + poster) + variants + (primary + poster), transfers.map { it.first })
+        assertEquals(
+            listOf(primary + poster) + variants + (primary + poster),
+            transfers.map {
+                it.first
+            },
+        )
     }
 
     @Test
@@ -182,7 +191,11 @@ class ArtworkCacheTest : NetworkClient {
             colors[primary + fallback] = Color.GREEN
             session(primary, legacy = season == 3) {
                 assertEquals(DataSource.NETWORK, show(primary + icon, Color.GREEN, season))
-                if (season == 3) check(diskCache!!.openSnapshot(primary + full)?.use { true } == true)
+                if (season ==
+                    3
+                ) {
+                    check(diskCache!!.openSnapshot(primary + full)?.use { true } == true)
+                }
             }
             assertEquals(primary + fallback, transfers.last().first)
             session(primary, legacy = season == 3) {
@@ -201,7 +214,12 @@ class ArtworkCacheTest : NetworkClient {
     @Test
     fun compareFeedCatalogFavoritesAndFeedAfterMirrorChange() = runBlocking {
         padded = true
-        val runs = listOf(true to null, false to null, true to 16L * 1024 * 1024, false to 16L * 1024 * 1024)
+        val runs = listOf(
+            true to null,
+            false to null,
+            true to 16L * 1024 * 1024,
+            false to 16L * 1024 * 1024,
+        )
         for ((legacy, limit) in runs) {
             transfers.clear()
             for ((step, section) in listOf(0, 1, 2, 0).withIndex()) {
@@ -213,7 +231,11 @@ class ArtworkCacheTest : NetworkClient {
                         for (id in 1..12) {
                             val path = "$primary/Static/Images/$id"
                             checkNotNull(disk.openSnapshot("$path/Posters/shmoster_s1.jpg")).close()
-                            if (id % 4 == 0) checkNotNull(disk.openSnapshot("$path/Background.jpg")).close()
+                            if (id % 4 ==
+                                0
+                            ) {
+                                checkNotNull(disk.openSnapshot("$path/Background.jpg")).close()
+                            }
                         }
                     }
                     val source = if (step == 3 && !legacy) DataSource.DISK else DataSource.NETWORK

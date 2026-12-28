@@ -5,8 +5,8 @@ import com.kraat.lostfilmnewtv.data.auth.AuthRepositoryContract
 import com.kraat.lostfilmnewtv.data.model.AuthState
 import com.kraat.lostfilmnewtv.data.model.FavoriteMetadata
 import com.kraat.lostfilmnewtv.data.model.FavoriteMutationResult
-import com.kraat.lostfilmnewtv.data.model.FavoriteTargetKind
 import com.kraat.lostfilmnewtv.data.model.FavoriteReleasesResult
+import com.kraat.lostfilmnewtv.data.model.FavoriteTargetKind
 import com.kraat.lostfilmnewtv.data.model.PageState
 import com.kraat.lostfilmnewtv.data.model.ReleaseDetails
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
@@ -386,7 +386,11 @@ class DetailsViewModelTest {
             isFavorite = false,
         )
         val repository = FakeDetailsRepository(DetailsResult.Success(item, false))
-        val handle = SavedStateHandle(mapOf(AppDestination.Details.DETAILS_URL_ARG to item.detailsUrl))
+        val handle = SavedStateHandle(
+            mapOf(
+                AppDestination.Details.DETAILS_URL_ARG to item.detailsUrl,
+            ),
+        )
         val viewModel = playbackViewModel(repository, dispatcher, handle) { 0L }
         viewModel.onStart()
         advanceUntilIdle()

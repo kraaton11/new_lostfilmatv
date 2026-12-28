@@ -61,7 +61,9 @@ class ArtworkNetworkClientTest {
         val images = List(20) { index ->
             launch {
                 val extras = Extras.Builder().apply { set(IS_BACKDROP, index == 0) }.build()
-                client.executeRequest(NetworkRequest("art$index", extras = extras)) { release.await() }
+                client.executeRequest(NetworkRequest("art$index", extras = extras)) {
+                    release.await()
+                }
             }
         }
         testScheduler.runCurrent()

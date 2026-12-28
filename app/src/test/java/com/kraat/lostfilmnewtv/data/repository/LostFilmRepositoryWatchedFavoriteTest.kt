@@ -52,14 +52,15 @@ class LostFilmRepositoryWatchedFavoriteTest : LostFilmRepositoryTestBase() {
         val sql = mutableListOf<String>()
         fun reopen() {
             database.close()
-            database = Room.databaseBuilder(context, LostFilmDatabase::class.java, "favorite-$size.db")
-                .allowMainThreadQueries()
-                .setQueryCallback({ query, _ ->
-                    if ("release_details" in query || "favorite_release_cache" in query) {
-                        sql.add(query.trimStart().substringBefore(" "))
-                    }
-                }, { it.run() })
-                .build()
+            database =
+                Room.databaseBuilder(context, LostFilmDatabase::class.java, "favorite-$size.db")
+                    .allowMainThreadQueries()
+                    .setQueryCallback({ query, _ ->
+                        if ("release_details" in query || "favorite_release_cache" in query) {
+                            sql.add(query.trimStart().substringBefore(" "))
+                        }
+                    }, { it.run() })
+                    .build()
             releaseDao = database.releaseDao()
         }
         reopen()
@@ -83,19 +84,27 @@ class LostFilmRepositoryWatchedFavoriteTest : LostFilmRepositoryTestBase() {
             favoriteToggleHandler = { _, _, _ ->
                 requests++
                 favorite = !favorite
-                if (favorite) FavoriteToggleNetworkResult.ToggledOn else FavoriteToggleNetworkResult.ToggledOff
+                if (favorite) {
+                    FavoriteToggleNetworkResult.ToggledOn
+                } else {
+                    FavoriteToggleNetworkResult.ToggledOff
+                }
             },
             isAuthenticated = true,
         )
         var repo = repository()
-        suspend fun open(url: String) = (repo.loadDetailsPreview(url) as DetailsResult.Success).details
+        suspend fun open(url: String) =
+            (repo.loadDetailsPreview(url) as DetailsResult.Success).details
         assertEquals(false, open(firstUrl).isFavorite)
         assertEquals(false, open(secondUrl).isFavorite)
         for (i in 1..size - 2) releaseDao.upsertDetails(row.copy(detailsUrl = "extra$i"))
         for (target in listOf(true, false)) {
             requests = 0
             sql.clear()
-            assertEquals(FavoriteMutationResult.Updated, favoritesRepository.setFavorite(firstUrl, target))
+            assertEquals(
+                FavoriteMutationResult.Updated,
+                favoritesRepository.setFavorite(firstUrl, target),
+            )
             assertEquals(listOf("UPDATE", "DELETE", "DELETE"), sql)
             assertEquals(2, requests)
             assertEquals(target, open(secondUrl).isFavorite)
@@ -107,7 +116,12 @@ class LostFilmRepositoryWatchedFavoriteTest : LostFilmRepositoryTestBase() {
             assertEquals(2, requests)
             assertEquals(row.copy(isFavorite = target), releaseDao.getReleaseDetails(secondUrl))
             others.forEach { assertEquals(it, releaseDao.getReleaseDetails(it.detailsUrl)) }
-            for (i in 1..size - 2) assertEquals(target, releaseDao.getReleaseDetails("extra$i")!!.isFavorite)
+            for (i in 1..size - 2) {
+                assertEquals(
+                    target,
+                    releaseDao.getReleaseDetails("extra$i")!!.isFavorite,
+                )
+            }
         }
         database.close()
         context.deleteDatabase("favorite-$size.db")
@@ -137,7 +151,9 @@ class LostFilmRepositoryWatchedFavoriteTest : LostFilmRepositoryTestBase() {
                 },
                 isAuthenticated = true,
             )
-            assertTrue(favoritesRepository.setFavorite(firstUrl, true) is FavoriteMutationResult.Error)
+            assertTrue(
+                favoritesRepository.setFavorite(firstUrl, true) is FavoriteMutationResult.Error,
+            )
             assertEquals(false, releaseDao.getReleaseDetails(firstUrl)!!.isFavorite)
             assertEquals(false, releaseDao.getReleaseDetails(secondUrl)!!.isFavorite)
         }
@@ -154,7 +170,10 @@ class LostFilmRepositoryWatchedFavoriteTest : LostFilmRepositoryTestBase() {
             },
             isAuthenticated = true,
         )
-        assertEquals(FavoriteMutationResult.RequiresLogin, favoritesRepository.setFavorite(firstUrl, true))
+        assertEquals(
+            FavoriteMutationResult.RequiresLogin,
+            favoritesRepository.setFavorite(firstUrl, true),
+        )
     }
 
     @Test
@@ -169,7 +188,10 @@ class LostFilmRepositoryWatchedFavoriteTest : LostFilmRepositoryTestBase() {
             },
             isAuthenticated = true,
         )
-        assertEquals(FavoriteMutationResult.RequiresLogin, favoritesRepository.setFavorite(firstUrl, true))
+        assertEquals(
+            FavoriteMutationResult.RequiresLogin,
+            favoritesRepository.setFavorite(firstUrl, true),
+        )
         assertEquals(null, releaseDao.getReleaseDetails(secondUrl)!!.isFavorite)
         assertEquals(null, releaseDao.getReleaseDetails(firstUrl)!!.isFavorite)
     }
@@ -200,7 +222,10 @@ class LostFilmRepositoryWatchedFavoriteTest : LostFilmRepositoryTestBase() {
         val playback = async { repo.refreshPlayback(row.toModel()) }
         metadataStarted.await()
         playbackStarted.await()
-        assertEquals(FavoriteMutationResult.Updated, favoritesRepository.setFavorite(firstUrl, true))
+        assertEquals(
+            FavoriteMutationResult.Updated,
+            favoritesRepository.setFavorite(firstUrl, true),
+        )
         releaseDao.updateDetailsOverview(secondUrl, "New description", "new", row.fetchedAt)
         resume.complete(Unit)
         assertEquals(true, metadata.await().isFavorite)

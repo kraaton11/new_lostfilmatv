@@ -52,7 +52,15 @@ fun rememberShimmerSkeletonBrush(
         label = "$label-offset",
     )
 
-    return remember(baseColor, highlightColor, baseAlpha, highlightAlpha, shimmerWidth, verticalOffset, xOffset) {
+    return remember(
+        baseColor,
+        highlightColor,
+        baseAlpha,
+        highlightAlpha,
+        shimmerWidth,
+        verticalOffset,
+        xOffset,
+    ) {
         val base = baseColor.copy(alpha = baseAlpha)
         val gradient = Brush.linearGradient(
             0f to base,
@@ -67,7 +75,10 @@ fun rememberShimmerSkeletonBrush(
     }
 }
 
-class ShimmerBrush internal constructor(internal val gradient: Brush, internal val offset: State<Float>)
+class ShimmerBrush internal constructor(
+    internal val gradient: Brush,
+    internal val offset: State<Float>,
+)
 
 @Composable
 fun ShimmerSkeletonBox(
@@ -77,12 +88,18 @@ fun ShimmerSkeletonBox(
     baseColor: Color = BackgroundSurface.copy(alpha = 0.46f),
     borderColor: Color = Color.Transparent,
 ) {
-    SkeletonBox(modifier, shape, baseColor, borderColor, Modifier.drawBehind {
-        val x = brush.offset.value
-        translate(left = x) {
-            drawRect(brush.gradient, topLeft = Offset(-x, 0f), size = size)
-        }
-    })
+    SkeletonBox(
+        modifier,
+        shape,
+        baseColor,
+        borderColor,
+        Modifier.drawBehind {
+            val x = brush.offset.value
+            translate(left = x) {
+                drawRect(brush.gradient, topLeft = Offset(-x, 0f), size = size)
+            }
+        },
+    )
 }
 
 @Composable

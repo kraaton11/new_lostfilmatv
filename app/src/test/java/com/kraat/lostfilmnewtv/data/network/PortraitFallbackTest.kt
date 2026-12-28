@@ -51,8 +51,11 @@ class PortraitFallbackTest {
             val request = ImageRequest.Builder(context)
                 .data("$directory/$filename")
                 .apply {
-                    if (season == 1) extras.set(PREFER_SERIES_PORTRAIT, true)
-                    else extras.set(EPISODE_POSTER_SEASON, season)
+                    if (season == 1) {
+                        extras.set(PREFER_SERIES_PORTRAIT, true)
+                    } else {
+                        extras.set(EPISODE_POSTER_SEASON, season)
+                    }
                 }
                 .build()
             LostFilmPortraitInterceptor { base }.intercept(MissingImage(request, calls))

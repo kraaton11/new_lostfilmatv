@@ -96,10 +96,9 @@ class OkHttpLostFilmHttpClient(
         }
     }
 
-    override suspend fun fetchMoviesPage(pageNumber: Int, sort: CatalogSort): String =
-        readPage {
-            executeLostFilm { moviesPageUrl(pageNumber, sort, it) }
-        }
+    override suspend fun fetchMoviesPage(pageNumber: Int, sort: CatalogSort): String = readPage {
+        executeLostFilm { moviesPageUrl(pageNumber, sort, it) }
+    }
 
     override suspend fun fetchSeriesCatalogPage(
         pageNumber: Int,

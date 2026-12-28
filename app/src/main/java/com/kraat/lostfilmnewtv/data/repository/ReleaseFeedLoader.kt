@@ -56,12 +56,8 @@ internal class ReleaseFeedLoader(
     private val readContext: suspend () -> ReadContext,
     private val favorites: Lazy<FavoritesRepository>,
 ) {
-    private val pageVersions = TreeMap<Int, Any>()
+    private val pageVersions = PageVersions()
     private val pages = SingleFlight<Triple<ReadContext, Int, Any>, PageState.Content>()
-
-    private fun pageVersion(number: Int) = synchronized(pageVersions) {
-        pageVersions.getOrPut(number) { Any() }
-    }
 
     private val movies = SingleFlight<Triple<ReadContext, Int, CatalogSort>, PageState>()
     private val series = SingleFlight<CatalogKey, PageState>()
@@ -92,7 +88,7 @@ internal class ReleaseFeedLoader(
 
         // Предыдущие страницы уже на экране. При промахе читаем их только
         // при сборке результата или при восстановлении после ошибки.
-        val version = pageVersion(pageNumber)
+        val version = pageVersions.version(pageNumber)
         val info = releaseDao.getFeedPageInfo(pageNumber)
         val cachedItems = if (info != null) {
             releaseDao.getSummariesUpToPage(pageNumber).toSummaryModels()
@@ -102,7 +98,7 @@ internal class ReleaseFeedLoader(
         if (cachedItems.isNotEmpty()) {
             val fetchedAt = info?.fetchedAt
             val cacheFresh = fetchedAt != null &&
-                version === pageVersion(pageNumber) &&
+                version === pageVersions.version(pageNumber) &&
                 clock() - fetchedAt in 0 until NEW_RELEASES_ROOM_FRESH_MS &&
                 cachedItems.none {
                     it.pageNumber == pageNumber &&
@@ -183,7 +179,10 @@ internal class ReleaseFeedLoader(
     }
 
     private suspend fun fetchCatalog(key: CatalogKey): PageState {
-        val (context, pageNumber, sort, status) = key
+        val pageNumber = key.page
+        val context = key.context
+        val sort = key.sort
+        val status = key.status
         return try {
             val fetchedAt = clock()
             if (status == SeriesStatus.Favorites && !context.authenticated) {
@@ -236,13 +235,17 @@ internal class ReleaseFeedLoader(
 
     private suspend fun fetchAndPersistPage(pageNumber: Int): PageState.Content {
         val context = readContext()
-        val version = pageVersion(pageNumber)
+        val version = pageVersions.version(pageNumber)
         return pages.read(Triple(context, pageNumber, version)) {
             fetchPage(pageNumber, context, version)
         }
     }
 
-    private suspend fun fetchPage(pageNumber: Int, context: ReadContext, version: Any): PageState.Content {
+    private suspend fun fetchPage(
+        pageNumber: Int,
+        context: ReadContext,
+        version: Any,
+    ): PageState.Content {
         val session = favorites.get().sessionRevision
         val fetchedAt = clock()
         val html = anonymousHttpClient.fetchNewPage(pageNumber)
@@ -255,14 +258,9 @@ internal class ReleaseFeedLoader(
         var itemsToPersist = parsedItems.distinctBy { it.detailsUrl }
         var prefix = emptyList<ReleaseSummaryEntity>()
         val saved = favorites.get().writeForSession(session) {
-            if (version !== pageVersion(pageNumber)) throw IOException("Feed changed")
+            if (version !== pageVersions.version(pageNumber)) throw IOException("Feed changed")
             val previous = releaseDao.getPageSummaries(pageNumber)
-            // При пересечении страниц upsert по detailsUrl не должен забирать
-            // карточку с уже открытой предыдущей страницы.
-            if (pageNumber > 1 && itemsToPersist.isNotEmpty()) {
-                val earlier = releaseDao.earlierPageUrls(pageNumber, itemsToPersist.map { it.detailsUrl })
-                itemsToPersist = itemsToPersist.filterNot { it.detailsUrl in earlier }
-            }
+            itemsToPersist = releaseDao.excludeEarlierPages(pageNumber, itemsToPersist)
             val changed = previous.map { it.detailsUrl } != itemsToPersist.map { it.detailsUrl }
             val watched = previous.associate { it.detailsUrl to it.isWatched }
             itemsToPersist = itemsToPersist.map { item ->
@@ -272,7 +270,7 @@ internal class ReleaseFeedLoader(
             }
             // Не объединяем новые запросы с уже запущенными для старых границ.
             if (changed) {
-                synchronized(pageVersions) { pageVersions.tailMap(pageNumber, false).clear() }
+                pageVersions.invalidateAfter(pageNumber)
             }
             releaseDao.replacePage(
                 pageNumber = pageNumber,
@@ -397,4 +395,24 @@ internal class ReleaseFeedLoader(
             }
         }.toMap()
     }
+}
+
+private class PageVersions {
+    private val versions = TreeMap<Int, Any>()
+
+    fun version(number: Int) = synchronized(versions) { versions.getOrPut(number) { Any() } }
+
+    fun invalidateAfter(number: Int) = synchronized(versions) {
+        versions.tailMap(number, false).clear()
+    }
+}
+
+// При пересечении страниц не переносим карточку с уже открытой предыдущей страницы.
+private suspend fun ReleaseDao.excludeEarlierPages(
+    pageNumber: Int,
+    items: List<ReleaseSummary>,
+): List<ReleaseSummary> {
+    if (pageNumber <= 1 || items.isEmpty()) return items
+    val earlier = earlierPageUrls(pageNumber, items.map { it.detailsUrl })
+    return items.filterNot { it.detailsUrl in earlier }
 }

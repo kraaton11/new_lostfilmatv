@@ -108,7 +108,10 @@ class HomeViewModelFavoritesTest {
             listOf(first, last),
             applyOptimisticFavoriteChange(current, news, added.detailsUrl, false),
         )
-        assertEquals(current, applyOptimisticFavoriteChange(current, news, missing.detailsUrl, true))
+        assertEquals(
+            current,
+            applyOptimisticFavoriteChange(current, news, missing.detailsUrl, true),
+        )
         assertEquals(
             listOf(added, missing),
             applyOptimisticFavoriteChange(listOf(missing), news, older.detailsUrl, true),

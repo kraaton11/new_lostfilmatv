@@ -187,7 +187,10 @@ fun PosterCard(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier
-                            .widthIn(max = PosterCardSize.width - if (episodeCount > 1) 54.dp else 34.dp)
+                            .widthIn(
+                                max =
+                                PosterCardSize.width - if (episodeCount > 1) 54.dp else 34.dp,
+                            )
                             .testTag("poster-meta:${item.detailsUrl}")
                             .background(PosterTextScrim, LostFilmShapes.Small)
                             .padding(horizontal = 6.dp, vertical = 3.dp),
@@ -237,7 +240,10 @@ fun PosterCard(
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_episode_layers),
-                        contentDescription = pluralStringResource(R.plurals.resume_episode_count, episodeCount),
+                        contentDescription = pluralStringResource(
+                            R.plurals.resume_episode_count,
+                            episodeCount,
+                        ),
                         tint = Color.White,
                         modifier = Modifier.size(13.dp),
                     )
@@ -314,7 +320,14 @@ private fun rememberPosterImageRequest(
             (PosterCardSize.height.toPx() * POSTER_FOCUSED_SCALE).roundToInt().coerceAtLeast(1)
         }
 
-    return remember(context, posterUrl, targetWidthPx, targetHeightPx, preferSeriesPortrait, season) {
+    return remember(
+        context,
+        posterUrl,
+        targetWidthPx,
+        targetHeightPx,
+        preferSeriesPortrait,
+        season,
+    ) {
         ImageRequest.Builder(context)
             .data(posterUrl)
             .apply {

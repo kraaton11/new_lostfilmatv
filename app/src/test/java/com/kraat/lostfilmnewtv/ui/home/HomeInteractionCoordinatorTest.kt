@@ -26,7 +26,9 @@ class HomeInteractionCoordinatorTest {
         val first = homeSummary("first", isWatched = true)
         val second = homeSummary("second")
         val state = MutableStateFlow(
-            HomeUiState(items = listOf(first, second)).copy(newReleaseFilter = ReleaseWatchFilter.Unwatched),
+            HomeUiState(
+                items = listOf(first, second),
+            ).copy(newReleaseFilter = ReleaseWatchFilter.Unwatched),
         )
         val saved = SavedStateHandle()
         val tracker = HomeFocusTracker(state.value, saved)
@@ -46,7 +48,10 @@ class HomeInteractionCoordinatorTest {
         coordinator.onItemWatchedStateChanged(first.detailsUrl, false)
         coordinator.onItemFocused(second.detailsUrl, 0)
         assertEquals(1, saved.get<Int>(FOCUS_INDEX_KEY))
-        assertEquals(second, state.value.withResolvedHomeSelection(tracker.state.value).selectedItem)
+        assertEquals(
+            second,
+            state.value.withResolvedHomeSelection(tracker.state.value).selectedItem,
+        )
     }
 
     @Test

@@ -10,6 +10,7 @@ import coil3.network.NetworkFetcher
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
+import java.net.HttpURLConnection
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.Dispatchers
@@ -37,6 +38,12 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ArtworkStatsTest {
+    private companion object {
+        const val LOAD_COUNT = 3
+        const val PRIMARY_REQUESTS = 8
+        const val REQUEST_TIMEOUT_SECONDS = 5L
+    }
+
     @get:Rule
     val folder = TemporaryFolder()
     private val context = ApplicationProvider.getApplicationContext<Context>()
@@ -65,7 +72,11 @@ class ArtworkStatsTest {
             .build()
     }
     private val png = Buffer().apply {
-        Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 100, outputStream())
+        Bitmap.createBitmap(
+            8,
+            8,
+            Bitmap.Config.ARGB_8888,
+        ).compress(Bitmap.CompressFormat.PNG, 100, outputStream())
     }
 
     @After
@@ -76,23 +87,32 @@ class ArtworkStatsTest {
     }
 
     private fun checkCounts(kind: ArtworkKind, vararg expected: Pair<Metric, Long>) {
-        assertEquals(Metric.entries.associateWith { expected.toMap()[it] ?: 0L }, metrics.snapshot()[kind])
+        assertEquals(
+            Metric.entries.associateWith {
+                expected.toMap()[it] ?: 0L
+            },
+            metrics.snapshot()[kind],
+        )
     }
 
     @Test
     fun redirectThenMemoryAndDisk() = runBlocking {
-        server.enqueue(MockResponse().setResponseCode(302).setHeader("Location", "/next").setBody("abc"))
+        server.enqueue(
+            MockResponse().setResponseCode(
+                HttpURLConnection.HTTP_MOVED_TEMP,
+            ).setHeader("Location", "/next").setBody("abc"),
+        )
         server.enqueue(MockResponse().setBody(png.clone()))
         val request = ImageRequest.Builder(context).data("$base/Posters/image.jpg")
             .apply { extras.set(IS_BACKDROP, true) }.build()
-        repeat(3) {
-            if (it == 2) loader.memoryCache?.clear()
+        repeat(LOAD_COUNT) {
+            if (it == LOAD_COUNT - 1) loader.memoryCache?.clear()
             assertTrue(loader.execute(request) is SuccessResult)
         }
         assertEquals(1, timings.get())
         checkCounts(
             ArtworkKind.BACKDROP,
-            Metric.START to 3L,
+            Metric.START to LOAD_COUNT.toLong(),
             Metric.RAM to 1L,
             Metric.DISK to 1L,
             Metric.NETWORK to 1L,
@@ -107,9 +127,11 @@ class ArtworkStatsTest {
         val request = ImageRequest.Builder(context).data("$base/Static/Images/123/Posters/icon.jpg")
             .apply { extras.set(EPISODE_POSTER_SEASON, 1) }
             .diskCachePolicy(CachePolicy.DISABLED).memoryCachePolicy(CachePolicy.DISABLED).build()
-        repeat(2) {
-            server.enqueue(MockResponse().setResponseCode(404))
-            server.enqueue(MockResponse().setResponseCode(404))
+        val attempts = 2
+        val misses = 2L
+        repeat(attempts) {
+            server.enqueue(MockResponse().setResponseCode(HttpURLConnection.HTTP_NOT_FOUND))
+            server.enqueue(MockResponse().setResponseCode(HttpURLConnection.HTTP_NOT_FOUND))
             server.enqueue(MockResponse().setBody(png.clone()))
             assertTrue(loader.execute(request) is SuccessResult)
         }
@@ -117,22 +139,35 @@ class ArtworkStatsTest {
             ArtworkKind.POSTER,
             Metric.START to 2L,
             Metric.NETWORK to 2L,
-            Metric.HTTP to 6L,
-            Metric.MISSING to 4L,
+            Metric.HTTP to attempts * (misses + 1),
+            Metric.MISSING to attempts * misses,
             Metric.REPEAT to 2L,
-            Metric.FALLBACK to 4L,
+            Metric.FALLBACK to attempts * misses,
             Metric.BYTES to png.size * 2,
         )
     }
 
     @Test
     fun parallelErrorsAreScopedToMirror() = runBlocking {
-        val client = OkHttpClient.Builder().eventListenerFactory { metrics.http(ArtworkKind.OTHER) }.build()
+        val client = OkHttpClient.Builder().eventListenerFactory {
+            metrics.http(ArtworkKind.OTHER)
+        }.build()
+        val total = PRIMARY_REQUESTS + 2L
+        val body = "oops"
         MockWebServer().use { second ->
-            repeat(8) { server.enqueue(MockResponse().setResponseCode(404).setBody("oops")) }
-            second.enqueue(MockResponse().setResponseCode(404).setBody("oops"))
-            second.enqueue(MockResponse().setResponseCode(500).setBody("oops"))
-            val urls = List(8) { server.url("/same") } + List(2) { second.url("/same") }
+            repeat(PRIMARY_REQUESTS) {
+                server.enqueue(
+                    MockResponse().setResponseCode(HttpURLConnection.HTTP_NOT_FOUND).setBody(body),
+                )
+            }
+            second.enqueue(
+                MockResponse().setResponseCode(HttpURLConnection.HTTP_NOT_FOUND).setBody(body),
+            )
+            second.enqueue(
+                MockResponse().setResponseCode(HttpURLConnection.HTTP_INTERNAL_ERROR).setBody(body),
+            )
+            val urls =
+                List(PRIMARY_REQUESTS) { server.url("/same") } + List(2) { second.url("/same") }
             urls.map { url ->
                 async(Dispatchers.IO) {
                     val call = client.newCall(okhttp3.Request.Builder().url(url).build())
@@ -142,11 +177,11 @@ class ArtworkStatsTest {
         }
         checkCounts(
             ArtworkKind.OTHER,
-            Metric.HTTP to 10L,
-            Metric.MISSING to 9L,
-            Metric.REPEAT to 7L,
+            Metric.HTTP to total,
+            Metric.MISSING to PRIMARY_REQUESTS + 1L,
+            Metric.REPEAT to PRIMARY_REQUESTS - 1L,
             Metric.FAILURE to 1L,
-            Metric.BYTES to 40L,
+            Metric.BYTES to total * body.length,
         )
         assertTrue(metrics.payload().matches(Regex("[0-9, ]+")))
     }
@@ -156,7 +191,7 @@ class ArtworkStatsTest {
         server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE))
         val request = ImageRequest.Builder(context).data("$base/file.jpg").build()
         val job = launch(Dispatchers.IO) { loader.execute(request) }
-        assertNotNull(server.takeRequest(5, TimeUnit.SECONDS))
+        assertNotNull(server.takeRequest(REQUEST_TIMEOUT_SECONDS, TimeUnit.SECONDS))
         job.cancelAndJoin()
         assertEquals(1L, metrics.snapshot().getValue(ArtworkKind.OTHER)[Metric.CANCEL])
     }

@@ -7,10 +7,8 @@ import kotlin.coroutines.coroutineContext
 
 // Carry the original owner through nested metadata, preview and playback requests.
 // Only the final Room write shares the changeSession lock, never network I/O.
-internal class AccountRead(
-    private val favorites: FavoritesRepository,
-    private val session: Long,
-) : AbstractCoroutineContextElement(Key) {
+internal class AccountRead(private val favorites: FavoritesRepository, private val session: Long) :
+    AbstractCoroutineContextElement(Key) {
     companion object Key : CoroutineContext.Key<AccountRead>
 
     private val revision = favorites.favoriteChanges.value.revision

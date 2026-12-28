@@ -26,7 +26,7 @@ private const val GENERIC_TORRENT_URL =
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
-class LostFilmRepositoryDetailsTest : LostFilmRepositoryTestBase() {
+class LostFilmRepositoryEpisodeOpeningTest : LostFilmRepositoryTestBase() {
 
     private val episodeUrl = "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/"
 
@@ -50,7 +50,11 @@ class LostFilmRepositoryDetailsTest : LostFilmRepositoryTestBase() {
     @Test
     fun episodeOpeningMissingState() = runTest { checkOpening(watched = false, missing = true) }
 
-    private suspend fun checkOpening(watched: Boolean, stale: Boolean = false, missing: Boolean = false) {
+    private suspend fun checkOpening(
+        watched: Boolean,
+        stale: Boolean = false,
+        missing: Boolean = false,
+    ) {
         val html = fixture("series-details.html")
         val checked = html.replace("isawthat-btn ", "isawthat-btn checked")
         var requests = 0
@@ -68,7 +72,11 @@ class LostFilmRepositoryDetailsTest : LostFilmRepositoryTestBase() {
             },
         )
         if (stale) {
-            val cached = LostFilmDetailsParser { BASE_URL }.parseSeries(html, episodeUrl, NOW - 86_400_000)
+            val cached = LostFilmDetailsParser { BASE_URL }.parseSeries(
+                html,
+                episodeUrl,
+                NOW - 86_400_000,
+            )
             releaseDao.upsertDetails(cached.toEntity())
         }
         assertEquals(watched, repository.openEpisode())
@@ -144,7 +152,10 @@ class LostFilmRepositoryDetailsTest : LostFilmRepositoryTestBase() {
             isAuthenticated = true,
             pageHandler = { error("Unexpected list") },
             detailsHandler = {
-                seriesDetailsWithFavoriteState(isFavorite = false, includeSessionToken = ++calls > 1)
+                seriesDetailsWithFavoriteState(
+                    isFavorite = false,
+                    includeSessionToken = ++calls > 1,
+                )
             },
             markEpisodeHandler = { _, _, token, target -> token.isNotBlank() && target },
         )
@@ -203,7 +214,11 @@ class LostFilmRepositoryDetailsTest : LostFilmRepositoryTestBase() {
             listOf(episodes, overview, roots - overview, redirects, options),
         )
     }
+}
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
+class LostFilmRepositoryDetailsTest : LostFilmRepositoryTestBase() {
     @Test
     fun staleDetails_refreshOnceAndReuseFreshResult() = runTest {
         val url = "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/"

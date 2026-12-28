@@ -141,7 +141,11 @@ internal fun HomeCardMenu(
                             },
                     ) {
                         item.iconRes?.let { res ->
-                            Icon(painterResource(res), contentDescription = null, modifier = Modifier.size(18.dp))
+                            Icon(
+                                painterResource(res),
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
                             Spacer(Modifier.width(8.dp))
                         }
                         Text(

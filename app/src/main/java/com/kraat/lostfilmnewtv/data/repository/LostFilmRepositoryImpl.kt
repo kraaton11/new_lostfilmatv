@@ -71,25 +71,37 @@ class LostFilmRepositoryImpl(
 
     private val feedLoader = ReleaseFeedLoader(
         strings,
-        httpClient, anonymousHttpClient, releaseDao, listParser, mirror, seasonEpisodesParser,
-        seriesCatalogParser, clock, ::cleanupExpiredDataIfNeeded, ::readContext, favoritesRepository,
+        httpClient,
+        anonymousHttpClient,
+        releaseDao,
+        listParser,
+        mirror,
+        seasonEpisodesParser,
+        seriesCatalogParser,
+        clock,
+        ::cleanupExpiredDataIfNeeded,
+        ::readContext,
+        favoritesRepository,
+    )
+    private val source = ReleaseDetailsLoader.Source(
+        httpClient,
+        mirror,
+        hasAuthenticatedSession,
+        ::readContext,
     )
     private val detailsLoader = ReleaseDetailsLoader(
         strings,
-        ReleaseDetailsLoader.Source(httpClient, mirror, hasAuthenticatedSession, ::readContext),
+        source,
         releaseDao,
         detailsParser,
         clock,
         ::cleanupExpiredDataIfNeeded,
     )
     private val guideLoader = SeriesGuideLoader(
-        httpClient,
+        source,
         anonymousHttpClient,
-        mirror,
         seasonEpisodesParser,
         seriesOverviewParser,
-        hasAuthenticatedSession,
-        ::readContext,
     )
     private val searchLoader = LostFilmSearch(strings, anonymousHttpClient, searchParser)
     private val scheduleLoader =
@@ -157,10 +169,11 @@ class LostFilmRepositoryImpl(
         return finish(result, read, session == favorites.sessionRevision)
     }
 
-    private fun ReleaseDetails.forAccount(read: AccountRead, current: Boolean): ReleaseDetails = when {
-        !current -> copy(isFavorite = null, torrentLinks = emptyList())
-        else -> read.reconcile(this)
-    }
+    private fun ReleaseDetails.forAccount(read: AccountRead, current: Boolean): ReleaseDetails =
+        when {
+            !current -> copy(isFavorite = null, torrentLinks = emptyList())
+            else -> read.reconcile(this)
+        }
 
     private suspend fun readDetails(load: suspend () -> DetailsResult): DetailsResult =
         readCard({ load() }) { result, read, current ->
@@ -183,26 +196,26 @@ class LostFilmRepositoryImpl(
     override suspend fun openDetailsPreview(detailsUrl: String): DetailsResult =
         readDetails { detailsLoader.loadDetailsPreview(detailsUrl, episodeWatchStore) }
 
-    override suspend fun refreshOpenDetails(detailsUrl: String): DetailsResult.Success? =
-        readCard({
-            detailsLoader.refreshStaleDetails(detailsUrl)?.let { page ->
-                DetailsResult.Success(
-                    page.details,
-                    isStale = false,
-                    watchedOnOpen = episodeWatchStore.accept(page.watch),
-                )
-            }
-        }) { result, read, current ->
-            result?.copy(
-                details = result.details.forAccount(read, current),
-                watchedOnOpen = result.watchedOnOpen.takeIf { current },
+    override suspend fun refreshOpenDetails(detailsUrl: String): DetailsResult.Success? = readCard({
+        detailsLoader.refreshStaleDetails(detailsUrl)?.let { page ->
+            DetailsResult.Success(
+                page.details,
+                isStale = false,
+                watchedOnOpen = episodeWatchStore.accept(page.watch),
             )
         }
+    }) { result, read, current ->
+        result?.copy(
+            details = result.details.forAccount(read, current),
+            watchedOnOpen = result.watchedOnOpen.takeIf { current },
+        )
+    }
 
-    override suspend fun refreshStaleDetails(detailsUrl: String): ReleaseDetails? =
-        readCard({ detailsLoader.refreshStaleDetails(detailsUrl)?.details }) { result, read, current ->
-            result?.forAccount(read, current)
-        }
+    override suspend fun refreshStaleDetails(detailsUrl: String): ReleaseDetails? = readCard({
+        detailsLoader.refreshStaleDetails(detailsUrl)?.details
+    }) { result, read, current ->
+        result?.forAccount(read, current)
+    }
 
     override suspend fun loadMovieDetailsPreview(detailsUrl: String): DetailsResult =
         readDetails { detailsLoader.loadMovieDetailsPreview(detailsUrl) }
@@ -233,7 +246,11 @@ class LostFilmRepositoryImpl(
     override suspend fun loadSeriesGuide(detailsUrl: String): SeriesGuideResult {
         val session = accountRevision
         val result = guideLoader.loadSeriesGuide(detailsUrl, strings)
-        if (session != accountRevision) return SeriesGuideResult.Error(strings[R.string.guide_failed])
+        if (session !=
+            accountRevision
+        ) {
+            return SeriesGuideResult.Error(strings[R.string.guide_failed])
+        }
         return result
     }
 

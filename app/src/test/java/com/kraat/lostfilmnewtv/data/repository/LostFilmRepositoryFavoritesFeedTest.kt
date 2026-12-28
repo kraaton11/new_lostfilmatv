@@ -64,7 +64,9 @@ class LostFilmRepositoryFavoritesFeedTest : LostFilmRepositoryTestBase() {
             },
             isAuthenticated = true,
         )
-        assertTrue(favoritesRepository.observeFavoriteReleases().last() is FavoriteReleasesResult.Success)
+        assertTrue(
+            favoritesRepository.observeFavoriteReleases().last() is FavoriteReleasesResult.Success,
+        )
         advanceClockBy(1_000)
         favoritesRepository.observeFavoriteReleases(2).last()
         assertEquals(1, requests)
@@ -78,11 +80,17 @@ class LostFilmRepositoryFavoritesFeedTest : LostFilmRepositoryTestBase() {
             accountPageHandler = { throw IOException("offline") },
             isAuthenticated = true,
         )
-        assertTrue(favoritesRepository.observeFavoriteReleases().last() is FavoriteReleasesResult.Success)
+        assertTrue(
+            favoritesRepository.observeFavoriteReleases().last() is FavoriteReleasesResult.Success,
+        )
         repository.clearCache()
         assertNull(releaseDao.getFavoriteReleaseCacheMetadata())
         assertTrue(releaseDao.getFavoriteReleasesCache().isEmpty())
-        assertTrue(favoritesRepository.observeFavoriteReleases(2).last() is FavoriteReleasesResult.Unavailable)
+        assertTrue(
+            favoritesRepository.observeFavoriteReleases(
+                2,
+            ).last() is FavoriteReleasesResult.Unavailable,
+        )
     }
 
     @Test
@@ -90,9 +98,10 @@ class LostFilmRepositoryFavoritesFeedTest : LostFilmRepositoryTestBase() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         fun reopen() {
             database.close()
-            database = Room.databaseBuilder(context, LostFilmDatabase::class.java, "favorites-age.db")
-                .allowMainThreadQueries()
-                .build()
+            database =
+                Room.databaseBuilder(context, LostFilmDatabase::class.java, "favorites-age.db")
+                    .allowMainThreadQueries()
+                    .build()
             releaseDao = database.releaseDao()
         }
         reopen()
@@ -125,7 +134,11 @@ class LostFilmRepositoryFavoritesFeedTest : LostFilmRepositoryTestBase() {
     fun retentionMixedPartialRetry() = runTest {
         seedFreshFavorites(NOW)
         val row = releaseDao.getFavoriteReleasesCache().single()
-        val old = row.copy(detailsUrl = "/old/", fetchedAt = NOW - RETENTION_WINDOW_MS, positionInList = 1)
+        val old = row.copy(
+            detailsUrl = "/old/",
+            fetchedAt = NOW - RETENTION_WINDOW_MS,
+            positionInList = 1,
+        )
         releaseDao.replaceFavoriteReleasesCache(
             listOf(row, old),
             releaseDao.getFavoriteReleaseCacheMetadata()!!.copy(itemCount = 2),
@@ -146,9 +159,11 @@ class LostFilmRepositoryFavoritesFeedTest : LostFilmRepositoryTestBase() {
         assertTrue(partial.last().items.any { it.titleRu == "Alpha" })
         advanceClockBy(RETENTION_WINDOW_MS)
         val retry = favoritesRepository.observeFavoriteReleases().toList()
-        assertTrue(retry.filterIsInstance<FavoriteReleasesResult.Partial>().all { state ->
-            state.items.none { it.titleRu == "Alpha" }
-        })
+        assertTrue(
+            retry.filterIsInstance<FavoriteReleasesResult.Partial>().all { state ->
+                state.items.none { it.titleRu == "Alpha" }
+            },
+        )
     }
 
     @Test
@@ -164,10 +179,13 @@ class LostFilmRepositoryFavoritesFeedTest : LostFilmRepositoryTestBase() {
             isAuthenticated = true,
         )
         advanceClockBy(899_000)
-        assertTrue(favoritesRepository.observeFavoriteReleases().last() is FavoriteReleasesResult.Success)
+        assertTrue(
+            favoritesRepository.observeFavoriteReleases().last() is FavoriteReleasesResult.Success,
+        )
         assertEquals(0, http)
         advanceClockBy(1_000)
-        assertTrue(favoritesRepository.observeFavoriteReleases().toList().first() is FavoriteReleasesResult.Partial)
+        val emissions = favoritesRepository.observeFavoriteReleases().toList()
+        assertTrue(emissions.first() is FavoriteReleasesResult.Partial)
         assertEquals(1, http)
         advanceClockBy(NOW - 1 - currentNow)
         favoritesRepository.observeFavoriteReleases(2).last()
@@ -220,7 +238,12 @@ class LostFilmRepositoryFavoritesFeedTest : LostFilmRepositoryTestBase() {
         favoritesRepository.observeFavoriteReleases().collect {
             val partial = it as FavoriteReleasesResult.Partial
             val persisted = dao.getFavoriteReleasesCache()
-            assertEquals(partial.items.map { item -> item.detailsUrl }, persisted.map { row -> row.detailsUrl })
+            assertEquals(
+                partial.items.map { item ->
+                    item.detailsUrl
+                },
+                persisted.map { row -> row.detailsUrl },
+            )
             publications += testScheduler.currentTime to partial.items.size
         }
         assertEquals(listOf(0L to 1, 350L to 2, 500L to 3), publications)
@@ -295,7 +318,12 @@ class LostFilmRepositoryFavoritesFeedTest : LostFilmRepositoryTestBase() {
         val complete = favoritesRepository.observeFavoriteReleases().last()
             as FavoriteReleasesResult.Success
         assertEquals(listOf("Show1", "Show2"), complete.items.map { it.titleRu })
-        assertEquals(listOf("Show1", "Show2"), releaseDao.getFavoriteReleasesCache().map { it.titleRu })
+        assertEquals(
+            listOf("Show1", "Show2"),
+            releaseDao.getFavoriteReleasesCache().map {
+                it.titleRu
+            },
+        )
         assertEquals(NOW, releaseDao.getFavoriteReleaseCacheMetadata()!!.fetchedAt)
     }
 
@@ -403,7 +431,14 @@ class LostFilmRepositoryFavoritesFeedTest : LostFilmRepositoryTestBase() {
             },
             detailsHandler = {
                 requests += it
-                if (it.endsWith("/seasons")) batchSeason(it) else seriesDetailsWithFavoriteState(false, true)
+                if (it.endsWith(
+                        "/seasons",
+                    )
+                ) {
+                    batchSeason(it)
+                } else {
+                    seriesDetailsWithFavoriteState(false, true)
+                }
             },
             watchedEpisodeMarksHandler = {
                 requests += it
@@ -414,7 +449,8 @@ class LostFilmRepositoryFavoritesFeedTest : LostFilmRepositoryTestBase() {
         )
         suspend fun read(): FavoriteReleasesResult.Success {
             requests.clear()
-            return favoritesRepository.observeFavoriteReleases().toList().last() as FavoriteReleasesResult.Success
+            val results = favoritesRepository.observeFavoriteReleases().toList()
+            return results.last() as FavoriteReleasesResult.Success
         }
         val first = read().items.first()
         assertEquals(1 + 2 * count, requests.size)
@@ -448,7 +484,9 @@ class LostFilmRepositoryFavoritesFeedTest : LostFilmRepositoryTestBase() {
             detailsHandler = {
                 when {
                     !it.endsWith("/seasons") -> seriesDetailsWithFavoriteState(false, true)
-                    "show31/" in it -> batchSeason(it).replace("haveseen-btn", "haveseen-btn checked")
+                    "show31/" in it -> batchSeason(
+                        it,
+                    ).replace("haveseen-btn", "haveseen-btn checked")
                     else -> batchSeason(it)
                 }
             },
@@ -456,14 +494,19 @@ class LostFilmRepositoryFavoritesFeedTest : LostFilmRepositoryTestBase() {
             markEpisodeHandler = { _, _, _, _ -> true },
             isAuthenticated = true,
         )
-        suspend fun secondPage() = (favoritesRepository.observeFavoriteReleases(2).last()
-            as FavoriteReleasesResult.Success).items.single()
+        suspend fun secondPage() = (
+            favoritesRepository.observeFavoriteReleases(2).last()
+                as FavoriteReleasesResult.Success
+            ).items.single()
 
         val episode = secondPage()
         assertTrue(episode.isWatched)
         val reads = dao.reads
         for (target in listOf(false, true, false)) {
-            assertEquals(target, repository.setEpisodeWatched(episode.detailsUrl, "1031001001", target))
+            assertEquals(
+                target,
+                repository.setEpisodeWatched(episode.detailsUrl, "1031001001", target),
+            )
             assertEquals(target, secondPage().isWatched)
             assertEquals(reads, dao.reads)
         }
@@ -479,7 +522,14 @@ class LostFilmRepositoryFavoritesFeedTest : LostFilmRepositoryTestBase() {
             pageHandler = { error("Unexpected request") },
             accountPageHandler = { batchAccount(1) },
             detailsHandler = {
-                if (it.endsWith("/seasons")) batchSeason(it) else seriesDetailsWithFavoriteState(false, true)
+                if (it.endsWith(
+                        "/seasons",
+                    )
+                ) {
+                    batchSeason(it)
+                } else {
+                    seriesDetailsWithFavoriteState(false, true)
+                }
             },
             watchedEpisodeMarksHandler = {
                 if (releaseDao.getFavoriteReleaseCacheMetadata() != null) {
@@ -540,7 +590,6 @@ class LostFilmRepositoryFavoritesFeedTest : LostFilmRepositoryTestBase() {
             listOf(SeasonEpisodeRow(1, 1, "Episode", "12.03.2026", "${id}001001")),
         )
     }
-
 
     @Test
     fun loadFavoriteReleases_returnsEmptySuccess_whenFavoriteSeriesPageHasNoActiveFavorites() =

@@ -26,7 +26,8 @@ class HomeViewModelWatchedTest {
         val repository = FakeHomeLostFilmRepository(
             pageResults = mapOf(1 to PageState.Content(1, listOf(item), false, false)),
         )
-        val viewModel = createHomeViewModel(repository, SavedStateHandle(), ioDispatcher = dispatcher)
+        val viewModel =
+            createHomeViewModel(repository, SavedStateHandle(), ioDispatcher = dispatcher)
         viewModel.onStart()
         advanceUntilIdle()
         viewModel.onItemFocused(item.detailsUrl)

@@ -31,14 +31,15 @@ internal fun seriesRootUrl(detailsUrl: String, mirror: LostFilmBaseUrl): String?
 }
 
 internal class SeriesGuideLoader(
-    private val httpClient: LostFilmHttpClient,
+    source: ReleaseDetailsLoader.Source,
     private val anonymousHttpClient: LostFilmHttpClient,
-    private val mirror: LostFilmBaseUrl,
     private val seasonEpisodesParser: LostFilmSeasonEpisodesParser,
     private val seriesOverviewParser: LostFilmSeriesOverviewParser,
-    private val hasAuthenticatedSession: suspend () -> Boolean,
-    private val readContext: suspend () -> ReadContext,
 ) {
+    private val httpClient = source.httpClient
+    private val mirror = source.mirror
+    private val hasAuthenticatedSession = source.hasAuthenticatedSession
+    private val readContext = source.readContext
     private val overviews = SingleFlight<Pair<ReadContext, String>, SeriesOverviewResult>()
     private val guides = SingleFlight<Pair<ReadContext, String>, SeriesGuideResult>()
 
@@ -51,7 +52,9 @@ internal class SeriesGuideLoader(
             fetchGuide(seriesRootUrl, context, strings)
         }.let { result ->
             if (result is SeriesGuideResult.Success) {
-                result.copy(guide = result.guide.copy(selectedEpisodeDetailsUrl = normalizedDetailsUrl))
+                result.copy(
+                    guide = result.guide.copy(selectedEpisodeDetailsUrl = normalizedDetailsUrl),
+                )
             } else {
                 result
             }
@@ -154,23 +157,25 @@ internal class SeriesGuideLoader(
         }
     }
 
-    private suspend fun fetchOverview(seriesRootUrl: String, strings: AppStrings): SeriesOverviewResult =
-        try {
-            val overviewHtml = anonymousHttpClient.fetchDetails(seriesRootUrl)
-            val parsedOverview = withContext(Dispatchers.Default) {
-                seriesOverviewParser.parse(
-                    html = overviewHtml,
-                    seriesUrl = seriesRootUrl,
-                )
-            }
-            SeriesOverviewResult.Success(overview = parsedOverview)
-        } catch (exception: CancellationException) {
-            throw exception
-        } catch (exception: IOException) {
-            SeriesOverviewResult.Error(strings.loadError(exception, R.string.overview_failed))
-        } catch (exception: IllegalStateException) {
-            SeriesOverviewResult.Error(strings.loadError(exception, R.string.overview_failed))
+    private suspend fun fetchOverview(
+        seriesRootUrl: String,
+        strings: AppStrings,
+    ): SeriesOverviewResult = try {
+        val overviewHtml = anonymousHttpClient.fetchDetails(seriesRootUrl)
+        val parsedOverview = withContext(Dispatchers.Default) {
+            seriesOverviewParser.parse(
+                html = overviewHtml,
+                seriesUrl = seriesRootUrl,
+            )
         }
+        SeriesOverviewResult.Success(overview = parsedOverview)
+    } catch (exception: CancellationException) {
+        throw exception
+    } catch (exception: IOException) {
+        SeriesOverviewResult.Error(strings.loadError(exception, R.string.overview_failed))
+    } catch (exception: IllegalStateException) {
+        SeriesOverviewResult.Error(strings.loadError(exception, R.string.overview_failed))
+    }
 
     private fun fallbackSeriesTitle(seriesRootUrl: String): String = seriesRootUrl
         .removePrefix("${mirror.get()}/series/")

@@ -54,8 +54,17 @@ fun AppNavGraph(initialDetailsUrl: String? = null, onOpened: () -> Unit = {}) {
             if (authState == AuthUiState.Checking) {
                 StartupSplashScreen()
             } else {
-                NavHost(navController = navController, startDestination = AppDestination.Home.route) {
-                    homeGraph(context, navController, appGraphEntryPoint, authViewModel, isAuthenticated)
+                NavHost(
+                    navController = navController,
+                    startDestination = AppDestination.Home.route,
+                ) {
+                    homeGraph(
+                        context,
+                        navController,
+                        appGraphEntryPoint,
+                        authViewModel,
+                        isAuthenticated,
+                    )
                     detailsGraph(navController, appGraphEntryPoint)
                     seriesOverviewGraph()
                     movieOverviewGraph()

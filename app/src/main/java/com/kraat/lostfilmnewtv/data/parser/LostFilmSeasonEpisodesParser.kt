@@ -53,21 +53,6 @@ class LostFilmSeasonEpisodesParser(private val baseUrl: () -> String) {
         return poster to parseWatchMarksFromPage(document).filterValues { it }.keys
     }
 
-    private fun parseWatchMarksFromPage(document: Element): Map<String, Boolean> = buildMap {
-        for (button in document.select(".haveseen-btn, .isawthat-btn")) {
-            val id = button.attr("data-episode").trim()
-            if (id.isEmpty()) continue
-            val watched = button.hasClass("checked") ||
-                isWatchedLabel(button.attr("title")) ||
-                isWatchedLabel(button.text())
-            put(id, watched)
-        }
-    }
-
-    private fun isWatchedLabel(value: String): Boolean =
-        value.contains("серия просмотрена", ignoreCase = true) ||
-            value.contains("фильм просмотрен", ignoreCase = true)
-
     fun parseWatchedEpisodeIds(response: String): Set<String>? {
         val watchedIds = try {
             when (val payload = Json.parseToJsonElement(response)) {
@@ -124,7 +109,9 @@ class LostFilmSeasonEpisodesParser(private val baseUrl: () -> String) {
     ): ParsedFavoriteSeasons {
         val document = Jsoup.parse(html, baseUrl())
         val tables = document.select("table.movie-parts-list, table.movie-details-block")
-        val requiredRows = tables.select("tr:has(.haveseen-btn), tr:has(td.beta + td.gamma)").toSet()
+        val requiredRows = tables.select(
+            "tr:has(.haveseen-btn), tr:has(td.beta + td.gamma)",
+        ).toSet()
         var complete = tables.isNotEmpty()
         val episodeIds = mutableMapOf<String, String>()
         val displayedIds = mutableMapOf<String, String?>()
@@ -157,51 +144,6 @@ class LostFilmSeasonEpisodesParser(private val baseUrl: () -> String) {
             limitEpisodes(episodes, maxEpisodesPerSeason, maxSeasons),
             episodeIds.takeIf { complete },
             displayedIds,
-        )
-    }
-
-    private fun limitEpisodes(
-        episodes: List<ReleaseSummary>,
-        maxEpisodesPerSeason: Int,
-        maxSeasons: Int,
-    ): List<ReleaseSummary> {
-        if (maxEpisodesPerSeason == Int.MAX_VALUE && maxSeasons == Int.MAX_VALUE) {
-            return episodes
-        }
-
-        val episodesBySeason = episodes.groupBy { it.seasonNumber }
-        val regularSeasons = episodesBySeason.keys.filterNotNull().sortedDescending().take(
-            maxSeasons,
-        )
-        val selectedSeasons = regularSeasons + listOf<Int?>(null)
-        return selectedSeasons
-            .mapNotNull(episodesBySeason::get)
-            .flatMap { seasonEpisodes ->
-                seasonEpisodes
-                    .sortedByDescending { it.episodeNumber ?: Int.MIN_VALUE }
-                    .take(maxEpisodesPerSeason)
-            }
-    }
-
-    private fun ParsedEpisodeRow.toSummary(
-        series: FavoriteSeriesRef,
-        posterUrl: String?,
-        fetchedAt: Long,
-    ): ReleaseSummary {
-        return ReleaseSummary(
-            id = detailsUrl,
-            kind = ReleaseKind.SERIES,
-            titleRu = series.titleRu,
-            episodeTitleRu = episodeTitleRu,
-            seasonNumber = seasonNumber,
-            episodeNumber = episodeNumber,
-            releaseDateRu = requireNotNull(releaseDateRu),
-            posterUrl = posterUrl.orEmpty(),
-            detailsUrl = detailsUrl,
-            pageNumber = 0,
-            positionInPage = 0,
-            fetchedAt = fetchedAt,
-            isWatched = isWatched,
         )
     }
 
@@ -288,3 +230,61 @@ private fun Element?.releaseDateRu(): String? {
     val rawDate = ruReleaseLabelRegex.find(text)?.groupValues?.get(1).orEmpty()
     return "".takeIf { rawDate.isBlank() }
 }
+
+private fun parseWatchMarksFromPage(document: Element): Map<String, Boolean> = buildMap {
+    for (button in document.select(".haveseen-btn, .isawthat-btn")) {
+        val id = button.attr("data-episode").trim()
+        if (id.isEmpty()) continue
+        val watched = button.hasClass("checked") ||
+            isWatchedLabel(button.attr("title")) ||
+            isWatchedLabel(button.text())
+        put(id, watched)
+    }
+}
+
+private fun isWatchedLabel(value: String): Boolean =
+    value.contains("серия просмотрена", ignoreCase = true) ||
+        value.contains("фильм просмотрен", ignoreCase = true)
+
+private fun limitEpisodes(
+    episodes: List<ReleaseSummary>,
+    maxEpisodesPerSeason: Int,
+    maxSeasons: Int,
+): List<ReleaseSummary> {
+    if (maxEpisodesPerSeason == Int.MAX_VALUE && maxSeasons == Int.MAX_VALUE) {
+        return episodes
+    }
+
+    val episodesBySeason = episodes.groupBy { it.seasonNumber }
+    val regularSeasons = episodesBySeason.keys.filterNotNull().sortedDescending().take(
+        maxSeasons,
+    )
+    val selectedSeasons = regularSeasons + listOf<Int?>(null)
+    return selectedSeasons
+        .mapNotNull(episodesBySeason::get)
+        .flatMap { seasonEpisodes ->
+            seasonEpisodes
+                .sortedByDescending { it.episodeNumber ?: Int.MIN_VALUE }
+                .take(maxEpisodesPerSeason)
+        }
+}
+
+private fun ParsedEpisodeRow.toSummary(
+    series: FavoriteSeriesRef,
+    posterUrl: String?,
+    fetchedAt: Long,
+): ReleaseSummary = ReleaseSummary(
+    id = detailsUrl,
+    kind = ReleaseKind.SERIES,
+    titleRu = series.titleRu,
+    episodeTitleRu = episodeTitleRu,
+    seasonNumber = seasonNumber,
+    episodeNumber = episodeNumber,
+    releaseDateRu = requireNotNull(releaseDateRu),
+    posterUrl = posterUrl.orEmpty(),
+    detailsUrl = detailsUrl,
+    pageNumber = 0,
+    positionInPage = 0,
+    fetchedAt = fetchedAt,
+    isWatched = isWatched,
+)
