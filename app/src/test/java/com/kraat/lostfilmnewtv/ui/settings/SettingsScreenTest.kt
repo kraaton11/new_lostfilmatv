@@ -507,8 +507,11 @@ class SettingsScreenTest {
             .performKeyInput { pressKey(Key.DirectionCenter) }
         composeRule.onNodeWithTag("settings-channel-picker")
             .performSemanticsAction(SemanticsActions.OnClick)
-        composeRule.onNodeWithTag("settings-tv-channel-unwatched")
-            .performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.onNodeWithTag("settings-tv-channel-all-new").assertIsFocused()
+            .performKeyInput { pressKey(Key.DirectionDown) }
+        composeRule.onNodeWithTag("settings-tv-channel-unwatched").assertIsFocused()
+            .performKeyInput { pressKey(Key.DirectionCenter) }
+        composeRule.onNodeWithTag("settings-channel-picker").assertIsFocused()
 
         assertEquals(listOf(PlaybackQualityPreference.Q720), selectedQualities)
         assertEquals(listOf(AndroidTvChannelMode.UNWATCHED), selectedChannelModes)
@@ -582,10 +585,7 @@ class SettingsScreenTest {
             composeRule.onNodeWithTag("settings-theme-${palette.storageValue}")
                 .assertIsFocused().assertIsSelected()
         }
-        composeRule.runOnIdle {
-            val dialog = ShadowDialog.getLatestDialog() as ComponentDialog
-            dialog.onBackPressedDispatcher.onBackPressed()
-        }
+        porcelain.performKeyInput { pressKey(Key.DirectionCenter) }
         porcelain.assertDoesNotExist()
         picker.assertIsFocused().performKeyInput { pressKey(Key.DirectionLeft) }
         rail.assertIsFocused()
@@ -704,6 +704,7 @@ class SettingsScreenTest {
     }
 
     @Test
+    @Config(qualifiers = "ru-w960dp-h540dp-land-hdpi")
     fun settingsScreen_channelDialogShowsModesAboveInterface() {
         composeRule.setContent {
             LostFilmTheme {
@@ -740,7 +741,11 @@ class SettingsScreenTest {
         composeRule.onNodeWithTag("settings-tv-channel-unwatched").assertExists()
         composeRule.onNodeWithTag("settings-tv-channel-disabled").assertExists()
 
+        composeRule.onNodeWithTag("settings-home-tabs").assertDoesNotExist()
+        composeRule.onNodeWithTag("settings-home-menu-labels-toggle").assertDoesNotExist()
         composeRule.onNodeWithTag("settings-tv-channel-all-new").assertIsFocused()
+            .performKeyInput { pressKey(Key.DirectionCenter) }
+        composeRule.onNodeWithTag("settings-channel-picker").assertIsFocused()
         composeRule.onNodeWithTag("settings-home-tabs").assertExists()
         composeRule.onNodeWithTag("settings-home-menu-labels-toggle").assertExists()
     }

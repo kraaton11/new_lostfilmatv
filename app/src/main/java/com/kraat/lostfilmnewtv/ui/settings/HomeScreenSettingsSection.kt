@@ -1,98 +1,29 @@
 package com.kraat.lostfilmnewtv.ui.settings
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.kraat.lostfilmnewtv.R
-import com.kraat.lostfilmnewtv.ui.components.TvDialog
-import com.kraat.lostfilmnewtv.ui.components.TvDialogPanel
 import com.kraat.lostfilmnewtv.ui.home.rememberHomeHints
-import com.kraat.lostfilmnewtv.ui.home.requestFocusWhenReady
-import com.kraat.lostfilmnewtv.ui.theme.OptionSpacing
 
 @Composable
 internal fun HomeScreenSettingsSection(
     state: SettingsUiState,
     actions: SettingsActions,
+    onOpenTabs: () -> Unit,
     railRequester: FocusRequester,
     contentRequesters: Map<String, FocusRequester>,
     onActionFocused: (SettingsFocusTarget) -> Unit,
 ) {
+    val tabs = homeTabs(state, actions)
     val target = SettingsFocusTarget.HomeTabs
     val requester = contentRequesters.getValue(target.toTag())
     val view = SettingsFocusTarget.HomeFavoritesView
     val compact = SettingsFocusTarget.HomeMenuLabelsToggle
     val isHomeFavoritesRailEnabled = state.isHomeFavoritesRailEnabled
-    val tabs = listOf(
-        HomeTab(
-            R.string.settings_home_favorites_tab_title,
-            "settings-home-favorites-toggle",
-            state.isHomeFavoritesRailEnabled,
-            actions.onHomeFavoritesRailVisibilitySelected,
-        ),
-        HomeTab(
-            R.string.settings_home_movies_title,
-            "settings-home-movies-toggle",
-            state.isHomeMoviesEnabled,
-            actions.onHomeMoviesVisibilitySelected,
-        ),
-        HomeTab(
-            R.string.settings_home_series_title,
-            "settings-home-series-toggle",
-            state.isHomeSeriesEnabled,
-            actions.onHomeSeriesVisibilitySelected,
-        ),
-        HomeTab(
-            R.string.home_nav_schedule,
-            "settings-home-schedule-toggle",
-            state.isHomeScheduleEnabled,
-            actions.onHomeScheduleVisibilitySelected,
-        ),
-        HomeTab(
-            R.string.home_nav_history,
-            "settings-home-history-toggle",
-            state.isHomeHistoryEnabled,
-            actions.onHomeHistoryVisibilitySelected,
-        ),
-        HomeTab(
-            R.string.resume_filters,
-            "settings-home-filters-toggle",
-            state.isHomeFiltersEnabled,
-            actions.onHomeFiltersVisibilitySelected,
-        ),
-    )
-    var isPickerOpen by rememberSaveable { mutableStateOf(false) }
-    var restoreFocus by remember { mutableStateOf(false) }
-
-    LaunchedEffect(isPickerOpen) {
-        if (!isPickerOpen && restoreFocus) {
-            requestFocusWhenReady(requester)
-            restoreFocus = false
-        }
-    }
-
-    if (isPickerOpen) {
-        HomeTabsDialog(tabs) {
-            restoreFocus = true
-            isPickerOpen = false
-        }
-    }
     SettingsOptionsSection {
         SettingsGroupLabel(stringResource(R.string.settings_home_group))
         SettingsOptionGroup {
@@ -104,7 +35,7 @@ internal fun HomeScreenSettingsSection(
                     tabs.size,
                 ),
                 tag = target.toTag(),
-                onClick = { isPickerOpen = true },
+                onClick = onOpenTabs,
                 onFocused = { onActionFocused(target) },
                 modifier = Modifier.focusRequester(requester).focusProperties {
                     left = railRequester
@@ -223,39 +154,69 @@ private class HomeTab(
     val select: (Boolean) -> Unit,
 )
 
+private fun homeTabs(state: SettingsUiState, actions: SettingsActions): List<HomeTab> =
+    listOf(
+        HomeTab(
+            R.string.settings_home_favorites_tab_title,
+            "settings-home-favorites-toggle",
+            state.isHomeFavoritesRailEnabled,
+            actions.onHomeFavoritesRailVisibilitySelected,
+        ),
+        HomeTab(
+            R.string.settings_home_movies_title,
+            "settings-home-movies-toggle",
+            state.isHomeMoviesEnabled,
+            actions.onHomeMoviesVisibilitySelected,
+        ),
+        HomeTab(
+            R.string.settings_home_series_title,
+            "settings-home-series-toggle",
+            state.isHomeSeriesEnabled,
+            actions.onHomeSeriesVisibilitySelected,
+        ),
+        HomeTab(
+            R.string.home_nav_schedule,
+            "settings-home-schedule-toggle",
+            state.isHomeScheduleEnabled,
+            actions.onHomeScheduleVisibilitySelected,
+        ),
+        HomeTab(
+            R.string.home_nav_history,
+            "settings-home-history-toggle",
+            state.isHomeHistoryEnabled,
+            actions.onHomeHistoryVisibilitySelected,
+        ),
+        HomeTab(
+            R.string.resume_filters,
+            "settings-home-filters-toggle",
+            state.isHomeFiltersEnabled,
+            actions.onHomeFiltersVisibilitySelected,
+        ),
+    )
+
 @Composable
-private fun HomeTabsDialog(tabs: List<HomeTab>, onDismiss: () -> Unit) {
-    TvDialog(onDismissRequest = onDismiss) {
-        val requesters = remember { List(tabs.size) { FocusRequester() } }
-        LaunchedEffect(Unit) { requestFocusWhenReady(requesters.first()) }
-        TvDialogPanel(
-            title = stringResource(R.string.settings_tabs_dialog),
-            modifier = Modifier.testTag("settings-tabs-dialog"),
-            width = 420.dp,
-            padding = 16.dp,
-        ) {
-            Column(
-                modifier = Modifier
-                    .weight(1f, fill = false)
-                    .verticalScroll(rememberScrollState())
-                    .padding(4.dp),
-                verticalArrangement = Arrangement.spacedBy(OptionSpacing),
-            ) {
-                tabs.forEachIndexed { index, tab ->
-                    SettingsRowButton(
-                        title = stringResource(tab.title),
-                        value = "",
-                        toggle = true,
-                        isSelected = tab.enabled,
-                        tag = tab.tag,
-                        onClick = { tab.select(!tab.enabled) },
-                        modifier = Modifier.focusRequester(requesters[index]).focusProperties {
-                            up = requesters.getOrNull(index - 1) ?: FocusRequester.Cancel
-                            down = requesters.getOrNull(index + 1) ?: FocusRequester.Cancel
-                        },
-                    )
-                }
-            }
-        }
+internal fun HomeTabsOverlay(
+    state: SettingsUiState,
+    actions: SettingsActions,
+    onDismiss: () -> Unit,
+) {
+    val tabs = homeTabs(state, actions)
+    SettingsPickerOverlay(
+        title = stringResource(R.string.settings_tabs_dialog),
+        tag = "settings-tabs-dialog",
+        itemCount = tabs.size,
+        initialIndex = 0,
+        onDismiss = onDismiss,
+    ) { index, modifier ->
+        val tab = tabs[index]
+        SettingsRowButton(
+            title = stringResource(tab.title),
+            value = "",
+            toggle = true,
+            isSelected = tab.enabled,
+            tag = tab.tag,
+            onClick = { tab.select(!tab.enabled) },
+            modifier = modifier,
+        )
     }
 }

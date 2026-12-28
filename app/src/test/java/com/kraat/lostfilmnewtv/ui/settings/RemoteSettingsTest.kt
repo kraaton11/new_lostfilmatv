@@ -4,6 +4,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.ComponentDialog
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotSelected
@@ -11,6 +12,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -20,6 +22,7 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.playback.FirstLaunchServers
+import com.kraat.lostfilmnewtv.tvchannel.AndroidTvChannelMode
 import com.kraat.lostfilmnewtv.ui.theme.AppTheme
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmTheme
 import org.junit.Assert.assertEquals
@@ -91,7 +94,7 @@ class RemoteSettingsTest {
                                 isTorrServeConnected = false,
                             )
                         },
-                        onChannelModeSelected = {},
+                        onChannelModeSelected = { state.value = state.value.copy(channelMode = it) },
                         onUpdateModeSelected = {},
                         onCheckForUpdatesClick = {
                             state.value = state.value.copy(isCheckingForUpdates = true)
@@ -445,6 +448,39 @@ class RemoteSettingsTest {
     }
 
     @Test
+    @Config(qualifiers = "ru-w853dp-h480dp-land-hdpi")
+    fun themeAndTabsShareActivityAndRestoreTheirOwnRow() {
+        enter(SettingsSection.INTERFACE)
+        press(Key.DirectionCenter)
+        rule.onAllNodes(isDialog()).assertCountEquals(0)
+        val selected = "settings-theme-classic"
+        focused(selected).assertIsSelected()
+        val last = rule.onNodeWithTag("settings-theme-porcelain").fetchSemanticsNode()
+        assertEquals(last.size.height.toFloat(), last.boundsInRoot.height, 1f)
+        press(Key.DirectionLeft)
+        focused(selected)
+        press(Key.DirectionRight)
+        focused(selected)
+        press(Key.DirectionDown)
+        rule.runOnIdle { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        focused("settings-theme-picker")
+        press(Key.DirectionDown)
+        press(Key.DirectionCenter)
+        focused("settings-home-favorites-toggle")
+        rule.runOnIdle { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        focused("settings-home-tabs")
+        press(Key.DirectionUp)
+        press(Key.DirectionCenter)
+        focused(selected).assertIsSelected()
+        rule.runOnIdle { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        downTo("settings-channel-picker")
+        press(Key.DirectionCenter)
+        focused("settings-tv-channel-all-new").assertIsSelected()
+        rule.runOnIdle { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        focused("settings-channel-picker")
+    }
+
+    @Test
     fun themesAreReachable() {
         enter(SettingsSection.INTERFACE)
         focused("settings-theme-picker")
@@ -459,6 +495,25 @@ class RemoteSettingsTest {
     }
 
     @Test
+    @Config(qualifiers = "ru-w853dp-h480dp-land-hdpi")
+    fun tabsStayInActivityAndKeepFocusInsidePanel() {
+        enter(SettingsSection.INTERFACE)
+        press(Key.DirectionDown)
+        press(Key.DirectionCenter)
+        rule.onAllNodes(isDialog()).assertCountEquals(0)
+        rule.onNodeWithTag("settings-home-tabs").assertDoesNotExist()
+        val first = "settings-home-favorites-toggle"
+        for (key in listOf(Key.DirectionLeft, Key.DirectionUp, Key.DirectionRight)) {
+            press(key)
+            focused(first)
+        }
+        rule.runOnIdle { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        focused("settings-home-tabs")
+        press(Key.DirectionLeft)
+        focused(SettingsSection.INTERFACE.tag)
+    }
+
+    @Test
     fun tabsToggleIndependentlyAndRestoreFocus() {
         enter(SettingsSection.INTERFACE)
         press(Key.DirectionDown)
@@ -468,15 +523,14 @@ class RemoteSettingsTest {
             val tag = "settings-home-$tab-toggle"
             focused(tag).assertIsSelected().performKeyInput { pressKey(Key.DirectionCenter) }
             focused(tag).assertIsNotSelected()
-            rule.onNodeWithText("${5 - index} из 6").assertExists()
+            rule.onNodeWithText("${5 - index} из 6", useUnmergedTree = true).assertExists()
             if (index < tabs.lastIndex) {
                 focused(tag).performKeyInput { pressKey(Key.DirectionDown) }
             }
         }
-        rule.runOnIdle {
-            val dialog = ShadowDialog.getLatestDialog() as ComponentDialog
-            dialog.onBackPressedDispatcher.onBackPressed()
-        }
+        press(Key.DirectionDown)
+        focused("settings-home-filters-toggle")
+        rule.runOnIdle { rule.activity.onBackPressedDispatcher.onBackPressed() }
         focused("settings-home-tabs")
         rule.onNodeWithTag("settings-tabs-dialog").assertDoesNotExist()
         rule.onNodeWithText("0 из 6").assertExists()
@@ -493,10 +547,25 @@ class RemoteSettingsTest {
         press(Key.DirectionUp)
         focused("settings-home-tabs")
         downTo("settings-channel-picker")
+        val picker = focused("settings-channel-picker")
+        val position = picker.getUnclippedBoundsInRoot()
         press(Key.DirectionCenter)
+        rule.onAllNodes(isDialog()).assertCountEquals(0)
+        focused("settings-tv-channel-all-new").assertIsSelected()
+        press(Key.DirectionUp)
+        press(Key.DirectionLeft)
+        press(Key.DirectionRight)
         focused("settings-tv-channel-all-new").performKeyInput { pressKey(Key.DirectionDown) }
         focused("settings-tv-channel-unwatched").performKeyInput { pressKey(Key.DirectionCenter) }
-        focused("settings-channel-picker")
+        assertEquals(position, picker.assertIsDisplayed().assertIsFocused().getUnclippedBoundsInRoot())
+        press(Key.DirectionCenter)
+        focused("settings-tv-channel-unwatched").assertIsSelected()
+        press(Key.DirectionDown)
+        press(Key.DirectionDown)
+        focused("settings-tv-channel-disabled").assertIsNotSelected()
+        rule.runOnIdle { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        assertEquals(position, picker.assertIsDisplayed().assertIsFocused().getUnclippedBoundsInRoot())
+        assertEquals(AndroidTvChannelMode.UNWATCHED, state.value.channelMode)
         press(Key.DirectionLeft)
         focused(SettingsSection.INTERFACE.tag)
         press(Key.DirectionRight)

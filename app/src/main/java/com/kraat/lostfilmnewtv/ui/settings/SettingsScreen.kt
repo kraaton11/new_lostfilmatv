@@ -48,6 +48,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -71,6 +72,12 @@ import com.kraat.lostfilmnewtv.ui.theme.RemoteKeySpacing
 import com.kraat.lostfilmnewtv.ui.theme.TextPrimary
 import com.kraat.lostfilmnewtv.updates.UpdateCheckMode
 
+private enum class InterfacePicker(val opener: SettingsFocusTarget) {
+    THEME(SettingsFocusTarget.ThemePicker),
+    TABS(SettingsFocusTarget.HomeTabs),
+    CHANNEL(SettingsFocusTarget.ChannelPicker),
+}
+
 @Composable
 fun SettingsScreen(
     state: SettingsUiState,
@@ -81,6 +88,12 @@ fun SettingsScreen(
     val visibleSections = SettingsSection.entries
     var selectedSectionName by rememberSaveable { mutableStateOf(state.currentSection.name) }
     val selectedSection = SettingsSection.fromName(selectedSectionName) ?: SettingsSection.PLAYBACK
+    var picker by rememberSaveable(selectedSection) { mutableStateOf<InterfacePicker?>(null) }
+    var restorePickerFocus by remember { mutableStateOf<SettingsFocusTarget?>(null) }
+    val dismissPicker = {
+        restorePickerFocus = picker?.opener
+        picker = null
+    }
     var torrServeExpanded by rememberSaveable { mutableStateOf(false) }
     var mirrorExpanded by rememberSaveable { mutableStateOf(false) }
     val qualityOptions =
@@ -92,14 +105,6 @@ fun SettingsScreen(
             )
         }
     val updateModes = remember { listOf(UpdateCheckMode.QUIET_CHECK, UpdateCheckMode.MANUAL) }
-    val channelModes =
-        remember {
-            listOf(
-                AndroidTvChannelMode.ALL_NEW,
-                AndroidTvChannelMode.UNWATCHED,
-                AndroidTvChannelMode.DISABLED,
-            )
-        }
     val contentScrollStates = remember {
         visibleSections.associateWith { ScrollState(0) }
     }
@@ -115,7 +120,6 @@ fun SettingsScreen(
             put(SettingsFocusTarget.ServerCancel.toTag(), FocusRequester())
             put(SettingsFocusTarget.MirrorCancel.toTag(), FocusRequester())
             put(SettingsFocusTarget.ThemePicker.toTag(), FocusRequester())
-            channelModes.forEach { put(it.buttonTag(), FocusRequester()) }
             put(SettingsFocusTarget.WatchedMarking.toTag(), FocusRequester())
             put(SettingsFocusTarget.HomeTabs.toTag(), FocusRequester())
             put(SettingsFocusTarget.HomeFavoritesView.toTag(), FocusRequester())
@@ -167,7 +171,7 @@ fun SettingsScreen(
     val rowFocus = remember { SettingsRowFocus() }
     var activeAction by remember { mutableStateOf<SettingsFocusTarget?>(null) }
     val replacement = activeAction?.replacement(state, torrServeExpanded)
-    val restoring by rememberUpdatedState(replacement != null)
+    val restoring by rememberUpdatedState(replacement != null || restorePickerFocus != null)
     LaunchedEffect(activeAction, replacement) {
         if (replacement != null) {
             val requester = contentRequesters.getValue(replacement.toTag())
@@ -175,7 +179,13 @@ fun SettingsScreen(
         }
     }
 
+    LaunchedEffect(restorePickerFocus) {
+        val opener = restorePickerFocus ?: return@LaunchedEffect
+        requestFocusWhenReady(contentRequesters.getValue(opener.toTag()))
+        restorePickerFocus = null
+    }
     LaunchedEffect(state.currentSection) {
+        if (picker != null && selectedSection == state.currentSection) return@LaunchedEffect
         if (!initialFocusRequested || selectedSectionName != state.currentSection.name) {
             selectedSectionName = state.currentSection.name
             val target = if (returningFromAuth && state.currentSection == SettingsSection.SOURCE) {
@@ -229,7 +239,9 @@ fun SettingsScreen(
     var confirmExit by remember { mutableStateOf(false) }
     if (confirmExit) DraftDialog(state, actions) { confirmExit = false }
     BackHandler {
-        if (pendingEntry.value != null) {
+        if (picker != null) {
+            dismissPicker()
+        } else if (pendingEntry.value != null) {
             pendingEntry.value = null
         } else if (contentHasFocus) {
             railRequesters.getValue(selectedSection).requestFocus()
@@ -273,13 +285,11 @@ fun SettingsScreen(
         )
     val aboutSummary = BuildConfig.VERSION_NAME
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(BackgroundPrimary)
-            .imePadding()
-            .padding(CompactScreenPadding),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+    SettingsFrame(
+        picker = picker,
+        state = state,
+        actions = actions,
+        onDismissPicker = dismissPicker,
     ) {
         LostFilmWordmark()
         if (!state.settingsSaveErrorText.isNullOrBlank()) {
@@ -382,7 +392,7 @@ fun SettingsScreen(
                         SettingsSection.INTERFACE -> {
                             AppearanceSettingsSection(
                                 selectedTheme = state.appTheme,
-                                onThemeSelected = actions.onThemeSelected,
+                                onOpenThemes = { picker = InterfacePicker.THEME },
                                 railRequester = railRequesters.getValue(SettingsSection.INTERFACE),
                                 contentRequesters = contentRequesters,
                                 onActionFocused = rememberAction,
@@ -391,17 +401,17 @@ fun SettingsScreen(
                             HomeScreenSettingsSection(
                                 state = state,
                                 actions = actions,
+                                onOpenTabs = { picker = InterfacePicker.TABS },
                                 railRequester = railRequesters.getValue(SettingsSection.INTERFACE),
                                 contentRequesters = contentRequesters,
                                 onActionFocused = rememberAction,
                             )
                             ChannelSettingsSection(
-                                state.channelMode,
-                                actions.onChannelModeSelected,
-                                channelModes,
-                                railRequesters.getValue(SettingsSection.INTERFACE),
-                                contentRequesters,
-                                rememberAction,
+                                selectedChannelMode = state.channelMode,
+                                onOpenChannelModes = { picker = InterfacePicker.CHANNEL },
+                                railRequester = railRequesters.getValue(SettingsSection.INTERFACE),
+                                contentRequesters = contentRequesters,
+                                onActionFocused = rememberAction,
                             )
                         }
 
@@ -484,6 +494,38 @@ fun SettingsScreen(
             contentHasFocus = contentHasFocus,
             focusedAction = rememberedActionBySection[selectedSection.name],
         )
+    }
+}
+
+@Composable
+private fun SettingsFrame(
+    picker: InterfacePicker?,
+    state: SettingsUiState,
+    actions: SettingsActions,
+    onDismissPicker: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Box(Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(BackgroundPrimary)
+                .imePadding()
+                .padding(CompactScreenPadding)
+                .then(if (picker == null) Modifier else Modifier.clearAndSetSemantics {}),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+            content = content,
+        )
+        when (picker) {
+            InterfacePicker.THEME -> ThemePickerOverlay(state.appTheme, actions.onThemeSelected, onDismissPicker)
+            InterfacePicker.TABS -> HomeTabsOverlay(state, actions, onDismissPicker)
+            InterfacePicker.CHANNEL -> ChannelPickerOverlay(
+                state.channelMode,
+                actions.onChannelModeSelected,
+                onDismissPicker,
+            )
+            null -> Unit
+        }
     }
 }
 
