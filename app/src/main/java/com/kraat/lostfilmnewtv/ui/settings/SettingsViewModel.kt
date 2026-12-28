@@ -183,6 +183,15 @@ class SettingsViewModel @Inject constructor(
             isHomeSeriesEnabled = stored(SettingsPersistKey.HOME_SERIES, isHomeSeriesEnabled) {
                 preferencesStore.readHomeSeriesEnabled()
             },
+            isHomeScheduleEnabled = stored(SettingsPersistKey.HOME_SCHEDULE, isHomeScheduleEnabled) {
+                preferencesStore.readHomeScheduleEnabled()
+            },
+            isHomeHistoryEnabled = stored(SettingsPersistKey.HOME_HISTORY, isHomeHistoryEnabled) {
+                preferencesStore.readHomeHistoryEnabled()
+            },
+            isHomeFiltersEnabled = stored(SettingsPersistKey.HOME_FILTERS, isHomeFiltersEnabled) {
+                preferencesStore.readHomeFiltersEnabled()
+            },
             isHomeMenuLabelsEnabled = stored(
                 SettingsPersistKey.HOME_MENU_LABELS,
                 isHomeMenuLabelsEnabled,
@@ -436,6 +445,51 @@ class SettingsViewModel @Inject constructor(
                 val stored = preferencesStore.readHomeSeriesEnabled()
                 _homeModeVisibilityEvents.tryEmit(HomeFeedMode.Series to stored)
                 _uiState.update { it.copy(isHomeSeriesEnabled = stored) }
+            },
+        )
+    }
+
+    fun onHomeScheduleVisibilitySelected(enabled: Boolean) {
+        if (enabled == _uiState.value.isHomeScheduleEnabled) return
+        persist(
+            key = SettingsPersistKey.HOME_SCHEDULE,
+            write = { preferencesStore.writeHomeScheduleEnabled(enabled) },
+            apply = {
+                _uiState.update { it.copy(isHomeScheduleEnabled = enabled) }
+            },
+            revert = {
+                val stored = preferencesStore.readHomeScheduleEnabled()
+                _uiState.update { it.copy(isHomeScheduleEnabled = stored) }
+            },
+        )
+    }
+
+    fun onHomeHistoryVisibilitySelected(enabled: Boolean) {
+        if (enabled == _uiState.value.isHomeHistoryEnabled) return
+        persist(
+            key = SettingsPersistKey.HOME_HISTORY,
+            write = { preferencesStore.writeHomeHistoryEnabled(enabled) },
+            apply = {
+                _uiState.update { it.copy(isHomeHistoryEnabled = enabled) }
+            },
+            revert = {
+                val stored = preferencesStore.readHomeHistoryEnabled()
+                _uiState.update { it.copy(isHomeHistoryEnabled = stored) }
+            },
+        )
+    }
+
+    fun onHomeFiltersVisibilitySelected(enabled: Boolean) {
+        if (enabled == _uiState.value.isHomeFiltersEnabled) return
+        persist(
+            key = SettingsPersistKey.HOME_FILTERS,
+            write = { preferencesStore.writeHomeFiltersEnabled(enabled) },
+            apply = {
+                _uiState.update { it.copy(isHomeFiltersEnabled = enabled) }
+            },
+            revert = {
+                val stored = preferencesStore.readHomeFiltersEnabled()
+                _uiState.update { it.copy(isHomeFiltersEnabled = stored) }
             },
         )
     }
@@ -698,6 +752,9 @@ private enum class SettingsPersistKey {
     HOME_FAVORITES_RAIL,
     HOME_MOVIES,
     HOME_SERIES,
+    HOME_SCHEDULE,
+    HOME_HISTORY,
+    HOME_FILTERS,
     HOME_MENU_LABELS,
     HOME_MENU_AUTO_HIDE,
     AUTO_NEXT,

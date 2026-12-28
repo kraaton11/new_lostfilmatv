@@ -374,10 +374,10 @@ class SettingsScreenFocusTest {
             android.view.KeyEvent.KEYCODE_BACK,
         )
         picker.assertIsFocused().performKeyInput { pressKey(Key.DirectionDown) }
-        val favorites = composeRule.onNodeWithTag("settings-home-favorites-toggle")
-        favorites.assertIsFocused().performKeyInput { pressKey(Key.DirectionLeft) }
+        val tabs = composeRule.onNodeWithTag("settings-home-tabs")
+        tabs.assertIsFocused().performKeyInput { pressKey(Key.DirectionLeft) }
         rail.assertIsFocused().performKeyInput { pressKey(Key.DirectionRight) }
-        favorites.assertIsFocused()
+        tabs.assertIsFocused()
     }
 
     @Test

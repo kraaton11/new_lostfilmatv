@@ -42,10 +42,8 @@ sealed class SettingsFocusTarget {
     data object LostFilmAutomaticMirror : SettingsFocusTarget()
     data object LostFilmHostCheck : SettingsFocusTarget()
     data object LostFilmHostReset : SettingsFocusTarget()
-    data object HomeFavoritesToggle : SettingsFocusTarget()
+    data object HomeTabs : SettingsFocusTarget()
     data object HomeFavoritesView : SettingsFocusTarget()
-    data object HomeMoviesToggle : SettingsFocusTarget()
-    data object HomeSeriesToggle : SettingsFocusTarget()
     data object HintsToggle : SettingsFocusTarget()
     data object HomeMenuLabelsToggle : SettingsFocusTarget()
     data object HomeMenuAutoHideToggle : SettingsFocusTarget()
@@ -94,10 +92,8 @@ fun SettingsFocusTarget.toTag(): String = when (this) {
     SettingsFocusTarget.LostFilmAutomaticMirror -> "settings-lostfilm-automatic-mirror"
     SettingsFocusTarget.LostFilmHostCheck -> "settings-lostfilm-host-check"
     SettingsFocusTarget.LostFilmHostReset -> "settings-lostfilm-host-reset"
-    SettingsFocusTarget.HomeFavoritesToggle -> "settings-home-favorites-toggle"
+    SettingsFocusTarget.HomeTabs -> "settings-home-tabs"
     SettingsFocusTarget.HomeFavoritesView -> "settings-home-favorites-view"
-    SettingsFocusTarget.HomeMoviesToggle -> "settings-home-movies-toggle"
-    SettingsFocusTarget.HomeSeriesToggle -> "settings-home-series-toggle"
     SettingsFocusTarget.HintsToggle -> "settings-hints-toggle"
     SettingsFocusTarget.HomeMenuLabelsToggle -> "settings-home-menu-labels-toggle"
     SettingsFocusTarget.HomeMenuAutoHideToggle -> "settings-home-menu-auto-hide-toggle"
@@ -144,7 +140,7 @@ internal fun SettingsFocusTarget.replacement(
     SettingsFocusTarget.TorrServeConfigure ->
         SettingsFocusTarget.TorrServeBaseUrl.takeUnless { state.needsCredentials }
     SettingsFocusTarget.HomeFavoritesView ->
-        SettingsFocusTarget.HomeFavoritesToggle.takeUnless { state.isHomeFavoritesRailEnabled }
+        SettingsFocusTarget.HomeTabs.takeUnless { state.isHomeFavoritesRailEnabled }
     SettingsFocusTarget.SyncPosition ->
         SettingsFocusTarget.RememberPosition.takeUnless { state.rememberPosition }
     SettingsFocusTarget.CheckForUpdates,

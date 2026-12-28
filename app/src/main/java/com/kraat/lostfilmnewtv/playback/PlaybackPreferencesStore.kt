@@ -122,6 +122,24 @@ class PlaybackPreferencesStore internal constructor(
     suspend fun writeHomeSeriesEnabled(value: Boolean): Result<Unit> =
         prefs.update { this[KEY_HOME_SERIES_ENABLED] = value }
 
+    fun readHomeScheduleEnabled(): Boolean =
+        (prefs.peekSnapshot() ?: emptyPreferences())[KEY_HOME_SCHEDULE_ENABLED] ?: true
+
+    suspend fun writeHomeScheduleEnabled(value: Boolean): Result<Unit> =
+        prefs.update { this[KEY_HOME_SCHEDULE_ENABLED] = value }
+
+    fun readHomeHistoryEnabled(): Boolean =
+        (prefs.peekSnapshot() ?: emptyPreferences())[KEY_HOME_HISTORY_ENABLED] ?: true
+
+    suspend fun writeHomeHistoryEnabled(value: Boolean): Result<Unit> =
+        prefs.update { this[KEY_HOME_HISTORY_ENABLED] = value }
+
+    fun readHomeFiltersEnabled(): Boolean =
+        (prefs.peekSnapshot() ?: emptyPreferences())[KEY_HOME_FILTERS_ENABLED] ?: true
+
+    suspend fun writeHomeFiltersEnabled(value: Boolean): Result<Unit> =
+        prefs.update { this[KEY_HOME_FILTERS_ENABLED] = value }
+
     fun readHomeMenuLabelsEnabled(): Boolean =
         (prefs.peekSnapshot() ?: emptyPreferences())[KEY_HOME_MENU_LABELS_ENABLED] ?: true
 
@@ -392,6 +410,9 @@ class PlaybackPreferencesStore internal constructor(
         val KEY_HOME_FAVORITES_RAIL_ENABLED = booleanPreferencesKey("home_favorites_rail_enabled")
         val KEY_HOME_MOVIES_ENABLED = booleanPreferencesKey("home_movies_enabled")
         val KEY_HOME_SERIES_ENABLED = booleanPreferencesKey("home_series_enabled")
+        val KEY_HOME_SCHEDULE_ENABLED = booleanPreferencesKey("home_schedule_enabled")
+        val KEY_HOME_HISTORY_ENABLED = booleanPreferencesKey("home_history_enabled")
+        val KEY_HOME_FILTERS_ENABLED = booleanPreferencesKey("home_filters_enabled")
         val KEY_HOME_MENU_LABELS_ENABLED = booleanPreferencesKey("home_menu_labels_enabled")
         val KEY_HOME_MENU_AUTO_HIDE_ENABLED = booleanPreferencesKey("home_menu_auto_hide_enabled")
         val KEY_HOME_SELECTED_FEED_MODE = stringPreferencesKey("home_selected_feed_mode")

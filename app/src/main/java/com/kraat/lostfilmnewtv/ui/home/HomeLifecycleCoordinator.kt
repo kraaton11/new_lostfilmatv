@@ -106,8 +106,23 @@ internal class HomeLifecycleCoordinator(
         // При быстром выходе из настроек запись может ещё стоять в очереди.
         scope.launch(mainDispatcher, start = CoroutineStart.UNDISPATCHED) {
             preferencesStore.withSettingsLock {
+                // События экрана настроек могут быть пропущены при закрытии диалога.
+                // Запись выполняет только SettingsViewModel, здесь сверяем итоговый выбор.
+                onHomeModeVisibilityChanged(
+                    HomeFeedMode.Favorites,
+                    preferencesStore.readHomeFavoritesRailEnabled(),
+                )
+                onHomeModeVisibilityChanged(HomeFeedMode.Movies, preferencesStore.readHomeMoviesEnabled())
+                onHomeModeVisibilityChanged(HomeFeedMode.Series, preferencesStore.readHomeSeriesEnabled())
                 val autoHide = preferencesStore.readHomeMenuAutoHideEnabled()
-                uiState.update { it.copy(isHomeMenuAutoHideEnabled = autoHide) }
+                uiState.update {
+                    it.copy(
+                        isHomeMenuAutoHideEnabled = autoHide,
+                        isHomeScheduleEnabled = preferencesStore.readHomeScheduleEnabled(),
+                        isHomeHistoryEnabled = preferencesStore.readHomeHistoryEnabled(),
+                        isHomeFiltersEnabled = preferencesStore.readHomeFiltersEnabled(),
+                    )
+                }
                 val showFavoriteSeries = preferencesStore.readHomeFavoriteSeriesEnabled()
                 if (uiState.value.showFavoriteSeries != showFavoriteSeries) {
                     restartFavorites { it.copy(showFavoriteSeries = showFavoriteSeries) }
@@ -125,19 +140,6 @@ internal class HomeLifecycleCoordinator(
     internal fun onHomeModeVisibilityChanged(mode: HomeFeedMode, isVisible: Boolean) {
         if (mode == HomeFeedMode.AllNew) return
         if (uiState.value.modeData(mode).isVisible == isVisible) return
-
-        when (mode) {
-            HomeFeedMode.Favorites -> scope.launch(ioDispatcher) {
-                preferencesStore.writeHomeFavoritesRailEnabled(isVisible)
-            }
-            HomeFeedMode.Movies -> scope.launch(ioDispatcher) {
-                preferencesStore.writeHomeMoviesEnabled(isVisible)
-            }
-            HomeFeedMode.Series -> scope.launch(ioDispatcher) {
-                preferencesStore.writeHomeSeriesEnabled(isVisible)
-            }
-            HomeFeedMode.AllNew -> Unit
-        }
 
         if (!isDeferred(mode)) pendingModes.remove(mode)
         cancelCatalog(mode)

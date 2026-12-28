@@ -180,9 +180,17 @@ class HomeViewModelLifecycleTest {
         store.withSettingsLock {
             home.onResume()
             store.writeHomeMenuAutoHideEnabled(true).getOrThrow()
+            store.writeHomeScheduleEnabled(false).getOrThrow()
+            store.writeHomeMoviesEnabled(false).getOrThrow()
+            store.writeHomeHistoryEnabled(false).getOrThrow()
+            store.writeHomeFiltersEnabled(false).getOrThrow()
         }
         runCurrent()
         assertEquals(true, home.uiState.value.isHomeMenuAutoHideEnabled)
+        assertEquals(false, home.uiState.value.isHomeScheduleEnabled)
+        assertEquals(false, home.uiState.value.isMoviesModeVisible)
+        assertEquals(false, home.uiState.value.isHomeHistoryEnabled)
+        assertEquals(false, home.uiState.value.isHomeFiltersEnabled)
         val recreated = createHomeViewModel(
             repository,
             SavedStateHandle(),
@@ -191,6 +199,10 @@ class HomeViewModelLifecycleTest {
             reusePreferences = true,
         )
         assertEquals(true, recreated.uiState.value.isHomeMenuAutoHideEnabled)
+        assertEquals(false, recreated.uiState.value.isHomeScheduleEnabled)
+        assertEquals(false, recreated.uiState.value.isMoviesModeVisible)
+        assertEquals(false, recreated.uiState.value.isHomeHistoryEnabled)
+        assertEquals(false, recreated.uiState.value.isHomeFiltersEnabled)
         assertEquals(true, recreated.uiState.value.isHomeMenuLabelsEnabled)
     }
 

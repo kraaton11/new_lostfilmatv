@@ -741,7 +741,7 @@ class SettingsScreenTest {
         composeRule.onNodeWithTag("settings-tv-channel-disabled").assertExists()
 
         composeRule.onNodeWithTag("settings-tv-channel-all-new").assertIsFocused()
-        composeRule.onNodeWithTag("settings-home-favorites-toggle").assertExists()
+        composeRule.onNodeWithTag("settings-home-tabs").assertExists()
         composeRule.onNodeWithTag("settings-home-menu-labels-toggle").assertExists()
     }
 
@@ -782,6 +782,7 @@ class SettingsScreenTest {
         composeRule.onNodeWithTag("settings-section-interface")
             .performSemanticsAction(SemanticsActions.OnClick)
 
+        composeRule.onNodeWithTag("settings-home-tabs").performSemanticsAction(SemanticsActions.OnClick)
         composeRule.onNodeWithTag("settings-home-favorites-toggle")
             .performSemanticsAction(SemanticsActions.OnClick)
 
@@ -828,8 +829,7 @@ class SettingsScreenTest {
         composeRule.onNodeWithTag("settings-section-interface")
             .performSemanticsAction(SemanticsActions.OnClick)
 
-        composeRule.onNodeWithTag("settings-home-favorites-toggle").assertIsSelected()
-        composeRule.onNodeWithTag("settings-home-favorites-toggle").assertExists()
+        composeRule.onNodeWithText("6 из 6").assertExists()
         composeRule.onNodeWithText("Компактное меню").assertExists()
         val compactMenu = composeRule.onNodeWithTag("settings-home-menu-labels-toggle")
         compactMenu.assertIsNotSelected()
@@ -1055,7 +1055,7 @@ class SettingsScreenTest {
         composeRule.onNodeWithText("Очистить прогресс…").assertExists()
         composeRule.onNodeWithTag("settings-section-interface")
             .performSemanticsAction(SemanticsActions.OnClick)
-        composeRule.onNodeWithText("ВКЛАДКИ").assertExists()
+        composeRule.onNodeWithText("ГЛАВНЫЙ ЭКРАН").assertExists()
         composeRule.onNodeWithText("МЕНЮ И ПОДСКАЗКИ").assertExists()
     }
 

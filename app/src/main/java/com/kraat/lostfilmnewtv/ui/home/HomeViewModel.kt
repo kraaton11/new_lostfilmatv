@@ -86,6 +86,9 @@ class HomeViewModel @Inject constructor(
         isSeriesModeVisible = initialSeriesModeVisible,
         isHomeMenuLabelsEnabled = initialHomeMenuLabelsEnabled,
         isHomeMenuAutoHideEnabled = preferencesStore.readHomeMenuAutoHideEnabled(),
+        isHomeScheduleEnabled = preferencesStore.readHomeScheduleEnabled(),
+        isHomeHistoryEnabled = preferencesStore.readHomeHistoryEnabled(),
+        isHomeFiltersEnabled = preferencesStore.readHomeFiltersEnabled(),
     ).copy(
         newReleaseFilter = preferencesStore.readReleaseFilter(HomeFeedMode.AllNew)
             .takeUnless { it == ReleaseWatchFilter.Favorites } ?: ReleaseWatchFilter.All,

@@ -994,6 +994,38 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun tabsKeepLastChoiceAcrossRecreationAndRevertFailedWrites() = runTest(dispatcher) {
+        val backing = ControlledPreferencesDataStore()
+        controlledDataStore = backing
+        suspend fun create() = createViewModel(
+            installedVersion = "1.0.0",
+            initialPlaybackQuality = PlaybackQualityPreference.Q1080,
+            initialUpdateMode = UpdateCheckMode.MANUAL,
+            refreshSavedUpdateState = FakeUpdateRefresher()::invoke,
+            ioDispatcher = dispatcher,
+        )
+        val vm = create()
+        runCurrent()
+        vm.onHomeScheduleVisibilitySelected(false)
+        vm.onHomeScheduleVisibilitySelected(true)
+        vm.onHomeHistoryVisibilitySelected(false)
+        vm.onHomeFiltersVisibilitySelected(false)
+        advanceUntilIdle()
+        sharedStore = checkNotNull(lastSettingsPreferencesStore)
+        controlledDataStore = null
+        val restored = create()
+        advanceUntilIdle()
+        assertEquals(true, restored.uiState.value.isHomeScheduleEnabled)
+        assertEquals(false, restored.uiState.value.isHomeHistoryEnabled)
+        assertEquals(false, restored.uiState.value.isHomeFiltersEnabled)
+        backing.failuresBeforeSuccess = backing.updateDataCalls.get() + 3
+        restored.onHomeFiltersVisibilitySelected(true)
+        advanceUntilIdle()
+        assertEquals(false, restored.uiState.value.isHomeFiltersEnabled)
+        assertEquals(true, restored.uiState.value.settingsSaveErrorText != null)
+    }
+
+    @Test
     fun recreatedSettings_showsPendingWriteOnceItCompletes() = runTest(dispatcher) {
         val reorderingDispatcher = ReorderingDispatcher(dispatcher)
         val backing = ControlledPreferencesDataStore()

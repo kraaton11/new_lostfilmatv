@@ -62,7 +62,7 @@ internal fun AppearanceSettingsSection(
             modifier = Modifier.focusRequester(requester).focusProperties {
                 left = railRequester
                 up = railRequester
-                down = contentRequesters.getValue(SettingsFocusTarget.HomeFavoritesToggle.toTag())
+                down = contentRequesters.getValue(SettingsFocusTarget.HomeTabs.toTag())
             },
         )
     }

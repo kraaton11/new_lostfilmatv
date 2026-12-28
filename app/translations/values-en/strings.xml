@@ -172,6 +172,9 @@
     <string name="settings_channel_all_new_desc">Publish all fresh cards.</string>
     <string name="settings_channel_unwatched_desc">Show only what is not yet marked watched.</string>
     <string name="settings_channel_disabled_desc">Remove the app channel from the TV home screen.</string>
+    <string name="settings_home_group">Home screen</string>
+    <string name="settings_tabs_dialog">Main menu tabs</string>
+    <string name="settings_tabs_count">%1$d of %2$d</string>
     <string name="settings_home_title">Tabs</string>
     <string name="settings_home_favorites_tab_title">Favorites</string>
     <string name="settings_torrserve_checking">Checking connection…</string>

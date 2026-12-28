@@ -6,6 +6,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -61,6 +63,24 @@ class RemoteSettingsTest {
                     state.value,
                     SettingsActions(
                         onQualitySelected = {},
+                        onHomeFavoritesRailVisibilitySelected = {
+                            state.value = state.value.copy(isHomeFavoritesRailEnabled = it)
+                        },
+                        onHomeMoviesVisibilitySelected = {
+                            state.value = state.value.copy(isHomeMoviesEnabled = it)
+                        },
+                        onHomeSeriesVisibilitySelected = {
+                            state.value = state.value.copy(isHomeSeriesEnabled = it)
+                        },
+                        onHomeScheduleVisibilitySelected = {
+                            state.value = state.value.copy(isHomeScheduleEnabled = it)
+                        },
+                        onHomeHistoryVisibilitySelected = {
+                            state.value = state.value.copy(isHomeHistoryEnabled = it)
+                        },
+                        onHomeFiltersVisibilitySelected = {
+                            state.value = state.value.copy(isHomeFiltersEnabled = it)
+                        },
                         findTorrServe = { servers },
                         onSelectTorrServe = {
                             state.value = state.value.copy(torrServeBaseUrl = it)
@@ -206,7 +226,7 @@ class RemoteSettingsTest {
         focused(SettingsSection.SOURCE.tag)
         press(Key.DirectionDown)
         press(Key.DirectionRight)
-        focused("settings-home-favorites-toggle")
+        focused("settings-home-tabs")
     }
 
     @Test
@@ -439,15 +459,39 @@ class RemoteSettingsTest {
     }
 
     @Test
+    fun tabsToggleIndependentlyAndRestoreFocus() {
+        enter(SettingsSection.INTERFACE)
+        press(Key.DirectionDown)
+        focused("settings-home-tabs").performKeyInput { pressKey(Key.DirectionCenter) }
+        val tabs = listOf("favorites", "movies", "series", "schedule", "history", "filters")
+        tabs.forEachIndexed { index, tab ->
+            val tag = "settings-home-$tab-toggle"
+            focused(tag).assertIsSelected().performKeyInput { pressKey(Key.DirectionCenter) }
+            focused(tag).assertIsNotSelected()
+            rule.onNodeWithText("${5 - index} из 6").assertExists()
+            if (index < tabs.lastIndex) {
+                focused(tag).performKeyInput { pressKey(Key.DirectionDown) }
+            }
+        }
+        rule.runOnIdle {
+            val dialog = ShadowDialog.getLatestDialog() as ComponentDialog
+            dialog.onBackPressedDispatcher.onBackPressed()
+        }
+        focused("settings-home-tabs")
+        rule.onNodeWithTag("settings-tabs-dialog").assertDoesNotExist()
+        rule.onNodeWithText("0 из 6").assertExists()
+    }
+
+    @Test
     fun channelDialogRestoresFocusAndSkipsDisabledView() {
         enter(SettingsSection.INTERFACE)
         press(Key.DirectionDown)
-        focused("settings-home-favorites-toggle")
+        focused("settings-home-tabs")
         rule.runOnIdle { state.value = state.value.copy(isHomeFavoritesRailEnabled = false) }
         press(Key.DirectionDown)
-        focused("settings-home-movies-toggle")
+        focused("settings-home-menu-labels-toggle")
         press(Key.DirectionUp)
-        focused("settings-home-favorites-toggle")
+        focused("settings-home-tabs")
         downTo("settings-channel-picker")
         press(Key.DirectionCenter)
         focused("settings-tv-channel-all-new").performKeyInput { pressKey(Key.DirectionDown) }

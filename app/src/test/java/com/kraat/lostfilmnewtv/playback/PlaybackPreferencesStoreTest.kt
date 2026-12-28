@@ -469,6 +469,16 @@ class PlaybackPreferencesStoreTest {
             store.awaitInitialRead()
         }
         assertEquals(true, store.readHomeMoviesEnabled())
+        assertEquals(true, store.readHomeScheduleEnabled())
+        runBlocking { store.writeHomeScheduleEnabled(false).getOrThrow() }
+        assertEquals(false, store.readHomeScheduleEnabled())
+        assertEquals(true, store.readHomeHistoryEnabled())
+        runBlocking { store.writeHomeHistoryEnabled(false).getOrThrow() }
+        assertEquals(false, store.readHomeHistoryEnabled())
+        assertEquals(true, store.readHomeFiltersEnabled())
+        runBlocking { store.writeHomeFiltersEnabled(false).getOrThrow() }
+        assertEquals(false, store.readHomeFiltersEnabled())
+
         assertEquals(true, store.readHomeSeriesEnabled())
 
         runBlocking {

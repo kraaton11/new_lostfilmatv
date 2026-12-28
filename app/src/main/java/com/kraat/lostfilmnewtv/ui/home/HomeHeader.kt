@@ -68,21 +68,37 @@ fun HomeHeader(
     filtersRequester: FocusRequester = remember { FocusRequester() },
     onFiltersClick: () -> Unit = {},
     filtersOpen: Boolean = false,
+    showSchedule: Boolean = true,
+    showHistory: Boolean = true,
+    showFilters: Boolean = true,
 ) {
     if (filtersOpen) return
     val resume = continueRequester.takeIf { onContinue != null }
     val visibleModes = remember(availableModes) {
-        buildList {
-            add(HomeFeedMode.AllNew)
-            add(HomeFeedMode.Favorites)
-            add(HomeFeedMode.Movies)
-            add(HomeFeedMode.Series)
-        }.filter { mode -> mode in availableModes }
+        HomeFeedMode.entries.filter { it in availableModes }
     }
     val hasModeToggle = visibleModes.isNotEmpty()
-    val firstModeRequester = if (hasModeToggle) modeFocusRequesters[visibleModes.first()] else null
-    val lastModeRequester = if (hasModeToggle) modeFocusRequesters[visibleModes.last()] else null
     val hasUpdate = !updateVersionText.isNullOrBlank()
+    val order = HomeMenuOrder(
+        modes = if (modeSegmentsFocusable) {
+            visibleModes.map(modeFocusRequesters::getValue)
+        } else {
+            emptyList()
+        },
+        resume = resume,
+        schedule = scheduleFocusRequester,
+        account = accountFocusRequester,
+        search = searchFocusRequester,
+        update = updateFocusRequester.takeIf { hasUpdate },
+        filters = filtersRequester,
+        settings = settingsFocusRequester,
+        compact = menuLabelsFocusRequester,
+        authenticated = isAuthenticated,
+        showSchedule = showSchedule,
+        showHistory = showHistory,
+        showFilters = showFilters,
+    )
+
     val updateActionLabel = when {
         isUpdateDownloading && updateDownloadProgress != null -> stringResource(
             R.string.home_update_download_progress,
@@ -121,8 +137,7 @@ fun HomeHeader(
                     modeFocusRequesters = modeFocusRequesters,
                     leftEdgeRequester = null,
                     rightEdgeRequester = downTarget,
-                    nextDownRequester = resume ?: scheduleFocusRequester,
-                    upEdgeRequester = menuLabelsFocusRequester,
+                    order = order,
                     onModeClick = { mode ->
                         onHeaderInteraction()
                         onNavItemSelected(NavItem.HOME)
@@ -160,108 +175,112 @@ fun HomeHeader(
                     showLabel = showLabels,
                     modifier = Modifier.fillMaxWidth().testTag("home-continue")
                         .focusRequester(resume).focusProperties {
-                            up = lastModeRequester ?: searchFocusRequester
-                            down = scheduleFocusRequester
+                            up = order.up(resume)
+                            down = order.down(resume)
                             right = downTarget ?: FocusRequester.Default
                             left = FocusRequester.Cancel
                         },
                 )
             }
-            HomeHeaderActionButton(
-                label = stringResource(R.string.home_nav_schedule),
-                subtitle = stringResource(R.string.home_nav_schedule_subtitle),
-                leadingIcon = HeaderActionIcon.Calendar,
-                onClick = {
-                    onNavItemSelected(NavItem.SCHEDULE)
-                    onScheduleClick()
-                },
-                onLongClick = { onNavItemLongClick(NavItem.SCHEDULE) },
-                onInteraction = onHeaderInteraction,
-                onBackClick = onBackToContent,
-                isPrimary = selectedNavItem == NavItem.SCHEDULE,
-                isVisualFocusEnabled = isVisualFocusEnabled,
-                minWidth = if (showLabels) {
-                    ExpandedMenuWidth - 36.dp
-                } else {
-                    CollapsedMenuWidth - 20.dp
-                },
-                hideSubtitle = true,
-                showLabel = showLabels,
-                modifier = Modifier
-                    .then(
-                        if (showLabels) {
-                            Modifier.fillMaxWidth()
-                        } else {
-                            Modifier.width(
-                                CollapsedMenuWidth - 20.dp,
-                            )
-                        },
-                    )
-                    .testTag("home-action-schedule")
-                    .focusRequester(scheduleFocusRequester)
-                    .focusProperties {
-                        up = resume ?: lastModeRequester ?: searchFocusRequester
-                        down = accountFocusRequester
-                        right = downTarget ?: FocusRequester.Default
-                        left = FocusRequester.Cancel
+            if (showSchedule) {
+                HomeHeaderActionButton(
+                    label = stringResource(R.string.home_nav_schedule),
+                    subtitle = stringResource(R.string.home_nav_schedule_subtitle),
+                    leadingIcon = HeaderActionIcon.Calendar,
+                    onClick = {
+                        onNavItemSelected(NavItem.SCHEDULE)
+                        onScheduleClick()
                     },
-            )
-            val accountItem = if (isAuthenticated) NavItem.HISTORY else NavItem.AUTH
-            val openAccountItem = {
-                onNavItemSelected(accountItem)
-                onAccountClick()
-            }
-            HomeHeaderActionButton(
-                label = stringResource(
-                    if (isAuthenticated) R.string.home_nav_history else R.string.action_sign_in,
-                ),
-                subtitle = stringResource(
-                    if (isAuthenticated) {
-                        R.string.home_nav_history_subtitle
+                    onLongClick = { onNavItemLongClick(NavItem.SCHEDULE) },
+                    onInteraction = onHeaderInteraction,
+                    onBackClick = onBackToContent,
+                    isPrimary = selectedNavItem == NavItem.SCHEDULE,
+                    isVisualFocusEnabled = isVisualFocusEnabled,
+                    minWidth = if (showLabels) {
+                        ExpandedMenuWidth - 36.dp
                     } else {
-                        R.string.details_sign_in_to_lostfilm
+                        CollapsedMenuWidth - 20.dp
                     },
-                ),
-                leadingIcon = if (isAuthenticated) {
-                    HeaderActionIcon.History
-                } else {
-                    HeaderActionIcon.SignIn
-                },
-                onClick = openAccountItem,
-                onLongClick = {
-                    if (isAuthenticated) onNavItemLongClick(accountItem) else openAccountItem()
-                },
-                onInteraction = onHeaderInteraction,
-                onBackClick = onBackToContent,
-                isPrimary = selectedNavItem == accountItem,
-                isVisualFocusEnabled = isVisualFocusEnabled,
-                minWidth = if (showLabels) {
-                    ExpandedMenuWidth - 36.dp
-                } else {
-                    CollapsedMenuWidth -
-                        20.dp
-                },
-                hideSubtitle = true,
-                showLabel = showLabels,
-                modifier = Modifier
-                    .then(
-                        if (showLabels) {
-                            Modifier.fillMaxWidth()
-                        } else {
-                            Modifier.width(
-                                CollapsedMenuWidth - 20.dp,
-                            )
+                    hideSubtitle = true,
+                    showLabel = showLabels,
+                    modifier = Modifier
+                        .then(
+                            if (showLabels) {
+                                Modifier.fillMaxWidth()
+                            } else {
+                                Modifier.width(
+                                    CollapsedMenuWidth - 20.dp,
+                                )
+                            },
+                        )
+                        .testTag("home-action-schedule")
+                        .focusRequester(scheduleFocusRequester)
+                        .focusProperties {
+                            up = order.up(scheduleFocusRequester)
+                            down = order.down(scheduleFocusRequester)
+                            right = downTarget ?: FocusRequester.Default
+                            left = FocusRequester.Cancel
                         },
-                    )
-                    .testTag(if (isAuthenticated) "home-action-history" else "home-action-auth")
-                    .focusRequester(accountFocusRequester)
-                    .focusProperties {
-                        up = scheduleFocusRequester
-                        down = searchFocusRequester
-                        right = downTarget ?: FocusRequester.Default
-                        left = FocusRequester.Cancel
+                )
+            }
+            if (order.showAccount) {
+                val accountItem = if (isAuthenticated) NavItem.HISTORY else NavItem.AUTH
+                val openAccountItem = {
+                    onNavItemSelected(accountItem)
+                    onAccountClick()
+                }
+                HomeHeaderActionButton(
+                    label = stringResource(
+                        if (isAuthenticated) R.string.home_nav_history else R.string.action_sign_in,
+                    ),
+                    subtitle = stringResource(
+                        if (isAuthenticated) {
+                            R.string.home_nav_history_subtitle
+                        } else {
+                            R.string.details_sign_in_to_lostfilm
+                        },
+                    ),
+                    leadingIcon = if (isAuthenticated) {
+                        HeaderActionIcon.History
+                    } else {
+                        HeaderActionIcon.SignIn
                     },
-            )
+                    onClick = openAccountItem,
+                    onLongClick = {
+                        if (isAuthenticated) onNavItemLongClick(accountItem) else openAccountItem()
+                    },
+                    onInteraction = onHeaderInteraction,
+                    onBackClick = onBackToContent,
+                    isPrimary = selectedNavItem == accountItem,
+                    isVisualFocusEnabled = isVisualFocusEnabled,
+                    minWidth = if (showLabels) {
+                        ExpandedMenuWidth - 36.dp
+                    } else {
+                        CollapsedMenuWidth -
+                            20.dp
+                    },
+                    hideSubtitle = true,
+                    showLabel = showLabels,
+                    modifier = Modifier
+                        .then(
+                            if (showLabels) {
+                                Modifier.fillMaxWidth()
+                            } else {
+                                Modifier.width(
+                                    CollapsedMenuWidth - 20.dp,
+                                )
+                            },
+                        )
+                        .testTag(if (isAuthenticated) "home-action-history" else "home-action-auth")
+                        .focusRequester(accountFocusRequester)
+                        .focusProperties {
+                            up = order.up(accountFocusRequester)
+                            down = order.down(accountFocusRequester)
+                            right = downTarget ?: FocusRequester.Default
+                            left = FocusRequester.Cancel
+                        },
+                )
+            }
             MenuDivider(showLabels)
             HomeHeaderActionButton(
                 label = stringResource(R.string.home_nav_search),
@@ -296,8 +315,8 @@ fun HomeHeader(
                     .testTag("home-action-search")
                     .focusRequester(searchFocusRequester)
                     .focusProperties {
-                        up = accountFocusRequester
-                        down = if (hasUpdate) updateFocusRequester else filtersRequester
+                        up = order.up(searchFocusRequester)
+                        down = order.down(searchFocusRequester)
                         left = FocusRequester.Cancel
                         right = downTarget ?: FocusRequester.Default
                     },
@@ -338,8 +357,8 @@ fun HomeHeader(
                         .testTag("home-action-update")
                         .focusRequester(updateFocusRequester)
                         .focusProperties {
-                            up = searchFocusRequester
-                            down = filtersRequester
+                            up = order.up(updateFocusRequester)
+                            down = order.down(updateFocusRequester)
                             left = FocusRequester.Cancel
                             right = downTarget ?: FocusRequester.Default
                         },
@@ -347,31 +366,33 @@ fun HomeHeader(
             }
             Spacer(modifier = Modifier.weight(1f))
             MenuDivider(showLabels)
-            HomeHeaderActionButton(
-                label = stringResource(R.string.resume_filters),
-                subtitle = "",
-                leadingIcon = HeaderActionIcon.Filters,
-                onClick = onFiltersClick,
-                onInteraction = onHeaderInteraction,
-                onBackClick = onBackToContent,
-                isVisualFocusEnabled = isVisualFocusEnabled,
-                minWidth = if (showLabels) {
-                    ExpandedMenuWidth - 36.dp
-                } else {
-                    CollapsedMenuWidth - 20.dp
-                },
-                hideSubtitle = true,
-                showLabel = showLabels,
-                modifier = Modifier.fillMaxWidth()
-                    .testTag("home-action-filters")
-                    .focusRequester(filtersRequester)
-                    .focusProperties {
-                        up = if (hasUpdate) updateFocusRequester else searchFocusRequester
-                        down = settingsFocusRequester
-                        left = FocusRequester.Cancel
-                        right = downTarget ?: FocusRequester.Default
+            if (showFilters) {
+                HomeHeaderActionButton(
+                    label = stringResource(R.string.resume_filters),
+                    subtitle = "",
+                    leadingIcon = HeaderActionIcon.Filters,
+                    onClick = onFiltersClick,
+                    onInteraction = onHeaderInteraction,
+                    onBackClick = onBackToContent,
+                    isVisualFocusEnabled = isVisualFocusEnabled,
+                    minWidth = if (showLabels) {
+                        ExpandedMenuWidth - 36.dp
+                    } else {
+                        CollapsedMenuWidth - 20.dp
                     },
-            )
+                    hideSubtitle = true,
+                    showLabel = showLabels,
+                    modifier = Modifier.fillMaxWidth()
+                        .testTag("home-action-filters")
+                        .focusRequester(filtersRequester)
+                        .focusProperties {
+                            up = order.up(filtersRequester)
+                            down = order.down(filtersRequester)
+                            left = FocusRequester.Cancel
+                            right = downTarget ?: FocusRequester.Default
+                        },
+                )
+            }
             HomeHeaderActionButton(
                 label = stringResource(R.string.home_nav_settings),
                 subtitle = stringResource(R.string.home_nav_settings_subtitle),
@@ -405,8 +426,8 @@ fun HomeHeader(
                     .testTag("home-action-settings")
                     .focusRequester(settingsFocusRequester)
                     .focusProperties {
-                        up = filtersRequester
-                        down = menuLabelsFocusRequester
+                        up = order.up(settingsFocusRequester)
+                        down = order.down(settingsFocusRequester)
                         left = FocusRequester.Cancel
                         right = downTarget ?: FocusRequester.Default
                     },
@@ -449,8 +470,8 @@ fun HomeHeader(
                     .testTag("home-action-menu-labels")
                     .focusRequester(menuLabelsFocusRequester)
                     .focusProperties {
-                        down = firstModeRequester ?: scheduleFocusRequester
-                        up = settingsFocusRequester
+                        down = order.down(menuLabelsFocusRequester)
+                        up = order.up(menuLabelsFocusRequester)
                         right = downTarget ?: FocusRequester.Default
                         left = FocusRequester.Cancel
                     },

@@ -1,63 +1,118 @@
 package com.kraat.lostfilmnewtv.ui.settings
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.kraat.lostfilmnewtv.R
+import com.kraat.lostfilmnewtv.ui.components.TvDialog
+import com.kraat.lostfilmnewtv.ui.components.TvDialogPanel
 import com.kraat.lostfilmnewtv.ui.home.rememberHomeHints
+import com.kraat.lostfilmnewtv.ui.home.requestFocusWhenReady
+import com.kraat.lostfilmnewtv.ui.theme.OptionSpacing
 
 @Composable
 internal fun HomeScreenSettingsSection(
-    isHomeFavoritesRailEnabled: Boolean,
-    showFavoriteSeries: Boolean,
-    isHomeMoviesEnabled: Boolean,
-    isHomeSeriesEnabled: Boolean,
-    isHomeMenuLabelsEnabled: Boolean,
-    isHomeMenuAutoHideEnabled: Boolean,
-    onFavoriteSeriesSelected: (Boolean) -> Unit,
-    onHomeFavoritesRailVisibilitySelected: (Boolean) -> Unit,
-    onHomeMoviesVisibilitySelected: (Boolean) -> Unit,
-    onHomeSeriesVisibilitySelected: (Boolean) -> Unit,
-    onHomeMenuLabelsVisibilitySelected: (Boolean) -> Unit,
-    onToggleHomeMenuAutoHide: () -> Unit,
+    state: SettingsUiState,
+    actions: SettingsActions,
     railRequester: FocusRequester,
     contentRequesters: Map<String, FocusRequester>,
     onActionFocused: (SettingsFocusTarget) -> Unit,
 ) {
+    val target = SettingsFocusTarget.HomeTabs
+    val requester = contentRequesters.getValue(target.toTag())
+    val view = SettingsFocusTarget.HomeFavoritesView
+    val compact = SettingsFocusTarget.HomeMenuLabelsToggle
+    val isHomeFavoritesRailEnabled = state.isHomeFavoritesRailEnabled
+    val tabs = listOf(
+        HomeTab(
+            R.string.settings_home_favorites_tab_title,
+            "settings-home-favorites-toggle",
+            state.isHomeFavoritesRailEnabled,
+            actions.onHomeFavoritesRailVisibilitySelected,
+        ),
+        HomeTab(
+            R.string.settings_home_movies_title,
+            "settings-home-movies-toggle",
+            state.isHomeMoviesEnabled,
+            actions.onHomeMoviesVisibilitySelected,
+        ),
+        HomeTab(
+            R.string.settings_home_series_title,
+            "settings-home-series-toggle",
+            state.isHomeSeriesEnabled,
+            actions.onHomeSeriesVisibilitySelected,
+        ),
+        HomeTab(
+            R.string.home_nav_schedule,
+            "settings-home-schedule-toggle",
+            state.isHomeScheduleEnabled,
+            actions.onHomeScheduleVisibilitySelected,
+        ),
+        HomeTab(
+            R.string.home_nav_history,
+            "settings-home-history-toggle",
+            state.isHomeHistoryEnabled,
+            actions.onHomeHistoryVisibilitySelected,
+        ),
+        HomeTab(
+            R.string.resume_filters,
+            "settings-home-filters-toggle",
+            state.isHomeFiltersEnabled,
+            actions.onHomeFiltersVisibilitySelected,
+        ),
+    )
+    var isPickerOpen by rememberSaveable { mutableStateOf(false) }
+    var restoreFocus by remember { mutableStateOf(false) }
+
+    LaunchedEffect(isPickerOpen) {
+        if (!isPickerOpen && restoreFocus) {
+            requestFocusWhenReady(requester)
+            restoreFocus = false
+        }
+    }
+
+    if (isPickerOpen) {
+        HomeTabsDialog(tabs) {
+            restoreFocus = true
+            isPickerOpen = false
+        }
+    }
     SettingsOptionsSection {
-        SettingsGroupLabel(stringResource(R.string.settings_home_title))
-        val favorites = SettingsFocusTarget.HomeFavoritesToggle
-        val view = SettingsFocusTarget.HomeFavoritesView
-        val movies = SettingsFocusTarget.HomeMoviesToggle
+        SettingsGroupLabel(stringResource(R.string.settings_home_group))
         SettingsOptionGroup {
             SettingsRowButton(
-                title = stringResource(R.string.settings_home_favorites_tab_title),
-                value = "",
-                toggle = true,
-                onClick = {
-                    onHomeFavoritesRailVisibilitySelected(!isHomeFavoritesRailEnabled)
-                    contentRequesters.getValue(
-                        SettingsFocusTarget.HomeFavoritesToggle.toTag(),
-                    ).requestFocus()
-                },
-                isSelected = isHomeFavoritesRailEnabled,
-                tag = SettingsFocusTarget.HomeFavoritesToggle.toTag(),
-                onFocused = { onActionFocused(SettingsFocusTarget.HomeFavoritesToggle) },
-                modifier = Modifier
-                    .focusRequester(
-                        contentRequesters.getValue(SettingsFocusTarget.HomeFavoritesToggle.toTag()),
+                title = stringResource(R.string.settings_home_title),
+                value = stringResource(
+                    R.string.settings_tabs_count,
+                    tabs.count { it.enabled },
+                    tabs.size,
+                ),
+                tag = target.toTag(),
+                onClick = { isPickerOpen = true },
+                onFocused = { onActionFocused(target) },
+                modifier = Modifier.focusRequester(requester).focusProperties {
+                    left = railRequester
+                    up = contentRequesters.getValue(SettingsFocusTarget.ThemePicker.toTag())
+                    down = contentRequesters.getValue(
+                        if (isHomeFavoritesRailEnabled) view.toTag() else compact.toTag(),
                     )
-                    .focusProperties {
-                        left = railRequester
-                        up = contentRequesters.getValue(SettingsFocusTarget.ThemePicker.toTag())
-                        down =
-                            contentRequesters.getValue(
-                                if (isHomeFavoritesRailEnabled) view.toTag() else movies.toTag(),
-                            )
-                    },
+                },
             )
             SettingsRowButton(
                 title = stringResource(R.string.settings_home_favorites_view_title),
@@ -68,13 +123,13 @@ internal fun HomeScreenSettingsSection(
                     null
                 },
                 value = stringResource(
-                    if (showFavoriteSeries) {
+                    if (state.showFavoriteSeries) {
                         R.string.home_favorites_by_series
                     } else {
                         R.string.home_favorites_by_episode
                     },
                 ),
-                onClick = { onFavoriteSeriesSelected(!showFavoriteSeries) },
+                onClick = { actions.onFavoriteSeriesSelected(!state.showFavoriteSeries) },
                 tag = SettingsFocusTarget.HomeFavoritesView.toTag(),
                 onFocused = { onActionFocused(SettingsFocusTarget.HomeFavoritesView) },
                 modifier = Modifier
@@ -83,66 +138,8 @@ internal fun HomeScreenSettingsSection(
                     )
                     .focusProperties {
                         left = railRequester
-                        up =
-                            contentRequesters.getValue(
-                                SettingsFocusTarget.HomeFavoritesToggle.toTag(),
-                            )
-                        down =
-                            contentRequesters.getValue(SettingsFocusTarget.HomeMoviesToggle.toTag())
-                    },
-            )
-            SettingsRowButton(
-                title = stringResource(R.string.settings_home_movies_title),
-                value = "",
-                toggle = true,
-                onClick = {
-                    onHomeMoviesVisibilitySelected(!isHomeMoviesEnabled)
-                    contentRequesters.getValue(
-                        SettingsFocusTarget.HomeMoviesToggle.toTag(),
-                    ).requestFocus()
-                },
-                isSelected = isHomeMoviesEnabled,
-                tag = SettingsFocusTarget.HomeMoviesToggle.toTag(),
-                onFocused = { onActionFocused(SettingsFocusTarget.HomeMoviesToggle) },
-                modifier = Modifier
-                    .focusRequester(
-                        contentRequesters.getValue(SettingsFocusTarget.HomeMoviesToggle.toTag()),
-                    )
-                    .focusProperties {
-                        left = railRequester
-                        up =
-                            contentRequesters.getValue(
-                                if (isHomeFavoritesRailEnabled) view.toTag() else favorites.toTag(),
-                            )
-                        down =
-                            contentRequesters.getValue(SettingsFocusTarget.HomeSeriesToggle.toTag())
-                    },
-            )
-            SettingsRowButton(
-                title = stringResource(R.string.settings_home_series_title),
-                value = "",
-                toggle = true,
-                onClick = {
-                    onHomeSeriesVisibilitySelected(!isHomeSeriesEnabled)
-                    contentRequesters.getValue(
-                        SettingsFocusTarget.HomeSeriesToggle.toTag(),
-                    ).requestFocus()
-                },
-                isSelected = isHomeSeriesEnabled,
-                tag = SettingsFocusTarget.HomeSeriesToggle.toTag(),
-                onFocused = { onActionFocused(SettingsFocusTarget.HomeSeriesToggle) },
-                modifier = Modifier
-                    .focusRequester(
-                        contentRequesters.getValue(SettingsFocusTarget.HomeSeriesToggle.toTag()),
-                    )
-                    .focusProperties {
-                        left = railRequester
-                        up =
-                            contentRequesters.getValue(SettingsFocusTarget.HomeMoviesToggle.toTag())
-                        down =
-                            contentRequesters.getValue(
-                                SettingsFocusTarget.HomeMenuLabelsToggle.toTag(),
-                            )
+                        up = requester
+                        down = contentRequesters.getValue(compact.toTag())
                     },
             )
             val autoHide = SettingsFocusTarget.HomeMenuAutoHideToggle
@@ -153,12 +150,12 @@ internal fun HomeScreenSettingsSection(
                 value = "",
                 toggle = true,
                 onClick = {
-                    onHomeMenuLabelsVisibilitySelected(!isHomeMenuLabelsEnabled)
+                    actions.onHomeMenuLabelsVisibilitySelected(!state.isHomeMenuLabelsEnabled)
                     contentRequesters.getValue(
                         SettingsFocusTarget.HomeMenuLabelsToggle.toTag(),
                     ).requestFocus()
                 },
-                isSelected = !isHomeMenuLabelsEnabled,
+                isSelected = !state.isHomeMenuLabelsEnabled,
                 tag = SettingsFocusTarget.HomeMenuLabelsToggle.toTag(),
                 onFocused = { onActionFocused(SettingsFocusTarget.HomeMenuLabelsToggle) },
                 modifier = Modifier
@@ -169,8 +166,11 @@ internal fun HomeScreenSettingsSection(
                     )
                     .focusProperties {
                         left = railRequester
-                        up =
-                            contentRequesters.getValue(SettingsFocusTarget.HomeSeriesToggle.toTag())
+                        up = if (isHomeFavoritesRailEnabled) {
+                            contentRequesters.getValue(view.toTag())
+                        } else {
+                            requester
+                        }
                         down = contentRequesters.getValue(autoHide.toTag())
                     },
             )
@@ -179,8 +179,8 @@ internal fun HomeScreenSettingsSection(
                 description = stringResource(R.string.settings_home_auto_hide_desc),
                 value = "",
                 toggle = true,
-                onClick = onToggleHomeMenuAutoHide,
-                isSelected = isHomeMenuAutoHideEnabled,
+                onClick = actions.onToggleHomeMenuAutoHide,
+                isSelected = state.isHomeMenuAutoHideEnabled,
                 tag = autoHide.toTag(),
                 onFocused = { onActionFocused(autoHide) },
                 modifier = Modifier
@@ -212,6 +212,50 @@ internal fun HomeScreenSettingsSection(
                         down = contentRequesters.getValue(SettingsFocusTarget.ChannelPicker.toTag())
                     },
             )
+        }
+    }
+}
+
+private class HomeTab(
+    val title: Int,
+    val tag: String,
+    val enabled: Boolean,
+    val select: (Boolean) -> Unit,
+)
+
+@Composable
+private fun HomeTabsDialog(tabs: List<HomeTab>, onDismiss: () -> Unit) {
+    TvDialog(onDismissRequest = onDismiss) {
+        val requesters = remember { List(tabs.size) { FocusRequester() } }
+        LaunchedEffect(Unit) { requestFocusWhenReady(requesters.first()) }
+        TvDialogPanel(
+            title = stringResource(R.string.settings_tabs_dialog),
+            modifier = Modifier.testTag("settings-tabs-dialog"),
+            width = 420.dp,
+            padding = 16.dp,
+        ) {
+            Column(
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState())
+                    .padding(4.dp),
+                verticalArrangement = Arrangement.spacedBy(OptionSpacing),
+            ) {
+                tabs.forEachIndexed { index, tab ->
+                    SettingsRowButton(
+                        title = stringResource(tab.title),
+                        value = "",
+                        toggle = true,
+                        isSelected = tab.enabled,
+                        tag = tab.tag,
+                        onClick = { tab.select(!tab.enabled) },
+                        modifier = Modifier.focusRequester(requesters[index]).focusProperties {
+                            up = requesters.getOrNull(index - 1) ?: FocusRequester.Cancel
+                            down = requesters.getOrNull(index + 1) ?: FocusRequester.Cancel
+                        },
+                    )
+                }
+            }
         }
     }
 }

@@ -117,10 +117,8 @@ fun SettingsScreen(
             put(SettingsFocusTarget.ThemePicker.toTag(), FocusRequester())
             channelModes.forEach { put(it.buttonTag(), FocusRequester()) }
             put(SettingsFocusTarget.WatchedMarking.toTag(), FocusRequester())
-            put(SettingsFocusTarget.HomeFavoritesToggle.toTag(), FocusRequester())
+            put(SettingsFocusTarget.HomeTabs.toTag(), FocusRequester())
             put(SettingsFocusTarget.HomeFavoritesView.toTag(), FocusRequester())
-            put(SettingsFocusTarget.HomeMoviesToggle.toTag(), FocusRequester())
-            put(SettingsFocusTarget.HomeSeriesToggle.toTag(), FocusRequester())
             put(SettingsFocusTarget.HintsToggle.toTag(), FocusRequester())
             put(SettingsFocusTarget.HomeMenuLabelsToggle.toTag(), FocusRequester())
             put(SettingsFocusTarget.HomeMenuAutoHideToggle.toTag(), FocusRequester())
@@ -391,22 +389,8 @@ fun SettingsScreen(
                             )
 
                             HomeScreenSettingsSection(
-                                isHomeFavoritesRailEnabled = state.isHomeFavoritesRailEnabled,
-                                showFavoriteSeries = state.showFavoriteSeries,
-                                isHomeMoviesEnabled = state.isHomeMoviesEnabled,
-                                isHomeSeriesEnabled = state.isHomeSeriesEnabled,
-                                isHomeMenuLabelsEnabled = state.isHomeMenuLabelsEnabled,
-                                isHomeMenuAutoHideEnabled = state.isHomeMenuAutoHideEnabled,
-                                onFavoriteSeriesSelected = actions.onFavoriteSeriesSelected,
-                                onHomeFavoritesRailVisibilitySelected =
-                                actions.onHomeFavoritesRailVisibilitySelected,
-                                onHomeMoviesVisibilitySelected =
-                                actions.onHomeMoviesVisibilitySelected,
-                                onHomeSeriesVisibilitySelected =
-                                actions.onHomeSeriesVisibilitySelected,
-                                onHomeMenuLabelsVisibilitySelected =
-                                actions.onHomeMenuLabelsVisibilitySelected,
-                                onToggleHomeMenuAutoHide = actions.onToggleHomeMenuAutoHide,
+                                state = state,
+                                actions = actions,
                                 railRequester = railRequesters.getValue(SettingsSection.INTERFACE),
                                 contentRequesters = contentRequesters,
                                 onActionFocused = rememberAction,

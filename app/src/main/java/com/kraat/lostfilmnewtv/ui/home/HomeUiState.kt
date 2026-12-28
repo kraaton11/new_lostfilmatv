@@ -38,6 +38,9 @@ data class HomeUiState(
     val fullScreenErrorMessage: String? = null,
     val isHomeMenuLabelsEnabled: Boolean = true,
     val isHomeMenuAutoHideEnabled: Boolean = false,
+    val isHomeScheduleEnabled: Boolean = true,
+    val isHomeHistoryEnabled: Boolean = true,
+    val isHomeFiltersEnabled: Boolean = true,
     val showFavoriteSeries: Boolean = false,
     val latestFavoriteEpisodesOnly: Boolean = false,
     val favoriteReleaseFilter: ReleaseWatchFilter = ReleaseWatchFilter.All,
@@ -167,6 +170,9 @@ fun HomeUiState(
     isSeriesModeVisible: Boolean = true,
     isHomeMenuLabelsEnabled: Boolean = true,
     isHomeMenuAutoHideEnabled: Boolean = false,
+    isHomeScheduleEnabled: Boolean = true,
+    isHomeHistoryEnabled: Boolean = true,
+    isHomeFiltersEnabled: Boolean = true,
 ): HomeUiState {
     val modeStates = mapOf(
         HomeFeedMode.AllNew to HomeModeData(
@@ -219,6 +225,9 @@ fun HomeUiState(
         fullScreenErrorMessage = fullScreenErrorMessage,
         isHomeMenuLabelsEnabled = isHomeMenuLabelsEnabled,
         isHomeMenuAutoHideEnabled = isHomeMenuAutoHideEnabled,
+        isHomeScheduleEnabled = isHomeScheduleEnabled,
+        isHomeHistoryEnabled = isHomeHistoryEnabled,
+        isHomeFiltersEnabled = isHomeFiltersEnabled,
     )
 }
 

@@ -147,9 +147,7 @@ fun HomeScreen(
     }
     val isAllNewMode = mode == HomeFeedMode.AllNew
     val visibleModes = remember(state.availableModes, services.isAuthenticated) {
-        HomeFeedMode.entries.filter {
-            it in state.availableModes && (services.isAuthenticated || it != HomeFeedMode.Favorites)
-        }
+        visibleHomeModes(state.availableModes, services.isAuthenticated)
     }
     val modeSwitchOrder = remember(visibleModes, hasProgress) {
         if (!hasProgress) visibleModes else visibleModes + listOf(null)
@@ -195,8 +193,10 @@ fun HomeScreen(
         val opener = when (services.selectedNavItem) {
             NavItem.SETTINGS -> settingsRequester
             NavItem.SEARCH -> searchRequester
-            NavItem.SCHEDULE -> scheduleRequester
-            NavItem.HISTORY, NavItem.AUTH -> accountRequester
+            NavItem.SCHEDULE -> scheduleRequester.takeIf { state.isHomeScheduleEnabled }
+            NavItem.HISTORY, NavItem.AUTH -> accountRequester.takeIf {
+                !services.isAuthenticated || state.isHomeHistoryEnabled
+            }
             else -> null
         }
         mutableStateOf<HomeFocusRequest?>(
@@ -754,6 +754,9 @@ fun HomeScreen(
                 modeFocusRequesters = modeFocusRequesters,
                 searchFocusRequester = searchRequester,
                 scheduleFocusRequester = scheduleRequester,
+                showSchedule = state.isHomeScheduleEnabled,
+                showHistory = state.isHomeHistoryEnabled,
+                showFilters = state.isHomeFiltersEnabled,
                 accountFocusRequester = accountRequester,
                 updateFocusRequester = updateRequester,
                 settingsFocusRequester = settingsRequester,

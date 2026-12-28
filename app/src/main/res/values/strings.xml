@@ -224,6 +224,9 @@
     <string name="settings_channel_all_new_desc">Публиковать все свежие карточки.</string>
     <string name="settings_channel_unwatched_desc">Показывать только то, что еще не отмечено просмотренным.</string>
     <string name="settings_channel_disabled_desc">Убрать канал приложения с главного экрана TV.</string>
+    <string name="settings_home_group">Главный экран</string>
+    <string name="settings_tabs_dialog">Вкладки главного меню</string>
+    <string name="settings_tabs_count">%1$d из %2$d</string>
     <string name="settings_home_title">Вкладки</string>
     <string name="settings_home_favorites_tab_title">Избранное</string>
     <string name="settings_torrserve_checking">Проверяем подключение…</string>

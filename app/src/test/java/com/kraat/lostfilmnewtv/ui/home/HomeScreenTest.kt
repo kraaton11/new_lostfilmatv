@@ -3427,7 +3427,7 @@ class HomeScreenTest {
         composeRule.setContent {
             LostFilmTheme {
                 HomeScreen(
-                    state = seededState(),
+                    state = seededState().copy(isHomeFiltersEnabled = false),
                     actions = HomeActions(
                         onReleaseFilterSelected = { selectedFilter = it },
                     ),
@@ -3569,6 +3569,94 @@ class HomeScreenTest {
                     "home-action-update",
                 ).any(::isFocused)
         }
+    }
+
+    @Test
+    @Config(qualifiers = "ru-w960dp-h540dp-land-hdpi")
+    fun compactAutoHideCyclesThroughContinueAndUpdateWithHiddenTabs() {
+        val movie = ViewingPosition("/movies/Test/", "Movie", "", null, null, 90_000, 0, false)
+        val state = seededState().copy(
+            availableModes = listOf(HomeFeedMode.AllNew),
+            isHomeMenuLabelsEnabled = false,
+            isHomeMenuAutoHideEnabled = true,
+            isHomeScheduleEnabled = false,
+            isHomeHistoryEnabled = false,
+            isHomeFiltersEnabled = false,
+        )
+        composeRule.setContent {
+            CompositionLocalProvider(LocalViewing provides ViewingList(listOf(movie))) {
+                LostFilmTheme {
+                    HomeScreen(
+                        state = state,
+                        services = HomeScreenServices(
+                            selectedNavItem = NavItem.SETTINGS,
+                            isAuthenticated = true,
+                        ),
+                        savedAppUpdate = SavedAppUpdate(
+                            latestVersion = "2",
+                            apkUrl = "https://example.test/a.apk",
+                        ),
+                    )
+                }
+            }
+        }
+        val order = listOf(
+            "home-action-settings",
+            "home-action-menu-labels",
+            "home-mode-toggle",
+            "home-continue",
+            "home-action-search",
+            "home-action-update",
+            "home-action-settings",
+        )
+        for (tag in order.dropLast(1)) {
+            composeRule.onNodeWithTag(tag).assertIsFocused().performKeyInput {
+                pressKey(Key.DirectionDown)
+            }
+        }
+        for (tag in order.asReversed().dropLast(1)) {
+            composeRule.onNodeWithTag(tag).assertIsFocused().performKeyInput {
+                pressKey(Key.DirectionUp)
+            }
+        }
+        composeRule.onNodeWithTag(order.first()).assertIsFocused()
+    }
+
+    @Test
+    @Config(qualifiers = "ru-w960dp-h540dp-land-hdpi")
+    fun hiddenMenuActionsAreSkippedInBothDirectionsAndGuestCanSignIn() {
+        val state = mutableStateOf(
+            seededState().copy(
+                availableModes = listOf(HomeFeedMode.AllNew),
+                isHomeScheduleEnabled = false,
+                isHomeHistoryEnabled = false,
+                isHomeFiltersEnabled = false,
+            ),
+        )
+        val authenticated = mutableStateOf(true)
+        composeRule.setContent {
+            LostFilmTheme {
+                HomeScreen(
+                    state = state.value,
+                    services = HomeScreenServices(isAuthenticated = authenticated.value),
+                )
+            }
+        }
+        waitForPosterFocus()
+        fun action(name: String) = composeRule.onNodeWithTag("home-action-$name")
+        for (name in listOf("schedule", "history", "filters")) action(name).assertDoesNotExist()
+        action("search").performSemanticsAction(SemanticsActions.RequestFocus)
+        action("search").assertIsFocused().performKeyInput { pressKey(Key.DirectionDown) }
+        action("settings").assertIsFocused().performKeyInput { pressKey(Key.DirectionUp) }
+        action("search").assertIsFocused().performKeyInput { pressKey(Key.DirectionUp) }
+        composeRule.onNodeWithTag("home-mode-toggle").assertIsFocused()
+        composeRule.runOnIdle { authenticated.value = false }
+        action("auth").assertExists()
+        composeRule.runOnIdle {
+            authenticated.value = true
+            state.value = seededState()
+        }
+        for (name in listOf("schedule", "history", "filters")) action(name).assertExists()
     }
 
     @Test

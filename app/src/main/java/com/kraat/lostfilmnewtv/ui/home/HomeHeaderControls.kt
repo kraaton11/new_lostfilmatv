@@ -125,8 +125,7 @@ internal fun HomeHeaderModeSegmentedControl(
     modeFocusRequesters: Map<HomeFeedMode, FocusRequester>,
     leftEdgeRequester: FocusRequester?,
     rightEdgeRequester: FocusRequester?,
-    nextDownRequester: FocusRequester,
-    upEdgeRequester: FocusRequester?,
+    order: HomeMenuOrder<FocusRequester>,
     onModeClick: (HomeFeedMode) -> Unit,
     onModeLongClick: (HomeFeedMode) -> Unit,
     onInteraction: () -> Unit,
@@ -144,14 +143,9 @@ internal fun HomeHeaderModeSegmentedControl(
         verticalArrangement = Arrangement.spacedBy(buttonSpacing),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        availableModes.forEachIndexed { index, mode ->
+        availableModes.forEach { mode ->
             val requester = modeFocusRequesters.getValue(mode)
             val leftRequester = leftEdgeRequester
-            val downRequester = if (index == availableModes.lastIndex) {
-                nextDownRequester
-            } else {
-                modeFocusRequesters[availableModes[index + 1]]
-            }
             HomeModeSegmentButton(
                 mode = mode,
                 label = mode.segmentLabel(),
@@ -167,14 +161,8 @@ internal fun HomeHeaderModeSegmentedControl(
                 focusRequester = requester,
                 leftRequester = leftRequester,
                 rightRequester = rightEdgeRequester,
-                downTarget = downRequester,
-                upTarget = if (index ==
-                    0
-                ) {
-                    upEdgeRequester
-                } else {
-                    modeFocusRequesters[availableModes[index - 1]]
-                },
+                downTarget = if (modeSegmentsFocusable) order.down(requester) else null,
+                upTarget = if (modeSegmentsFocusable) order.up(requester) else null,
                 onClick = { onModeClick(mode) },
                 onLongClick = { onModeLongClick(mode) },
                 onInteraction = onInteraction,
