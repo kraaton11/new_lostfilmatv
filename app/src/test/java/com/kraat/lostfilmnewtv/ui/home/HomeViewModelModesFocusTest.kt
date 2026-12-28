@@ -5,12 +5,17 @@ import com.kraat.lostfilmnewtv.data.model.CatalogSort
 import com.kraat.lostfilmnewtv.data.model.FavoriteReleasesResult
 import com.kraat.lostfilmnewtv.data.model.PageState
 import com.kraat.lostfilmnewtv.data.model.ReleaseSummary
+import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
+import com.kraat.lostfilmnewtv.data.model.SeriesStatus
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -23,6 +28,171 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35], qualifiers = "ru")
 class HomeViewModelModesFocusTest {
     private val dispatcher = StandardTestDispatcher()
+
+    @Test
+    fun pendingNewFeed_waitsForOpeningAfterFilterChange() = runTest(dispatcher) {
+        val repository = FakeHomeLostFilmRepository(
+            pageResults = mapOf(1 to PageState.Content(1, emptyList(), false, false)),
+        )
+        val vm = createHomeViewModel(
+            repository,
+            SavedStateHandle(),
+            initialSelectedMode = HomeFeedMode.Movies,
+            ioDispatcher = dispatcher,
+        )
+        vm.onStart()
+        vm.onReleaseFilterSelected(HomeFeedMode.AllNew, ReleaseWatchFilter.Watched)
+        advanceUntilIdle()
+        assertEquals(HomeFeedMode.Movies, vm.uiState.value.selectedMode)
+        assertTrue(repository.observePageCalls.isEmpty())
+        vm.onModeSelected(HomeFeedMode.AllNew)
+        advanceUntilIdle()
+        vm.onReleaseFilterSelected(ReleaseWatchFilter.Watched)
+        advanceUntilIdle()
+        assertEquals(listOf(1), repository.observePageCalls)
+    }
+
+    @Test
+    fun continueWatching_defersUnderlyingMoviesAndNewFeed() = runTest(dispatcher) {
+        val repository = FakeHomeLostFilmRepository(
+            pageResults = mapOf(1 to PageState.Content(1, emptyList(), false, false)),
+        )
+        val vm = createHomeViewModel(repository, SavedStateHandle(), ioDispatcher = dispatcher)
+        vm.onStart()
+        advanceUntilIdle()
+        vm.onContinuingChanged(true)
+        vm.onReleaseFilterSelected(HomeFeedMode.AllNew, ReleaseWatchFilter.Watched)
+        vm.onCatalogSortSelected(HomeFeedMode.Movies, CatalogSort.Rating)
+        advanceUntilIdle()
+        assertEquals(null, vm.uiState.value.activeMode)
+        assertEquals(ReleaseWatchFilter.Watched, vm.uiState.value.newReleaseFilter)
+        assertEquals(listOf(1), repository.observePageCalls)
+        assertEquals(listOf(CatalogSort.Added), repository.movieSorts)
+
+        vm.onModeSelected(HomeFeedMode.Movies)
+        vm.onContinuingChanged(false)
+        advanceUntilIdle()
+        assertEquals(listOf(CatalogSort.Added, CatalogSort.Rating), repository.movieSorts)
+    }
+
+    @Test
+    fun backgroundFavorites_preserveBothSelectionsWithoutRequests() = runTest(dispatcher) {
+        val repository = FakeHomeLostFilmRepository(
+            pageResults = mapOf(1 to PageState.Content(1, emptyList(), false, false)),
+        )
+        val vm = createHomeViewModel(
+            repository,
+            SavedStateHandle(),
+            initialFavoritesRailVisible = true,
+            ioDispatcher = dispatcher,
+        )
+        val mode = HomeFeedMode.Favorites
+        vm.onStart()
+        vm.onReleaseFilterSelected(mode, ReleaseWatchFilter.Unwatched)
+        vm.onLatestFavoriteEpisodesSelected(true)
+        vm.onFavoriteSeriesSelected(true)
+        vm.onCatalogSortSelected(mode, CatalogSort.Rating)
+        advanceUntilIdle()
+        assertEquals(HomeFeedMode.AllNew, vm.uiState.value.selectedMode)
+        assertTrue(repository.favoriteReleaseFilters.isEmpty())
+        assertTrue(SeriesStatus.Favorites !in repository.seriesStatuses)
+
+        vm.onModeSelected(mode)
+        advanceUntilIdle()
+        vm.onFavoriteSeriesSelected(true)
+        vm.onCatalogSortSelected(mode, CatalogSort.Rating)
+        advanceUntilIdle()
+        assertEquals(1, repository.seriesStatuses.count { it == SeriesStatus.Favorites })
+        assertEquals(1 to CatalogSort.Rating, repository.seriesRequests.last())
+        vm.onFavoriteSeriesSelected(false)
+        vm.onLatestFavoriteEpisodesSelected(true)
+        vm.onReleaseFilterSelected(mode, ReleaseWatchFilter.Unwatched)
+        advanceUntilIdle()
+        assertEquals(
+            listOf(ReleaseWatchFilter.Unwatched to true),
+            repository.favoriteReleaseFilters,
+        )
+    }
+
+    @Test
+    fun lateMovieResponse_cannotReplaceNewSelection() = runTest(dispatcher) {
+        val gate = CompletableDeferred<Unit>()
+        val repository = FakeHomeLostFilmRepository(
+            pageResults = mapOf(1 to PageState.Content(1, emptyList(), false, false)),
+        )
+        repository.movieResults[1] =
+            PageState.Content(1, listOf(homeSummary("/movie")), false, false)
+        repository.beforeMovieResult = { sort ->
+            if (sort == CatalogSort.Added) withContext(NonCancellable) { gate.await() }
+        }
+        val vm = createHomeViewModel(repository, SavedStateHandle(), ioDispatcher = dispatcher)
+        vm.onStart()
+        advanceUntilIdle()
+        vm.onCatalogSortSelected(HomeFeedMode.Movies, CatalogSort.Rating)
+        vm.onModeSelected(HomeFeedMode.Movies)
+        advanceUntilIdle()
+        val current = vm.uiState.value.movieItems
+        assertTrue(current.isNotEmpty())
+        repository.movieResults[1] = PageState.Content(1, emptyList(), false, false)
+        gate.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(current, vm.uiState.value.movieItems)
+        assertEquals(listOf(CatalogSort.Added, CatalogSort.Rating), repository.movieSorts)
+    }
+
+    @Test
+    fun backgroundSeriesChanges_applyOnlyFinalValidPairOnOpening() = runTest(dispatcher) {
+        val repository = FakeHomeLostFilmRepository(
+            pageResults = mapOf(1 to PageState.Content(1, emptyList(), false, false)),
+        )
+        val vm = createHomeViewModel(repository, SavedStateHandle(), ioDispatcher = dispatcher)
+        val mode = HomeFeedMode.Series
+        vm.onStart()
+        vm.onSeriesStatusSelected(SeriesStatus.Completed)
+        vm.onCatalogSortSelected(mode, CatalogSort.Alphabetical)
+        assertEquals(CatalogSort.CompletionDate, vm.uiState.value.modeData(mode).catalogSort)
+        vm.onSeriesStatusSelected(SeriesStatus.All)
+        vm.onCatalogSortSelected(mode, CatalogSort.CompletionDate)
+        assertEquals(CatalogSort.Newest, vm.uiState.value.modeData(mode).catalogSort)
+        vm.onSeriesStatusSelected(SeriesStatus.Completed)
+        vm.onCatalogSortSelected(mode, CatalogSort.Rating)
+        advanceUntilIdle()
+        assertTrue(repository.seriesRequests.isEmpty())
+        assertEquals(HomeFeedMode.AllNew, vm.uiState.value.selectedMode)
+        vm.onModeSelected(mode)
+        advanceUntilIdle()
+        vm.onSeriesStatusSelected(SeriesStatus.Completed)
+        vm.onCatalogSortSelected(mode, CatalogSort.Rating)
+        advanceUntilIdle()
+        assertEquals(listOf(1 to CatalogSort.Rating), repository.seriesRequests)
+        assertEquals(listOf(SeriesStatus.Completed), repository.seriesStatuses)
+    }
+
+    @Test
+    fun backgroundSeriesStatus_waitsForOpeningEvenAfterPreloadDelay() = runTest(dispatcher) {
+        val repository = FakeHomeLostFilmRepository(
+            pageResults = mapOf(1 to PageState.Content(1, emptyList(), false, false)),
+        )
+        val vm = createHomeViewModel(repository, SavedStateHandle(), ioDispatcher = dispatcher)
+        vm.onStart()
+        vm.onSeriesStatusSelected(SeriesStatus.Completed)
+        advanceUntilIdle()
+
+        assertEquals(HomeFeedMode.AllNew, vm.uiState.value.selectedMode)
+        assertEquals(
+            SeriesStatus.Completed,
+            vm.uiState.value.modeData(HomeFeedMode.Series).seriesStatus,
+        )
+        assertTrue(repository.seriesRequests.isEmpty())
+
+        vm.onModeSelected(HomeFeedMode.Series)
+        advanceUntilIdle()
+        vm.onSeriesStatusSelected(SeriesStatus.Completed)
+        vm.onCatalogSortSelected(CatalogSort.CompletionDate)
+        advanceUntilIdle()
+        assertEquals(listOf(1 to CatalogSort.CompletionDate), repository.seriesRequests)
+        assertEquals(listOf(SeriesStatus.Completed), repository.seriesStatuses)
+    }
 
     @Test
     fun initialState_hidesFavoritesInAvailableModes_whenFavoritesRailIsHidden() =

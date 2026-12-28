@@ -7,10 +7,14 @@ import com.kraat.lostfilmnewtv.data.model.FavoriteReleasesResult
 import com.kraat.lostfilmnewtv.data.model.PageState
 import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
 import com.kraat.lostfilmnewtv.data.model.SeriesStatus
+import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
@@ -26,6 +30,56 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35], qualifiers = "ru")
 class HomeViewModelLifecycleTest {
     private val dispatcher = StandardTestDispatcher()
+
+    @Test
+    fun favoriteViewSurvivesResumeBeforeWriteStarts() = runTest(dispatcher) {
+        val home = createHomeViewModel(
+            FakeHomeLostFilmRepository(
+                pageResults = mapOf(
+                    1 to PageState.Content(1, emptyList(), false, false),
+                ),
+            ),
+            SavedStateHandle(),
+            initialFavoritesRailVisible = true,
+            ioDispatcher = dispatcher,
+        )
+        home.onStart()
+        runCurrent()
+        home.onFavoriteSeriesSelected(true)
+        home.onResume()
+        assertEquals(true, home.uiState.value.showFavoriteSeries)
+        advanceUntilIdle()
+        assertEquals(true, home.uiState.value.showFavoriteSeries)
+    }
+
+    @Test
+    fun favoriteWritesKeepLastChoiceWhenIoStartsInReverseOrder() = runTest(dispatcher) {
+        val pending = mutableListOf<Runnable>()
+        var paused = true
+        val io = object : CoroutineDispatcher() {
+            override fun dispatch(context: CoroutineContext, block: Runnable) {
+                if (paused) pending.add(block) else dispatcher.dispatch(context, block)
+            }
+        }
+        val home = createHomeViewModel(
+            FakeHomeLostFilmRepository(),
+            SavedStateHandle(),
+            initialFavoritesRailVisible = true,
+            ioDispatcher = io,
+        )
+        home.onFavoriteSeriesSelected(true)
+        home.onCatalogSortSelected(HomeFeedMode.Favorites, CatalogSort.Newest)
+        home.onCatalogSortSelected(HomeFeedMode.Favorites, CatalogSort.Rating)
+        home.onFavoriteSeriesSelected(false)
+        paused = false
+        pending.asReversed().forEach { it.run() }
+        checkNotNull(home.viewModelScope.coroutineContext[Job]).children.toList().joinAll()
+        val store = checkNotNull(lastHomePreferencesStore)
+        assertEquals(
+            false to CatalogSort.Rating,
+            store.readHomeFavoriteSeriesEnabled() to store.readCatalogSort(HomeFeedMode.Favorites),
+        )
+    }
 
     @Test
     fun invalidationBeforePreloadConsumesPendingFavorites() = runTest(dispatcher) {
@@ -124,6 +178,11 @@ class HomeViewModelLifecycleTest {
         viewModel.onReleaseFilterSelected(ReleaseWatchFilter.Unwatched)
         viewModel.onModeSelected(HomeFeedMode.Favorites)
         viewModel.onReleaseFilterSelected(ReleaseWatchFilter.Watched)
+        assertEquals(false, viewModel.uiState.value.latestFavoriteEpisodesOnly)
+        assertEquals(ContinueFilter.All, viewModel.readContinueFilter())
+        assertEquals(false, viewModel.readContinueAllEpisodes())
+        viewModel.onLatestFavoriteEpisodesSelected(true)
+        viewModel.onContinueOptionsSelected(ContinueFilter.Series, true)
         viewModel.onModeSelected(HomeFeedMode.Movies)
         viewModel.onCatalogSortSelected(CatalogSort.Rating)
         viewModel.onModeSelected(HomeFeedMode.Series)
@@ -133,7 +192,10 @@ class HomeViewModelLifecycleTest {
         // Записи VM идут через реальный IO DataStore; advanceUntilIdle его не ждёт.
         awaitStoreValue {
             val store = checkNotNull(lastHomePreferencesStore)
-            store.readReleaseFilter(HomeFeedMode.Favorites) == ReleaseWatchFilter.Watched &&
+            store.readLatestFavoriteEpisodesOnly() &&
+                store.readContinueFilter() == ContinueFilter.Series &&
+                store.readContinueAllEpisodes() &&
+                store.readReleaseFilter(HomeFeedMode.Favorites) == ReleaseWatchFilter.Watched &&
                 store.readReleaseFilter(HomeFeedMode.AllNew) == ReleaseWatchFilter.Unwatched &&
                 store.readCatalogSort(HomeFeedMode.Movies) == CatalogSort.Rating &&
                 store.readSeriesStatus() == SeriesStatus.Completed
@@ -171,9 +233,52 @@ class HomeViewModelLifecycleTest {
         assertEquals(ReleaseWatchFilter.Unwatched, restarted.uiState.value.newReleaseFilter)
         assertEquals(listOf(favorite), restarted.uiState.value.visibleNewItems)
         assertEquals(ReleaseWatchFilter.Watched, restarted.uiState.value.favoriteReleaseFilter)
+        assertEquals(true, restarted.uiState.value.latestFavoriteEpisodesOnly)
+        assertEquals(ContinueFilter.Series, restarted.readContinueFilter())
+        assertEquals(true, restarted.readContinueAllEpisodes())
         assertEquals(listOf(CatalogSort.Rating), restartedRepository.movieSorts)
         assertEquals(listOf(1 to CatalogSort.CompletionDate), restartedRepository.seriesRequests)
         assertEquals(listOf(SeriesStatus.Completed), restartedRepository.seriesStatuses)
+    }
+
+    @Test
+    fun recreatedHome_keepsBothFavoriteViewsAndLastContinueOptions() = runTest(dispatcher) {
+        val repository = FakeHomeLostFilmRepository(
+            pageResults = mapOf(1 to PageState.Content(1, emptyList(), false, false)),
+        )
+        suspend fun create(reuse: Boolean) = createHomeViewModel(
+            repository,
+            SavedStateHandle(),
+            initialFavoritesRailVisible = true,
+            ioDispatcher = dispatcher,
+            prefsName = "home-both-favorite-views",
+            reusePreferences = reuse,
+        )
+        val home = create(false)
+        home.onLatestFavoriteEpisodesSelected(true)
+        home.onLatestFavoriteEpisodesSelected(false)
+        home.onLatestFavoriteEpisodesSelected(true)
+        home.onFavoriteSeriesSelected(true)
+        home.onCatalogSortSelected(HomeFeedMode.Favorites, CatalogSort.Rating)
+        home.onContinueOptionsSelected(ContinueFilter.Series, false)
+        home.onContinueOptionsSelected(ContinueFilter.Movies, true)
+        awaitStoreValue {
+            val store = checkNotNull(lastHomePreferencesStore)
+            store.readContinueFilter() == ContinueFilter.Movies &&
+                store.readContinueAllEpisodes() &&
+                store.readLatestFavoriteEpisodesOnly() &&
+                store.readHomeFavoriteSeriesEnabled() &&
+                store.readCatalogSort(HomeFeedMode.Favorites) == CatalogSort.Rating
+        }
+        val restarted = create(true)
+        val state = restarted.uiState.value
+        assertEquals(true, state.latestFavoriteEpisodesOnly)
+        assertEquals(true, state.showFavoriteSeries)
+        assertEquals(CatalogSort.Rating, state.modeData(HomeFeedMode.Favorites).catalogSort)
+        assertEquals(ContinueFilter.Movies, restarted.readContinueFilter())
+        assertEquals(true, restarted.readContinueAllEpisodes())
+        assertEquals(emptyList<Int>(), repository.favoriteReleaseRequests)
+        assertEquals(emptyList<Pair<Int, CatalogSort>>(), repository.seriesRequests)
     }
 
     @Test

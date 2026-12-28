@@ -41,9 +41,9 @@ class HomeHintsTest {
         compose.mainClock.advanceTimeBy(10_100)
         expect("в настройках воспроизведения")
         compose.runOnIdle { menu.value = false }
-        expect("Удерживайте ОК для удаления и настройки фильтров")
+        expect("Удерживайте ОК и выберите «Фильтры»")
         compose.mainClock.advanceTimeBy(30_100)
-        expect("Удерживайте ОК для удаления и настройки фильтров")
+        expect("Удерживайте ОК и выберите «Фильтры»")
         compose.runOnIdle { menu.value = true }
         expect("перейти к недосмотренным")
     }

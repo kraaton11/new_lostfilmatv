@@ -86,6 +86,7 @@ class HomeViewModel @Inject constructor(
     ).copy(
         newReleaseFilter = preferencesStore.readReleaseFilter(HomeFeedMode.AllNew)
             .takeUnless { it == ReleaseWatchFilter.Favorites } ?: ReleaseWatchFilter.All,
+        latestFavoriteEpisodesOnly = preferencesStore.readLatestFavoriteEpisodesOnly(),
         showFavoriteSeries = preferencesStore.readHomeFavoriteSeriesEnabled(),
         favoriteReleaseFilter = preferencesStore.readReleaseFilter(HomeFeedMode.Favorites),
     ).updateModes(
@@ -248,6 +249,7 @@ class HomeViewModel @Inject constructor(
     )
 
     private var watchedChangesJob: Job? = null
+    private var continueWriteJob: Job? = null
 
     fun onStart() {
         lifecycleCoordinator.onStart(initialSelectedMode)
@@ -317,7 +319,10 @@ class HomeViewModel @Inject constructor(
         }
         if (_uiState.value.isFavoritesRailVisible) loadFavorites()
         val series = _uiState.value.modeData(HomeFeedMode.Series)
-        if (series.isVisible && series.seriesStatus == SeriesStatus.Favorites) {
+        if (series.isVisible &&
+            series.seriesStatus == SeriesStatus.Favorites &&
+            !lifecycleCoordinator.isDeferred(HomeFeedMode.Series)
+        ) {
             lifecycleCoordinator.markRequested(HomeFeedMode.Series)
             catalogLoader.loadSeriesCatalog(pageNumber = 1, isPagingRequest = false)
         }
@@ -346,9 +351,32 @@ class HomeViewModel @Inject constructor(
         }
         if (_uiState.value.isFavoritesRailVisible) loadFavorites(retainVisibleItemsOnFailure = true)
         val series = _uiState.value.modeData(HomeFeedMode.Series)
-        if (series.isVisible && series.seriesStatus == SeriesStatus.Favorites) {
+        if (series.isVisible &&
+            series.seriesStatus == SeriesStatus.Favorites &&
+            !lifecycleCoordinator.isDeferred(HomeFeedMode.Series)
+        ) {
             lifecycleCoordinator.markRequested(HomeFeedMode.Series)
             catalogLoader.loadSeriesCatalog(pageNumber = 1, isPagingRequest = false)
+        }
+    }
+
+    fun readContinueFilter() = preferencesStore.readContinueFilter()
+
+    fun readContinueAllEpisodes() = preferencesStore.readContinueAllEpisodes()
+
+    fun onContinueOptionsSelected(filter: ContinueFilter, allEpisodes: Boolean) {
+        continueWriteJob?.cancel()
+        continueWriteJob = viewModelScope.launch(ioDispatcher) {
+            preferencesStore.writeContinueOptions(filter, allEpisodes)
+        }
+    }
+
+    fun onContinuingChanged(continuing: Boolean) {
+        if (_uiState.value.isContinuing == continuing) return
+        _uiState.update { it.copy(isContinuing = continuing) }
+        if (!continuing && started) {
+            lifecycleCoordinator.loadPendingMode(_uiState.value.selectedMode)
+            interactionCoordinator.continueFilteredNewFeed()
         }
     }
 
@@ -383,7 +411,20 @@ class HomeViewModel @Inject constructor(
     }
 
     fun onReleaseFilterSelected(filter: ReleaseWatchFilter) =
-        interactionCoordinator.onReleaseFilterSelected(filter)
+        onReleaseFilterSelected(_uiState.value.selectedMode, filter)
+
+    fun onReleaseFilterSelected(mode: HomeFeedMode, filter: ReleaseWatchFilter) {
+        val previous = _uiState.value
+        interactionCoordinator.onReleaseFilterSelected(filter, mode)
+        if (previous.activeMode != HomeFeedMode.AllNew &&
+            previous.newReleaseFilter != _uiState.value.newReleaseFilter
+        ) {
+            lifecycleCoordinator.deferPendingNewFeed()
+        }
+    }
+
+    fun onLatestFavoriteEpisodesSelected(latestOnly: Boolean) =
+        interactionCoordinator.onLatestFavoriteEpisodesSelected(latestOnly)
 
     fun onToggleFavoriteEpisodes() = interactionCoordinator.onToggleFavoriteEpisodes()
 
@@ -394,8 +435,19 @@ class HomeViewModel @Inject constructor(
         sort: CatalogSort? = null,
         updateSelection: (HomeUiState) -> HomeUiState = { it },
     ) {
-        lifecycleCoordinator.markRequested(HomeFeedMode.Favorites)
+        favoriteRequestToken++
+        catalogLoader.cancel(HomeFeedMode.Favorites)
         favoritesLoader.restartFavorites(sort, updateSelection)
+        if (shouldLoadSelection(HomeFeedMode.Favorites)) loadFavorites()
+    }
+
+    private fun shouldLoadSelection(mode: HomeFeedMode): Boolean {
+        if (!started || _uiState.value.activeMode != mode) {
+            lifecycleCoordinator.deferUntilOpen(mode)
+            return false
+        }
+        lifecycleCoordinator.markRequested(mode)
+        return true
     }
 
     private fun loadFavorites(
@@ -403,35 +455,37 @@ class HomeViewModel @Inject constructor(
         isPagingRequest: Boolean = false,
         retainVisibleItemsOnFailure: Boolean = false,
     ) {
+        if (lifecycleCoordinator.isDeferred(HomeFeedMode.Favorites)) return
         lifecycleCoordinator.markRequested(HomeFeedMode.Favorites)
         favoritesLoader.loadFavorites(pageNumber, isPagingRequest, retainVisibleItemsOnFailure)
     }
 
-    fun onCatalogSortSelected(sort: CatalogSort) {
+    fun onCatalogSortSelected(sort: CatalogSort) =
+        onCatalogSortSelected(_uiState.value.selectedMode, sort)
+
+    fun onCatalogSortSelected(mode: HomeFeedMode, sort: CatalogSort) {
         val state = _uiState.value
-        val mode = state.selectedMode
         val data = state.modeData(mode)
-        if (data.catalogSort == sort) return
-        if (mode == HomeFeedMode.Favorites && state.showFavoriteSeries) {
-            viewModelScope.launch(ioDispatcher) {
-                preferencesStore.writeCatalogSelection(mode, sort, data.seriesStatus)
-            }
+        if (data.catalogSort == sort || !state.acceptsSort(mode, sort)) return
+        if (mode == HomeFeedMode.Favorites) {
+            catalogLoader.persistSelection(mode, sort, data.seriesStatus)
             restartFavorites(sort = sort)
         } else {
-            catalogLoader.restartCatalog(mode, sort, data.seriesStatus)
+            catalogLoader.restartCatalog(mode, sort, data.seriesStatus, shouldLoadSelection(mode))
         }
     }
 
     fun onSeriesStatusSelected(status: SeriesStatus) {
         val state = _uiState.value
         val data = state.modeData(HomeFeedMode.Series)
-        if (state.selectedMode != HomeFeedMode.Series || data.seriesStatus == status) return
+        if (data.seriesStatus == status) return
 
         val sort = when {
             status == SeriesStatus.Completed -> CatalogSort.CompletionDate
             data.catalogSort == CatalogSort.CompletionDate -> CatalogSort.Newest
             else -> data.catalogSort
         }
-        catalogLoader.restartCatalog(HomeFeedMode.Series, sort, status)
+        val mode = HomeFeedMode.Series
+        catalogLoader.restartCatalog(mode, sort, status, shouldLoadSelection(mode))
     }
 }

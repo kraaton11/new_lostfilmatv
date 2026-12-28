@@ -4,7 +4,6 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -17,7 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -30,7 +28,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
@@ -60,10 +57,7 @@ import com.kraat.lostfilmnewtv.ui.theme.TextPrimary
 /** Пункт контекстного меню карточки. [isHeader] — нефокусируемый заголовок группы. */
 internal data class HomeCardMenuItem(
     val label: String,
-    val isSelected: Boolean = false,
     val isHeader: Boolean = false,
-    val enabled: Boolean = true,
-    val shortcut: RemoteColorKey? = null,
     @DrawableRes val iconRes: Int? = null,
     val onClick: () -> Unit = {},
 )
@@ -73,22 +67,26 @@ internal data class HomeCardMenuItem(
 internal fun HomeCardMenu(
     title: String,
     items: List<HomeCardMenuItem>,
-    openedByLongPress: Boolean,
+    onShortcut: (RemoteColorKey) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val firstRequester = remember { FocusRequester() }
-    val firstFocusableIndex = items.indexOfFirst { !it.isHeader && it.enabled }
-    val lastFocusableIndex = items.indexOfLast { !it.isHeader && it.enabled }
+    val firstFocusableIndex = items.indexOfFirst { !it.isHeader }
+    val lastFocusableIndex = items.indexOfLast { !it.isHeader }
     LaunchedEffect(items.size) { requestFocusWhenReady(firstRequester) }
-    var openingPress by remember { mutableStateOf(openedByLongPress) }
+    var openingPress by remember { mutableStateOf(true) }
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
             .onPreviewKeyEvent { event ->
-                val freshPress = event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0
-                val option = items.firstOrNull { it.shortcut?.keyCode == event.nativeKeyEvent.keyCode }
-                if (option != null) {
-                    if (freshPress && option.enabled) option.onClick()
+                val freshPress =
+                    event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0
+                val shortcut = RemoteColorKey.entries.firstOrNull {
+                    it.keyCode ==
+                        event.nativeKeyEvent.keyCode
+                }
+                if (shortcut != null) {
+                    if (freshPress) onShortcut(shortcut)
                     return@onPreviewKeyEvent true
                 }
                 // Автоповтор и отпускание открывающей кнопки OK не должны выбрать удаление.
@@ -122,7 +120,6 @@ internal fun HomeCardMenu(
                     var focused by remember(index) { mutableStateOf(false) }
                     Button(
                         onClick = item.onClick,
-                        enabled = item.enabled,
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("home-card-menu-item:$index")
@@ -136,7 +133,7 @@ internal fun HomeCardMenu(
                                 },
                             )
                             .focusProperties {
-                                canFocus = item.enabled
+                                canFocus = true
                                 left = FocusRequester.Cancel
                                 right = FocusRequester.Cancel
                                 if (index == firstFocusableIndex) up = FocusRequester.Cancel
@@ -147,16 +144,8 @@ internal fun HomeCardMenu(
                             Icon(painterResource(res), contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
                         }
-                        item.shortcut?.let { key ->
-                            Box(
-                                Modifier.size(9.dp)
-                                    .alpha(if (item.enabled) 1f else 0.45f)
-                                    .background(key.color, CircleShape),
-                            )
-                            Spacer(Modifier.width(8.dp))
-                        }
                         Text(
-                            text = item.label + if (item.isSelected) " ✓" else "",
+                            text = item.label,
                             maxLines = 2,
                             textAlign = TextAlign.Center,
                         )

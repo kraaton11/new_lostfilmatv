@@ -65,7 +65,11 @@ fun HomeHeader(
     onContinue: (() -> Unit)? = null,
     continueRequester: FocusRequester? = null,
     modeSegmentsFocusable: Boolean = true,
+    filtersRequester: FocusRequester = remember { FocusRequester() },
+    onFiltersClick: () -> Unit = {},
+    filtersOpen: Boolean = false,
 ) {
+    if (filtersOpen) return
     val resume = continueRequester.takeIf { onContinue != null }
     val visibleModes = remember(availableModes) {
         buildList {
@@ -101,8 +105,8 @@ fun HomeHeader(
             .width(if (showLabels) ExpandedMenuWidth else CollapsedMenuWidth)
             .padding(horizontal = if (showLabels) 0.dp else 9.dp, vertical = 8.dp),
     ) {
-        // Allow for the logo, two dividers and up to eleven buttons.
-        val buttonSpacing = if (maxHeight < 462.dp) 2.dp else 4.dp
+        // Allow for the logo, two dividers and up to twelve buttons.
+        val buttonSpacing = if (maxHeight < 508.dp) 2.dp else 4.dp
         Column(
             modifier = Modifier.fillMaxHeight().verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(buttonSpacing),
@@ -293,7 +297,7 @@ fun HomeHeader(
                     .focusRequester(searchFocusRequester)
                     .focusProperties {
                         up = accountFocusRequester
-                        down = if (hasUpdate) updateFocusRequester else settingsFocusRequester
+                        down = if (hasUpdate) updateFocusRequester else filtersRequester
                         left = FocusRequester.Cancel
                         right = downTarget ?: FocusRequester.Default
                     },
@@ -335,7 +339,7 @@ fun HomeHeader(
                         .focusRequester(updateFocusRequester)
                         .focusProperties {
                             up = searchFocusRequester
-                            down = settingsFocusRequester
+                            down = filtersRequester
                             left = FocusRequester.Cancel
                             right = downTarget ?: FocusRequester.Default
                         },
@@ -343,6 +347,31 @@ fun HomeHeader(
             }
             Spacer(modifier = Modifier.weight(1f))
             MenuDivider(showLabels)
+            HomeHeaderActionButton(
+                label = stringResource(R.string.resume_filters),
+                subtitle = "",
+                leadingIcon = HeaderActionIcon.Filters,
+                onClick = onFiltersClick,
+                onInteraction = onHeaderInteraction,
+                onBackClick = onBackToContent,
+                isVisualFocusEnabled = isVisualFocusEnabled,
+                minWidth = if (showLabels) {
+                    ExpandedMenuWidth - 36.dp
+                } else {
+                    CollapsedMenuWidth - 20.dp
+                },
+                hideSubtitle = true,
+                showLabel = showLabels,
+                modifier = Modifier.fillMaxWidth()
+                    .testTag("home-action-filters")
+                    .focusRequester(filtersRequester)
+                    .focusProperties {
+                        up = if (hasUpdate) updateFocusRequester else searchFocusRequester
+                        down = settingsFocusRequester
+                        left = FocusRequester.Cancel
+                        right = downTarget ?: FocusRequester.Default
+                    },
+            )
             HomeHeaderActionButton(
                 label = stringResource(R.string.home_nav_settings),
                 subtitle = stringResource(R.string.home_nav_settings_subtitle),
@@ -376,7 +405,7 @@ fun HomeHeader(
                     .testTag("home-action-settings")
                     .focusRequester(settingsFocusRequester)
                     .focusProperties {
-                        up = if (hasUpdate) updateFocusRequester else searchFocusRequester
+                        up = filtersRequester
                         down = menuLabelsFocusRequester
                         left = FocusRequester.Cancel
                         right = downTarget ?: FocusRequester.Default

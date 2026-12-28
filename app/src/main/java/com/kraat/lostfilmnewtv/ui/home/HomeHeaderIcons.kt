@@ -32,6 +32,7 @@ internal fun HeaderVectorIcon(icon: HeaderActionIcon, color: Color) {
         HeaderActionIcon.History -> HistoryIcon(color = color)
         HeaderActionIcon.SignIn -> SignInIcon(color = color)
         HeaderActionIcon.Refresh -> RefreshIcon(color = color)
+        HeaderActionIcon.Filters -> FiltersIcon(color, Modifier.size(24.dp))
         HeaderActionIcon.Settings -> SettingsLineIcon(color = color)
         HeaderActionIcon.MenuCollapse -> MenuVisibilityIcon(color = color, collapsed = false)
         HeaderActionIcon.MenuExpand -> MenuVisibilityIcon(color = color, collapsed = true)
@@ -501,5 +502,27 @@ private fun SettingsLineIcon(color: Color) {
             center = Offset(cx, cy),
             style = stroke,
         )
+    }
+}
+
+@Composable
+internal fun FiltersIcon(color: Color, modifier: Modifier) {
+    androidx.compose.foundation.Canvas(modifier) {
+        val unit = size.minDimension / 24f
+        listOf(15f, 8f, 14f).forEachIndexed { index, x ->
+            val y = (5 + index * 7) * unit
+            val center = Offset(x * unit, y)
+            val gap = Offset(2 * unit, 0f)
+            drawLine(color, Offset(unit, y), center - gap, 1.6f * unit)
+            drawLine(color, center + gap, Offset(23 * unit, y), 1.6f * unit)
+            drawCircle(
+                color,
+                2 * unit,
+                center,
+                style = androidx.compose.ui.graphics.drawscope.Stroke(
+                    1.5f * unit,
+                ),
+            )
+        }
     }
 }

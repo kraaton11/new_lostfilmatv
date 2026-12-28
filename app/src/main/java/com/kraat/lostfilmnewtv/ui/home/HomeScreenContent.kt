@@ -60,7 +60,9 @@ internal fun HomeContentColumn(
     seriesStatus: SeriesStatus,
     colorFocusRequesters: Map<RemoteColorKey, FocusRequester>,
     statusFocusRequester: FocusRequester,
+    onEndReached: () -> Unit,
     onEmptyOptions: () -> Unit,
+    continueFilter: ContinueFilter,
     filteredPagingError: String?,
     selection: HomeSelection,
     activeRailId: String,
@@ -270,7 +272,7 @@ internal fun HomeContentColumn(
                                     onMoveToPreviousMode
                                 },
                                 onMoveToNextMode = onMoveToNextMode,
-                                onEndReached = if (continuing) ({}) else actions.onEndReached,
+                                onEndReached = onEndReached,
                                 preferSeriesPortrait = isFavoriteSeries,
                                 hasNextPage = !continuing && activeModeData.hasNextPage,
                                 pagingFailed = activeModeData.pagingErrorMessage != null,
@@ -279,7 +281,7 @@ internal fun HomeContentColumn(
                         HomeModeContentState.Empty -> {
                             val focused = remember { mutableStateOf(false) }
                             HomeActionPanel(
-                                actionLabel = stringResource(R.string.home_list_options),
+                                actionLabel = stringResource(R.string.resume_filters),
                                 actionModifier = Modifier
                                     .focusRequester(filterFocusRequester)
                                     .focusProperties {
@@ -293,49 +295,35 @@ internal fun HomeContentColumn(
                                     }
                                     .testTag("home-empty-filters"),
                                 onAction = onEmptyOptions,
-                                message = when (state.selectedMode) {
-                                    HomeFeedMode.Favorites -> if (isFavoriteSeries) {
-                                        stringResource(R.string.home_empty_favorite_series)
-                                    } else {
-                                        when (releaseWatchFilter) {
-                                            ReleaseWatchFilter.All,
-                                            ReleaseWatchFilter.Favorites,
-                                            -> stringResource(
-                                                R.string.home_empty_favorite_releases,
-                                            )
-                                            ReleaseWatchFilter.Unwatched -> stringResource(
-                                                R.string.home_empty_unwatched_releases,
-                                            )
-                                            ReleaseWatchFilter.Watched -> stringResource(
-                                                R.string.home_empty_watched_releases,
-                                            )
+                                message = stringResource(
+                                    when {
+                                        activeRailId == HOME_RAIL_CONTINUE -> if (continueFilter ==
+                                            ContinueFilter.Movies
+                                        ) {
+                                            R.string.resume_no_movies
+                                        } else {
+                                            R.string.resume_no_series
                                         }
-                                    }
-                                    HomeFeedMode.Movies -> stringResource(
-                                        R.string.home_empty_movies,
-                                    )
-                                    HomeFeedMode.AllNew -> when (releaseWatchFilter) {
-                                        ReleaseWatchFilter.All -> stringResource(
-                                            R.string.home_empty_new_releases,
-                                        )
-                                        ReleaseWatchFilter.Favorites -> stringResource(
-                                            R.string.home_empty_new_releases,
-                                        )
-                                        ReleaseWatchFilter.Unwatched -> stringResource(
-                                            R.string.home_empty_unwatched_releases,
-                                        )
-                                        ReleaseWatchFilter.Watched -> stringResource(
-                                            R.string.home_empty_watched_releases,
-                                        )
-                                    }
-                                    HomeFeedMode.Series -> if (seriesStatus ==
-                                        SeriesStatus.Favorites
-                                    ) {
-                                        stringResource(R.string.home_empty_favorite_series)
-                                    } else {
-                                        stringResource(R.string.home_empty_series)
-                                    }
-                                },
+                                        isFavoriteSeries ||
+                                            (isFavorites && state.favoriteSeriesCount == 0) ->
+                                            R.string.home_empty_favorite_series
+                                        isSeriesCatalog -> when (seriesStatus) {
+                                            SeriesStatus.Favorites ->
+                                                R.string.home_empty_favorite_series
+                                            SeriesStatus.All -> R.string.home_empty_series
+                                            else -> R.string.home_empty_series_status
+                                        }
+                                        isCatalog -> R.string.home_empty_movies
+                                        isAllNewMode && state.items.isEmpty() ->
+                                            R.string.home_empty_new_releases
+                                        releaseWatchFilter == ReleaseWatchFilter.Unwatched ->
+                                            R.string.home_empty_unwatched_releases
+                                        releaseWatchFilter == ReleaseWatchFilter.Watched ->
+                                            R.string.home_empty_watched_releases
+                                        isFavorites -> R.string.home_empty_favorite_releases
+                                        else -> R.string.home_empty_new_releases
+                                    },
+                                ),
                                 modifier = Modifier.fillMaxWidth().weight(1f),
                             )
                         }

@@ -40,6 +40,7 @@ internal class HomeLifecycleCoordinator(
     private val loadFavorites: () -> Unit,
     private val cancelCatalog: (HomeFeedMode) -> Unit,
 ) {
+    private val deferredModes = mutableSetOf<HomeFeedMode>()
     private val pendingModes = mutableSetOf<HomeFeedMode>()
 
     internal fun onStart(initialSelectedMode: HomeFeedMode) {
@@ -66,20 +67,35 @@ internal class HomeLifecycleCoordinator(
         }
     }
 
+    internal fun deferPendingNewFeed() {
+        if (!isStarted() || HomeFeedMode.AllNew in pendingModes) {
+            deferUntilOpen(HomeFeedMode.AllNew)
+        }
+    }
+
+    internal fun deferUntilOpen(mode: HomeFeedMode) {
+        deferredModes.add(mode)
+        pendingModes.add(mode)
+    }
+
+    internal fun isDeferred(mode: HomeFeedMode) = mode in deferredModes
+
     internal fun markRequested(mode: HomeFeedMode) {
         pendingModes.remove(mode)
     }
 
     internal fun loadPendingMode(mode: HomeFeedMode): Boolean {
-        if (!pendingModes.remove(mode)) return false
-        when (mode) {
-            HomeFeedMode.AllNew -> {
-                loadFirstPage()
+        if (isDeferred(mode) && uiState.value.activeMode != mode) return false
+        deferredModes.remove(mode)
+        val pending = pendingModes.remove(mode)
+        if (pending) {
+            when (mode) {
+                HomeFeedMode.AllNew -> loadFirstPage()
+                HomeFeedMode.Favorites -> loadFavorites()
+                HomeFeedMode.Movies, HomeFeedMode.Series -> loadCatalogForMode(mode)
             }
-            HomeFeedMode.Favorites -> loadFavorites()
-            HomeFeedMode.Movies, HomeFeedMode.Series -> loadCatalogForMode(mode)
         }
-        return true
+        return pending
     }
 
     @Suppress("ReturnCount")
@@ -87,14 +103,14 @@ internal class HomeLifecycleCoordinator(
         if (!isStarted()) return
         // При быстром выходе из настроек запись может ещё стоять в очереди.
         scope.launch(mainDispatcher, start = CoroutineStart.UNDISPATCHED) {
-            val autoHide = preferencesStore.withSettingsLock {
-                preferencesStore.readHomeMenuAutoHideEnabled()
+            preferencesStore.withSettingsLock {
+                val autoHide = preferencesStore.readHomeMenuAutoHideEnabled()
+                uiState.update { it.copy(isHomeMenuAutoHideEnabled = autoHide) }
+                val showFavoriteSeries = preferencesStore.readHomeFavoriteSeriesEnabled()
+                if (uiState.value.showFavoriteSeries != showFavoriteSeries) {
+                    restartFavorites { it.copy(showFavoriteSeries = showFavoriteSeries) }
+                }
             }
-            uiState.update { it.copy(isHomeMenuAutoHideEnabled = autoHide) }
-        }
-        val showFavoriteSeries = preferencesStore.readHomeFavoriteSeriesEnabled()
-        if (uiState.value.showFavoriteSeries != showFavoriteSeries) {
-            restartFavorites { it.copy(showFavoriteSeries = showFavoriteSeries) }
         }
         val now = clock()
         val state = uiState.value
@@ -121,7 +137,7 @@ internal class HomeLifecycleCoordinator(
             HomeFeedMode.AllNew -> Unit
         }
 
-        pendingModes.remove(mode)
+        if (!isDeferred(mode)) pendingModes.remove(mode)
         cancelCatalog(mode)
         val shouldPersistFallback = uiState.value.selectedMode == mode && !isVisible
         uiState.update { state ->
@@ -148,7 +164,7 @@ internal class HomeLifecycleCoordinator(
                 preferencesStore.writeHomeSelectedFeedMode(HomeFeedMode.AllNew)
             }
         }
-        if (isStarted() && isVisible) {
+        if (isStarted() && isVisible && !isDeferred(mode)) {
             when (mode) {
                 HomeFeedMode.Favorites -> loadFavorites()
                 HomeFeedMode.Movies, HomeFeedMode.Series -> loadCatalogForMode(mode)

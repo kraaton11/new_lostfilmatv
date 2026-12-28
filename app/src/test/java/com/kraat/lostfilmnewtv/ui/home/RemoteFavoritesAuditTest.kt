@@ -1,5 +1,6 @@
 package com.kraat.lostfilmnewtv.ui.home
 
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
@@ -37,25 +38,27 @@ class RemoteFavoritesAuditTest {
     @Test
     fun selectingEpisodesWhileInSeriesChangesView() = selectView(true, false)
 
+    private fun favoriteItems() = List(1) { index ->
+        val url = "https://example.test/series/a/season_1/episode_${index + 1}/"
+        ReleaseSummary(
+            id = url,
+            kind = ReleaseKind.SERIES,
+            titleRu = "Сериал $index",
+            episodeTitleRu = "Эпизод",
+            seasonNumber = 1,
+            episodeNumber = index + 1,
+            releaseDateRu = "14.03.2026",
+            posterUrl = "",
+            detailsUrl = url,
+            pageNumber = 1,
+            positionInPage = index,
+            fetchedAt = 0L,
+        )
+    }
+
     @OptIn(ExperimentalTestApi::class)
     private fun selectView(initialSeries: Boolean, selectSeries: Boolean) {
-        val items = List(1) { index ->
-            val url = "https://example.test/series/a/season_1/episode_${index + 1}/"
-            ReleaseSummary(
-                id = url,
-                kind = ReleaseKind.SERIES,
-                titleRu = "Сериал $index",
-                episodeTitleRu = "Эпизод",
-                seasonNumber = 1,
-                episodeNumber = index + 1,
-                releaseDateRu = "14.03.2026",
-                posterUrl = "",
-                detailsUrl = url,
-                pageNumber = 1,
-                positionInPage = index,
-                fetchedAt = 0L,
-            )
-        }
+        val items = favoriteItems()
         val url = items.first().detailsUrl
         val state = HomeUiState(
             items = items,
@@ -70,9 +73,16 @@ class RemoteFavoritesAuditTest {
             isFavoritesRailVisible = true,
         ).copy(showFavoriteSeries = initialSeries)
         val requests = mutableListOf<Boolean>()
+        val series = mutableStateOf(initialSeries)
         rule.setContent {
             LostFilmTheme {
-                HomeScreen(state, HomeActions(onFavoriteSeriesSelected = { requests.add(it) }))
+                HomeScreen(
+                    state.copy(showFavoriteSeries = series.value),
+                    HomeActions(onFavoriteSeriesSelected = {
+                        requests.add(it)
+                        series.value = it
+                    }),
+                )
             }
         }
         val poster = rule.onNodeWithTag(posterTag(HOME_RAIL_FAVORITES, url))
@@ -80,21 +90,31 @@ class RemoteFavoritesAuditTest {
             .performKeyInput { keyDown(Key.DirectionCenter) }
         rule.mainClock.advanceTimeBy(700)
         poster.performKeyInput { keyUp(Key.DirectionCenter) }
-        val options = if (initialSeries) catalogSortOptions.size else favoriteFilterOptions.size + 1
-        for (index in 1..options) {
-            rule.onNodeWithTag("home-card-menu-item:$index").assertIsDisplayed().assertIsFocused()
-                .performKeyInput { pressKey(Key.DirectionDown) }
+        rule.onNodeWithTag("home-card-menu-item:1").assertIsFocused()
+            .performKeyInput { pressKey(Key.DirectionCenter) }
+        selectPanelView(initialSeries, selectSeries)
+        poster.assertIsDisplayed().assertIsFocused()
+        poster.performKeyInput { pressKey(Key(android.view.KeyEvent.KEYCODE_CHANNEL_UP)) }
+        poster.assertIsFocused().performKeyInput {
+            pressKey(Key(android.view.KeyEvent.KEYCODE_CHANNEL_DOWN))
         }
-        val series = if (initialSeries) "По сериалам ✓" else "По сериалам"
-        val episodes = if (initialSeries) "По эпизодам" else "По эпизодам ✓"
-        val first = rule.onNodeWithText(series).assertIsDisplayed().assertIsFocused()
-        if (!selectSeries) {
-            first.performKeyInput { pressKey(Key.DirectionDown) }
-        }
-        rule.onNodeWithText(if (selectSeries) series else episodes).assertIsDisplayed()
-            .assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
         val expected = if (initialSeries == selectSeries) emptyList() else listOf(selectSeries)
-        rule.runOnIdle { assertEquals(expected, requests) }
-        if (initialSeries == selectSeries) poster.assertIsDisplayed().assertIsFocused()
+        rule.runOnIdle { assertEquals(expected + listOf(!selectSeries, selectSeries), requests) }
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    private fun selectPanelView(initialSeries: Boolean, selectSeries: Boolean) {
+        fun view(value: Boolean) = rule.onNodeWithText(if (value) "По сериалам" else "По эпизодам")
+        val initial = view(initialSeries).assertIsFocused()
+        if (initialSeries != selectSeries) {
+            initial.performKeyInput {
+                pressKey(if (selectSeries) Key.DirectionDown else Key.DirectionUp)
+            }
+        }
+        view(selectSeries).assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
+        view(selectSeries).performKeyInput { pressKey(Key.Back) }
+        rule.onNodeWithTag("filter-section-Favorites").assertIsFocused().performKeyInput {
+            pressKey(Key.Back)
+        }
     }
 }

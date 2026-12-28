@@ -50,7 +50,13 @@ internal fun continueWatchingData(
     }
     return HomeModeData(
         items = items,
-        contentState = HomeModeContentState.Content(items),
+        contentState = if (items.isEmpty()) {
+            HomeModeContentState.Empty
+        } else {
+            HomeModeContentState.Content(
+                items,
+            )
+        },
         hasNextPage = false,
     )
 }
@@ -67,7 +73,7 @@ internal fun RemovalNotice(modifier: Modifier = Modifier) {
     )
 }
 
-internal enum class ContinueFilter(val key: RemoteColorKey, val label: Int) {
+enum class ContinueFilter(internal val key: RemoteColorKey, val label: Int) {
     All(RemoteColorKey.Red, R.string.watch_filter_all),
     Series(RemoteColorKey.Green, R.string.home_mode_series),
     Movies(RemoteColorKey.Yellow, R.string.home_movies),
@@ -97,39 +103,9 @@ private fun continueOptions(filter: ContinueFilter, allEpisodes: Boolean) = Remo
 }
 
 @Composable
-internal fun MutableList<HomeCardMenuItem>.addContinueMenuItems(
-    filter: ContinueFilter,
-    allEpisodes: Boolean,
-    onRemove: () -> Unit,
-    onSelect: (RemoteColorKey) -> Unit,
-) {
-    add(HomeCardMenuItem(stringResource(R.string.resume_card_actions), isHeader = true))
-    add(
-        HomeCardMenuItem(
-            label = stringResource(R.string.resume_remove),
-            iconRes = R.drawable.ic_remove_card,
-            onClick = onRemove,
-        ),
-    )
-    add(HomeCardMenuItem(stringResource(R.string.resume_filters), isHeader = true))
-    continueOptions(filter, allEpisodes).forEach { (key, label, selected, enabled) ->
-        add(
-            HomeCardMenuItem(
-                label = stringResource(label),
-                isSelected = selected,
-                enabled = enabled,
-                shortcut = key,
-                onClick = { onSelect(key) },
-            ),
-        )
-    }
-}
-
-@Composable
 internal fun ContinueControls(
     filter: ContinueFilter,
     allEpisodes: Boolean,
-    empty: Boolean,
     requesters: Map<RemoteColorKey, FocusRequester>,
     onFocus: (Boolean) -> Unit,
     onSelect: (RemoteColorKey) -> Unit,
@@ -150,9 +126,5 @@ internal fun ContinueControls(
                 underlineSelection = true,
             ) { onSelect(key) }
         }
-    }
-    if (empty) {
-        val label = if (filter == ContinueFilter.Movies) R.string.resume_no_movies else R.string.resume_no_series
-        Text(stringResource(label), color = TextPrimary)
     }
 }

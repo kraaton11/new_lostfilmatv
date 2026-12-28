@@ -41,8 +41,27 @@ data class HomeUiState(
     val showFavoriteSeries: Boolean = false,
     val latestFavoriteEpisodesOnly: Boolean = false,
     val favoriteReleaseFilter: ReleaseWatchFilter = ReleaseWatchFilter.All,
+    val isContinuing: Boolean = false,
     val newReleaseFilter: ReleaseWatchFilter = ReleaseWatchFilter.All,
 ) {
+    internal val activeMode get() = selectedMode.takeUnless { isContinuing }
+
+    internal fun acceptsSort(mode: HomeFeedMode, sort: CatalogSort): Boolean {
+        if (mode == HomeFeedMode.AllNew ||
+            (mode == HomeFeedMode.Favorites && !showFavoriteSeries)
+        ) {
+            return false
+        }
+        return sortOptions(mode).any { it.sort == sort }
+    }
+
+    internal fun sortOptions(mode: HomeFeedMode?) =
+        if (mode == HomeFeedMode.Series && modeData(mode).seriesStatus == SeriesStatus.Completed) {
+            completedSeriesSortOptions
+        } else {
+            catalogSortOptions
+        }
+
     // Convenience read accessors — keep existing call sites compiling unchanged
     val items: List<ReleaseSummary> get() = modeData(HomeFeedMode.AllNew).items
     val visibleNewItems: List<ReleaseSummary> by lazy(LazyThreadSafetyMode.PUBLICATION) {

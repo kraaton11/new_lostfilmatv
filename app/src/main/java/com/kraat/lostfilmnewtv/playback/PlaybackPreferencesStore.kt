@@ -14,6 +14,7 @@ import com.kraat.lostfilmnewtv.data.model.SeriesStatus
 import com.kraat.lostfilmnewtv.data.model.WatchHistoryFilter
 import com.kraat.lostfilmnewtv.data.security.KeystoreCipher
 import com.kraat.lostfilmnewtv.tvchannel.AndroidTvChannelMode
+import com.kraat.lostfilmnewtv.ui.home.ContinueFilter
 import com.kraat.lostfilmnewtv.ui.home.HomeFeedMode
 import com.kraat.lostfilmnewtv.ui.theme.AppTheme
 import com.kraat.lostfilmnewtv.updates.UpdateCheckMode
@@ -309,6 +310,23 @@ class PlaybackPreferencesStore internal constructor(
     suspend fun writeHomeFavoriteSeriesEnabled(value: Boolean): Result<Unit> =
         prefs.update { this[KEY_HOME_FAVORITE_SERIES_ENABLED] = value }
 
+    fun readLatestFavoriteEpisodesOnly(): Boolean =
+        prefs.peekSnapshot()?.get(KEY_LATEST_FAVORITE_EPISODES_ONLY) ?: false
+
+    suspend fun writeLatestFavoriteEpisodesOnly(value: Boolean): Result<Unit> =
+        prefs.update { this[KEY_LATEST_FAVORITE_EPISODES_ONLY] = value }
+
+    fun readContinueFilter(): ContinueFilter = readEnum(KEY_CONTINUE_FILTER, ContinueFilter.All)
+
+    fun readContinueAllEpisodes(): Boolean =
+        prefs.peekSnapshot()?.get(KEY_CONTINUE_ALL_EPISODES) ?: false
+
+    suspend fun writeContinueOptions(filter: ContinueFilter, allEpisodes: Boolean): Result<Unit> =
+        prefs.update {
+            this[KEY_CONTINUE_FILTER] = filter.name
+            this[KEY_CONTINUE_ALL_EPISODES] = allEpisodes
+        }
+
     fun readReleaseFilter(mode: HomeFeedMode): ReleaseWatchFilter = readEnum(
         stringPreferencesKey("release_filter_${mode.storageValue}"),
         ReleaseWatchFilter.All,
@@ -357,6 +375,10 @@ class PlaybackPreferencesStore internal constructor(
     private companion object {
         const val DEFAULT_PREFS_NAME = "lostfilm_playback_prefs"
         val KEY_APP_THEME = stringPreferencesKey("app_theme")
+        val KEY_LATEST_FAVORITE_EPISODES_ONLY =
+            booleanPreferencesKey("home_latest_favorite_episodes_only")
+        val KEY_CONTINUE_FILTER = stringPreferencesKey("home_continue_filter")
+        val KEY_CONTINUE_ALL_EPISODES = booleanPreferencesKey("home_continue_all_episodes")
         val KEY_SERIES_STATUS = stringPreferencesKey("series_status")
         val KEY_HISTORY_FILTER = stringPreferencesKey("history_filter")
         val KEY_SCHEDULE_FAVORITES_ONLY = booleanPreferencesKey("schedule_favorites_only")

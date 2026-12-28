@@ -41,9 +41,11 @@ import com.kraat.lostfilmnewtv.playback.ViewingPosition
 import com.kraat.lostfilmnewtv.ui.components.LocalViewing
 import com.kraat.lostfilmnewtv.ui.home.HOME_RAIL_CONTINUE
 import com.kraat.lostfilmnewtv.ui.home.HomeActions
+import com.kraat.lostfilmnewtv.ui.home.HomeFeedMode
 import com.kraat.lostfilmnewtv.ui.home.HomeModeContentState
 import com.kraat.lostfilmnewtv.ui.home.HomeScreen
 import com.kraat.lostfilmnewtv.ui.home.HomeUiState
+import com.kraat.lostfilmnewtv.ui.home.favoriteFilterOptions
 import com.kraat.lostfilmnewtv.ui.home.posterTag
 import com.kraat.lostfilmnewtv.ui.schedule.ScheduleScreen
 import com.kraat.lostfilmnewtv.ui.schedule.ScheduleUiState
@@ -167,11 +169,77 @@ class RemoteRemovalTest {
     }
 
     @Test
+    fun filtersRestoreMovedPoster() =
+        closeFiltersAfterUpdate(listOf(cards[2], cards[1], cards[0]), 2)
+
+    @Test
+    fun filtersRestoreNearestPosterAfterLoading() =
+        closeFiltersAfterUpdate(cards - cards[2], 3, true)
+
+    @Test
+    fun filtersRestoreEmptyAction() = closeFiltersAfterUpdate(emptyList(), null)
+
+    private fun closeFiltersAfterUpdate(
+        items: List<ReleaseSummary>,
+        expected: Int?,
+        loading: Boolean = false,
+    ) {
+        val state = mutableStateOf(home(cards, ReleaseWatchFilter.All))
+        rule.setContent {
+            LostFilmTheme { HomeScreen(state = state.value) }
+        }
+        repeat(2) { press(Key.DirectionRight) }
+        tag(posterTag(cards[2].detailsUrl)).performSemanticsAction(SemanticsActions.OnLongClick)
+        tag("home-card-menu-item:1").performKeyInput { pressKey(Key.DirectionCenter) }
+        rule.onNodeWithTag("home-card-menu").assertDoesNotExist()
+        val result = home(items, ReleaseWatchFilter.All)
+        rule.runOnIdle {
+            state.value = if (loading) {
+                home(emptyList(), ReleaseWatchFilter.All).updateMode(HomeFeedMode.AllNew) {
+                    it.copy(contentState = HomeModeContentState.Loading)
+                }
+            } else {
+                result
+            }
+        }
+        tag("filter-choice-${favoriteFilterOptions.first().labelRes}").performKeyInput {
+            pressKey(Key.Back)
+        }
+        tag("filter-section-AllNew").performKeyInput { pressKey(Key.Back) }
+        rule.onNodeWithTag("home-card-menu").assertDoesNotExist()
+        if (loading) rule.runOnIdle { state.value = result }
+        if (expected == null) {
+            tag("home-empty-filters")
+            rule.onNodeWithText("Пока нет новых релизов").assertIsDisplayed()
+        } else {
+            tag(posterTag(cards[expected].detailsUrl))
+        }
+    }
+
+    @Test
+    fun filteredPagingFailureOffersRetryInsteadOfEmptyResults() {
+        val state = home(cards, ReleaseWatchFilter.Watched).updateMode(HomeFeedMode.AllNew) {
+            it.copy(pagingErrorMessage = "Сеть недоступна", hasNextPage = true)
+        }
+        var retries = 0
+        rule.setContent {
+            LostFilmTheme { HomeScreen(state, HomeActions(onPagingRetry = { retries++ })) }
+        }
+        rule.onNodeWithTag("home-empty-filters").assertDoesNotExist()
+        tag("home-mode-retry-action").performKeyInput { pressKey(Key.DirectionCenter) }
+        rule.runOnIdle { assertEquals(1, retries) }
+    }
+
+    @Test
     fun emptyFilterCanBeClearedWithCenter() {
         emptyHome()
         press(Key.DirectionCenter)
-        tag("home-card-menu-item:1")
-        press(Key.DirectionCenter)
+        tag("filter-choice-${favoriteFilterOptions.last().labelRes}")
+            .performKeyInput { repeat(2) { pressKey(Key.DirectionUp) } }
+        tag("filter-choice-${favoriteFilterOptions.first().labelRes}")
+            .performKeyInput { pressKey(Key.DirectionCenter) }
+            .performKeyInput { pressKey(Key.Back) }
+        tag("filter-section-AllNew").performKeyInput { pressKey(Key.Back) }
         tag(posterTag(cards.first().detailsUrl))
     }
 
@@ -189,8 +257,10 @@ class RemoteRemovalTest {
         emptyHome()
         tag("home-empty-filters")
         press(Key.DirectionCenter)
-        tag("home-card-menu-item:1")
-        rule.runOnIdle { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        tag("filter-choice-${favoriteFilterOptions.last().labelRes}").performKeyInput {
+            pressKey(Key.Back)
+        }
+        tag("filter-section-AllNew").performKeyInput { pressKey(Key.Back) }
         tag("home-empty-filters")
     }
 
@@ -225,7 +295,7 @@ class RemoteRemovalTest {
         emptyHome(touch = true)
         tag("home-empty-filters")
         press(Key.DirectionCenter)
-        tag("home-card-menu-item:1")
+        tag("filter-choice-${favoriteFilterOptions.last().labelRes}")
     }
 
     @Test

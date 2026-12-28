@@ -71,7 +71,6 @@ internal class HomeFavoritesLoader(
                 )
             }.let(resolveSelection)
         }
-        if (uiState.value.isFavoritesRailVisible) loadFavorites()
     }
 
     internal fun loadFavorites(

@@ -305,6 +305,7 @@ internal enum class HeaderActionIcon {
     History,
     SignIn,
     Refresh,
+    Filters,
     Settings,
     MenuCollapse,
     MenuExpand,
@@ -459,7 +460,7 @@ internal fun HomeHeaderActionButton(
 }
 
 @Composable
-private fun HomeFeedMode.segmentLabel(): String = when (this) {
+internal fun HomeFeedMode.segmentLabel(): String = when (this) {
     HomeFeedMode.AllNew -> stringResource(R.string.home_mode_new)
     HomeFeedMode.Favorites -> stringResource(R.string.home_mode_favorites)
     HomeFeedMode.Movies -> stringResource(R.string.home_mode_movies)

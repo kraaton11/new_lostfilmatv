@@ -87,11 +87,12 @@ internal fun HomeHintLine(
 ) {
     if (!hints.enabled) return
     val options = when {
-        continuing && inMenu -> listOf(
+        !hasCards && !inMenu -> listOf(R.string.home_hint_back)
+        continuing && inMenu && hasCards -> listOf(
             R.string.resume_hint_to_cards,
             R.string.resume_hint_settings,
         )
-        continuing -> listOf(R.string.resume_hint_menu)
+        continuing && hasCards -> listOf(R.string.resume_hint_menu)
         inMenu -> buildList {
             if (hasCards) add(R.string.home_hint_to_cards)
             add(R.string.home_hint_menu_navigation)

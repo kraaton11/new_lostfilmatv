@@ -27,6 +27,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -40,9 +41,12 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import com.kraat.lostfilmnewtv.R
+import com.kraat.lostfilmnewtv.data.model.CatalogSort
 import com.kraat.lostfilmnewtv.data.model.MovieMetadata
 import com.kraat.lostfilmnewtv.data.model.PageState
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
@@ -74,6 +78,390 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "ru")
 class HomeScreenTest {
+    @Test
+    @Config(qualifiers = "ru-w960dp-h540dp-land-mdpi")
+    fun filtersAuditThemesAndSectionAvailability() {
+        var signedIn by mutableStateOf(true)
+        var theme by mutableStateOf(AppTheme.CLASSIC)
+        val state = seededState().copy(availableModes = HomeFeedMode.entries)
+        composeRule.setContent {
+            LostFilmTheme(theme) {
+                HomeScreen(state, services = HomeScreenServices(isAuthenticated = signedIn))
+            }
+        }
+        composeRule.onNodeWithTag("home-action-filters").performClick()
+        composeRule.onNodeWithTag(
+            "filter-section-Favorites",
+        ).performSemanticsAction(SemanticsActions.RequestFocus)
+        val latest = composeRule.onNodeWithTag(
+            "filter-choice-${R.string.home_favorites_latest_only}",
+        )
+        latest.performSemanticsAction(SemanticsActions.RequestFocus)
+        AppTheme.entries.forEach {
+            composeRule.runOnIdle { theme = it }
+            latest.assertIsFocused().assertIsDisplayed()
+            val layouts = mutableListOf<TextLayoutResult>()
+            composeRule.onNodeWithText("Только последняя серия", useUnmergedTree = true)
+                .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { action ->
+                    action(layouts)
+                }
+            assertFalse(layouts.single().didOverflowHeight)
+        }
+        composeRule.runOnIdle { signedIn = false }
+        val all = composeRule.onNodeWithTag("filter-choice-${R.string.watch_filter_all}")
+        all.assertIsFocused()
+        composeRule.runOnIdle { signedIn = true }
+        all.assertIsFocused()
+        composeRule.onNodeWithTag("filter-section-AllNew").assertIsSelected()
+    }
+
+    @Test
+    fun filtersAuditCloseWhileLoadingRestoresSurvivingPoster() {
+        val items = listOf(homeSummary("/movies/A/"), homeSummary("/movies/B/"))
+        val mode = HomeFeedMode.Movies
+        var state by mutableStateOf(homeStateWithModes(mode, items, items))
+        composeRule.setContent {
+            LostFilmTheme {
+                HomeScreen(
+                    state,
+                    HomeActions(onModeSortSelected = { target, sort ->
+                        state = state.updateMode(target) {
+                            it.copy(
+                                catalogSort = sort,
+                                items = emptyList(),
+                                contentState = HomeModeContentState.Loading,
+                            )
+                        }
+                    }),
+                )
+            }
+        }
+        val first = composeRule.onNodeWithTag(posterTag(HOME_RAIL_MOVIES, items.first().detailsUrl))
+        first.assertIsFocused().performKeyInput { pressKey(Key.DirectionRight) }
+        composeRule.onNodeWithTag(posterTag(HOME_RAIL_MOVIES, items.last().detailsUrl))
+            .assertIsFocused().performSemanticsAction(SemanticsActions.OnLongClick)
+        composeRule.onNodeWithTag("home-card-menu-item:1").performClick()
+        composeRule.onNodeWithTag("filter-choice-${R.string.catalog_sort_rating}")
+            .performSemanticsAction(SemanticsActions.RequestFocus)
+            .performKeyInput { pressKey(Key.DirectionCenter) }
+            .assertIsFocused().performKeyInput { pressKey(Key.Back) }
+        composeRule.onNodeWithTag("filter-section-Movies").assertIsFocused().performKeyInput {
+            pressKey(Key.Back)
+        }
+        composeRule.onNodeWithTag("filter-section-Movies").assertDoesNotExist()
+        composeRule.runOnIdle {
+            val remaining = items.take(1)
+            state = state.updateMode(mode) {
+                it.copy(items = remaining, contentState = HomeModeContentState.Content(remaining))
+            }
+        }
+        first.assertIsFocused()
+    }
+
+    @Test
+    @Config(qualifiers = "ru-w960dp-h540dp-land-mdpi")
+    fun filtersSignOutRemovesFavoritesAndKeepsSectionFocus() {
+        var signedIn by mutableStateOf(true)
+        val state = seededState().copy(
+            availableModes = listOf(HomeFeedMode.AllNew, HomeFeedMode.Favorites),
+        )
+        composeRule.setContent {
+            LostFilmTheme {
+                HomeScreen(state = state, services = HomeScreenServices(isAuthenticated = signedIn))
+            }
+        }
+        composeRule.onNodeWithTag(
+            "home-action-filters",
+        ).performSemanticsAction(SemanticsActions.RequestFocus)
+            .performKeyInput { pressKey(Key.DirectionCenter) }
+        val favorites = composeRule.onNodeWithTag("filter-section-Favorites")
+        favorites.performSemanticsAction(SemanticsActions.RequestFocus).assertIsFocused()
+        composeRule.runOnIdle { signedIn = false }
+        favorites.assertDoesNotExist()
+        composeRule.onNodeWithTag("filter-section-Movies").assertDoesNotExist()
+        composeRule.onNodeWithTag("filter-section-null").assertDoesNotExist()
+        composeRule.onNodeWithTag("filter-section-AllNew").assertIsFocused().assertIsSelected()
+    }
+
+    private fun choice(label: Int) = composeRule.onNodeWithTag("filter-choice-$label")
+
+    private fun select(label: Int) {
+        choice(label).performSemanticsAction(SemanticsActions.RequestFocus)
+            .performKeyInput { pressKey(Key.DirectionCenter) }
+        choice(label).assertIsFocused().assertIsSelected()
+    }
+
+    private fun section(mode: HomeFeedMode?) {
+        composeRule.onNodeWithTag(
+            "filter-section-$mode",
+        ).performSemanticsAction(SemanticsActions.RequestFocus)
+    }
+
+    private fun filterActions(current: () -> HomeUiState, update: (HomeUiState) -> Unit) =
+        HomeActions(
+            onModeSelected = { error("Unexpected feed switch") },
+            onModeFilterSelected = { mode, filter ->
+                update(
+                    when (mode) {
+                        HomeFeedMode.AllNew -> current().copy(newReleaseFilter = filter)
+                        HomeFeedMode.Favorites -> current().copy(favoriteReleaseFilter = filter)
+                        else -> error("Unexpected filter target")
+                    },
+                )
+            },
+            onFavoriteSeriesSelected = { update(current().copy(showFavoriteSeries = it)) },
+            onLatestFavoriteEpisodesSelected = {
+                update(current().copy(latestFavoriteEpisodesOnly = it))
+            },
+            onModeSortSelected = { mode, sort ->
+                update(current().updateMode(mode) { it.copy(catalogSort = sort) })
+            },
+            onSeriesStatusSelected = { status ->
+                update(current().updateMode(HomeFeedMode.Series) { it.copy(seriesStatus = status) })
+            },
+        )
+
+    private fun checkFavoriteFilters(unwatched: Int) {
+        section(HomeFeedMode.Favorites)
+        select(unwatched)
+        select(R.string.home_favorites_latest_only)
+        select(R.string.settings_favorites_by_series)
+        choice(unwatched).assertDoesNotExist()
+        select(R.string.catalog_sort_rating)
+        select(R.string.settings_favorites_by_episodes)
+        choice(unwatched).assertIsSelected()
+        choice(R.string.home_favorites_latest_only).assertIsSelected()
+        select(R.string.settings_favorites_by_series)
+        choice(R.string.catalog_sort_rating).assertIsSelected()
+    }
+
+    @Test
+    @Config(qualifiers = "ru-w960dp-h540dp-land-mdpi")
+    fun filtersApplyAcrossSectionsWithoutSwitchingFeed() {
+        var state by mutableStateOf(seededState().copy(availableModes = HomeFeedMode.entries))
+        val progress = ViewingPosition("/movies/M/", "M", "", null, null, 60000, 0, false)
+        val actions = filterActions({ state }) { state = it }
+        composeRule.setContent {
+            CompositionLocalProvider(LocalViewing provides ViewingList(listOf(progress))) {
+                LostFilmTheme { HomeScreen(state = state, actions = actions) }
+            }
+        }
+        val button = composeRule.onNodeWithTag("home-action-filters")
+        button.performSemanticsAction(SemanticsActions.RequestFocus).performKeyInput {
+            pressKey(Key.DirectionCenter)
+        }
+        val watch = favoriteFilterOptions.map { it.labelRes }
+        choice(watch.first()).performKeyInput { pressKey(Key.DirectionDown) }
+        choice(watch.first()).assertIsSelected()
+        select(watch[1])
+        composeRule.runOnIdle {
+            state = state.updateMode(HomeFeedMode.AllNew) {
+                it.copy(items = emptyList(), contentState = HomeModeContentState.Loading)
+            }
+        }
+        choice(watch[1]).assertIsFocused()
+        select(watch[2])
+        select(watch.first())
+
+        checkFavoriteFilters(watch[1])
+
+        section(HomeFeedMode.Movies)
+        catalogSortOptions.forEach { select(it.labelRes) }
+        section(HomeFeedMode.Series)
+        SeriesStatus.entries.forEach { select(it.labelRes) }
+        select(SeriesStatus.Completed.labelRes)
+        choice(R.string.catalog_sort_alphabetical).assertDoesNotExist()
+        completedSeriesSortOptions.forEach { select(it.labelRes) }
+        select(SeriesStatus.All.labelRes)
+        choice(R.string.catalog_sort_completion_date).assertDoesNotExist()
+        select(R.string.catalog_sort_alphabetical)
+        assertEquals(
+            catalogSortOptions.last().sort,
+            state.modeData(HomeFeedMode.Movies).catalogSort,
+        )
+
+        section(null)
+        select(ContinueFilter.Series.label)
+        select(R.string.resume_all_episodes)
+        select(ContinueFilter.Movies.label)
+        choice(R.string.resume_one).assertDoesNotExist()
+        select(ContinueFilter.All.label)
+        choice(R.string.resume_all_episodes).assertIsSelected()
+        select(R.string.resume_one)
+        section(HomeFeedMode.AllNew)
+        choice(watch.first()).assertIsSelected()
+        composeRule.onNodeWithTag("filter-section-AllNew").performKeyInput { pressKey(Key.Back) }
+        button.assertIsFocused()
+    }
+
+    @Test
+    @Config(qualifiers = "ru-w960dp-h540dp-land-mdpi")
+    fun filtersRemovedGroupingReturnsFocusToMovies() {
+        val category = mutableStateOf(ContinueFilter.All)
+        composeRule.setContent {
+            LostFilmTheme {
+                HomeFiltersPanel(
+                    HomeFilters(
+                        HomeUiState(),
+                        HomeActions(),
+                        category,
+                        remember {
+                            mutableStateOf(false)
+                        },
+                    ),
+                    listOf(null),
+                    null,
+                    onClosed = {},
+                )
+            }
+        }
+        composeRule.onNodeWithTag("filter-choice-${R.string.resume_all_episodes}")
+            .performSemanticsAction(SemanticsActions.RequestFocus).assertIsFocused()
+        composeRule.runOnIdle { category.value = ContinueFilter.Movies }
+        composeRule.onNodeWithTag("filter-choice-${ContinueFilter.Movies.label}").assertIsFocused()
+    }
+
+    @Test
+    @Config(qualifiers = "ru-w960dp-h360dp-land-mdpi")
+    fun filtersSeriesScrollFollowsFocus() {
+        composeRule.setContent {
+            LostFilmTheme {
+                HomeFiltersPanel(
+                    HomeFilters(
+                        HomeUiState(),
+                        HomeActions(),
+                        remember { mutableStateOf(ContinueFilter.All) },
+                        remember { mutableStateOf(false) },
+                    ),
+                    listOf(HomeFeedMode.Series),
+                    HomeFeedMode.Series,
+                    onClosed = {},
+                )
+            }
+        }
+        composeRule.onNodeWithText("Сбросить фильтры", substring = true).assertDoesNotExist()
+        val labels =
+            SeriesStatus.entries.map { it.labelRes } + catalogSortOptions.map { it.labelRes }
+        labels.forEach {
+            composeRule.onNodeWithTag("filter-choice-$it").assertIsFocused().assertIsDisplayed()
+                .performKeyInput { pressKey(Key.DirectionDown) }
+        }
+        composeRule.onNodeWithTag(
+            "filter-choice-${labels.last()}",
+        ).assertIsFocused().assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "ru-w960dp-h540dp-land-mdpi")
+    fun filtersExpandedMenu() = checkFiltersMenu(true)
+
+    @Test
+    @Config(qualifiers = "ru-w960dp-h540dp-land-mdpi")
+    fun filtersCollapsedMenu() = checkFiltersMenu(false)
+
+    @Test
+    @Config(qualifiers = "ru-w960dp-h540dp-land-mdpi")
+    fun filtersAutoHideMenu() = checkFiltersMenu(expanded = true, autoHide = true)
+
+    private fun assertFullScreenFilters() {
+        val root = composeRule.onRoot().fetchSemanticsNode()
+        val scrim = composeRule.onNodeWithTag("home-filters-scrim").fetchSemanticsNode()
+        assertEquals(root.boundsInRoot, scrim.boundsInRoot)
+        composeRule.onAllNodes(isDialog()).assertCountEquals(0)
+    }
+
+    private fun checkFiltersMenu(expanded: Boolean, autoHide: Boolean = false) {
+        val progress = ViewingPosition("/movies/M/", "M", "", null, null, 60000, 0, false)
+        val state = seededState().copy(
+            availableModes = HomeFeedMode.entries,
+            isHomeMenuLabelsEnabled = expanded,
+            isHomeMenuAutoHideEnabled = autoHide,
+            newReleaseFilter = ReleaseWatchFilter.Unwatched,
+        )
+        composeRule.setContent {
+            CompositionLocalProvider(LocalViewing provides ViewingList(listOf(progress))) {
+                LostFilmTheme {
+                    HomeScreen(
+                        state = state,
+                        actions = HomeActions(onModeSelected = { error("Unexpected feed switch") }),
+                        savedAppUpdate = SavedAppUpdate(
+                            latestVersion = "2",
+                            apkUrl = "https://example.test/a.apk",
+                        ),
+                    )
+                }
+            }
+        }
+        fun node(tag: String) = composeRule.onNodeWithTag(tag)
+        fun press(tag: String, key: Key) =
+            node(tag).assertIsFocused().performKeyInput { pressKey(key) }
+        val button = "home-action-filters"
+        node("home-action-update").performSemanticsAction(SemanticsActions.RequestFocus)
+        val width = node(button).fetchSemanticsNode().boundsInRoot.width
+        val last = node("home-action-menu-labels").fetchSemanticsNode().boundsInRoot
+        assertTrue(last.height >= 32f)
+        press("home-action-update", Key.DirectionDown)
+        press(button, Key.DirectionDown)
+        press("home-action-settings", Key.DirectionUp)
+        val menuRight = node("home-mode-control").fetchSemanticsNode().boundsInRoot.right
+        val feedLeft = node("home-rail-section-header").fetchSemanticsNode().boundsInRoot.left
+        press(button, Key.DirectionCenter)
+        val choice = "filter-choice-${favoriteFilterOptions[1].labelRes}"
+        node(choice).assertIsSelected()
+        assertFullScreenFilters()
+        node("home-mode-control").assertDoesNotExist()
+        node(button).assertDoesNotExist()
+        assertTrue(node("filter-section-AllNew").fetchSemanticsNode().boundsInRoot.left < menuRight)
+        assertEquals(
+            feedLeft,
+            node("home-rail-section-header").fetchSemanticsNode().boundsInRoot.left,
+        )
+        press(choice, Key.DirectionRight)
+        press(choice, Key.DirectionLeft)
+        press("filter-section-AllNew", Key.DirectionDown)
+        press("filter-section-Favorites", Key.DirectionCenter)
+        composeRule.onNodeWithTag("filter-section-Favorites").assertIsSelected()
+        composeRule.onNodeWithText("По эпизодам").assertIsFocused().performKeyInput {
+            pressKey(Key.Back)
+        }
+        press("filter-section-Favorites", Key.DirectionUp)
+        press("filter-section-AllNew", Key.DirectionRight)
+        press(choice, Key.Back)
+        press("filter-section-AllNew", Key.Back)
+        node(button).assertIsFocused().assertIsDisplayed()
+        assertEquals(width, node(button).fetchSemanticsNode().boundsInRoot.width)
+    }
+
+    @Test
+    @Config(qualifiers = "ru-w960dp-h540dp-land-mdpi")
+    fun filtersChoiceUsesSuppliedState() {
+        var state by mutableStateOf(HomeUiState())
+        composeRule.setContent {
+            LostFilmTheme {
+                HomeFiltersPanel(
+                    HomeFilters(
+                        state,
+                        HomeActions(onReleaseFilterSelected = {
+                            state =
+                                state.copy(newReleaseFilter = it)
+                        }),
+                        remember { mutableStateOf(ContinueFilter.All) },
+                        remember { mutableStateOf(false) },
+                    ),
+                    listOf(HomeFeedMode.AllNew),
+                    HomeFeedMode.AllNew,
+                    onClosed = {},
+                )
+            }
+        }
+        fun option(i: Int) =
+            composeRule.onNodeWithTag("filter-choice-${favoriteFilterOptions[i].labelRes}")
+        composeRule.onAllNodes(isDialog()).assertCountEquals(0)
+        option(0).assertIsFocused().performKeyInput { pressKey(Key.DirectionDown) }
+        option(1).assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
+        option(1).assertIsSelected().assertIsFocused()
+    }
+
     @Test
     fun latePreviewCannotReplaceTheFocusedCard() {
         val key = mutableStateOf<String?>("A")
@@ -122,7 +510,10 @@ class HomeScreenTest {
         card(movie).assertIsFocused().performKeyInput { pressKey(Key(android.view.KeyEvent.KEYCODE_PROG_BLUE)) }
         composeRule.runOnIdle { progress = ViewingList(listOf(a, older)) }
         composeRule.onNodeWithText("Нет недосмотренных фильмов").assertExists()
-        color("yellow").assertIsFocused()
+        composeRule.onNodeWithTag("home-empty-filters").assertIsFocused().performClick()
+        composeRule.onNodeWithTag("filter-choice-${ContinueFilter.Movies.label}").assertIsFocused()
+            .performKeyInput { pressKey(Key.Back) }
+        composeRule.onNodeWithTag("filter-section-null").performKeyInput { pressKey(Key.Back) }
         color("red").performClick()
         card(older).assertDoesNotExist()
         color("blue").performClick()
@@ -133,6 +524,128 @@ class HomeScreenTest {
 
     @get:Rule
     val composeRule = createComposeRule()
+
+    @Test
+    @OptIn(ExperimentalTestApi::class)
+    @Config(qualifiers = "ru-w960dp-h540dp-land-mdpi")
+    fun filtersBlockBackgroundUntilClosedAndReopenOnFreshPress() {
+        val state = seededState().copy(availableModes = HomeFeedMode.entries)
+        val actions = HomeActions(
+            onModeSelected = { error("Unexpected feed switch") },
+            onReleaseFilterSelected = { error("Unexpected filter selection") },
+        )
+        composeRule.setContent { LostFilmTheme { HomeScreen(state, actions) } }
+        val button = composeRule.onNodeWithTag("home-action-filters")
+        val first = composeRule.onNodeWithTag(posterTag(FIRST_DETAILS_URL))
+        val all = choice(R.string.watch_filter_all)
+        val section = composeRule.onNodeWithTag("filter-section-AllNew")
+        button.performSemanticsAction(SemanticsActions.RequestFocus)
+            .performKeyInput { keyDown(Key.DirectionCenter) }
+        all.assertIsFocused().performKeyInput { keyUp(Key.DirectionCenter) }
+        first.performSemanticsAction(SemanticsActions.RequestFocus)
+        all.assertIsFocused().performKeyInput {
+            pressKey(Key.DirectionUp)
+            pressKey(Key.DirectionRight)
+            pressKey(Key(android.view.KeyEvent.KEYCODE_PROG_GREEN))
+            pressKey(Key.PageDown)
+        }
+        composeRule.mainClock.advanceTimeBy(600)
+        all.assertIsFocused().performKeyInput { pressKey(Key.Back) }
+        section.assertIsFocused()
+        composeRule.mainClock.autoAdvance = false
+        section.performKeyInput { pressKey(Key.Back) }
+        composeRule.mainClock.advanceTimeBy(80)
+        section.assertIsFocused().performKeyInput {
+            pressKey(Key.DirectionCenter)
+            pressKey(Key.Back)
+            pressKey(Key.PageUp)
+        }
+        button.assertDoesNotExist()
+        first.assertIsNotFocused()
+        composeRule.mainClock.autoAdvance = true
+        button.assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
+        all.assertIsFocused()
+        assertFullScreenFilters()
+    }
+
+    @Test
+    @Config(qualifiers = "ru-w960dp-h540dp-land-mdpi")
+    fun filtersScrimBlocksClicksAndScrollingOnVisiblePosters() {
+        val items = List(12) { homeSummary("/movies/$it/") }
+        val state = homeStateWithModes(HomeFeedMode.AllNew, items, items)
+        var opened: String? = null
+        composeRule.setContent {
+            LostFilmTheme { HomeScreen(state, HomeActions(onOpenDetails = { opened = it })) }
+        }
+        val poster = composeRule.onNodeWithTag(posterTag(items[4].detailsUrl))
+        composeRule.onNodeWithTag("home-action-filters").performClick()
+        choice(R.string.watch_filter_all).assertIsFocused()
+        poster.assertIsDisplayed().performTouchInput { click(center) }
+        val bounds = poster.fetchSemanticsNode().boundsInRoot
+        poster.performTouchInput { swipeLeft() }
+        assertEquals(bounds, poster.fetchSemanticsNode().boundsInRoot)
+        composeRule.runOnIdle { assertEquals(null, opened) }
+    }
+
+    @Test
+    fun filtersReturnDoesNotRepeatPaging() {
+        val state = seededState().updateMode(HomeFeedMode.AllNew) { it.copy(hasNextPage = true) }
+        var pages = 0
+        composeRule.setContent {
+            LostFilmTheme { HomeScreen(state, HomeActions(onEndReached = { pages++ })) }
+        }
+        waitForPosterFocus()
+        val first = composeRule.onNodeWithTag(posterTag(FIRST_DETAILS_URL))
+        val initial = pages
+        assertEquals(1, initial)
+        first.performSemanticsAction(SemanticsActions.OnLongClick)
+        composeRule.runOnIdle { assertEquals(initial, pages) }
+        composeRule.onNodeWithTag("home-card-menu-item:1").performClick()
+        composeRule.runOnIdle { assertEquals(initial, pages) }
+        assertFullScreenFilters()
+        composeRule.onNodeWithTag("filter-choice-${R.string.watch_filter_all}").performKeyInput {
+            pressKey(Key.Back)
+        }
+        composeRule.onNodeWithTag("filter-section-AllNew").performKeyInput { pressKey(Key.Back) }
+        first.assertIsFocused()
+        assertEquals(initial, pages)
+    }
+
+    @Test
+    fun filtersMovieCardReflectsColorAndReturnsToSamePoster() {
+        val items = listOf(homeSummary("/movies/A/"), homeSummary("/movies/B/"))
+        var state by mutableStateOf(homeStateWithModes(HomeFeedMode.Movies, items, items))
+        val calls = mutableListOf<CatalogSort>()
+        composeRule.setContent {
+            LostFilmTheme {
+                HomeScreen(
+                    state,
+                    HomeActions(onCatalogSortSelected = { sort ->
+                        calls.add(sort)
+                        state =
+                            state.updateMode(HomeFeedMode.Movies) { it.copy(catalogSort = sort) }
+                    }),
+                )
+            }
+        }
+        val first = composeRule.onNodeWithTag(posterTag(HOME_RAIL_MOVIES, items.first().detailsUrl))
+        val second = composeRule.onNodeWithTag(posterTag(HOME_RAIL_MOVIES, items.last().detailsUrl))
+        first.assertIsFocused().performKeyInput {
+            pressKey(Key(android.view.KeyEvent.KEYCODE_PROG_GREEN))
+        }
+        first.assertIsFocused().performKeyInput { pressKey(Key.DirectionRight) }
+        second.assertIsFocused().performSemanticsAction(SemanticsActions.OnLongClick)
+        composeRule.onNodeWithTag("home-card-menu-item:1").performClick()
+        val newest = composeRule.onNodeWithTag("filter-choice-${R.string.catalog_sort_newest}")
+        newest.assertIsSelected().assertIsFocused()
+        composeRule.onNodeWithTag("filter-choice-${R.string.catalog_sort_rating}").performClick()
+        newest.performKeyInput { pressKey(Key.Back) }
+        composeRule.onNodeWithTag("filter-section-Movies").assertIsFocused().performKeyInput {
+            pressKey(Key.Back)
+        }
+        second.assertIsFocused()
+        assertEquals(listOf(CatalogSort.Newest, CatalogSort.Rating), calls)
+    }
 
     @Test
     fun newReleaseFilterOptionsExcludeFavorites() {
@@ -178,12 +691,20 @@ class HomeScreenTest {
         blue.assertTextContains("Все серии")
         second.assertIsDisplayed()
         first.assertIsFocused().performSemanticsAction(SemanticsActions.OnLongClick)
-        composeRule.onNodeWithText("Только последняя серия").performClick()
+        val menu = composeRule.onNodeWithTag("home-card-menu-item:1")
+        menu.performClick()
+        val latestOption = composeRule.onNodeWithTag(
+            "filter-choice-${R.string.home_favorites_latest_only}",
+        )
+        latestOption.performClick()
         composeRule.onNodeWithTag("home-card-menu").assertDoesNotExist()
         second.assertDoesNotExist()
+        latestOption.assertIsSelected().performKeyInput { pressKey(key) }
+        latestOption.assertIsSelected().performKeyInput { pressKey(Key.Back) }
+        composeRule.onNodeWithTag("filter-section-Favorites").performKeyInput { pressKey(Key.Back) }
+        blue.assertTextContains("По одной серии")
         first.assertIsFocused().performSemanticsAction(SemanticsActions.OnLongClick)
-        composeRule.onNodeWithText("Только последняя серия ✓").assertIsDisplayed()
-        composeRule.onNodeWithTag("home-card-menu").performKeyInput { pressKey(key) }
+        menu.performKeyInput { pressKey(key) }
         second.assertIsDisplayed()
         first.assertIsFocused()
     }
@@ -2255,6 +2776,9 @@ class HomeScreenTest {
         composeRule.onNodeWithTag("home-action-history").assertIsFocused()
             .performKeyInput { repeat(2) { pressKey(Key.DirectionDown) } }
 
+        composeRule.onNodeWithTag("home-action-filters").assertIsFocused()
+            .performKeyInput { pressKey(Key.DirectionDown) }
+
         composeRule.waitUntil(timeoutMillis = 5_000) {
             val node = composeRule.onAllNodesWithTag("home-action-settings")
                 .fetchSemanticsNodes()
@@ -2797,8 +3321,8 @@ class HomeScreenTest {
             .performSemanticsAction(SemanticsActions.OnLongClick)
 
         composeRule.onNodeWithTag("home-card-menu").assertExists()
-        composeRule.onNodeWithTag("home-card-menu-item:2").assertTextContains("Непросмотренные")
-        composeRule.onNodeWithTag("home-card-menu-item:3").assertTextContains("Просмотренные")
+        composeRule.onNodeWithTag("home-card-menu-item:1").assertTextContains("Фильтры")
+        composeRule.onNodeWithTag("home-card-menu-item:2").assertDoesNotExist()
     }
 
     @Test
@@ -2811,7 +3335,7 @@ class HomeScreenTest {
         }
         waitForPosterFocus()
         val hint = composeRule.onNodeWithText(
-            "Подсказка · Чтобы открыть фильтры, нажмите и удерживайте кнопку OK на пульте",
+            "Подсказка · Чтобы открыть фильтры, удерживайте OK на карточке и выберите «Фильтры»",
         )
         hint.assertExists()
         val menu = composeRule.onNodeWithTag("home-mode-control").fetchSemanticsNode()
@@ -2847,7 +3371,9 @@ class HomeScreenTest {
 
         composeRule.onNodeWithTag(posterTag(FIRST_DETAILS_URL))
             .performSemanticsAction(SemanticsActions.OnLongClick)
-        composeRule.onNodeWithTag("home-card-menu-item:2").performClick()
+        composeRule.onNodeWithTag("home-card-menu-item:1").performClick()
+        composeRule.onNodeWithTag("filter-choice-${R.string.watch_filter_all}").assertIsFocused()
+        composeRule.onNodeWithTag("filter-choice-${R.string.watch_filter_unwatched}").performClick()
 
         composeRule.waitUntil(timeoutMillis = 5_000) {
             selectedFilter == ReleaseWatchFilter.Unwatched
@@ -2884,8 +3410,8 @@ class HomeScreenTest {
 
         composeRule.onNodeWithTag(posterTag(HOME_RAIL_SERIES, FIRST_DETAILS_URL))
             .performSemanticsAction(SemanticsActions.OnLongClick)
-        composeRule.onNodeWithTag("home-card-menu-item:8").assertTextContains("Снимающиеся")
-        composeRule.onNodeWithTag("home-card-menu-item:8")
+        composeRule.onNodeWithTag("home-card-menu-item:1").performClick()
+        composeRule.onNodeWithTag("filter-choice-${SeriesStatus.Ongoing.labelRes}")
             .performSemanticsAction(SemanticsActions.OnClick)
 
         composeRule.waitUntil(timeoutMillis = 5_000) {

@@ -107,10 +107,14 @@ internal fun NavGraphBuilder.homeGraph(
             actions = HomeActions(
                 onCardFocused = homeViewModel::onCardFocused,
                 loadReleasePreview = homeViewModel::loadReleasePreview,
+                readContinueFilter = homeViewModel::readContinueFilter,
+                readContinueAllEpisodes = homeViewModel::readContinueAllEpisodes,
+                onContinueOptionsSelected = homeViewModel::onContinueOptionsSelected,
+                onContinuingChanged = homeViewModel::onContinuingChanged,
                 onModeSelected = homeViewModel::onModeSelected,
-                onCatalogSortSelected = homeViewModel::onCatalogSortSelected,
-                onReleaseFilterSelected = homeViewModel::onReleaseFilterSelected,
-                onToggleFavoriteEpisodes = homeViewModel::onToggleFavoriteEpisodes,
+                onModeSortSelected = homeViewModel::onCatalogSortSelected,
+                onLatestFavoriteEpisodesSelected = homeViewModel::onLatestFavoriteEpisodesSelected,
+                onModeFilterSelected = homeViewModel::onReleaseFilterSelected,
                 onFavoriteSeriesSelected = homeViewModel::onFavoriteSeriesSelected,
                 onSeriesStatusSelected = homeViewModel::onSeriesStatusSelected,
                 onOpenDetails = { url ->

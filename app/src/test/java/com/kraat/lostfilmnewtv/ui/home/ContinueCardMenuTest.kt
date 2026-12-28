@@ -10,8 +10,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
-import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -22,6 +25,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.room.Room
+import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.data.db.ProgressDatabase
 import com.kraat.lostfilmnewtv.data.db.ProgressEntity
 import com.kraat.lostfilmnewtv.data.mirror.LostFilmBaseUrl
@@ -82,29 +86,82 @@ class ContinueCardMenuTest {
         poster.assertIsFocused()
         openMenu()
         rule.onNodeWithText("Действия с карточкой").assertExists()
-        rule.onNodeWithText("Фильтры").assertExists()
-        rule.onNodeWithTag("home-card-menu-item:3").assertTextContains("Все ✓")
+        rule.onNode(
+            hasText("Фильтры") and hasAnyAncestor(hasTestTag("home-card-menu")),
+        ).assertExists()
+        rule.onNodeWithTag("home-card-menu-item:3").assertDoesNotExist()
         rule.runOnIdle { rule.activity.onBackPressedDispatcher.onBackPressed() }
         poster.assertIsFocused()
         openMenu()
-        repeat(4) { press(Key.DirectionDown) }
-        press(Key.DirectionCenter)
-        rule.onNodeWithTag("home-card-menu").assertDoesNotExist()
+        fun openFilters() {
+            press(Key.DirectionDown)
+            press(Key.DirectionCenter)
+            rule.onNodeWithTag("home-card-menu").assertDoesNotExist()
+            rule.onNodeWithTag("filter-choice-${ContinueFilter.All.label}").assertIsFocused()
+        }
+        fun closeFilters() {
+            rule.onNodeWithTag("filter-choice-${ContinueFilter.All.label}").performKeyInput {
+                pressKey(Key.Back)
+            }
+            rule.onNodeWithTag("filter-section-null").assertIsFocused().performKeyInput {
+                pressKey(Key.Back)
+            }
+            rule.onNodeWithTag("home-card-menu").assertDoesNotExist()
+        }
+        openFilters()
+        val all = rule.onNodeWithTag("filter-choice-${R.string.resume_all_episodes}")
+        all.performClick().assertIsSelected()
+        closeFilters()
         poster.assertIsFocused()
         rule.onNodeWithTag(posterTag(HOME_RAIL_CONTINUE, older.detailsUrl)).assertExists()
         openMenu()
-        repeat(3) { press(Key.DirectionDown) }
-        press(Key.DirectionCenter)
+        openFilters()
+        all.assertIsSelected()
+        rule.onNodeWithTag("filter-choice-${ContinueFilter.Movies.label}").performClick()
+        closeFilters()
         rule.onNodeWithTag(posterTag(HOME_RAIL_CONTINUE, movie.detailsUrl)).assertIsFocused()
         poster.assertDoesNotExist()
         openMenu()
-        rule.onNodeWithTag("home-card-menu-item:6").assertIsNotEnabled()
         press(Key(KeyEvent.KEYCODE_PROG_BLUE))
         rule.onNodeWithTag("home-card-menu").assertIsDisplayed()
         press(Key(KeyEvent.KEYCODE_PROG_GREEN))
         rule.onNodeWithTag("home-card-menu").assertDoesNotExist()
         poster.assertIsFocused()
         rule.onNodeWithTag(posterTag(HOME_RAIL_CONTINUE, older.detailsUrl)).assertExists()
+    }
+
+    @Test
+    fun restoredOptionsAndShortcutsShareThePanelSelection() {
+        val saved = mutableListOf<Pair<ContinueFilter, Boolean>>()
+        val actions = HomeActions(
+            readContinueFilter = { ContinueFilter.Series },
+            readContinueAllEpisodes = { true },
+            onContinueOptionsSelected = { category, all -> saved.add(category to all) },
+        )
+        rule.setContent {
+            CompositionLocalProvider(
+                LocalViewing provides ViewingList(listOf(episode, older, movie)),
+            ) {
+                LostFilmTheme { HomeScreen(state, actions) }
+            }
+        }
+        enter()
+        rule.onNodeWithTag(posterTag(HOME_RAIL_CONTINUE, movie.detailsUrl)).assertDoesNotExist()
+        rule.onNodeWithTag(posterTag(HOME_RAIL_CONTINUE, older.detailsUrl)).assertExists()
+        press(Key(KeyEvent.KEYCODE_PROG_BLUE))
+        openMenu()
+        press(Key.DirectionDown)
+        press(Key.DirectionCenter)
+        rule.onNodeWithTag("filter-choice-${ContinueFilter.Series.label}").assertIsFocused()
+        rule.onNodeWithTag("filter-choice-${R.string.resume_one}").assertIsSelected()
+        val movies = rule.onNodeWithTag("filter-choice-${ContinueFilter.Movies.label}")
+        movies.performClick().performClick()
+        rule.runOnIdle {
+            assertEquals(
+                listOf(ContinueFilter.Series to false, ContinueFilter.Movies to false),
+                saved,
+            )
+        }
     }
 
     @Test
