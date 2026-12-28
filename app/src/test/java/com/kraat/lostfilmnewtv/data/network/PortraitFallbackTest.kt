@@ -16,6 +16,32 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class PortraitFallbackTest {
     @Test
+    fun favoriteSeriesTriesBothFullSizePostersBeforeThumbnail() = runTest {
+        val base = "https://mirror.invalid"
+        val directory = "$base/Static/Images/956/Posters"
+        val calls = mutableListOf<String>()
+        val request = ImageRequest.Builder(ApplicationProvider.getApplicationContext<Context>())
+            .data("$directory/image.jpg")
+            .apply {
+                extras.set(PREFER_SERIES_PORTRAIT, true)
+                extras.set(EPISODE_POSTER_SEASON, 2)
+            }
+            .build()
+
+        LostFilmPortraitInterceptor { base }.intercept(MissingImage(request, calls))
+
+        assertEquals(
+            listOf(
+                "$directory/shmoster_s2.jpg",
+                "$directory/shmoster_s1.jpg",
+                "$directory/t_shmoster_s2.jpg",
+                "$directory/image.jpg",
+            ),
+            calls,
+        )
+    }
+
+    @Test
     fun missingPortraitTriesThumbnailThenOriginalOnActiveMirror() = runTest {
         val base = "https://mirror.invalid"
         val directory = "$base/Static/Images/123/Posters"

@@ -16,34 +16,33 @@ internal class LostFilmPortraitInterceptor(
 ) : Interceptor {
     override suspend fun intercept(chain: Interceptor.Chain): ImageResult {
         val originalRequest = chain.request
+        val source = originalRequest.data as? String ?: return chain.proceed()
         val preferSeriesPortrait = originalRequest.getExtra(PREFER_SERIES_PORTRAIT)
         val episodeSeason = originalRequest.getExtra(EPISODE_POSTER_SEASON).takeIf { it != 0 }
-        val portraitUrl = (originalRequest.data as? String)
-            ?.let {
-                lostFilmPortraitUrl(
-                    it,
-                    baseUrl(),
-                    preferSeriesPortrait = preferSeriesPortrait,
-                    episodeSeason = episodeSeason,
-                )
-            }
+        val mirror = baseUrl()
+        val portraitUrl = lostFilmPortraitUrl(source, mirror, preferSeriesPortrait, episodeSeason)
             ?: return chain.proceed()
 
-        val portraitRequest = originalRequest.newBuilder().data(portraitUrl).build()
-        val result = chain.withRequest(portraitRequest).proceed()
-        if (result is SuccessResult) return result
+        suspend fun load(url: String): SuccessResult? {
+            val request = originalRequest.newBuilder().data(url).build()
+            return chain.withRequest(request).proceed() as? SuccessResult
+        }
 
+        load(portraitUrl)?.let { return it }
         if (preferSeriesPortrait || episodeSeason != null) {
+            val firstSeasonUrl = if (preferSeriesPortrait) {
+                lostFilmPortraitUrl(source, mirror, preferSeriesPortrait = true)
+            } else {
+                null
+            }
             val thumbnailUrl = portraitUrl.replace(
                 "/Posters/shmoster_",
                 "/Posters/t_shmoster_",
                 ignoreCase = true,
             )
-            if (thumbnailUrl != portraitUrl) {
-                val thumbnailResult = chain.withRequest(
-                    originalRequest.newBuilder().data(thumbnailUrl).build(),
-                ).proceed()
-                if (thumbnailResult is SuccessResult) return thumbnailResult
+            for (fallback in listOfNotNull(firstSeasonUrl, thumbnailUrl)) {
+                if (fallback == portraitUrl || fallback == source) continue
+                load(fallback)?.let { return it }
             }
         }
         return chain.proceed()

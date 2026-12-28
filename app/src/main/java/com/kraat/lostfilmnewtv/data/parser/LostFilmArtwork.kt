@@ -59,15 +59,12 @@ internal fun lostFilmPortraitUrl(
         val (directory, seasonFileSuffix) = match.destructured
         return lostFilmArtworkUrl("${directory}shmoster$seasonFileSuffix", baseUrl)
     }
-    if (episodeSeason != null && episodeSeason > 0) {
-        lostFilmSeriesIcon.matchEntire(path)?.let { match ->
-            return lostFilmArtworkUrl(
-                "${match.groupValues[1]}shmoster_s$episodeSeason.jpg",
-                baseUrl,
-            )
-        }
+    val season = episodeSeason?.takeIf { it > 0 }
+    val thumbnail = when {
+        preferSeriesPortrait -> lostFilmSeriesThumbnail
+        season != null -> lostFilmSeriesIcon
+        else -> return null
     }
-    if (!preferSeriesPortrait) return null
-    val series = lostFilmSeriesThumbnail.matchEntire(path) ?: return null
-    return lostFilmArtworkUrl("${series.groupValues[1]}shmoster_s1.jpg", baseUrl)
+    val series = thumbnail.matchEntire(path) ?: return null
+    return lostFilmArtworkUrl("${series.groupValues[1]}shmoster_s${season ?: 1}.jpg", baseUrl)
 }

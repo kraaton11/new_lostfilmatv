@@ -134,6 +134,8 @@ class LostFilmSeasonEpisodesParser(private val baseUrl: () -> String) {
             season.lostFilmImagePath(".movie-cover-box img.cover", baseUrl())
         }
         val episodes = document.select("tr").mapNotNull { row ->
+            // У анонса бывает прошедшая дата. Он не должен вытеснять вышедший сезон.
+            if (row.hasClass("not-available")) return@mapNotNull null
             val parsed = parseEpisodeRow(row, emptySet())
             if (row in requiredRows) {
                 if (parsed == null) complete = false

@@ -14,6 +14,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,6 +42,7 @@ import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
 import com.kraat.lostfilmnewtv.data.model.ReleaseSummary
 import com.kraat.lostfilmnewtv.data.model.SPECIAL_EPISODES_SEASON_NUMBER
+import com.kraat.lostfilmnewtv.data.network.EPISODE_POSTER_SEASON
 import com.kraat.lostfilmnewtv.data.network.PREFER_SERIES_PORTRAIT
 import com.kraat.lostfilmnewtv.ui.theme.FocusBorder
 import com.kraat.lostfilmnewtv.ui.theme.HomeAccentGold
@@ -83,7 +85,7 @@ fun PosterCard(
     val frame = rememberCardFrame(shape, POSTER_FOCUSED_SCALE)
     val colors = LocalLostFilmColors.current
     val posterRequest = resolveArtworkForDisplay(item.posterUrl)?.let {
-        rememberPosterImageRequest(it, preferSeriesPortrait)
+        rememberPosterImageRequest(it, preferSeriesPortrait, item.seasonNumber)
     }
 
     Card(
@@ -117,12 +119,15 @@ fun PosterCard(
         ),
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
-            PosterImage(
-                model = posterRequest,
-                contentDescription = item.titleRu,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
+            // Coil при сравнении запросов не учитывает сезон из extras.
+            key(preferSeriesPortrait, item.seasonNumber) {
+                PosterImage(
+                    model = posterRequest,
+                    contentDescription = item.titleRu,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
 
             Box(
                 modifier = Modifier
@@ -296,6 +301,7 @@ fun PosterCard(
 private fun rememberPosterImageRequest(
     posterUrl: String,
     preferSeriesPortrait: Boolean,
+    season: Int?,
 ): ImageRequest {
     val context = LocalContext.current
     val density = LocalDensity.current
@@ -308,12 +314,13 @@ private fun rememberPosterImageRequest(
             (PosterCardSize.height.toPx() * POSTER_FOCUSED_SCALE).roundToInt().coerceAtLeast(1)
         }
 
-    return remember(context, posterUrl, targetWidthPx, targetHeightPx, preferSeriesPortrait) {
+    return remember(context, posterUrl, targetWidthPx, targetHeightPx, preferSeriesPortrait, season) {
         ImageRequest.Builder(context)
             .data(posterUrl)
             .apply {
                 if (preferSeriesPortrait) {
                     extras.set(PREFER_SERIES_PORTRAIT, true)
+                    season?.let { extras.set(EPISODE_POSTER_SEASON, it) }
                 }
             }
             // Decode near the rendered card size instead of the full remote poster.

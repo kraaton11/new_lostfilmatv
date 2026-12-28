@@ -22,12 +22,18 @@ import coil3.asImage
 import coil3.compose.AsyncImagePainter
 import coil3.compose.AsyncImagePreviewHandler
 import coil3.compose.LocalAsyncImagePreviewHandler
+import coil3.getExtra
 import coil3.request.ErrorResult
+import com.kraat.lostfilmnewtv.data.network.EPISODE_POSTER_SEASON
+import com.kraat.lostfilmnewtv.data.network.PREFER_SERIES_PORTRAIT
+import com.kraat.lostfilmnewtv.data.parser.LostFilmSeriesCatalogParser
+import com.kraat.lostfilmnewtv.data.parser.lostFilmPortraitUrl
 import com.kraat.lostfilmnewtv.ui.theme.AppTheme
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmTheme
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -35,6 +41,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 @OptIn(ExperimentalCoilApi::class)
@@ -42,6 +49,40 @@ import org.robolectric.annotation.GraphicsMode
 class PosterImageTest {
     @get:Rule
     val rule = createComposeRule()
+
+    @Test
+    @Config(qualifiers = "ru-w1280dp-h720dp-land-mdpi")
+    fun favoriteSeriesCardUpdatesPosterWhenOnlyTheCatalogSeasonChanges() {
+        val base = "https://mirror.invalid"
+        val json = """
+            {"data":[{"title":"Друзья и соседи","link":"/series/Your_Friends_and_Neighbors",
+            "img":"/Static/Images/956/Posters/image.jpg","status_season":"2"}]}
+        """.trimIndent()
+        val favorite = LostFilmSeriesCatalogParser { base }.parseSearchJson(json, 1, favoritesOnly = true).single()
+        val item = mutableStateOf(favorite.copy(seasonNumber = null))
+        val portrait = AtomicReference<String>()
+        val images = AsyncImagePreviewHandler { request ->
+            portrait.set(
+                lostFilmPortraitUrl(
+                    request.data.toString(),
+                    base,
+                    request.getExtra(PREFER_SERIES_PORTRAIT),
+                    request.getExtra(EPISODE_POSTER_SEASON),
+                ),
+            )
+            ColorImage(width = 180, height = 270)
+        }
+        rule.setContent {
+            CompositionLocalProvider(LocalInspectionMode provides true, LocalAsyncImagePreviewHandler provides images) {
+                LostFilmTheme { PosterCard(item.value, onClick = {}, preferSeriesPortrait = true) }
+            }
+        }
+        rule.runOnIdle {
+            assertEquals("$base/Static/Images/956/Posters/shmoster_s1.jpg", portrait.get())
+            item.value = favorite
+        }
+        rule.runOnIdle { assertEquals("$base/Static/Images/956/Posters/shmoster_s2.jpg", portrait.get()) }
+    }
 
     @Test
     fun scalesDecodedPosterWithoutChangingSource() {
