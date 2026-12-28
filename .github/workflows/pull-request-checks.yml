@@ -47,17 +47,18 @@ jobs:
           bash .github/scripts/test-verified-pr.sh
           bash .github/scripts/test-pr-scope.sh
 
-      - name: Select checks for the merge result
+      - name: Select checks for the changed files
         id: scope
         shell: bash
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
-          scope=full
-          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
-            # При переименовании учитываем и старый, и новый путь.
-            scope=$(git diff --no-renames --name-only -z "$BASE_SHA" HEAD | bash .github/scripts/pr-scope.sh)
+          # При push из нескольких коммитов начало диапазона может не попасть в checkout.
+          if [[ "$GITHUB_EVENT_NAME" == push && "$BASE_SHA" =~ ^[0-9a-f]{40}$ && ! "$BASE_SHA" =~ ^0+$ ]] &&
+              ! git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
+            git fetch --no-tags --depth=1 origin "$BASE_SHA" || echo "Base unavailable, running full checks."
           fi
+          scope=$(bash .github/scripts/pr-scope.sh "$GITHUB_EVENT_NAME" "$BASE_SHA")
           echo "scope=$scope" >> "$GITHUB_OUTPUT"
           echo "Checks: $scope"
 
@@ -67,7 +68,7 @@ jobs:
 
       - name: Find matching successful PR checks
         id: previous
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' && steps.scope.outputs.scope != 'docs'
         env:
           GH_TOKEN: ${{ github.token }}
           BEFORE_SHA: ${{ github.event.before }}
