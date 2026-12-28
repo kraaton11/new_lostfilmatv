@@ -14,11 +14,14 @@ import com.kraat.lostfilmnewtv.data.model.SeriesStatus
 import com.kraat.lostfilmnewtv.data.model.WatchHistoryFilter
 import com.kraat.lostfilmnewtv.data.security.KeystoreCipher
 import com.kraat.lostfilmnewtv.tvchannel.AndroidTvChannelMode
+import com.kraat.lostfilmnewtv.ui.home.ContinueFilter
 import com.kraat.lostfilmnewtv.ui.home.HomeFeedMode
 import com.kraat.lostfilmnewtv.ui.theme.AppTheme
 import com.kraat.lostfilmnewtv.updates.UpdateCheckMode
 import java.security.GeneralSecurityException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
@@ -119,11 +122,35 @@ class PlaybackPreferencesStore internal constructor(
     suspend fun writeHomeSeriesEnabled(value: Boolean): Result<Unit> =
         prefs.update { this[KEY_HOME_SERIES_ENABLED] = value }
 
+    fun readHomeScheduleEnabled(): Boolean =
+        (prefs.peekSnapshot() ?: emptyPreferences())[KEY_HOME_SCHEDULE_ENABLED] ?: true
+
+    suspend fun writeHomeScheduleEnabled(value: Boolean): Result<Unit> =
+        prefs.update { this[KEY_HOME_SCHEDULE_ENABLED] = value }
+
+    fun readHomeHistoryEnabled(): Boolean =
+        (prefs.peekSnapshot() ?: emptyPreferences())[KEY_HOME_HISTORY_ENABLED] ?: true
+
+    suspend fun writeHomeHistoryEnabled(value: Boolean): Result<Unit> =
+        prefs.update { this[KEY_HOME_HISTORY_ENABLED] = value }
+
+    fun readHomeFiltersEnabled(): Boolean =
+        (prefs.peekSnapshot() ?: emptyPreferences())[KEY_HOME_FILTERS_ENABLED] ?: true
+
+    suspend fun writeHomeFiltersEnabled(value: Boolean): Result<Unit> =
+        prefs.update { this[KEY_HOME_FILTERS_ENABLED] = value }
+
     fun readHomeMenuLabelsEnabled(): Boolean =
         (prefs.peekSnapshot() ?: emptyPreferences())[KEY_HOME_MENU_LABELS_ENABLED] ?: true
 
     suspend fun writeHomeMenuLabelsEnabled(value: Boolean): Result<Unit> =
         prefs.update { this[KEY_HOME_MENU_LABELS_ENABLED] = value }
+
+    fun readHomeMenuAutoHideEnabled(): Boolean =
+        prefs.peekSnapshot()?.get(KEY_HOME_MENU_AUTO_HIDE_ENABLED) ?: false
+
+    suspend fun writeHomeMenuAutoHideEnabled(value: Boolean): Result<Unit> =
+        prefs.update { this[KEY_HOME_MENU_AUTO_HIDE_ENABLED] = value }
 
     @Volatile
     internal var syncPosition = false
@@ -137,7 +164,7 @@ class PlaybackPreferencesStore internal constructor(
     suspend fun writeRememberPosition(value: Boolean): Result<Unit> =
         prefs.update { this[KEY_POSITION] = value }
 
-    fun readAutoNext(): Boolean = prefs.peekSnapshot()?.get(KEY_AUTO_NEXT) ?: false
+    fun readAutoNext(): Boolean = prefs.peekSnapshot()?.get(KEY_AUTO_NEXT) ?: true
 
     suspend fun writeAutoNext(value: Boolean): Result<Unit> =
         prefs.update { this[KEY_AUTO_NEXT] = value }
@@ -166,6 +193,9 @@ class PlaybackPreferencesStore internal constructor(
     internal suspend fun needsMatrixAddress(): Boolean =
         prefs.awaitSnapshot().canLearnMatrixAddress()
 
+    private val learnedAddress = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    internal val matrixAddressLearned = learnedAddress.asSharedFlow()
+
     internal suspend fun saveMatrixAddressIfUnset(base: String): Boolean = withSettingsLock {
         var saved = false
         val result = prefs.update {
@@ -174,7 +204,9 @@ class PlaybackPreferencesStore internal constructor(
                 saved = true
             }
         }
-        saved && result.isSuccess
+        val persisted = saved && result.isSuccess
+        if (persisted) learnedAddress.tryEmit(Unit)
+        persisted
     }
 
     fun readTorrServeBaseUrl(): String = readSiloServerBaseUrl().takeIf { it.isNotBlank() }
@@ -258,8 +290,12 @@ class PlaybackPreferencesStore internal constructor(
         }
     }
 
+    // Keep existing manual setups manual until the user explicitly enables failover.
+    private fun Preferences.automaticMirror(): Boolean =
+        this[KEY_LOSTFILM_AUTOMATIC_MIRROR] ?: this[KEY_LOSTFILM_BASE_URL].isNullOrBlank()
+
     fun readLostFilmAutomaticMirror(): Boolean =
-        (prefs.peekSnapshot() ?: emptyPreferences())[KEY_LOSTFILM_AUTOMATIC_MIRROR] ?: false
+        (prefs.peekSnapshot() ?: emptyPreferences()).automaticMirror()
 
     suspend fun writeLostFilmAutomaticMirror(enabled: Boolean): Result<Unit> =
         prefs.update { this[KEY_LOSTFILM_AUTOMATIC_MIRROR] = enabled }
@@ -269,11 +305,15 @@ class PlaybackPreferencesStore internal constructor(
             ?.takeIf { it.isNotBlank() }
             ?: DEFAULT_LOSTFILM_BASE_URL
 
-    suspend fun writeLostFilmBaseUrl(value: String): Result<Unit> =
-        prefs.update { this[KEY_LOSTFILM_BASE_URL] = value }
+    suspend fun writeLostFilmBaseUrl(value: String): Result<Unit> = prefs.update {
+        this[KEY_LOSTFILM_AUTOMATIC_MIRROR] = automaticMirror()
+        this[KEY_LOSTFILM_BASE_URL] = value
+    }
 
-    suspend fun resetLostFilmBaseUrl(): Result<Unit> =
-        prefs.update { remove(KEY_LOSTFILM_BASE_URL) }
+    suspend fun resetLostFilmBaseUrl(): Result<Unit> = prefs.update {
+        this[KEY_LOSTFILM_AUTOMATIC_MIRROR] = automaticMirror()
+        remove(KEY_LOSTFILM_BASE_URL)
+    }
 
     fun readHomeSelectedFeedMode(): HomeFeedMode = HomeFeedMode.fromStorageValue(
         (prefs.peekSnapshot() ?: emptyPreferences())[KEY_HOME_SELECTED_FEED_MODE],
@@ -287,6 +327,23 @@ class PlaybackPreferencesStore internal constructor(
 
     suspend fun writeHomeFavoriteSeriesEnabled(value: Boolean): Result<Unit> =
         prefs.update { this[KEY_HOME_FAVORITE_SERIES_ENABLED] = value }
+
+    fun readLatestFavoriteEpisodesOnly(): Boolean =
+        prefs.peekSnapshot()?.get(KEY_LATEST_FAVORITE_EPISODES_ONLY) ?: false
+
+    suspend fun writeLatestFavoriteEpisodesOnly(value: Boolean): Result<Unit> =
+        prefs.update { this[KEY_LATEST_FAVORITE_EPISODES_ONLY] = value }
+
+    fun readContinueFilter(): ContinueFilter = readEnum(KEY_CONTINUE_FILTER, ContinueFilter.All)
+
+    fun readContinueAllEpisodes(): Boolean =
+        prefs.peekSnapshot()?.get(KEY_CONTINUE_ALL_EPISODES) ?: false
+
+    suspend fun writeContinueOptions(filter: ContinueFilter, allEpisodes: Boolean): Result<Unit> =
+        prefs.update {
+            this[KEY_CONTINUE_FILTER] = filter.name
+            this[KEY_CONTINUE_ALL_EPISODES] = allEpisodes
+        }
 
     fun readReleaseFilter(mode: HomeFeedMode): ReleaseWatchFilter = readEnum(
         stringPreferencesKey("release_filter_${mode.storageValue}"),
@@ -336,6 +393,10 @@ class PlaybackPreferencesStore internal constructor(
     private companion object {
         const val DEFAULT_PREFS_NAME = "lostfilm_playback_prefs"
         val KEY_APP_THEME = stringPreferencesKey("app_theme")
+        val KEY_LATEST_FAVORITE_EPISODES_ONLY =
+            booleanPreferencesKey("home_latest_favorite_episodes_only")
+        val KEY_CONTINUE_FILTER = stringPreferencesKey("home_continue_filter")
+        val KEY_CONTINUE_ALL_EPISODES = booleanPreferencesKey("home_continue_all_episodes")
         val KEY_SERIES_STATUS = stringPreferencesKey("series_status")
         val KEY_HISTORY_FILTER = stringPreferencesKey("history_filter")
         val KEY_SCHEDULE_FAVORITES_ONLY = booleanPreferencesKey("schedule_favorites_only")
@@ -349,7 +410,11 @@ class PlaybackPreferencesStore internal constructor(
         val KEY_HOME_FAVORITES_RAIL_ENABLED = booleanPreferencesKey("home_favorites_rail_enabled")
         val KEY_HOME_MOVIES_ENABLED = booleanPreferencesKey("home_movies_enabled")
         val KEY_HOME_SERIES_ENABLED = booleanPreferencesKey("home_series_enabled")
+        val KEY_HOME_SCHEDULE_ENABLED = booleanPreferencesKey("home_schedule_enabled")
+        val KEY_HOME_HISTORY_ENABLED = booleanPreferencesKey("home_history_enabled")
+        val KEY_HOME_FILTERS_ENABLED = booleanPreferencesKey("home_filters_enabled")
         val KEY_HOME_MENU_LABELS_ENABLED = booleanPreferencesKey("home_menu_labels_enabled")
+        val KEY_HOME_MENU_AUTO_HIDE_ENABLED = booleanPreferencesKey("home_menu_auto_hide_enabled")
         val KEY_HOME_SELECTED_FEED_MODE = stringPreferencesKey("home_selected_feed_mode")
         val KEY_POSITION = booleanPreferencesKey("remember_position")
         val KEY_AUTO_NEXT = booleanPreferencesKey("vimu_auto_next")

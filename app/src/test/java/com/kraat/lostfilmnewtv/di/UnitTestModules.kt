@@ -70,6 +70,9 @@ object UnitTestNetworkModule {
 }
 
 internal class UnitTestFakeRepository : RepositoryFake() {
+    override val sessionChanges = MutableStateFlow(0L)
+    override val sessionRevision: Long get() = sessionChanges.value
+
     var pageState: PageState = PageState.Content(
         pageNumber = 1,
         items = emptyList(),
@@ -122,6 +125,7 @@ internal class UnitTestFakeRepository : RepositoryFake() {
     override fun observeFavoriteReleases(
         pageNumber: Int,
         filter: ReleaseWatchFilter,
+        latestOnly: Boolean,
     ): Flow<FavoriteReleasesResult> = flowOf(favoriteReleasesResult)
     override suspend fun invalidateCache() {}
 }

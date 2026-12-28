@@ -13,16 +13,25 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
@@ -34,10 +43,13 @@ import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import coil3.size.Scale
 import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.data.model.ReleaseKind
 import com.kraat.lostfilmnewtv.data.model.ReleaseSummary
 import com.kraat.lostfilmnewtv.data.model.SeriesStatus
+import com.kraat.lostfilmnewtv.data.network.IS_BACKDROP
+import com.kraat.lostfilmnewtv.ui.components.LocalLostFilmBaseUrl
 import com.kraat.lostfilmnewtv.ui.components.resolveArtworkForDisplay
 import com.kraat.lostfilmnewtv.ui.theme.HomeAccentGold
 import com.kraat.lostfilmnewtv.ui.theme.HomePanelBorder
@@ -47,6 +59,7 @@ import com.kraat.lostfilmnewtv.ui.theme.LocalLostFilmColors
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmShapes
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmTypography
 import com.kraat.lostfilmnewtv.ui.theme.TextPrimary
+import kotlinx.coroutines.delay
 
 internal val ReleaseHeroHeight = 212.dp
 
@@ -263,35 +276,31 @@ private fun Int.formatFavoriteSeriesCount(): String = androidx.compose.ui.res.pl
     this,
 )
 
-@Composable
-internal fun HomeBackdrop(backdropPath: String?, expandedMenu: Boolean) {
-    val scrim = LocalLostFilmColors.current.scrim
-    val context = LocalContext.current
-    val backdropUrl = resolveArtworkForDisplay(backdropPath)
+private const val BACKDROP_SETTLE_MS = 180L
+private const val BACKDROP_HOLD_MS = 800L
+private const val BACKDROP_FADE_MS = 200
 
-    if (backdropUrl != null) {
-        val request = remember(context, backdropUrl) {
-            ImageRequest.Builder(context)
-                .data(backdropUrl)
-                .size(1280, 720)
-                .crossfade(400)
-                .build()
-        }
-        AsyncImage(
-            model = request,
-            transform = { state ->
-                if (state is AsyncImagePainter.State.Success &&
-                    !isWideBackdrop(state.result.image.width, state.result.image.height)
-                ) {
-                    AsyncImagePainter.State.Empty
-                } else {
-                    state
-                }
-            },
+@Composable
+internal fun HomeBackdrop(
+    backdropPath: String?,
+    expandedMenu: Boolean,
+    selectionKey: String? = null,
+    awaitingPreview: Boolean = false,
+) {
+    val colors = LocalLostFilmColors.current
+    if (colors.isAmoled) return
+    val scrim = colors.scrim
+    if (colors.usesVelvetBackdrop) {
+        androidx.compose.foundation.Image(
+            painter = painterResource(R.drawable.red_velvet_backdrop),
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize().testTag("home-backdrop"),
         )
+    } else {
+        key(LocalLostFilmBaseUrl.current) {
+            DynamicBackdrop(selectionKey, resolveArtworkForDisplay(backdropPath), awaitingPreview)
+        }
     }
 
     Box(
@@ -331,3 +340,125 @@ internal fun HomeBackdrop(backdropPath: String?, expandedMenu: Boolean) {
 }
 
 internal fun isWideBackdrop(width: Int, height: Int): Boolean = height > 0 && width > height
+
+// Coil keeps its loading painter until the request finishes. Let it expire without restarting Coil.
+private class ReadyBackdrop(val url: String, painter: Painter) : Painter() {
+    private var source by mutableStateOf<Painter?>(painter)
+    override val intrinsicSize = painter.intrinsicSize
+
+    override fun DrawScope.onDraw() {
+        source?.let { with(it) { draw(size) } }
+    }
+
+    fun expire() {
+        source = null
+    }
+}
+
+@Composable
+private fun DynamicBackdrop(selectionKey: String?, url: String?, awaitingPreview: Boolean) {
+    var settled by remember { mutableStateOf(selectionKey) }
+    var activeUrl by remember { mutableStateOf<String?>(null) }
+    val backdrop = remember { mutableStateOf<ReadyBackdrop?>(null) }
+    var previous by backdrop
+    LaunchedEffect(selectionKey) {
+        if (settled != null && settled != selectionKey) delay(BACKDROP_SETTLE_MS)
+        settled = selectionKey
+    }
+    // One deadline covers both the preview and Coil, even when the URL arrives late.
+    val ready = previous
+    if (selectionKey != null && ready != null && ready.url != url) {
+        LaunchedEffect(selectionKey, ready) {
+            delay(BACKDROP_HOLD_MS)
+            if (previous === ready) {
+                ready.expire()
+                previous = null
+            }
+        }
+    }
+    val modifier = Modifier.fillMaxSize().testTag("home-backdrop")
+    val settling = shouldHoldBackdrop(settled, selectionKey, activeUrl, url)
+    if (!settling) SideEffect { activeUrl = url }
+    if (settling || url == null) {
+        if (settling || awaitingPreview) {
+            if (ready != null) {
+                androidx.compose.foundation.Image(
+                    ready,
+                    null,
+                    modifier,
+                    contentScale = ContentScale.Crop,
+                )
+            }
+        } else {
+            SideEffect { previous = null }
+        }
+        return
+    }
+    LoadBackdrop(url, modifier, backdrop)
+}
+
+private fun shouldHoldBackdrop(
+    settled: String?,
+    selectionKey: String?,
+    activeUrl: String?,
+    url: String?,
+) = settled != null && settled != selectionKey && activeUrl != url
+
+@Composable
+private fun LoadBackdrop(url: String, modifier: Modifier, backdrop: MutableState<ReadyBackdrop?>) {
+    var previous by backdrop
+    val ready = previous
+    val context = LocalContext.current
+    val request = remember(context, url) {
+        ImageRequest.Builder(context)
+            .data(url)
+            .size(1280, 720)
+            .scale(Scale.FIT)
+            .apply { extras.set(IS_BACKDROP, true) }
+            .crossfade(BACKDROP_FADE_MS)
+            .build()
+    }
+    key(url) {
+        // Re-entering the last completed URL after a cancelled focus change needs no request.
+        val initialUrl = remember { ready?.url }
+        if (initialUrl == url && ready != null) {
+            androidx.compose.foundation.Image(
+                ready,
+                null,
+                modifier,
+                contentScale = ContentScale.Crop,
+            )
+        } else {
+            AsyncImage(
+                model = request,
+                transform = { state ->
+                    when {
+                        state is AsyncImagePainter.State.Loading -> state.copy(painter = previous)
+                        state is AsyncImagePainter.State.Success &&
+                            !isWideBackdrop(state.result.image.width, state.result.image.height) ->
+                            AsyncImagePainter.State.Empty
+                        else -> state
+                    }
+                },
+                onState = { state ->
+                    when (state) {
+                        is AsyncImagePainter.State.Success ->
+                            previous =
+                                ReadyBackdrop(url, state.painter)
+                        is AsyncImagePainter.State.Loading -> Unit
+                        else -> previous = null
+                    }
+                },
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = if (initialUrl != null &&
+                    ready == null
+                ) {
+                    Modifier.fillMaxSize()
+                } else {
+                    modifier
+                },
+            )
+        }
+    }
+}

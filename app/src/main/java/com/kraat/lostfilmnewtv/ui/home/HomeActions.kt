@@ -7,7 +7,14 @@ import kotlinx.coroutines.flow.StateFlow
 /** Все колбэки главного экрана одним объектом (раньше — 20+ параметров HomeScreen). */
 class HomeActions(
     val onItemFocused: (String) -> Unit = {},
+    val onCardFocused: (String, Int) -> Unit = { url, _ -> onItemFocused(url) },
+    val readContinueFilter: () -> ContinueFilter = { ContinueFilter.All },
+    val readContinueAllEpisodes: () -> Boolean = { false },
+    val onContinueOptionsSelected: (ContinueFilter, Boolean) -> Unit = { _, _ -> },
+    val onContinuingChanged: (Boolean) -> Unit = {},
     val onModeSelected: (HomeFeedMode) -> Unit = {},
+    val onRailModeSelected: (HomeFeedMode) -> Unit = onModeSelected,
+    val cancelRailSelection: () -> Unit = {},
     val onOpenDetails: (String) -> Unit = {},
     val onOpenSeriesOverview: (String) -> Unit = onOpenDetails,
     val onSeriesFocus: (String?) -> Unit = {},
@@ -27,6 +34,15 @@ class HomeActions(
     val onNavItemLongClick: (NavItem) -> Unit = {},
     val onCatalogSortSelected: (CatalogSort) -> Unit = {},
     val onReleaseFilterSelected: (ReleaseWatchFilter) -> Unit = {},
+    val onModeSortSelected: (
+        HomeFeedMode,
+        CatalogSort,
+    ) -> Unit = { _, sort -> onCatalogSortSelected(sort) },
+    val onModeFilterSelected: (HomeFeedMode, ReleaseWatchFilter) -> Unit = { _, filter ->
+        onReleaseFilterSelected(filter)
+    },
+    val onToggleFavoriteEpisodes: () -> Unit = {},
+    val onLatestFavoriteEpisodesSelected: (Boolean) -> Unit = { onToggleFavoriteEpisodes() },
     val onFavoriteSeriesSelected: (Boolean) -> Unit = {},
     val onSeriesStatusSelected: (com.kraat.lostfilmnewtv.data.model.SeriesStatus) -> Unit = {},
     val loadReleasePreview: suspend (String) -> HomeReleasePreview = { HomeReleasePreview() },

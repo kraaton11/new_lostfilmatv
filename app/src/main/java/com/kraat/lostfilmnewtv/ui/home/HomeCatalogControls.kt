@@ -45,6 +45,7 @@ import com.kraat.lostfilmnewtv.ui.components.TvColorKeyLabel
 import com.kraat.lostfilmnewtv.ui.components.TvMenuTitle
 import com.kraat.lostfilmnewtv.ui.theme.HomeAccentGold
 import com.kraat.lostfilmnewtv.ui.theme.HomeTextSecondary
+import com.kraat.lostfilmnewtv.ui.theme.LocalLostFilmColors
 import com.kraat.lostfilmnewtv.ui.theme.OptionSpacing
 import com.kraat.lostfilmnewtv.ui.theme.TextPrimary
 
@@ -233,6 +234,7 @@ internal fun ReleaseWatchFilterLegend(
                 option.key,
                 selected =
                 option.filter == selectedFilter,
+                fillSelection = LocalLostFilmColors.current.isAmoled,
                 modifier = (
                     colorFocusRequesters[option.key]?.let { Modifier.focusRequester(it) }
                         ?: Modifier

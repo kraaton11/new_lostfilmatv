@@ -374,10 +374,10 @@ class SettingsScreenFocusTest {
             android.view.KeyEvent.KEYCODE_BACK,
         )
         picker.assertIsFocused().performKeyInput { pressKey(Key.DirectionDown) }
-        val favorites = composeRule.onNodeWithTag("settings-home-favorites-toggle")
-        favorites.assertIsFocused().performKeyInput { pressKey(Key.DirectionLeft) }
+        val tabs = composeRule.onNodeWithTag("settings-home-tabs")
+        tabs.assertIsFocused().performKeyInput { pressKey(Key.DirectionLeft) }
         rail.assertIsFocused().performKeyInput { pressKey(Key.DirectionRight) }
-        favorites.assertIsFocused()
+        tabs.assertIsFocused()
     }
 
     @Test
@@ -388,7 +388,7 @@ class SettingsScreenFocusTest {
         rail.performKeyInput { pressKey(Key.DirectionRight) }
         composeRule.onNodeWithTag("settings-account-auth-action").assertIsFocused()
             .performKeyInput { pressKey(Key.DirectionDown) }
-        composeRule.onNodeWithTag("settings-lostfilm-mirror-www.lostfilm.today").assertIsFocused()
+        composeRule.onNodeWithTag("settings-mirror-picker").assertIsFocused()
             .performKeyInput { pressKey(Key.DirectionUp) }
 
         val account = composeRule.onNodeWithTag("settings-account-auth-action")

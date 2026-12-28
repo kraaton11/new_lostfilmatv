@@ -3,6 +3,7 @@ package com.kraat.lostfilmnewtv.ui.home
 import com.kraat.lostfilmnewtv.playback.PlaybackPreferencesStore
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,11 +35,13 @@ internal class HomeLifecycleCoordinator(
     private val isAllNewLoading: () -> Boolean,
     private val refreshFavoritesIfSessionChanged: () -> Unit,
     private val restartFavorites: ((HomeUiState) -> HomeUiState) -> Unit,
+    private val awaitRailSelection: suspend () -> Unit,
     private val loadFirstPage: () -> Unit,
     private val loadCatalogForMode: (HomeFeedMode) -> Unit,
     private val loadFavorites: () -> Unit,
     private val cancelCatalog: (HomeFeedMode) -> Unit,
 ) {
+    private val deferredModes = mutableSetOf<HomeFeedMode>()
     private val pendingModes = mutableSetOf<HomeFeedMode>()
 
     internal fun onStart(initialSelectedMode: HomeFeedMode) {
@@ -60,34 +63,82 @@ internal class HomeLifecycleCoordinator(
         scope.launch(mainDispatcher) {
             delay(INITIAL_PRELOAD_DELAY_MS)
             for (mode in state.availableModes) {
+                awaitRailSelection()
                 if (loadPendingMode(mode)) delay(PRELOAD_INTERVAL_MS)
             }
         }
     }
 
-    internal fun loadPendingMode(mode: HomeFeedMode): Boolean {
-        if (!pendingModes.remove(mode)) return false
-        when (mode) {
-            HomeFeedMode.AllNew -> {
-                loadFirstPage()
-            }
-            HomeFeedMode.Favorites -> loadFavorites()
-            HomeFeedMode.Movies, HomeFeedMode.Series -> loadCatalogForMode(mode)
+    internal fun deferPendingNewFeed() {
+        if (!isStarted() || HomeFeedMode.AllNew in pendingModes) {
+            deferUntilOpen(HomeFeedMode.AllNew)
         }
-        return true
+    }
+
+    internal fun deferUntilOpen(mode: HomeFeedMode) {
+        deferredModes.add(mode)
+        pendingModes.add(mode)
+    }
+
+    internal fun isDeferred(mode: HomeFeedMode) = mode in deferredModes
+
+    internal fun markRequested(mode: HomeFeedMode) {
+        pendingModes.remove(mode)
+    }
+
+    internal fun loadPendingMode(mode: HomeFeedMode): Boolean {
+        if (isDeferred(mode) && uiState.value.activeMode != mode) return false
+        deferredModes.remove(mode)
+        val pending = pendingModes.remove(mode)
+        if (pending) {
+            when (mode) {
+                HomeFeedMode.AllNew -> loadFirstPage()
+                HomeFeedMode.Favorites -> loadFavorites()
+                HomeFeedMode.Movies, HomeFeedMode.Series -> loadCatalogForMode(mode)
+            }
+        }
+        return pending
     }
 
     @Suppress("ReturnCount")
     internal fun onResume() {
         if (!isStarted()) return
-        val showFavoriteSeries = preferencesStore.readHomeFavoriteSeriesEnabled()
-        if (uiState.value.showFavoriteSeries != showFavoriteSeries) {
-            restartFavorites { it.copy(showFavoriteSeries = showFavoriteSeries) }
+        // При быстром выходе из настроек запись может ещё стоять в очереди.
+        scope.launch(mainDispatcher, start = CoroutineStart.UNDISPATCHED) {
+            preferencesStore.withSettingsLock {
+                // События экрана настроек могут быть пропущены при закрытии диалога.
+                // Запись выполняет только SettingsViewModel, здесь сверяем итоговый выбор.
+                onHomeModeVisibilityChanged(
+                    HomeFeedMode.Favorites,
+                    preferencesStore.readHomeFavoritesRailEnabled(),
+                )
+                onHomeModeVisibilityChanged(
+                    HomeFeedMode.Movies,
+                    preferencesStore.readHomeMoviesEnabled(),
+                )
+                onHomeModeVisibilityChanged(
+                    HomeFeedMode.Series,
+                    preferencesStore.readHomeSeriesEnabled(),
+                )
+                val autoHide = preferencesStore.readHomeMenuAutoHideEnabled()
+                uiState.update {
+                    it.copy(
+                        isHomeMenuAutoHideEnabled = autoHide,
+                        isHomeScheduleEnabled = preferencesStore.readHomeScheduleEnabled(),
+                        isHomeHistoryEnabled = preferencesStore.readHomeHistoryEnabled(),
+                        isHomeFiltersEnabled = preferencesStore.readHomeFiltersEnabled(),
+                    )
+                }
+                val showFavoriteSeries = preferencesStore.readHomeFavoriteSeriesEnabled()
+                if (uiState.value.showFavoriteSeries != showFavoriteSeries) {
+                    restartFavorites { it.copy(showFavoriteSeries = showFavoriteSeries) }
+                }
+            }
         }
         val now = clock()
         val state = uiState.value
         if (HomeFeedMode.AllNew in pendingModes || isAllNewLoading()) return
-        if (now - lastAllNewRefreshAt() < HOME_RESUME_REFRESH_INTERVAL_MS) return
+        if (now - lastAllNewRefreshAt() in 0 until HOME_RESUME_REFRESH_INTERVAL_MS) return
         loadFirstPage()
     }
 
@@ -96,20 +147,7 @@ internal class HomeLifecycleCoordinator(
         if (mode == HomeFeedMode.AllNew) return
         if (uiState.value.modeData(mode).isVisible == isVisible) return
 
-        when (mode) {
-            HomeFeedMode.Favorites -> scope.launch(ioDispatcher) {
-                preferencesStore.writeHomeFavoritesRailEnabled(isVisible)
-            }
-            HomeFeedMode.Movies -> scope.launch(ioDispatcher) {
-                preferencesStore.writeHomeMoviesEnabled(isVisible)
-            }
-            HomeFeedMode.Series -> scope.launch(ioDispatcher) {
-                preferencesStore.writeHomeSeriesEnabled(isVisible)
-            }
-            HomeFeedMode.AllNew -> Unit
-        }
-
-        pendingModes.remove(mode)
+        if (!isDeferred(mode)) pendingModes.remove(mode)
         cancelCatalog(mode)
         val shouldPersistFallback = uiState.value.selectedMode == mode && !isVisible
         uiState.update { state ->
@@ -136,7 +174,7 @@ internal class HomeLifecycleCoordinator(
                 preferencesStore.writeHomeSelectedFeedMode(HomeFeedMode.AllNew)
             }
         }
-        if (isStarted() && isVisible) {
+        if (isStarted() && isVisible && !isDeferred(mode)) {
             when (mode) {
                 HomeFeedMode.Favorites -> loadFavorites()
                 HomeFeedMode.Movies, HomeFeedMode.Series -> loadCatalogForMode(mode)

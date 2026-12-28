@@ -31,6 +31,7 @@ import kotlinx.coroutines.flow.update
 internal data class EpisodeLoading(
     val episode: SeriesGuideEpisode,
     val quality: String? = null,
+    val posterUrl: String? = null,
     val connecting: Boolean = false,
     val percent: Int? = null,
     val stats: StreamProgress.Stats? = null,
@@ -131,6 +132,7 @@ internal class PlaylistOverlay(
                                     item.episodeNumber,
                                     item.episodeTitleRu,
                                     state.quality,
+                                    state.posterUrl,
                                 ),
                                 state.stats,
                                 state.percent,

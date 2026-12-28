@@ -30,6 +30,25 @@ class LostFilmSeriesCatalogParserTest {
     }
 
     @Test
+    fun onlyFavoritesReadPositiveSeasonNumbersFromCatalog() {
+        val json = """
+            {"data":[
+                {"title":"А","link":"/series/A","status_season":"2"},
+                {"title":"Б","link":"/series/B","status_season":3},
+                {"title":"В","link":"/series/C","status_season":"0"},
+                {"title":"Г","link":"/series/D","status_season":{}},
+                {"title":"Д","link":"/series/E"}
+            ]}
+        """.trimIndent()
+        val parser = LostFilmSeriesCatalogParser { BASE_URL }
+        val favorites = parser.parseSearchJson(json, 1, favoritesOnly = true)
+
+        assertEquals(listOf(2, 3, null, null, null), favorites.map { it.seasonNumber })
+        assertNull(favorites.first().episodeNumber)
+        assertNull(parser.parseSearchJson(json, 1).first().seasonNumber)
+    }
+
+    @Test
     fun parsesSeriesCatalogSearchJsonRows() {
         val json = """
             {

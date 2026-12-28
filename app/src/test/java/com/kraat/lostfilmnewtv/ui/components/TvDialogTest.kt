@@ -1,14 +1,18 @@
 package com.kraat.lostfilmnewtv.ui.components
 
 import android.view.View
+import androidx.activity.ComponentActivity
 import androidx.activity.ComponentDialog
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import com.kraat.lostfilmnewtv.hideTvSystemBars
 import com.kraat.lostfilmnewtv.ui.details.DetailsOverflowActionsPanel
 import com.kraat.lostfilmnewtv.ui.details.DetailsStageActionType
 import com.kraat.lostfilmnewtv.ui.details.DetailsStageActionUiModel
@@ -40,10 +44,11 @@ import org.robolectric.shadows.ShadowDialog
 @Config(qualifiers = "ru-w853dp-h480dp-land-hdpi")
 class TvDialogTest {
     @get:Rule
-    val compose = createComposeRule()
+    val compose = createAndroidComposeRule<ComponentActivity>()
 
     @Test
-    fun themePickerHidesBars() {
+    fun themePickerKeepsActivityFullscreenAndClosesOnBack() {
+        compose.runOnUiThread { compose.activity.window.hideTvSystemBars() }
         compose.setContent {
             LostFilmTheme {
                 SettingsScreen(
@@ -59,8 +64,15 @@ class TvDialogTest {
             }
         }
         compose.onNodeWithTag("settings-theme-picker").performClick()
-        compose.onNodeWithTag("settings-theme-dialog").assertIsDisplayed()
-        checkWindowAndDismiss()
+        val picker = compose.onNodeWithTag("settings-theme-dialog")
+        picker.assertIsDisplayed()
+        compose.onAllNodes(isDialog()).assertCountEquals(0)
+        compose.runOnIdle {
+            assertBarsHidden(compose.activity.window.decorView)
+            compose.activity.onBackPressedDispatcher.onBackPressed()
+        }
+        picker.assertDoesNotExist()
+        compose.runOnIdle { assertBarsHidden(compose.activity.window.decorView) }
     }
 
     @Test
@@ -100,7 +112,7 @@ class TvDialogTest {
 
     @Test
     fun playbackLoadingHidesBarsAndCancelsOnBack() {
-        show { PlaybackLoadingDialog(null, null, null, null, false, it) }
+        show { PlaybackLoadingDialog(null, null, null, null, false, onCancel = it) }
         checkWindowAndDismiss()
     }
 
@@ -127,17 +139,20 @@ class TvDialogTest {
         }
     }
 
-    @Suppress("DEPRECATION")
     private fun checkWindowAndDismiss() {
         val dialog = compose.runOnIdle { ShadowDialog.getLatestDialog() as ComponentDialog }
         compose.runOnIdle {
             assertTrue(dialog.isShowing)
-            val decor = checkNotNull(dialog.window).decorView
-            val flags = View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
-                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-            assertEquals(flags, decor.systemUiVisibility and flags)
+            assertBarsHidden(checkNotNull(dialog.window).decorView)
             dialog.onBackPressedDispatcher.onBackPressed()
         }
         compose.runOnIdle { assertFalse(dialog.isShowing) }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun assertBarsHidden(decor: View) {
+        val flags = View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+        assertEquals(flags, decor.systemUiVisibility and flags)
     }
 }

@@ -110,6 +110,21 @@ class DetailsViewModel @Inject constructor(
     fun onStart() {
         if (started) return
         started = true
+        viewModelScope.launch {
+            favoritesRepository.favoriteChanges.collect { changes ->
+                _uiState.update { state ->
+                    val details = state.details ?: return@update state
+                    val updated = changes.applyTo(details)
+                    if (updated ===
+                        details
+                    ) {
+                        state
+                    } else {
+                        state.copy(details = updated).withFavoritePresentation()
+                    }
+                }
+            }
+        }
         viewModelScope.launch(ioDispatcher) {
             authRepository.observeAuthState().collect { state ->
                 onAuthenticationChanged(state.isAuthenticated)
@@ -363,6 +378,7 @@ class DetailsViewModel @Inject constructor(
                         details = state.details?.copy(isFavorite = targetFavorite),
                         isFavoriteMutationInFlight = false,
                         favoriteStatusMessageRes = null,
+                        favoriteContentVersion = state.favoriteContentVersion + 1,
                     ).withFavoritePresentation()
                 }
                 is FavoriteMutationResult.RequiresLogin -> {
@@ -442,7 +458,8 @@ class DetailsViewModel @Inject constructor(
                     startedAt.logStage("feed")
                 }
             }
-            val preview = repository.loadDetailsPreview(detailsUrl)
+            val mutationsBeforePreview = watchedMutationCount
+            val preview = repository.openDetailsPreview(detailsUrl)
             if (loadRequestToken != requestToken) return@launch
             startedAt.logStage("preview")
             when (val result = preview) {
@@ -451,7 +468,9 @@ class DetailsViewModel @Inject constructor(
                         DetailsUiState(
                             isAuthenticated = it.isAuthenticated,
                             isAuthPending = it.isAuthPending,
-                            details = result.details,
+                            details = favoritesRepository.favoriteChanges.value.applyTo(
+                                result.details,
+                            ),
                             isPlaybackLoading = result.details.torrentLinks.isEmpty(),
                             isLoading = result.isStale,
                             showStaleBanner = result.isStale,
@@ -464,11 +483,15 @@ class DetailsViewModel @Inject constructor(
                         null
                     }
                     if (loadRequestToken != requestToken) return@launch
-                    val details = refreshed ?: result.details
+                    val opening = refreshed ?: result
+                    val details = opening.details
                     refreshWatchedState(
                         requestToken = requestToken,
                         detailsUrl = details.detailsUrl,
                         playEpisodeId = details.playEpisodeId,
+                        watchedOnOpen = opening.watchedOnOpen.takeIf {
+                            watchedMutationCount == mutationsBeforePreview
+                        },
                     )
                     launch {
                         refreshPlayback(details, requestToken)
@@ -513,22 +536,23 @@ class DetailsViewModel @Inject constructor(
     private suspend fun refreshStalePreview(
         detailsUrl: String,
         requestToken: Int,
-    ): ReleaseDetails? {
-        val refreshed = repository.refreshStaleDetails(detailsUrl)
+    ): DetailsResult.Success? {
+        val result = repository.refreshOpenDetails(detailsUrl)
+        val refreshed = result?.details
         if (loadRequestToken != requestToken) return null
         _uiState.update { state ->
             if (refreshed == null) {
                 state.copy(isLoading = false)
             } else {
                 state.copy(
-                    details = refreshed,
+                    details = favoritesRepository.favoriteChanges.value.applyTo(refreshed),
                     isLoading = false,
                     isPlaybackLoading = refreshed.torrentLinks.isEmpty(),
                     showStaleBanner = false,
                 ).withFavoritePresentation().withWatchedPresentation()
             }
         }
-        return refreshed
+        return result
     }
 
     private suspend fun loadMovieMetadata(
@@ -577,12 +601,14 @@ class DetailsViewModel @Inject constructor(
     }
 
     private suspend fun refreshMetadata(details: ReleaseDetails, requestToken: Int) {
-        val metadata = repository.refreshDetailsMetadata(details)
+        val result = repository.refreshDetailsMetadata(details)
         if (requestToken != loadRequestToken) return
         _uiState.update { state ->
+            val metadata = favoritesRepository.favoriteChanges.value.applyTo(result)
             state.copy(
                 details = state.details?.copy(
                     seriesStatusRu = metadata.seriesStatusRu,
+                    favoriteRevision = metadata.favoriteRevision,
                     favoriteTargetId = metadata.favoriteTargetId,
                     favoriteTargetKind = metadata.favoriteTargetKind,
                     isFavorite = if (state.details.isFavorite == details.isFavorite) {
@@ -614,6 +640,7 @@ class DetailsViewModel @Inject constructor(
         requestToken: Int,
         detailsUrl: String,
         playEpisodeId: String?,
+        watchedOnOpen: Boolean? = null,
     ) {
         if (!_uiState.value.isAuthenticated || playEpisodeId == null) {
             _uiState.update { it.copy(isWatchedStateLoading = false).withWatchedPresentation() }
@@ -625,7 +652,7 @@ class DetailsViewModel @Inject constructor(
         val mutationCountAtStart = watchedMutationCount
         watchedStateJob = viewModelScope.launch(ioDispatcher) {
             val startedAt = TimeSource.Monotonic.markNow()
-            val watchedState = repository.loadWatchedState(detailsUrl)
+            val watchedState = watchedOnOpen ?: repository.loadWatchedState(detailsUrl)
             startedAt.logStage("watched")
             if (loadRequestToken != requestToken) return@launch
             if (watchedMutationCount != mutationCountAtStart) return@launch
@@ -637,84 +664,43 @@ class DetailsViewModel @Inject constructor(
             }
         }
     }
+}
 
-    private fun DetailsUiState.withFavoritePresentation(): DetailsUiState {
-        val currentDetails =
-            details ?: return copy(favoriteActionLabelRes = 0, isFavoriteActionEnabled = false)
-        if (isFavoriteMutationInFlight) {
-            return copy(
-                favoriteActionLabelRes = R.string.details_saving,
-                isFavoriteActionEnabled = false,
-            )
-        }
-        if (!isAuthenticated) {
-            return copy(
-                favoriteActionLabelRes = R.string.details_sign_in_required_short,
-                isFavoriteActionEnabled = false,
-            )
-        }
-        if (currentDetails.favoriteTargetId == null) {
-            return copy(
-                favoriteActionLabelRes = R.string.details_favorites_unavailable,
-                isFavoriteActionEnabled = false,
-            )
-        }
-        return when (currentDetails.isFavorite) {
-            true -> copy(
-                favoriteActionLabelRes = R.string.details_remove_from_favorites,
-                isFavoriteActionEnabled = true,
-            )
-            false -> copy(
-                favoriteActionLabelRes = R.string.details_add_to_favorites,
-                isFavoriteActionEnabled = true,
-            )
-            null -> copy(
-                favoriteActionLabelRes = R.string.details_favorites_unavailable,
-                isFavoriteActionEnabled = false,
-            )
-        }
+private fun DetailsUiState.withFavoritePresentation(): DetailsUiState {
+    val disabledLabel = when {
+        details == null -> 0
+        isFavoriteMutationInFlight -> R.string.details_saving
+        !isAuthenticated -> R.string.details_sign_in_required_short
+        details.favoriteTargetId == null || details.isFavorite == null ->
+            R.string.details_favorites_unavailable
+        else -> null
     }
+    return copy(
+        favoriteActionLabelRes = disabledLabel ?: if (details?.isFavorite == true) {
+            R.string.details_remove_from_favorites
+        } else {
+            R.string.details_add_to_favorites
+        },
+        isFavoriteActionEnabled = disabledLabel == null,
+    )
+}
 
-    private fun DetailsUiState.withWatchedPresentation(): DetailsUiState {
-        val currentDetails =
-            details ?: return copy(watchedActionLabelRes = 0, isWatchedActionEnabled = false)
-        if (!isAuthenticated) {
-            return copy(
-                watchedActionLabelRes = R.string.details_sign_in_required_short,
-                isWatchedActionEnabled = false,
-            )
-        }
-        if (currentDetails.playEpisodeId == null) {
-            return copy(
-                watchedActionLabelRes = R.string.details_watched_status_unavailable,
-                isWatchedActionEnabled = false,
-            )
-        }
-        if (isWatchedMutationInFlight) {
-            return copy(
-                watchedActionLabelRes = R.string.details_saving,
-                isWatchedActionEnabled = false,
-            )
-        }
-        if (isWatchedStateLoading) {
-            return copy(
-                watchedActionLabelRes = R.string.details_checking_status,
-                isWatchedActionEnabled = false,
-            )
-        }
-        return when (isWatched) {
-            true -> copy(
-                watchedActionLabelRes = R.string.details_watched_done,
-                isWatchedActionEnabled = true,
-            )
-            false -> copy(
-                watchedActionLabelRes = R.string.details_not_watched_label,
-                isWatchedActionEnabled = true,
-            )
-            null -> copy(
-                watchedActionLabelRes = R.string.details_watched_status_unavailable,
-                isWatchedActionEnabled = false,
-            )
-        }
+private fun DetailsUiState.withWatchedPresentation(): DetailsUiState {
+    val disabledLabel = when {
+        details == null -> 0
+        !isAuthenticated -> R.string.details_sign_in_required_short
+        details.playEpisodeId == null -> R.string.details_watched_status_unavailable
+        isWatchedMutationInFlight -> R.string.details_saving
+        isWatchedStateLoading -> R.string.details_checking_status
+        isWatched == null -> R.string.details_watched_status_unavailable
+        else -> null
     }
+    return copy(
+        watchedActionLabelRes = disabledLabel ?: if (isWatched == true) {
+            R.string.details_watched_done
+        } else {
+            R.string.details_not_watched_label
+        },
+        isWatchedActionEnabled = disabledLabel == null,
+    )
 }

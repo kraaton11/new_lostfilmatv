@@ -353,6 +353,40 @@ class DetailsRouteTest {
     }
 
     @Test
+    fun serverFailureWaitsForExplicitRetryAndKeepsSelectedLink() {
+        val detailsUrl = "https://www.lostfilm.today/series/retry"
+        val urls = mutableListOf<String>()
+        composeRule.setContent {
+            DetailsRoute(
+                detailsUrl = detailsUrl,
+                viewModel = routeViewModel(
+                    detailsUrl,
+                    RouteFakeDetailsRepository.success(detailsUrl),
+                ),
+                actionHandler = succeedingActionHandler(),
+                linkBuilder = TorrServeLinkBuilder(),
+                openTorrServe = { _, url, _, _, _ ->
+                    urls += url
+                    if (urls.size == 1) {
+                        TorrServeOpenResult.Unavailable
+                    } else {
+                        TorrServeOpenResult.Success
+                    }
+                },
+            )
+        }
+        val tag = torrServeButtonTag(routeRowId(detailsUrl, 0))
+        composeRule.waitForNodeWithTag(tag)
+        composeRule.onNodeWithTag(tag).performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.mainClock.advanceTimeBy(5000)
+        composeRule.onNodeWithText("Повторить").assertIsFocused().performClick()
+        composeRule.waitForIdle()
+        assertEquals(2, urls.size)
+        assertEquals(urls.first(), urls.last())
+        composeRule.onNodeWithText("Повторить").assertDoesNotExist()
+    }
+
+    @Test
     fun route_maps_torrserve_errors_clears_message_and_ignores_stale_completion_after_reentry() {
         val detailsUrl = "https://www.lostfilm.today/series/errors"
         val staleCompletion = CompletableDeferred<TorrServeOpenResult>()
@@ -1028,6 +1062,7 @@ private class RouteFakeDetailsRepository(
     override fun observeFavoriteReleases(
         pageNumber: Int,
         filter: ReleaseWatchFilter,
+        latestOnly: Boolean,
     ): Flow<FavoriteReleasesResult> = flow {
         emit(FavoriteReleasesResult.Unavailable())
     }

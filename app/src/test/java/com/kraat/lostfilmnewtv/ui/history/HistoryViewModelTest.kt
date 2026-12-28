@@ -240,6 +240,7 @@ internal class FakeHistoryRepository(
     override fun observeFavoriteReleases(
         pageNumber: Int,
         filter: ReleaseWatchFilter,
+        latestOnly: Boolean,
     ): Flow<FavoriteReleasesResult> = error("Unexpected observeFavoriteReleases call")
 
     override suspend fun setFavorite(

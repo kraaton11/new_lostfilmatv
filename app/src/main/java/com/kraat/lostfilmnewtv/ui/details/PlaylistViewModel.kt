@@ -17,12 +17,12 @@ import com.kraat.lostfilmnewtv.data.repository.DetailsResult
 import com.kraat.lostfilmnewtv.data.repository.LostFilmRepository
 import com.kraat.lostfilmnewtv.data.repository.SeriesGuideResult
 import com.kraat.lostfilmnewtv.platform.torrserve.ServerEndpoint
-import com.kraat.lostfilmnewtv.platform.torrserve.StreamBufferException
 import com.kraat.lostfilmnewtv.platform.torrserve.StreamPreparation
 import com.kraat.lostfilmnewtv.platform.torrserve.StreamProgress
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeActionHandler
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeClient
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeLinkBuilder
+import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeOpenResult
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeTrace
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrentFile
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrentServerClient
@@ -30,6 +30,7 @@ import com.kraat.lostfilmnewtv.platform.torrserve.awaitLastPieces
 import com.kraat.lostfilmnewtv.platform.torrserve.keepPreload
 import com.kraat.lostfilmnewtv.platform.torrserve.observePlayback
 import com.kraat.lostfilmnewtv.platform.torrserve.preloadedStream
+import com.kraat.lostfilmnewtv.platform.torrserve.serverFailure
 import com.kraat.lostfilmnewtv.playback.MatrixStream
 import com.kraat.lostfilmnewtv.playback.PlaybackPreferencesStore
 import com.kraat.lostfilmnewtv.playback.PlaybackQualityPreference
@@ -144,7 +145,12 @@ internal class PlaylistSources @Inject constructor(
         loading?.begin(item)
         try {
             val source = nextSource(episode, quality) ?: return null
-            loading?.change(item) { it.copy(quality = source.label) }
+            loading?.change(item) {
+                it.copy(
+                    quality = source.label,
+                    posterUrl = episode.metadata.poster(source.details.posterUrl, mirror.get()),
+                )
+            }
             val progress: ((StreamProgress) -> Unit)? = loading?.let { tracker ->
                 { event -> tracker.change(item) { it.progress(event) } }
             }
@@ -329,12 +335,12 @@ internal class PlaylistViewModel @Inject constructor(
         player: Pair<Intent, Boolean>,
         onProgress: (StreamProgress) -> Unit,
         mark: suspend (String, String) -> Unit,
-    ): Boolean {
+    ): TorrServeOpenResult? {
         val trace = coroutineContext[TorrServeTrace]
         trace?.event("Playlist: resolving episodes")
         val items = repository.playlistEpisodes(request.selected, preferences)
         trace?.event("Playlist: episodes resolved, count=${items.size}")
-        val endpoint = matrix.endpointFor(preferences, items, player.second) ?: return false
+        val endpoint = matrix.endpointFor(preferences, items, player.second) ?: return null
         val session = PlaylistMedia(matrix, endpoint, preferences, request)
         media = session
         return startPlaylist(session, items, player.first, onProgress, mark)
@@ -346,7 +352,7 @@ internal class PlaylistViewModel @Inject constructor(
         intent: Intent,
         onProgress: (StreamProgress) -> Unit,
         mark: suspend (String, String) -> Unit,
-    ): Boolean {
+    ): TorrServeOpenResult {
         val trace = coroutineContext[TorrServeTrace]
         val endpoint = session.endpoint
         val request = session.request
@@ -354,19 +360,15 @@ internal class PlaylistViewModel @Inject constructor(
         val names =
             ArrayList(items.map { it.metadata.vimuTitle }.ifEmpty { listOf(selected.titleRu) })
         val hashes = ConcurrentHashMap<Int, String>()
+        val source = PlaylistSource(
+            selected,
+            request.url,
+            items.firstOrNull()?.metadata,
+            media = session.Item(0),
+        )
         val first = withContext(Dispatchers.IO) {
-            sources.prepare(
-                endpoint,
-                PlaylistSource(
-                    selected,
-                    request.url,
-                    items.firstOrNull()?.metadata,
-                    media = session.Item(0),
-                ),
-                onProgress,
-                { hashes[0] = it },
-            )
-        } ?: return false
+            sources.prepare(endpoint, source, onProgress, { hashes[0] = it })
+        } ?: return TorrServeOpenResult.PreparationError()
         items.forEachIndexed { index, item -> item.media = session.Item(index) }
         val loaded = ConcurrentHashMap<Int, ReleaseDetails>()
         loaded[0] = selected
@@ -393,21 +395,22 @@ internal class PlaylistViewModel @Inject constructor(
         intent.putExtra("forceresume", false)
         intent.putStringArrayListExtra("asusfilelist", local.urls)
         intent.putStringArrayListExtra("asusnamelist", names)
-        return true
+        return TorrServeOpenResult.Success
     }
 
+    // null means ordinary playback can still be tried. A server error ends this attempt.
     suspend fun open(
         request: PlaybackRequest,
         onProgress: (StreamProgress) -> Unit,
         mark: suspend (String, String) -> Unit,
         launch: (Intent) -> Unit,
-    ): Boolean {
-        val player = playerIntent(context) ?: return false
+    ): TorrServeOpenResult? {
+        val player = playerIntent(context) ?: return null
         val trace = coroutineContext[TorrServeTrace]
         trace?.event("ViMu: preparing")
         return try {
-            val ready = prepare(request, player, onProgress, mark)
-            if (ready) {
+            val result = prepare(request, player, onProgress, mark)
+            if (result == TorrServeOpenResult.Success) {
                 trace?.event("ViMu: playlist ready")
                 trace?.vimuLaunching(player.first.getIntExtra("startfrom", 0))
                 launch(player.first)
@@ -415,17 +418,24 @@ internal class PlaylistViewModel @Inject constructor(
                 media?.close()
                 media = null
             }
-            ready
+            result
         } catch (cancel: CancellationException) {
             close()
             throw cancel
-        } catch (error: StreamBufferException) {
+        } catch (error: IOException) {
+            val failure = if (media == null) null else error.serverFailure()
             close()
-            throw error
+            failure
         } catch (_: Exception) {
             trace?.event("ViMu: preparation or launch failed")
+            // Once a MatriX session starts, ordinary playback could add the same torrent again.
+            val failure = when {
+                media == null -> null
+                server != null -> TorrServeOpenResult.LaunchError
+                else -> TorrServeOpenResult.PreparationError()
+            }
             close()
-            false
+            failure
         }
     }
 

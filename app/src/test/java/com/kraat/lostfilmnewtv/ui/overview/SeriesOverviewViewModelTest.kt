@@ -172,6 +172,7 @@ private class FakeOverviewRepository(private val handler: suspend () -> SeriesOv
     override fun observeFavoriteReleases(
         pageNumber: Int,
         filter: com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter,
+        latestOnly: Boolean,
     ): kotlinx.coroutines.flow.Flow<com.kraat.lostfilmnewtv.data.model.FavoriteReleasesResult> =
         error("Unexpected observeFavoriteReleases call")
 

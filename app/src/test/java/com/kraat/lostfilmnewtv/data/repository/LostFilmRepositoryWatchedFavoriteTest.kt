@@ -1,12 +1,19 @@
 package com.kraat.lostfilmnewtv.data.repository
 
+import android.content.Context
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
 import com.kraat.lostfilmnewtv.data.db.FavoriteReleaseCacheEntity
 import com.kraat.lostfilmnewtv.data.db.FavoriteReleaseCacheMetadataEntity
+import com.kraat.lostfilmnewtv.data.db.LostFilmDatabase
 import com.kraat.lostfilmnewtv.data.model.FavoriteMutationResult
 import com.kraat.lostfilmnewtv.data.model.FavoriteToggleNetworkResult
 import com.kraat.lostfilmnewtv.data.parser.fixture
 import com.kraat.lostfilmnewtv.data.repository.FavoritesRepository
 import com.kraat.lostfilmnewtv.data.repository.FavoritesRepositoryImpl
+import java.io.IOException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -20,6 +27,217 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class LostFilmRepositoryWatchedFavoriteTest : LostFilmRepositoryTestBase() {
+    private val firstUrl = "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/"
+    private val secondUrl = firstUrl.replace("season_9", "season_8")
+
+    private suspend fun seedPair() {
+        seedDetails(firstUrl, NOW - 500)
+        val first = releaseDao.getReleaseDetails(firstUrl)!!.copy(
+            favoriteTargetKind = "SERIES",
+            favoriteTargetId = 915,
+            isFavorite = false,
+        )
+        releaseDao.upsertDetails(first)
+        releaseDao.upsertDetails(first.copy(detailsUrl = secondUrl, seasonNumber = 8))
+    }
+
+    @Test
+    fun favoriteAcrossSeasons() = checkEpisodes(2)
+
+    @Test
+    fun favoriteThirtyEpisodes() = checkEpisodes(30)
+
+    private fun checkEpisodes(size: Int) = runTest {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val sql = mutableListOf<String>()
+        fun reopen() {
+            database.close()
+            database =
+                Room.databaseBuilder(context, LostFilmDatabase::class.java, "favorite-$size.db")
+                    .allowMainThreadQueries()
+                    .setQueryCallback({ query, _ ->
+                        if ("release_details" in query || "favorite_release_cache" in query) {
+                            sql.add(query.trimStart().substringBefore(" "))
+                        }
+                    }, { it.run() })
+                    .build()
+            releaseDao = database.releaseDao()
+        }
+        reopen()
+        seedPair()
+        val row = releaseDao.getReleaseDetails(secondUrl)!!
+        val others = listOf(
+            row.copy(detailsUrl = "other", favoriteTargetId = 916),
+            row.copy(detailsUrl = "movie", kind = "MOVIE", favoriteTargetKind = "MOVIE"),
+            row.copy(detailsUrl = "missingId", favoriteTargetId = null),
+            row.copy(detailsUrl = "missingKind", favoriteTargetKind = null),
+        )
+        others.forEach { releaseDao.upsertDetails(it) }
+        var requests = 0
+        var favorite = false
+        fun repository() = createRepository(
+            pageHandler = { error("Unexpected page") },
+            detailsHandler = {
+                requests++
+                seriesFavoritePageHtml(favorite, true)
+            },
+            favoriteToggleHandler = { _, _, _ ->
+                requests++
+                favorite = !favorite
+                if (favorite) {
+                    FavoriteToggleNetworkResult.ToggledOn
+                } else {
+                    FavoriteToggleNetworkResult.ToggledOff
+                }
+            },
+            isAuthenticated = true,
+        )
+        var repo = repository()
+        suspend fun open(url: String) =
+            (repo.loadDetailsPreview(url) as DetailsResult.Success).details
+        assertEquals(false, open(firstUrl).isFavorite)
+        assertEquals(false, open(secondUrl).isFavorite)
+        for (i in 1..size - 2) releaseDao.upsertDetails(row.copy(detailsUrl = "extra$i"))
+        for (target in listOf(true, false)) {
+            requests = 0
+            sql.clear()
+            assertEquals(
+                FavoriteMutationResult.Updated,
+                favoritesRepository.setFavorite(firstUrl, target),
+            )
+            assertEquals(listOf("UPDATE", "DELETE", "DELETE"), sql)
+            assertEquals(2, requests)
+            assertEquals(target, open(secondUrl).isFavorite)
+            assertEquals(target, open(firstUrl).isFavorite)
+            reopen()
+            repo = repository()
+            assertEquals(target, open(secondUrl).isFavorite)
+            assertEquals(target, open(firstUrl).isFavorite)
+            assertEquals(2, requests)
+            assertEquals(row.copy(isFavorite = target), releaseDao.getReleaseDetails(secondUrl))
+            others.forEach { assertEquals(it, releaseDao.getReleaseDetails(it.detailsUrl)) }
+            for (i in 1..size - 2) {
+                assertEquals(
+                    target,
+                    releaseDao.getReleaseDetails("extra$i")!!.isFavorite,
+                )
+            }
+        }
+        database.close()
+        context.deleteDatabase("favorite-$size.db")
+    }
+
+    @Test
+    fun favoriteNoOpRepairsOtherEpisodes() = runTest {
+        seedPair()
+        seedStaleFavorite(firstUrl)
+        createRepository({ "" }, { seriesFavoritePageHtml(true, true) }, isAuthenticated = true)
+        assertEquals(FavoriteMutationResult.NoOp, favoritesRepository.setFavorite(firstUrl, true))
+        assertTrue(releaseDao.getFavoriteReleasesCache().isEmpty())
+        assertEquals(null, releaseDao.getFavoriteReleaseCacheMetadata())
+        assertEquals(true, releaseDao.getReleaseDetails(secondUrl)!!.isFavorite)
+    }
+
+    @Test
+    fun favoriteFailureDoesNotChangeCards() = runTest {
+        seedPair()
+        for (fail in listOf(true, false)) {
+            createRepository(
+                pageHandler = { "" },
+                detailsHandler = { seriesFavoritePageHtml(false, true) },
+                favoriteToggleHandler = { _, _, _ ->
+                    if (fail) throw IOException()
+                    FavoriteToggleNetworkResult.Unknown
+                },
+                isAuthenticated = true,
+            )
+            assertTrue(
+                favoritesRepository.setFavorite(firstUrl, true) is FavoriteMutationResult.Error,
+            )
+            assertEquals(false, releaseDao.getReleaseDetails(firstUrl)!!.isFavorite)
+            assertEquals(false, releaseDao.getReleaseDetails(secondUrl)!!.isFavorite)
+        }
+    }
+
+    @Test
+    fun favoriteAccountChangeBeforeToggle() = runTest {
+        seedPair()
+        createRepository(
+            pageHandler = { "" },
+            detailsHandler = {
+                favoritesRepository.changeSession {}
+                seriesFavoritePageHtml(false, true)
+            },
+            isAuthenticated = true,
+        )
+        assertEquals(
+            FavoriteMutationResult.RequiresLogin,
+            favoritesRepository.setFavorite(firstUrl, true),
+        )
+    }
+
+    @Test
+    fun favoriteLateToggleAfterAccountChange() = runTest {
+        seedPair()
+        createRepository(
+            pageHandler = { "" },
+            detailsHandler = { seriesFavoritePageHtml(false, true) },
+            favoriteToggleHandler = { _, _, _ ->
+                favoritesRepository.changeSession {}
+                FavoriteToggleNetworkResult.ToggledOn
+            },
+            isAuthenticated = true,
+        )
+        assertEquals(
+            FavoriteMutationResult.RequiresLogin,
+            favoritesRepository.setFavorite(firstUrl, true),
+        )
+        assertEquals(null, releaseDao.getReleaseDetails(secondUrl)!!.isFavorite)
+        assertEquals(null, releaseDao.getReleaseDetails(firstUrl)!!.isFavorite)
+    }
+
+    @Test
+    fun favoriteLateMetadataPreservesConfirmedState() = runTest {
+        seedPair()
+        val row = releaseDao.getReleaseDetails(secondUrl)!!
+        val metadataStarted = CompletableDeferred<Unit>()
+        val playbackStarted = CompletableDeferred<Unit>()
+        val resume = CompletableDeferred<Unit>()
+        val repo = createRepository(
+            pageHandler = { "" },
+            detailsHandler = {
+                if (metadataStarted.complete(Unit)) resume.await()
+                seriesFavoritePageHtml(false, true)
+            },
+            torrentHandler = {
+                playbackStarted.complete(Unit)
+                resume.await()
+                fixture("torrent-redirect.html")
+            },
+            torrentPageHandler = { fixture("torrent-options-page.html") },
+            favoriteToggleHandler = { _, _, _ -> FavoriteToggleNetworkResult.ToggledOn },
+            isAuthenticated = true,
+        )
+        val metadata = async { repo.refreshDetailsMetadata(row.toModel().copy(isFavorite = null)) }
+        val playback = async { repo.refreshPlayback(row.toModel()) }
+        metadataStarted.await()
+        playbackStarted.await()
+        assertEquals(
+            FavoriteMutationResult.Updated,
+            favoritesRepository.setFavorite(firstUrl, true),
+        )
+        releaseDao.updateDetailsOverview(secondUrl, "New description", "new", row.fetchedAt)
+        resume.complete(Unit)
+        assertEquals(true, metadata.await().isFavorite)
+        val refreshed = playback.await()
+        assertEquals(true, refreshed.isFavorite)
+        assertTrue(refreshed.torrentLinks.isNotEmpty())
+        val saved = releaseDao.getReleaseDetails(secondUrl)!!
+        assertEquals(true, saved.isFavorite)
+        assertEquals(refreshed.torrentLinks, saved.toModel().torrentLinks)
+        assertEquals("New description", saved.episodeOverviewRu)
+        assertEquals(row.fetchedAt, saved.fetchedAt)
+    }
 
     @Test
     fun markEpisodeWatched_updatesCachedSummaryWhenRemoteMarkSucceeds() = runTest {
@@ -358,13 +576,13 @@ class LostFilmRepositoryWatchedFavoriteTest : LostFilmRepositoryTestBase() {
     }
 
     @Test
-    fun setEpisodeWatched_invalidatesRoomFavoriteReleasesCache() = runTest {
+    fun setEpisodeWatched_updatesRoomFavoriteReleasesCache() = runTest {
         // Seed Room cache.
         val cachedFetchedAt = NOW - 1_000L
         releaseDao.replaceFavoriteReleasesCache(
             items = listOf(
                 FavoriteReleaseCacheEntity(
-                    detailsUrl = "https://www.lostfilm.today/series/alpha/season_1/episode_2/",
+                    detailsUrl = "https://www.lostfilm.today/series/9-1-1/season_9/episode_13/",
                     kind = "SERIES",
                     titleRu = "Alpha",
                     episodeTitleRu = null,
@@ -407,8 +625,9 @@ class LostFilmRepositoryWatchedFavoriteTest : LostFilmRepositoryTestBase() {
             targetWatched = true,
         )
 
-        // Room cache should have been cleared.
-        assertTrue(releaseDao.getFavoriteReleasesCache().isEmpty())
-        assertTrue(releaseDao.getFavoriteReleaseCacheMetadata() == null)
+        val row = releaseDao.getFavoriteReleasesCache().single()
+        assertTrue(row.isWatched)
+        assertEquals(cachedFetchedAt, row.fetchedAt)
+        assertEquals(cachedFetchedAt, releaseDao.getFavoriteReleaseCacheMetadata()!!.fetchedAt)
     }
 }

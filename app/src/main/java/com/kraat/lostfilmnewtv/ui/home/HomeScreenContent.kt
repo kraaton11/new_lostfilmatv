@@ -5,7 +5,6 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -33,6 +32,7 @@ import com.kraat.lostfilmnewtv.data.model.SeriesStatus
 import com.kraat.lostfilmnewtv.playback.playbackTime
 import com.kraat.lostfilmnewtv.ui.components.LocalViewing
 import com.kraat.lostfilmnewtv.ui.components.RemoteColorKey
+import com.kraat.lostfilmnewtv.ui.components.TvColorKeyLabel
 import com.kraat.lostfilmnewtv.ui.components.TvErrorPanel
 import com.kraat.lostfilmnewtv.ui.components.TvLoadError
 import com.kraat.lostfilmnewtv.ui.theme.HomeTextSecondary
@@ -41,7 +41,9 @@ import com.kraat.lostfilmnewtv.ui.theme.HomeTextSecondary
 // рейл не перехватывает Up/Down — их обрабатывает стандартная навигация фокуса Compose.
 @Suppress("CyclomaticComplexMethod")
 @Composable
-internal fun RowScope.HomeContentColumn(
+internal fun HomeContentColumn(
+    episodeCount: (String) -> Int,
+    continueControls: @Composable () -> Unit,
     state: HomeUiState,
     actions: HomeActions,
     activeModeData: HomeModeData,
@@ -58,7 +60,9 @@ internal fun RowScope.HomeContentColumn(
     seriesStatus: SeriesStatus,
     colorFocusRequesters: Map<RemoteColorKey, FocusRequester>,
     statusFocusRequester: FocusRequester,
+    onEndReached: () -> Unit,
     onEmptyOptions: () -> Unit,
+    continueFilter: ContinueFilter,
     filteredPagingError: String?,
     selection: HomeSelection,
     activeRailId: String,
@@ -73,10 +77,11 @@ internal fun RowScope.HomeContentColumn(
     onRetryContent: () -> Unit,
     loginActionRequester: FocusRequester,
     onSelectReleaseFilter: (ReleaseWatchFilter) -> Unit,
+    onToggleFavoriteEpisodes: () -> Unit,
     onSelectCatalogSort: (CatalogSort) -> Unit,
     onOpenSeriesStatuses: () -> Unit,
     onSwitchFavoritesView: () -> Unit,
-    onItemFocused: (String) -> Unit,
+    onItemFocused: (String, Int) -> Unit,
     onItemLongClick: (ReleaseSummary) -> Unit,
     onRailFocusChanged: (Boolean) -> Unit,
     // Nullable: null = переключение режима невозможно (доступен один режим),
@@ -89,6 +94,7 @@ internal fun RowScope.HomeContentColumn(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        if (activeRailId == HOME_RAIL_CONTINUE) continueControls()
         if (hasReleaseWatchFilter || isFavoriteSeries) {
             Row(
                 modifier = Modifier
@@ -117,6 +123,23 @@ internal fun RowScope.HomeContentColumn(
                         isColorFocusable = isFilterFocusPending,
                         onFilterSelected = onSelectReleaseFilter,
                     )
+                    if (isFavorites) {
+                        val label = if (state.latestFavoriteEpisodesOnly) {
+                            R.string.resume_one
+                        } else {
+                            R.string.resume_all_episodes
+                        }
+                        TvColorKeyLabel(
+                            label = stringResource(label),
+                            key = RemoteColorKey.Blue,
+                            selected = false,
+                            modifier = Modifier
+                                .focusRequester(colorFocusRequesters.getValue(RemoteColorKey.Blue))
+                                .testTag("home-color-key-blue"),
+                            isFocusable = isFilterFocusPending,
+                            onClick = onToggleFavoriteEpisodes,
+                        )
+                    }
                 }
                 if (isFavorites) {
                     Text(
@@ -221,6 +244,7 @@ internal fun RowScope.HomeContentColumn(
                                 showFavoriteSeries = isFavoriteSeries,
                             )
                             HomeRail(
+                                episodeCount = episodeCount,
                                 railId = activeRailId,
                                 items = activeModeState.items,
                                 modifier = if (isCatalog) {
@@ -248,20 +272,16 @@ internal fun RowScope.HomeContentColumn(
                                     onMoveToPreviousMode
                                 },
                                 onMoveToNextMode = onMoveToNextMode,
-                                onEndReached = if (continuing) ({}) else actions.onEndReached,
+                                onEndReached = onEndReached,
                                 preferSeriesPortrait = isFavoriteSeries,
-                                favoritePageToLoad = activeModeData.nextPage.takeIf {
-                                    isFavorites &&
-                                        activeModeData.hasNextPage &&
-                                        !activeModeData.isPaging &&
-                                        activeModeData.pagingErrorMessage == null
-                                },
+                                hasNextPage = !continuing && activeModeData.hasNextPage,
+                                pagingFailed = activeModeData.pagingErrorMessage != null,
                             )
                         }
                         HomeModeContentState.Empty -> {
                             val focused = remember { mutableStateOf(false) }
                             HomeActionPanel(
-                                actionLabel = stringResource(R.string.home_list_options),
+                                actionLabel = stringResource(R.string.resume_filters),
                                 actionModifier = Modifier
                                     .focusRequester(filterFocusRequester)
                                     .focusProperties {
@@ -275,49 +295,35 @@ internal fun RowScope.HomeContentColumn(
                                     }
                                     .testTag("home-empty-filters"),
                                 onAction = onEmptyOptions,
-                                message = when (state.selectedMode) {
-                                    HomeFeedMode.Favorites -> if (isFavoriteSeries) {
-                                        stringResource(R.string.home_empty_favorite_series)
-                                    } else {
-                                        when (releaseWatchFilter) {
-                                            ReleaseWatchFilter.All,
-                                            ReleaseWatchFilter.Favorites,
-                                            -> stringResource(
-                                                R.string.home_empty_favorite_releases,
-                                            )
-                                            ReleaseWatchFilter.Unwatched -> stringResource(
-                                                R.string.home_empty_unwatched_releases,
-                                            )
-                                            ReleaseWatchFilter.Watched -> stringResource(
-                                                R.string.home_empty_watched_releases,
-                                            )
+                                message = stringResource(
+                                    when {
+                                        activeRailId == HOME_RAIL_CONTINUE -> if (continueFilter ==
+                                            ContinueFilter.Movies
+                                        ) {
+                                            R.string.resume_no_movies
+                                        } else {
+                                            R.string.resume_no_series
                                         }
-                                    }
-                                    HomeFeedMode.Movies -> stringResource(
-                                        R.string.home_empty_movies,
-                                    )
-                                    HomeFeedMode.AllNew -> when (releaseWatchFilter) {
-                                        ReleaseWatchFilter.All -> stringResource(
-                                            R.string.home_empty_new_releases,
-                                        )
-                                        ReleaseWatchFilter.Favorites -> stringResource(
-                                            R.string.home_empty_new_releases,
-                                        )
-                                        ReleaseWatchFilter.Unwatched -> stringResource(
-                                            R.string.home_empty_unwatched_releases,
-                                        )
-                                        ReleaseWatchFilter.Watched -> stringResource(
-                                            R.string.home_empty_watched_releases,
-                                        )
-                                    }
-                                    HomeFeedMode.Series -> if (seriesStatus ==
-                                        SeriesStatus.Favorites
-                                    ) {
-                                        stringResource(R.string.home_empty_favorite_series)
-                                    } else {
-                                        stringResource(R.string.home_empty_series)
-                                    }
-                                },
+                                        isFavoriteSeries ||
+                                            (isFavorites && state.favoriteSeriesCount == 0) ->
+                                            R.string.home_empty_favorite_series
+                                        isSeriesCatalog -> when (seriesStatus) {
+                                            SeriesStatus.Favorites ->
+                                                R.string.home_empty_favorite_series
+                                            SeriesStatus.All -> R.string.home_empty_series
+                                            else -> R.string.home_empty_series_status
+                                        }
+                                        isCatalog -> R.string.home_empty_movies
+                                        isAllNewMode && state.items.isEmpty() ->
+                                            R.string.home_empty_new_releases
+                                        releaseWatchFilter == ReleaseWatchFilter.Unwatched ->
+                                            R.string.home_empty_unwatched_releases
+                                        releaseWatchFilter == ReleaseWatchFilter.Watched ->
+                                            R.string.home_empty_watched_releases
+                                        isFavorites -> R.string.home_empty_favorite_releases
+                                        else -> R.string.home_empty_new_releases
+                                    },
+                                ),
                                 modifier = Modifier.fillMaxWidth().weight(1f),
                             )
                         }

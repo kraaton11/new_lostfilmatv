@@ -25,6 +25,8 @@ import com.kraat.lostfilmnewtv.data.parser.LostFilmSeasonEpisodesParser
 import com.kraat.lostfilmnewtv.data.parser.fixture
 import com.kraat.lostfilmnewtv.data.repository.FavoritesRepository
 import com.kraat.lostfilmnewtv.data.repository.FavoritesRepositoryImpl
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import org.junit.After
 import org.junit.Before
 import org.junit.runner.RunWith
@@ -100,6 +102,7 @@ abstract class LostFilmRepositoryTestBase {
         cachePreferences: android.content.SharedPreferences? = null,
         now: Long = NOW,
         refreshTimeoutMillis: Long = 60_000L,
+        favoriteDispatcher: CoroutineDispatcher? = null,
     ): LostFilmRepository {
         val fakeHttpClient = FakeLostFilmHttpClient(
             pageHandler = pageHandler,
@@ -117,6 +120,8 @@ abstract class LostFilmRepositoryTestBase {
         favoritesRepository = FavoritesRepositoryImpl(
             strings = AppStrings(ApplicationProvider.getApplicationContext()),
             refreshTimeoutMillis = refreshTimeoutMillis,
+            ioDispatcher = favoriteDispatcher ?: Dispatchers.IO,
+            parserDispatcher = favoriteDispatcher ?: Dispatchers.Default,
             httpClient = fakeHttpClient,
             mirror = mirror,
             releaseDao = releaseDao,

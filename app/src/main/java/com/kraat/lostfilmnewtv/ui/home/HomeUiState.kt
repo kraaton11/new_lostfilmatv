@@ -37,14 +37,39 @@ data class HomeUiState(
     val isInitialLoading: Boolean = false,
     val fullScreenErrorMessage: String? = null,
     val isHomeMenuLabelsEnabled: Boolean = true,
+    val isHomeMenuAutoHideEnabled: Boolean = false,
+    val isHomeScheduleEnabled: Boolean = true,
+    val isHomeHistoryEnabled: Boolean = true,
+    val isHomeFiltersEnabled: Boolean = true,
     val showFavoriteSeries: Boolean = false,
+    val latestFavoriteEpisodesOnly: Boolean = false,
     val favoriteReleaseFilter: ReleaseWatchFilter = ReleaseWatchFilter.All,
+    val isContinuing: Boolean = false,
     val newReleaseFilter: ReleaseWatchFilter = ReleaseWatchFilter.All,
 ) {
+    internal val activeMode get() = selectedMode.takeUnless { isContinuing }
+
+    internal fun acceptsSort(mode: HomeFeedMode, sort: CatalogSort): Boolean {
+        if (mode == HomeFeedMode.AllNew ||
+            (mode == HomeFeedMode.Favorites && !showFavoriteSeries)
+        ) {
+            return false
+        }
+        return sortOptions(mode).any { it.sort == sort }
+    }
+
+    internal fun sortOptions(mode: HomeFeedMode?) =
+        if (mode == HomeFeedMode.Series && modeData(mode).seriesStatus == SeriesStatus.Completed) {
+            completedSeriesSortOptions
+        } else {
+            catalogSortOptions
+        }
+
     // Convenience read accessors — keep existing call sites compiling unchanged
     val items: List<ReleaseSummary> get() = modeData(HomeFeedMode.AllNew).items
-    val visibleNewItems: List<ReleaseSummary>
-        get() = newReleaseFilter.apply(items)
+    val visibleNewItems: List<ReleaseSummary> by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        newReleaseFilter.apply(items)
+    }
 
     val favoriteItems: List<ReleaseSummary> get() = modeData(HomeFeedMode.Favorites).items
     val movieItems: List<ReleaseSummary> get() = modeData(HomeFeedMode.Movies).items
@@ -144,6 +169,10 @@ fun HomeUiState(
     isMoviesModeVisible: Boolean = true,
     isSeriesModeVisible: Boolean = true,
     isHomeMenuLabelsEnabled: Boolean = true,
+    isHomeMenuAutoHideEnabled: Boolean = false,
+    isHomeScheduleEnabled: Boolean = true,
+    isHomeHistoryEnabled: Boolean = true,
+    isHomeFiltersEnabled: Boolean = true,
 ): HomeUiState {
     val modeStates = mapOf(
         HomeFeedMode.AllNew to HomeModeData(
@@ -195,6 +224,10 @@ fun HomeUiState(
         isInitialLoading = isInitialLoading,
         fullScreenErrorMessage = fullScreenErrorMessage,
         isHomeMenuLabelsEnabled = isHomeMenuLabelsEnabled,
+        isHomeMenuAutoHideEnabled = isHomeMenuAutoHideEnabled,
+        isHomeScheduleEnabled = isHomeScheduleEnabled,
+        isHomeHistoryEnabled = isHomeHistoryEnabled,
+        isHomeFiltersEnabled = isHomeFiltersEnabled,
     )
 }
 

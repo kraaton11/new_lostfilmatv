@@ -2,8 +2,7 @@ package com.kraat.lostfilmnewtv.ui.home
 
 import com.kraat.lostfilmnewtv.data.model.PageState
 import com.kraat.lostfilmnewtv.data.model.ReleaseSummary
-
-private val favoriteSeriesSlugRegex = Regex("""/series/([^/]+)""")
+import com.kraat.lostfilmnewtv.data.model.favoriteSeriesSlug
 
 internal fun applyOptimisticFavoriteChange(
     currentFavoriteItems: List<ReleaseSummary>,
@@ -17,18 +16,23 @@ internal fun applyOptimisticFavoriteChange(
             favoriteSeriesSlug
     }
     if (!isFavorite) return favoriteItemsWithoutSeries
-    val matchingAllNewItem =
-        allNewItems.firstOrNull { favoriteSeriesSlug(it.detailsUrl) == favoriteSeriesSlug }
-            ?: return currentFavoriteItems
-    val matchingAllNewIndex = allNewItems.indexOfFirst {
-        it.detailsUrl ==
-            matchingAllNewItem.detailsUrl
+    val matchingIndex = allNewItems.indexOfFirst {
+        favoriteSeriesSlug(it.detailsUrl) == favoriteSeriesSlug
     }
-    val insertIndex = favoriteItemsWithoutSeries.indexOfFirst { existing ->
-        val idx = allNewItems.indexOfFirst { it.detailsUrl == existing.detailsUrl }
-        idx == -1 || idx > matchingAllNewIndex
-    }.let { if (it >= 0) it else favoriteItemsWithoutSeries.size }
-    return favoriteItemsWithoutSeries.toMutableList().apply { add(insertIndex, matchingAllNewItem) }
+    if (matchingIndex < 0) return currentFavoriteItems
+    val positions = HashMap<String, Int>()
+    allNewItems.forEachIndexed { index, item -> positions.putIfAbsent(item.detailsUrl, index) }
+    return buildList {
+        var inserted = false
+        for (item in favoriteItemsWithoutSeries) {
+            if (!inserted && (positions[item.detailsUrl] ?: Int.MAX_VALUE) > matchingIndex) {
+                add(allNewItems[matchingIndex])
+                inserted = true
+            }
+            add(item)
+        }
+        if (!inserted) add(allNewItems[matchingIndex])
+    }
 }
 
 internal fun List<ReleaseSummary>.updateWatched(
@@ -130,9 +134,6 @@ internal fun preferredDetailsUrl(itemKey: String?): String? {
     if (itemKey.isNullOrBlank()) return null
     return if (itemKey.contains("::")) itemKey.substringAfter("::", "") else itemKey
 }
-
-private fun favoriteSeriesSlug(detailsUrl: String): String? =
-    favoriteSeriesSlugRegex.find(detailsUrl)?.groupValues?.getOrNull(1)
 
 internal fun Map<HomeFeedMode, String>.withDefaultRememberedKeys(
     state: HomeUiState,

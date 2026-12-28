@@ -7,6 +7,8 @@ import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
 internal sealed interface HomeFocusRequest {
     class Content : HomeFocusRequest
 
+    class RestoreCard(val url: String?, val index: Int) : HomeFocusRequest
+
     // При переходе между рядами null обозначает «Продолжить просмотр».
     class SwitchMode(val mode: HomeFeedMode?) : HomeFocusRequest
 

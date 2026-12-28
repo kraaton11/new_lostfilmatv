@@ -6,6 +6,7 @@ import androidx.activity.ComponentDialog
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager
@@ -26,10 +27,15 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.test.core.app.ApplicationProvider
 import com.kraat.lostfilmnewtv.platform.torrserve.MatrixSpeed
 import com.kraat.lostfilmnewtv.playback.PlaybackQualityPreference
@@ -49,12 +55,77 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowDialog
+import org.robolectric.shadows.ShadowSettings
 
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "ru")
 class SettingsScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
+
+    @Test
+    @Config(qualifiers = "ru-w960dp-h540dp-land-mdpi")
+    fun readinessAt540() = checkReadiness()
+
+    @Test
+    @Config(qualifiers = "ru-w853dp-h480dp-land-hdpi")
+    fun readinessAt720p() = checkReadiness()
+
+    private fun checkReadiness() {
+        showPlaybackSettings()
+        val rail = composeRule.onNodeWithTag("settings-section-playback")
+        rail.assertIsFocused().performKeyInput { pressKey(Key.DirectionRight) }
+        val quality = composeRule.onNodeWithTag("settings-quality-1080")
+        quality.assertIsFocused()
+        repeat(5) { composeRule.onRoot().performKeyInput { pressKey(Key.DirectionDown) } }
+        val clear = composeRule.onNodeWithTag("settings-clear-position")
+        clear.assertIsFocused().performKeyInput { pressKey(Key.DirectionDown) }
+        val summary = composeRule.onNodeWithTag("settings-readiness")
+        summary.assertIsFocused().assertIsDisplayed()
+        composeRule.onNodeWithText("ГОТОВНОСТЬ К ВОСПРОИЗВЕДЕНИЮ").assertIsDisplayed()
+        composeRule.onNodeWithText("Плеер по умолчанию не определён").assertIsDisplayed()
+        composeRule.onNodeWithText("Поддержка плейлистов ViMu не обнаружена").assertIsDisplayed()
+        composeRule.onNodeWithText("Показ загрузки поверх плеера не разрешён").assertIsDisplayed()
+        summary.performKeyInput { pressKey(Key.DirectionUp) }
+        clear.assertIsFocused().performKeyInput { pressKey(Key.DirectionLeft) }
+        rail.assertIsFocused().performKeyInput { pressKey(Key.DirectionDown) }
+        composeRule.onNodeWithTag("settings-panel-title").assertTextEquals("TorrServe")
+        composeRule.onNodeWithText("ГОТОВНОСТЬ К ВОСПРОИЗВЕДЕНИЮ").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "ru-w853dp-h480dp-land-hdpi")
+    fun readinessRefreshesOnResumeWithoutResizing() {
+        val owner = object : LifecycleOwner {
+            override val lifecycle = LifecycleRegistry.createUnsafe(this)
+        }
+        owner.lifecycle.currentState = Lifecycle.State.STARTED
+        composeRule.setContent {
+            LostFilmTheme {
+                CompositionLocalProvider(LocalLifecycleOwner provides owner) {
+                    PlaybackReadiness(Modifier, onFocused = {})
+                }
+            }
+        }
+        val summary = composeRule.onNodeWithTag("settings-readiness")
+        val initial = summary.fetchSemanticsNode().boundsInRoot
+        fun resumeAndCheck(text: String) {
+            composeRule.runOnIdle { owner.lifecycle.currentState = Lifecycle.State.RESUMED }
+            composeRule.waitUntil(5_000) {
+                composeRule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+            }
+            assertEquals(initial, summary.fetchSemanticsNode().boundsInRoot)
+        }
+        ShadowSettings.setCanDrawOverlays(false)
+        resumeAndCheck("Показ загрузки поверх плеера не разрешён")
+        composeRule.runOnIdle { owner.lifecycle.currentState = Lifecycle.State.STARTED }
+        try {
+            ShadowSettings.setCanDrawOverlays(true)
+            resumeAndCheck("Показ загрузки поверх плеера разрешён")
+        } finally {
+            ShadowSettings.setCanDrawOverlays(false)
+        }
+    }
 
     @Test
     @Config(qualifiers = "ru-w960dp-h540dp-land")
@@ -292,7 +363,7 @@ class SettingsScreenTest {
             "settings-section-interface-summary",
             useUnmergedTree = true,
         ).assertTextEquals("Золотой час · Непросмотренные")
-        composeRule.onNodeWithText("КАЧЕСТВО ПО УМОЛЧАНИЮ").assertExists()
+        composeRule.onNodeWithText("КАЧЕСТВО ВИДЕО").assertExists()
         composeRule.onNodeWithTag("settings-quality-720").assertIsSelected()
         assertEquals(
             0,
@@ -436,8 +507,11 @@ class SettingsScreenTest {
             .performKeyInput { pressKey(Key.DirectionCenter) }
         composeRule.onNodeWithTag("settings-channel-picker")
             .performSemanticsAction(SemanticsActions.OnClick)
-        composeRule.onNodeWithTag("settings-tv-channel-unwatched")
-            .performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.onNodeWithTag("settings-tv-channel-all-new").assertIsFocused()
+            .performKeyInput { pressKey(Key.DirectionDown) }
+        composeRule.onNodeWithTag("settings-tv-channel-unwatched").assertIsFocused()
+            .performKeyInput { pressKey(Key.DirectionCenter) }
+        composeRule.onNodeWithTag("settings-channel-picker").assertIsFocused()
 
         assertEquals(listOf(PlaybackQualityPreference.Q720), selectedQualities)
         assertEquals(listOf(AndroidTvChannelMode.UNWATCHED), selectedChannelModes)
@@ -497,7 +571,7 @@ class SettingsScreenTest {
         picker.assertIsFocused()
         composeRule.onNodeWithTag("settings-section-interface-summary", useUnmergedTree = true)
             .assertTextEquals("Фарфор · Все новые")
-        composeRule.runOnIdle { assertEquals(Color(0xFFF6F4EF), renderedBackground) }
+        composeRule.runOnIdle { assertEquals(Color(0xFFEEF3F9), renderedBackground) }
         picker.performKeyInput { pressKey(Key.DirectionCenter) }
         porcelain.assertIsFocused().assertIsSelected()
         AppTheme.entries.forEach { palette ->
@@ -511,10 +585,7 @@ class SettingsScreenTest {
             composeRule.onNodeWithTag("settings-theme-${palette.storageValue}")
                 .assertIsFocused().assertIsSelected()
         }
-        composeRule.runOnIdle {
-            val dialog = ShadowDialog.getLatestDialog() as ComponentDialog
-            dialog.onBackPressedDispatcher.onBackPressed()
-        }
+        porcelain.performKeyInput { pressKey(Key.DirectionCenter) }
         porcelain.assertDoesNotExist()
         picker.assertIsFocused().performKeyInput { pressKey(Key.DirectionLeft) }
         rail.assertIsFocused()
@@ -633,6 +704,7 @@ class SettingsScreenTest {
     }
 
     @Test
+    @Config(qualifiers = "ru-w960dp-h540dp-land-hdpi")
     fun settingsScreen_channelDialogShowsModesAboveInterface() {
         composeRule.setContent {
             LostFilmTheme {
@@ -669,8 +741,12 @@ class SettingsScreenTest {
         composeRule.onNodeWithTag("settings-tv-channel-unwatched").assertExists()
         composeRule.onNodeWithTag("settings-tv-channel-disabled").assertExists()
 
+        composeRule.onNodeWithTag("settings-home-tabs").assertDoesNotExist()
+        composeRule.onNodeWithTag("settings-home-menu-labels-toggle").assertDoesNotExist()
         composeRule.onNodeWithTag("settings-tv-channel-all-new").assertIsFocused()
-        composeRule.onNodeWithTag("settings-home-favorites-toggle").assertExists()
+            .performKeyInput { pressKey(Key.DirectionCenter) }
+        composeRule.onNodeWithTag("settings-channel-picker").assertIsFocused()
+        composeRule.onNodeWithTag("settings-home-tabs").assertExists()
         composeRule.onNodeWithTag("settings-home-menu-labels-toggle").assertExists()
     }
 
@@ -711,6 +787,9 @@ class SettingsScreenTest {
         composeRule.onNodeWithTag("settings-section-interface")
             .performSemanticsAction(SemanticsActions.OnClick)
 
+        composeRule.onNodeWithTag(
+            "settings-home-tabs",
+        ).performSemanticsAction(SemanticsActions.OnClick)
         composeRule.onNodeWithTag("settings-home-favorites-toggle")
             .performSemanticsAction(SemanticsActions.OnClick)
 
@@ -720,20 +799,15 @@ class SettingsScreenTest {
     @Test
     fun settingsScreen_homeScreenSection_showsShowState_whenEnabled() {
         val keepMenuExpanded = mutableStateOf(true)
+        val hideMenu = mutableStateOf(false)
         composeRule.setContent {
             LostFilmTheme {
                 SettingsScreen(
                     state = SettingsUiState(
-                        playbackQuality = PlaybackQualityPreference.Q1080,
                         updateMode = UpdateCheckMode.MANUAL,
-                        channelMode = AndroidTvChannelMode.ALL_NEW,
-                        isHomeFavoritesRailEnabled = true,
                         isHomeMenuLabelsEnabled = keepMenuExpanded.value,
+                        isHomeMenuAutoHideEnabled = hideMenu.value,
                         installedVersionText = "0.1.0",
-                        latestVersionText = null,
-                        statusText = null,
-                        isCheckingForUpdates = false,
-                        installUrl = null,
                     ),
                     actions = SettingsActions(
                         onQualitySelected = {},
@@ -741,6 +815,7 @@ class SettingsScreenTest {
                         onChannelModeSelected = {},
                         onHomeFavoritesRailVisibilitySelected = {},
                         onHomeMenuLabelsVisibilitySelected = { keepMenuExpanded.value = it },
+                        onToggleHomeMenuAutoHide = { hideMenu.value = !hideMenu.value },
                         onCheckForUpdatesClick = {},
                         onInstallUpdateClick = {},
                     ),
@@ -754,14 +829,25 @@ class SettingsScreenTest {
         composeRule.onNodeWithTag("settings-section-interface")
             .performSemanticsAction(SemanticsActions.OnClick)
 
-        composeRule.onNodeWithTag("settings-home-favorites-toggle").assertIsSelected()
-        composeRule.onNodeWithTag("settings-home-favorites-toggle").assertExists()
-        composeRule.onNodeWithText("Автосворачивание меню").assertExists()
-        val autoCollapse = composeRule.onNodeWithTag("settings-home-menu-labels-toggle")
-        autoCollapse.assertIsNotSelected()
-        autoCollapse.performSemanticsAction(SemanticsActions.OnClick)
-        autoCollapse.assertIsSelected()
+        composeRule.onNodeWithText("6 из 6").assertExists()
+        composeRule.onNodeWithText("Компактное меню").assertExists()
+        val compactMenu = composeRule.onNodeWithTag("settings-home-menu-labels-toggle")
+        compactMenu.assertIsNotSelected()
+        compactMenu.performSemanticsAction(SemanticsActions.OnClick)
+        compactMenu.assertIsSelected()
+        composeRule.onNodeWithText("Скрывать меню").assertExists()
+        val autoHide = composeRule.onNodeWithTag("settings-home-menu-auto-hide-toggle")
+        compactMenu.performKeyInput { pressKey(Key.DirectionDown) }
+        autoHide.assertIsFocused().assertIsNotSelected()
+        autoHide.performKeyInput { pressKey(Key.DirectionCenter) }
+        autoHide.assertIsSelected().assertIsFocused()
+        compactMenu.assertIsSelected()
+        autoHide.performKeyInput { pressKey(Key.DirectionDown) }
         val hints = composeRule.onNodeWithTag("settings-hints-toggle")
+        hints.assertIsFocused()
+        hints.performKeyInput { pressKey(Key.DirectionUp) }
+        autoHide.assertIsFocused().performKeyInput { pressKey(Key.DirectionUp) }
+        compactMenu.assertIsFocused()
         hints.assertIsSelected()
         hints.performSemanticsAction(SemanticsActions.OnClick)
         hints.assertIsNotSelected()
@@ -935,11 +1021,52 @@ class SettingsScreenTest {
         ).assertIsDisplayed()
     }
 
-    private fun showPlaybackSettings() {
+    @Test
+    @Config(qualifiers = "ru-w853dp-h480dp-land-hdpi")
+    fun mirrorDraftKeepsAccountStatus() {
+        val state = mutableStateOf(SettingsUiState(lostFilmHost = "mirror.example"))
+        showPlaybackSettings { state.value }
+        val summary = composeRule.onNodeWithTag(
+            "settings-section-source-summary",
+            useUnmergedTree = true,
+        )
+        summary.assertTextEquals("Черновик · Без входа")
+        state.value = state.value.copy(appliedLostFilmHost = "https://mirror.example")
+        summary.assertTextEquals("lostfilm.today · Без входа")
+    }
+
+    @Test
+    @Config(qualifiers = "ru-w853dp-h480dp-land-hdpi")
+    fun updateStatusReservesSpaceBeforeDownload() {
+        val state = mutableStateOf(SettingsUiState())
+        showPlaybackSettings { state.value }
+        composeRule.onNodeWithTag("settings-section-updates")
+            .performSemanticsAction(SemanticsActions.OnClick)
+        val overview = composeRule.onNodeWithTag("settings-overview-card")
+        val initial = overview.fetchSemanticsNode().boundsInRoot
+        state.value = state.value.copy(isDownloadingUpdate = true, installDownloadProgress = 42)
+        assertEquals(initial, overview.fetchSemanticsNode().boundsInRoot)
+        state.value = SettingsUiState(updateFailed = true, statusText = "Превышен лимит запросов")
+        composeRule.onNodeWithText("Превышен лимит запросов").assertIsDisplayed()
+        assertEquals(initial, overview.fetchSemanticsNode().boundsInRoot)
+    }
+
+    @Test
+    fun playbackAndInterfaceGroups() {
+        showPlaybackSettings()
+        composeRule.onNodeWithText("ПОЗИЦИЯ ПРОСМОТРА").assertExists()
+        composeRule.onNodeWithText("Очистить прогресс…").assertExists()
+        composeRule.onNodeWithTag("settings-section-interface")
+            .performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.onNodeWithText("ГЛАВНЫЙ ЭКРАН").assertExists()
+        composeRule.onNodeWithText("МЕНЮ И ПОДСКАЗКИ").assertExists()
+    }
+
+    private fun showPlaybackSettings(state: () -> SettingsUiState? = { null }) {
         composeRule.setContent {
             LostFilmTheme {
                 SettingsScreen(
-                    state = SettingsUiState(
+                    state = state() ?: SettingsUiState(
                         playbackQuality = PlaybackQualityPreference.Q1080,
                         updateMode = UpdateCheckMode.MANUAL,
                         channelMode = AndroidTvChannelMode.ALL_NEW,

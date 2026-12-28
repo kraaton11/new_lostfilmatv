@@ -42,7 +42,7 @@ class AuthViewModel @Inject constructor(
     private class AuthStateStore {
         private val lock = Any()
         private var generation = 0L
-        private val state = MutableStateFlow<AuthUiState>(AuthUiState.Idle)
+        private val state = MutableStateFlow<AuthUiState>(AuthUiState.Checking)
         val uiState: StateFlow<AuthUiState> = state.asStateFlow()
 
         val value: AuthUiState get() = state.value
@@ -64,7 +64,8 @@ class AuthViewModel @Inject constructor(
             if (isAuthenticated) {
                 generation++
                 state.value = AuthUiState.Authenticated
-            } else if (state.value is AuthUiState.Authenticated ||
+            } else if (state.value is AuthUiState.Checking ||
+                state.value is AuthUiState.Authenticated ||
                 state.value is AuthUiState.Idle
             ) {
                 state.value = AuthUiState.Idle

@@ -18,6 +18,33 @@ import org.robolectric.annotation.Config
 class LostFilmRepositoryScheduleHistoryTest : LostFilmRepositoryTestBase() {
 
     @Test
+    fun lateFavoriteScheduleIsDiscarded() = runTest {
+        val repository = createRepository(
+            pageHandler = { error("Unexpected release request") },
+            isAuthenticated = true,
+            accountPageHandler = {
+                favoritesRepository.changeSession {}
+                fixture("schedule-list.html")
+            },
+        )
+        assertTrue(repository.loadSchedule(favoritesOnly = true) is ScheduleResult.Error)
+    }
+
+    @Test
+    fun lateHistoryIsDiscarded() = runTest {
+        val repository = createRepository(
+            pageHandler = { error("Unexpected release request") },
+            isAuthenticated = true,
+            accountPageHandler = {
+                favoritesRepository.changeSession {}
+                """<div class="serials-list-box"></div>"""
+            },
+        )
+        val result = runCatching { repository.loadWatchHistory(WatchHistoryFilter.All) }
+        assertTrue(result.exceptionOrNull() is IOException)
+    }
+
+    @Test
     fun loadSchedule_doesNotFetchDetailsForMissingPosters() = runTest {
         // Постеры в расписании берём из разметки страницы расписания.
         // Заведомо пустой разбор страницы деталей не может дать адрес картинки, но

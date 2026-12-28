@@ -8,11 +8,13 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import com.kraat.lostfilmnewtv.R
@@ -114,20 +116,22 @@ class RemoteCatalogTest {
     }
 
     @Test
-    fun selectingCurrentSortRestoresPoster() {
-        menu()
-        press(Key.DirectionCenter)
-        focused(poster)
-        rule.runOnIdle { assertEquals(0, changes) }
-    }
+    fun selectingCurrentSortRestoresPoster() = selectSort(0)
 
     @Test
-    fun selectingNewSortRestoresPoster() {
+    fun selectingNewSortRestoresPoster() = selectSort(1)
+
+    private fun selectSort(index: Int) {
         menu()
-        press(Key.DirectionDown)
         press(Key.DirectionCenter)
+        val status = focused("filter-choice-${SeriesStatus.All.labelRes}")
+        status.performKeyInput { pressKey(green) }
+        status.performKeyInput { pressKey(Key(KeyEvent.KEYCODE_CHANNEL_UP)) }
+        rule.onNodeWithTag("filter-choice-${catalogSortOptions[index].labelRes}").performClick()
+        status.performKeyInput { pressKey(Key.Back) }
+        focused("filter-section-Series").performKeyInput { pressKey(Key.Back) }
         focused(poster)
-        rule.runOnIdle { assertEquals(1, changes) }
+        rule.runOnIdle { assertEquals(index, changes) }
     }
 
     @Test
@@ -246,27 +250,37 @@ class RemoteCatalogTest {
     @Test
     fun menuReachesLastStatusAndReturns() {
         menu()
-        press(Key.DirectionUp)
-        val count = catalogSortOptions.size
-        val indices = (1..count) + (count + 2..count + 1 + SeriesStatus.entries.size)
-        for (index in indices) {
-            focused("home-card-menu-item:$index")
-            press(Key.DirectionDown)
+        press(Key.DirectionCenter)
+        SeriesStatus.entries.forEachIndexed { index, status ->
+            val row = focused("filter-choice-${status.labelRes}")
+            row.performKeyInput {
+                pressKey(
+                    if (index ==
+                        SeriesStatus.entries.lastIndex
+                    ) {
+                        Key.Back
+                    } else {
+                        Key.DirectionDown
+                    },
+                )
+            }
         }
-        focused("home-card-menu-item:${indices.last()}")
-        back()
+        focused("filter-section-Series").performKeyInput { pressKey(Key.Back) }
+        focused(poster)
     }
 
     @Test
+    @OptIn(ExperimentalTestApi::class)
     fun lastModeWrapsToFirstAndBack() {
+        fun switchTo(key: Key, target: String) {
+            press(key)
+            rule.waitUntilExactlyOneExists(hasTestTag(target) and isFocused(), 5_000)
+            focused(target)
+        }
         catalog()
-        press(Key.DirectionDown)
-        focused(posterTag(item.detailsUrl))
-        press(Key.DirectionUp)
-        focused(poster)
-        press(Key.DirectionUp)
-        focused(posterTag(HOME_RAIL_MOVIES, item.detailsUrl))
-        press(Key.DirectionDown)
-        focused(poster)
+        switchTo(Key.DirectionDown, posterTag(item.detailsUrl))
+        switchTo(Key.DirectionUp, poster)
+        switchTo(Key.DirectionUp, posterTag(HOME_RAIL_MOVIES, item.detailsUrl))
+        switchTo(Key.DirectionDown, poster)
     }
 }

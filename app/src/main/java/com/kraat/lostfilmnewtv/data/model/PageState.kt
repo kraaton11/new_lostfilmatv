@@ -7,6 +7,8 @@ sealed interface PageState {
         val hasNextPage: Boolean,
         val isStale: Boolean,
         val pagingErrorMessage: String? = null,
+        val refreshErrorMessage: String? = null,
+        val fetchedAt: Long? = null,
     ) : PageState
 
     data class Error(

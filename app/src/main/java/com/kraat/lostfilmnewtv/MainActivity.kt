@@ -5,10 +5,9 @@ import android.content.Intent
 import android.os.Bundle
 import android.util.Log
 import android.view.KeyEvent
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,9 +28,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.colorResource
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -40,14 +36,17 @@ import androidx.tv.material3.Button
 import com.kraat.lostfilmnewtv.data.mirror.LostFilmBaseUrl
 import com.kraat.lostfilmnewtv.navigation.AppLaunchTarget
 import com.kraat.lostfilmnewtv.navigation.AppNavGraph
+import com.kraat.lostfilmnewtv.playback.TorrServeFinder
 import com.kraat.lostfilmnewtv.playback.ViewingList
 import com.kraat.lostfilmnewtv.playback.ViewingProgress
 import com.kraat.lostfilmnewtv.tvchannel.HomeChannelBackgroundScheduler
 import com.kraat.lostfilmnewtv.ui.components.LocalLostFilmBaseUrl
 import com.kraat.lostfilmnewtv.ui.components.LocalProgressActions
 import com.kraat.lostfilmnewtv.ui.components.LocalViewing
+import com.kraat.lostfilmnewtv.ui.components.StartupSplashScreen
 import com.kraat.lostfilmnewtv.ui.home.HomeHints
 import com.kraat.lostfilmnewtv.ui.home.LocalHomeHints
+import com.kraat.lostfilmnewtv.ui.settings.InitialTorrServeSearch
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmTheme
 import com.kraat.lostfilmnewtv.ui.theme.ThemeController
 import com.kraat.lostfilmnewtv.updates.AppUpdateBackgroundScheduler
@@ -68,6 +67,8 @@ class MainActivity : ComponentActivity() {
     @Inject internal lateinit var homeHints: HomeHints
 
     @Inject lateinit var themeController: Lazy<ThemeController>
+
+    @Inject lateinit var torrServeFinder: Lazy<TorrServeFinder>
 
     @Inject internal lateinit var viewing: ViewingProgress
 
@@ -110,7 +111,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
             when (val state = startup) {
-                StartupState.Loading -> startupScreen()
+                StartupState.Loading -> StartupSplashScreen()
                 StartupState.Failed -> startupScreen(onRetry = { attempt++ })
                 is StartupState.Ready -> {
                     val theme by state.controller.theme.collectAsStateWithLifecycle()
@@ -124,9 +125,25 @@ class MainActivity : ComponentActivity() {
                     ) {
                         LostFilmTheme(theme) {
                             LostFilmApp(pendingDetailsUrl) { pendingDetailsUrl = null }
+                            InitialTorrServeSearch(
+                                torrServeFinder.get()::onFirstLaunch,
+                                ::saveServer,
+                            )
                         }
                     }
                 }
+            }
+        }
+    }
+
+    private fun saveServer(address: String) {
+        lifecycleScope.launch {
+            if (!torrServeFinder.get().selectServer(address)) {
+                Toast.makeText(
+                    this@MainActivity,
+                    R.string.settings_save_failed,
+                    Toast.LENGTH_SHORT,
+                ).show()
             }
         }
     }
@@ -138,17 +155,7 @@ class MainActivity : ComponentActivity() {
     }
 
     @Composable
-    private fun startupScreen(onRetry: (() -> Unit)? = null) {
-        if (onRetry == null) {
-            Image(
-                painter = painterResource(R.drawable.launch_wordmark),
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize()
-                    .background(colorResource(R.color.launch_background)),
-                contentScale = ContentScale.None,
-            )
-            return
-        }
+    private fun startupScreen(onRetry: () -> Unit) {
         LostFilmTheme {
             Surface(Modifier.fillMaxSize()) {
                 Box(Modifier.padding(32.dp), contentAlignment = Alignment.Center) {

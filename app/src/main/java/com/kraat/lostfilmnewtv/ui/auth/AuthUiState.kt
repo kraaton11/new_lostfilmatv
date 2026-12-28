@@ -3,6 +3,7 @@ package com.kraat.lostfilmnewtv.ui.auth
 import androidx.annotation.StringRes
 
 sealed interface AuthUiState {
+    data object Checking : AuthUiState
     data object Idle : AuthUiState
     data object CreatingCode : AuthUiState
     data class EnterCredentials(

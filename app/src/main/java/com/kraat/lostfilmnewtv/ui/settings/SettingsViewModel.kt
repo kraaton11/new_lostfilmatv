@@ -81,7 +81,7 @@ class SettingsViewModel @Inject constructor(
             installedVersionText = BuildConfig.VERSION_NAME,
             savedAppUpdate = initialSavedUpdate,
             installUrl = initialSavedUpdate?.apkUrl,
-        ).refreshStoredSettings(),
+        ).refreshStoredSettings(preferencesStore, latestPersistSequenceByKey.keys),
     )
     val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
 
@@ -135,103 +135,27 @@ class SettingsViewModel @Inject constructor(
             val initial = _uiState.value
             viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
                 preferencesStore.withSettingsLock {
-                    _uiState.update { it.refreshStoredSettings(initial) }
+                    _uiState.update {
+                        it.refreshStoredSettings(
+                            preferencesStore,
+                            latestPersistSequenceByKey.keys,
+                            initial,
+                        )
+                    }
                     torrServeController.refreshSavedServer()
                 }
+            }
+        }
+        viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            preferencesStore.matrixAddressLearned.collect {
+                val editing = uiState.value.hasUnsavedTorrServeChanges
+                torrServeController.refreshSavedServer()
+                if (!editing) onTorrServeBaseUrlChanged(uiState.value.savedServerAddress)
             }
         }
         viewModelScope.launch {
             themeController.theme.collect { theme -> _uiState.update { it.copy(appTheme = theme) } }
         }
-    }
-
-    private fun SettingsUiState.refreshStoredSettings(
-        initial: SettingsUiState = this,
-    ): SettingsUiState {
-        fun <T> stored(key: SettingsPersistKey, current: T, read: () -> T): T =
-            if (key in latestPersistSequenceByKey) current else read()
-
-        return refreshServerSettings(initial).copy(
-            playbackQuality = stored(SettingsPersistKey.PLAYBACK_QUALITY, playbackQuality) {
-                preferencesStore.readDefaultQuality()
-            },
-            updateMode = stored(SettingsPersistKey.UPDATE_MODE, updateMode) {
-                preferencesStore.readUpdateCheckMode()
-            },
-            channelMode = stored(SettingsPersistKey.CHANNEL_MODE, channelMode) {
-                preferencesStore.readAndroidTvChannelMode()
-            },
-            isHomeFavoritesRailEnabled = stored(
-                SettingsPersistKey.HOME_FAVORITES_RAIL,
-                isHomeFavoritesRailEnabled,
-            ) {
-                preferencesStore.readHomeFavoritesRailEnabled()
-            },
-            showFavoriteSeries = stored(SettingsPersistKey.FAVORITE_SERIES, showFavoriteSeries) {
-                preferencesStore.readHomeFavoriteSeriesEnabled()
-            },
-            isHomeMoviesEnabled = stored(SettingsPersistKey.HOME_MOVIES, isHomeMoviesEnabled) {
-                preferencesStore.readHomeMoviesEnabled()
-            },
-            isHomeSeriesEnabled = stored(SettingsPersistKey.HOME_SERIES, isHomeSeriesEnabled) {
-                preferencesStore.readHomeSeriesEnabled()
-            },
-            isHomeMenuLabelsEnabled = stored(
-                SettingsPersistKey.HOME_MENU_LABELS,
-                isHomeMenuLabelsEnabled,
-            ) {
-                preferencesStore.readHomeMenuLabelsEnabled()
-            },
-            autoNext = stored(SettingsPersistKey.AUTO_NEXT, autoNext) {
-                preferencesStore.readAutoNext()
-            },
-            syncPosition = preferencesStore.syncPosition,
-            rememberPosition = stored(SettingsPersistKey.REMEMBER_POSITION, rememberPosition) {
-                preferencesStore.readRememberPosition()
-            },
-            saveTorrents = stored(SettingsPersistKey.SAVE_TORRENTS, saveTorrents) {
-                preferencesStore.readSaveTorrents()
-            },
-            watchedMarkingMode = stored(
-                SettingsPersistKey.WATCHED_MARKING_MODE,
-                watchedMarkingMode,
-            ) {
-                preferencesStore.readWatchedMarkingMode()
-            },
-        )
-    }
-
-    private fun SettingsUiState.refreshServerSettings(initial: SettingsUiState): SettingsUiState {
-        val editingServer = torrServeBaseUrl != initial.torrServeBaseUrl ||
-            torrServeLogin != initial.torrServeLogin ||
-            torrServePassword != initial.torrServePassword
-        val editingMirrorMode = isLostFilmAutomaticMirror != initial.isLostFilmAutomaticMirror
-        val host = preferencesStore.readLostFilmBaseUrl()
-        return copy(
-            savedServerAddress = preferencesStore.readTorrServeBaseUrl(),
-            appliedLostFilmHost = host,
-            lostFilmHost = if (lostFilmHost == initial.lostFilmHost) host else lostFilmHost,
-            torrServeBaseUrl = if (editingServer) {
-                torrServeBaseUrl
-            } else {
-                preferencesStore.readTorrServeBaseUrl()
-            },
-            torrServeLogin = if (editingServer) {
-                torrServeLogin
-            } else {
-                preferencesStore.readTorrServeLogin()
-            },
-            torrServePassword = if (editingServer) {
-                torrServePassword
-            } else {
-                preferencesStore.readTorrServePassword()
-            },
-            isLostFilmAutomaticMirror = if (editingMirrorMode) {
-                isLostFilmAutomaticMirror
-            } else {
-                preferencesStore.readLostFilmAutomaticMirror()
-            },
-        )
     }
 
     private fun persist(
@@ -427,6 +351,51 @@ class SettingsViewModel @Inject constructor(
         )
     }
 
+    fun onHomeScheduleVisibilitySelected(enabled: Boolean) {
+        if (enabled == _uiState.value.isHomeScheduleEnabled) return
+        persist(
+            key = SettingsPersistKey.HOME_SCHEDULE,
+            write = { preferencesStore.writeHomeScheduleEnabled(enabled) },
+            apply = {
+                _uiState.update { it.copy(isHomeScheduleEnabled = enabled) }
+            },
+            revert = {
+                val stored = preferencesStore.readHomeScheduleEnabled()
+                _uiState.update { it.copy(isHomeScheduleEnabled = stored) }
+            },
+        )
+    }
+
+    fun onHomeHistoryVisibilitySelected(enabled: Boolean) {
+        if (enabled == _uiState.value.isHomeHistoryEnabled) return
+        persist(
+            key = SettingsPersistKey.HOME_HISTORY,
+            write = { preferencesStore.writeHomeHistoryEnabled(enabled) },
+            apply = {
+                _uiState.update { it.copy(isHomeHistoryEnabled = enabled) }
+            },
+            revert = {
+                val stored = preferencesStore.readHomeHistoryEnabled()
+                _uiState.update { it.copy(isHomeHistoryEnabled = stored) }
+            },
+        )
+    }
+
+    fun onHomeFiltersVisibilitySelected(enabled: Boolean) {
+        if (enabled == _uiState.value.isHomeFiltersEnabled) return
+        persist(
+            key = SettingsPersistKey.HOME_FILTERS,
+            write = { preferencesStore.writeHomeFiltersEnabled(enabled) },
+            apply = {
+                _uiState.update { it.copy(isHomeFiltersEnabled = enabled) }
+            },
+            revert = {
+                val stored = preferencesStore.readHomeFiltersEnabled()
+                _uiState.update { it.copy(isHomeFiltersEnabled = stored) }
+            },
+        )
+    }
+
     fun onHomeMenuLabelsVisibilitySelected(enabled: Boolean) {
         if (enabled == _uiState.value.isHomeMenuLabelsEnabled) return
         persist(
@@ -440,6 +409,19 @@ class SettingsViewModel @Inject constructor(
                 val stored = preferencesStore.readHomeMenuLabelsEnabled()
                 _homeMenuLabelsVisibilityEvents.tryEmit(stored)
                 _uiState.update { it.copy(isHomeMenuLabelsEnabled = stored) }
+            },
+        )
+    }
+
+    fun onToggleHomeMenuAutoHide() {
+        val enabled = !_uiState.value.isHomeMenuAutoHideEnabled
+        persist(
+            key = SettingsPersistKey.HOME_MENU_AUTO_HIDE,
+            write = { preferencesStore.writeHomeMenuAutoHideEnabled(enabled) },
+            apply = { _uiState.update { it.copy(isHomeMenuAutoHideEnabled = enabled) } },
+            revert = {
+                val stored = preferencesStore.readHomeMenuAutoHideEnabled()
+                _uiState.update { it.copy(isHomeMenuAutoHideEnabled = stored) }
             },
         )
     }
@@ -644,6 +626,10 @@ class SettingsViewModel @Inject constructor(
 
     fun onResetLostFilmHostClick() = torrServeController.onResetLostFilmHostClick()
 
+    suspend fun findTorrServe() = torrServeEndpointChecker.findServers()
+
+    fun onSelectTorrServe(value: String) = torrServeController.onSelectTorrServe(value)
+
     suspend fun measureSpeed() = uiState.value.run {
         torrServeEndpointChecker.speed(torrServeBaseUrl, torrServeLogin, torrServePassword)
     }
@@ -668,7 +654,11 @@ private enum class SettingsPersistKey {
     HOME_FAVORITES_RAIL,
     HOME_MOVIES,
     HOME_SERIES,
+    HOME_SCHEDULE,
+    HOME_HISTORY,
+    HOME_FILTERS,
     HOME_MENU_LABELS,
+    HOME_MENU_AUTO_HIDE,
     AUTO_NEXT,
     REMEMBER_POSITION,
     SAVE_TORRENTS,
@@ -677,3 +667,129 @@ private enum class SettingsPersistKey {
 
 private const val TAG = "SettingsViewModel"
 private val PHONE_ADDRESS_TIMEOUT = 5.minutes
+
+private fun SettingsUiState.refreshStoredSettings(
+    preferencesStore: PlaybackPreferencesStore,
+    pending: Set<Any>,
+    initial: SettingsUiState = this,
+): SettingsUiState = refreshServerSettings(initial, preferencesStore).copy(
+    playbackQuality = pending.stored(SettingsPersistKey.PLAYBACK_QUALITY, playbackQuality) {
+        preferencesStore.readDefaultQuality()
+    },
+    updateMode = pending.stored(SettingsPersistKey.UPDATE_MODE, updateMode) {
+        preferencesStore.readUpdateCheckMode()
+    },
+    channelMode = pending.stored(SettingsPersistKey.CHANNEL_MODE, channelMode) {
+        preferencesStore.readAndroidTvChannelMode()
+    },
+).refreshHomeSettings(preferencesStore, pending).copy(
+    autoNext = pending.stored(SettingsPersistKey.AUTO_NEXT, autoNext) {
+        preferencesStore.readAutoNext()
+    },
+    syncPosition = preferencesStore.syncPosition,
+    rememberPosition = pending.stored(SettingsPersistKey.REMEMBER_POSITION, rememberPosition) {
+        preferencesStore.readRememberPosition()
+    },
+    saveTorrents = pending.stored(SettingsPersistKey.SAVE_TORRENTS, saveTorrents) {
+        preferencesStore.readSaveTorrents()
+    },
+    watchedMarkingMode = pending.stored(
+        SettingsPersistKey.WATCHED_MARKING_MODE,
+        watchedMarkingMode,
+    ) {
+        preferencesStore.readWatchedMarkingMode()
+    },
+)
+
+private fun SettingsUiState.refreshServerSettings(
+    initial: SettingsUiState,
+    preferencesStore: PlaybackPreferencesStore,
+): SettingsUiState {
+    val editingServer = torrServeBaseUrl != initial.torrServeBaseUrl ||
+        torrServeLogin != initial.torrServeLogin ||
+        torrServePassword != initial.torrServePassword
+    val editingMirrorMode = isLostFilmAutomaticMirror != initial.isLostFilmAutomaticMirror
+    val host = preferencesStore.readLostFilmBaseUrl()
+    return copy(
+        savedServerAddress = preferencesStore.readTorrServeBaseUrl(),
+        appliedLostFilmHost = host,
+        lostFilmHost = if (lostFilmHost == initial.lostFilmHost) host else lostFilmHost,
+        torrServeBaseUrl = if (editingServer) {
+            torrServeBaseUrl
+        } else {
+            preferencesStore.readTorrServeBaseUrl()
+        },
+        torrServeLogin = if (editingServer) {
+            torrServeLogin
+        } else {
+            preferencesStore.readTorrServeLogin()
+        },
+        torrServePassword = if (editingServer) {
+            torrServePassword
+        } else {
+            preferencesStore.readTorrServePassword()
+        },
+        isLostFilmAutomaticMirror = if (editingMirrorMode) {
+            isLostFilmAutomaticMirror
+        } else {
+            preferencesStore.readLostFilmAutomaticMirror()
+        },
+    )
+}
+
+private fun SettingsUiState.refreshHomeSettings(
+    preferencesStore: PlaybackPreferencesStore,
+    pending: Set<Any>,
+): SettingsUiState = copy(
+    isHomeFavoritesRailEnabled = pending.stored(
+        SettingsPersistKey.HOME_FAVORITES_RAIL,
+        isHomeFavoritesRailEnabled,
+    ) {
+        preferencesStore.readHomeFavoritesRailEnabled()
+    },
+    showFavoriteSeries = pending.stored(
+        SettingsPersistKey.FAVORITE_SERIES,
+        showFavoriteSeries,
+    ) {
+        preferencesStore.readHomeFavoriteSeriesEnabled()
+    },
+    isHomeMoviesEnabled = pending.stored(SettingsPersistKey.HOME_MOVIES, isHomeMoviesEnabled) {
+        preferencesStore.readHomeMoviesEnabled()
+    },
+    isHomeSeriesEnabled = pending.stored(SettingsPersistKey.HOME_SERIES, isHomeSeriesEnabled) {
+        preferencesStore.readHomeSeriesEnabled()
+    },
+    isHomeScheduleEnabled = pending.stored(
+        SettingsPersistKey.HOME_SCHEDULE,
+        isHomeScheduleEnabled,
+    ) {
+        preferencesStore.readHomeScheduleEnabled()
+    },
+    isHomeHistoryEnabled = pending.stored(
+        SettingsPersistKey.HOME_HISTORY,
+        isHomeHistoryEnabled,
+    ) {
+        preferencesStore.readHomeHistoryEnabled()
+    },
+    isHomeFiltersEnabled = pending.stored(
+        SettingsPersistKey.HOME_FILTERS,
+        isHomeFiltersEnabled,
+    ) {
+        preferencesStore.readHomeFiltersEnabled()
+    },
+    isHomeMenuLabelsEnabled = pending.stored(
+        SettingsPersistKey.HOME_MENU_LABELS,
+        isHomeMenuLabelsEnabled,
+    ) {
+        preferencesStore.readHomeMenuLabelsEnabled()
+    },
+    isHomeMenuAutoHideEnabled = pending.stored(
+        SettingsPersistKey.HOME_MENU_AUTO_HIDE,
+        isHomeMenuAutoHideEnabled,
+    ) {
+        preferencesStore.readHomeMenuAutoHideEnabled()
+    },
+)
+
+private fun <T> Set<Any>.stored(key: SettingsPersistKey, current: T, read: () -> T): T =
+    if (key in this) current else read()

@@ -1,8 +1,12 @@
 package com.kraat.lostfilmnewtv.data.repository
 
+import android.content.Context
+import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.kraat.lostfilmnewtv.data.db.FavoriteReleaseCacheEntity
 import com.kraat.lostfilmnewtv.data.db.FavoriteReleaseCacheMetadataEntity
+import com.kraat.lostfilmnewtv.data.db.LostFilmDatabase
+import com.kraat.lostfilmnewtv.data.db.ReleaseDao
 import com.kraat.lostfilmnewtv.data.model.CatalogSort
 import com.kraat.lostfilmnewtv.data.model.FavoriteReleasesResult
 import com.kraat.lostfilmnewtv.data.model.PageState
@@ -19,10 +23,15 @@ import java.time.format.DateTimeFormatter
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -37,6 +46,550 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class LostFilmRepositoryFavoritesFeedTest : LostFilmRepositoryTestBase() {
+
+    @Test
+    fun retentionMemoryRespectsOlderRows() = runTest {
+        seedFreshFavorites(NOW)
+        val row = releaseDao.getFavoriteReleasesCache().single()
+        releaseDao.replaceFavoriteReleasesCache(
+            listOf(row.copy(fetchedAt = NOW - 899_000)),
+            releaseDao.getFavoriteReleaseCacheMetadata()!!,
+        )
+        var requests = 0
+        createRepository(
+            pageHandler = { error("Unexpected request") },
+            accountPageHandler = {
+                requests++
+                throw IOException("offline")
+            },
+            isAuthenticated = true,
+        )
+        assertTrue(
+            favoritesRepository.observeFavoriteReleases().last() is FavoriteReleasesResult.Success,
+        )
+        advanceClockBy(1_000)
+        favoritesRepository.observeFavoriteReleases(2).last()
+        assertEquals(1, requests)
+    }
+
+    @Test
+    fun retentionManualClearDropsMemoryAndRoom() = runTest {
+        seedFreshFavorites(NOW)
+        val repository = createRepository(
+            pageHandler = { error("Unexpected request") },
+            accountPageHandler = { throw IOException("offline") },
+            isAuthenticated = true,
+        )
+        assertTrue(
+            favoritesRepository.observeFavoriteReleases().last() is FavoriteReleasesResult.Success,
+        )
+        repository.clearCache()
+        assertNull(releaseDao.getFavoriteReleaseCacheMetadata())
+        assertTrue(releaseDao.getFavoriteReleasesCache().isEmpty())
+        assertTrue(
+            favoritesRepository.observeFavoriteReleases(
+                2,
+            ).last() is FavoriteReleasesResult.Unavailable,
+        )
+    }
+
+    @Test
+    fun retentionAfterReopeningOffline() = runTest {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        fun reopen() {
+            database.close()
+            database =
+                Room.databaseBuilder(context, LostFilmDatabase::class.java, "favorites-age.db")
+                    .allowMainThreadQueries()
+                    .build()
+            releaseDao = database.releaseDao()
+        }
+        reopen()
+        seedFreshFavorites(NOW)
+        reopen()
+        val dao = CountingFavoritesDao(releaseDao)
+        releaseDao = dao
+        var http = 0
+        createRepository(
+            pageHandler = { error("Unexpected request") },
+            accountPageHandler = {
+                http++
+                throw IOException("offline")
+            },
+            isAuthenticated = true,
+        )
+        suspend fun read(age: Long): Int {
+            advanceClockBy(NOW + age - currentNow)
+            val result = favoritesRepository.observeFavoriteReleases().toList()
+            return result.filterIsInstance<FavoriteReleasesResult.Partial>().sumOf { it.items.size }
+        }
+        val sizes = listOf(RETENTION_WINDOW_MS - 1, RETENTION_WINDOW_MS, RETENTION_WINDOW_MS + 1)
+            .map { read(it) }
+        assertEquals(3 to 3, http to dao.reads)
+        assertEquals(3, dao.metadataReads)
+        assertEquals(listOf(1, 0, 0), sizes)
+    }
+
+    @Test
+    fun retentionMixedPartialRetry() = runTest {
+        seedFreshFavorites(NOW)
+        val row = releaseDao.getFavoriteReleasesCache().single()
+        val old = row.copy(
+            detailsUrl = "/old/",
+            fetchedAt = NOW - RETENTION_WINDOW_MS,
+            positionInList = 1,
+        )
+        releaseDao.replaceFavoriteReleasesCache(
+            listOf(row, old),
+            releaseDao.getFavoriteReleaseCacheMetadata()!!.copy(itemCount = 2),
+        )
+        createRepository(
+            pageHandler = { error("Unexpected request") },
+            accountPageHandler = { batchAccount(2) },
+            detailsHandler = {
+                if (it.endsWith("show2/seasons")) throw IOException("offline")
+                batchSeason(it)
+            },
+            isAuthenticated = true,
+        )
+        val states = favoritesRepository.observeFavoriteReleases().toList()
+        val partial = states.filterIsInstance<FavoriteReleasesResult.Partial>()
+        assertTrue(partial.isNotEmpty())
+        assertTrue(partial.all { state -> state.items.none { it.detailsUrl == "/old/" } })
+        assertTrue(partial.last().items.any { it.titleRu == "Alpha" })
+        advanceClockBy(RETENTION_WINDOW_MS)
+        val retry = favoritesRepository.observeFavoriteReleases().toList()
+        assertTrue(
+            retry.filterIsInstance<FavoriteReleasesResult.Partial>().all { state ->
+                state.items.none { it.titleRu == "Alpha" }
+            },
+        )
+    }
+
+    @Test
+    fun retentionFreshBoundaryAndRollback() = runTest {
+        seedFreshFavorites(NOW)
+        var http = 0
+        createRepository(
+            pageHandler = { error("Unexpected request") },
+            accountPageHandler = {
+                http++
+                throw IOException("offline")
+            },
+            isAuthenticated = true,
+        )
+        advanceClockBy(899_000)
+        assertTrue(
+            favoritesRepository.observeFavoriteReleases().last() is FavoriteReleasesResult.Success,
+        )
+        assertEquals(0, http)
+        advanceClockBy(1_000)
+        val emissions = favoritesRepository.observeFavoriteReleases().toList()
+        assertTrue(emissions.first() is FavoriteReleasesResult.Partial)
+        assertEquals(1, http)
+        advanceClockBy(NOW - 1 - currentNow)
+        favoritesRepository.observeFavoriteReleases(2).last()
+        assertEquals(2, http)
+    }
+
+    @Test
+    fun duplicateEpisodesUseFirstSeriesAndPromoteUnchangedRowsWithMetadataOnly() = runTest {
+        val dao = CountingFavoritesDao(releaseDao)
+        releaseDao = dao
+        createRepository(
+            pageHandler = { error("Unexpected request") },
+            accountPageHandler = { batchAccount(2) },
+            detailsHandler = { batchSeason(it.replace("show2", "show1")) },
+            favoriteDispatcher = StandardTestDispatcher(testScheduler),
+            isAuthenticated = true,
+        )
+        val results = favoritesRepository.observeFavoriteReleases().toList()
+        assertEquals(2, results.size)
+        val partial = results.first() as FavoriteReleasesResult.Partial
+        val final = results.last() as FavoriteReleasesResult.Success
+        assertEquals("Show1", partial.items.single().titleRu)
+        assertEquals(partial.items, final.items)
+        assertEquals(2, final.favoriteSeriesCount)
+        assertEquals(1, dao.writes)
+        assertEquals(NOW, dao.getFavoriteReleaseCacheMetadata()!!.fetchedAt)
+    }
+
+    @Test
+    fun slowFavoritesPublishPeriodicallyAndFlushPendingOnTimeout() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val dao = CountingFavoritesDao(releaseDao)
+        releaseDao = dao
+        createRepository(
+            pageHandler = { error("Unexpected request") },
+            accountPageHandler = { batchAccount(4) },
+            detailsHandler = { url ->
+                when {
+                    url.endsWith("show2/seasons") -> delay(100)
+                    url.endsWith("show3/seasons") -> delay(450)
+                    url.endsWith("show4/seasons") -> awaitCancellation()
+                }
+                batchSeason(url)
+            },
+            isAuthenticated = true,
+            refreshTimeoutMillis = 500,
+            favoriteDispatcher = dispatcher,
+        )
+        val publications = mutableListOf<Pair<Long, Int>>()
+        favoritesRepository.observeFavoriteReleases().collect {
+            val partial = it as FavoriteReleasesResult.Partial
+            val persisted = dao.getFavoriteReleasesCache()
+            assertEquals(
+                partial.items.map { item ->
+                    item.detailsUrl
+                },
+                persisted.map { row -> row.detailsUrl },
+            )
+            publications += testScheduler.currentTime to partial.items.size
+        }
+        assertEquals(listOf(0L to 1, 350L to 2, 500L to 3), publications)
+        assertEquals(3, dao.writes)
+        assertTrue(dao.getFavoriteReleaseCacheMetadata()!!.fetchedAt < NOW)
+    }
+
+    @Test
+    fun cancellationAndInvalidationPreventLateCommits() = runTest {
+        for (operation in listOf("cancel", "invalidate", "session", "parallel")) {
+            val started = CompletableDeferred<Unit>()
+            val resume = CompletableDeferred<Unit>()
+            val calls = AtomicInteger()
+            createRepository(
+                pageHandler = { error("Unexpected request") },
+                accountPageHandler = {
+                    if (calls.incrementAndGet() == 1) {
+                        started.complete(Unit)
+                        resume.await()
+                        batchAccount(2)
+                    } else {
+                        batchAccount(1)
+                    }
+                },
+                detailsHandler = { batchSeason(it) },
+                isAuthenticated = true,
+            )
+            favoritesRepository.invalidateCache()
+            val first = async { favoritesRepository.observeFavoriteReleases().last() }
+            started.await()
+            when (operation) {
+                "cancel" -> first.cancelAndJoin()
+                "session" -> favoritesRepository.changeSession {}
+                "invalidate" -> favoritesRepository.invalidateCache()
+            }
+            val fresh = favoritesRepository.observeFavoriteReleases().last()
+            assertTrue(fresh is FavoriteReleasesResult.Success)
+            resume.complete(Unit)
+            if (operation != "cancel") {
+                val late = first.await()
+                if (operation == "parallel") {
+                    assertEquals(fresh, late)
+                } else {
+                    assertTrue(late is FavoriteReleasesResult.Unavailable)
+                }
+            }
+            assertEquals(listOf("Show1"), releaseDao.getFavoriteReleasesCache().map { it.titleRu })
+        }
+    }
+
+    @Test
+    fun failedSeriesKeepsOldRowsUntilCompleteRetry() = runTest {
+        val dao = CountingFavoritesDao(releaseDao)
+        releaseDao = dao
+        seedStaleFavorite("https://www.lostfilm.today/series/old/season_1/episode_1/")
+        var fail = true
+        createRepository(
+            pageHandler = { error("Unexpected request") },
+            accountPageHandler = { batchAccount(2) },
+            detailsHandler = {
+                if (fail && it.endsWith("show2/seasons")) throw IOException("offline")
+                batchSeason(it)
+            },
+            isAuthenticated = true,
+        )
+        val partial = favoritesRepository.observeFavoriteReleases().last()
+            as FavoriteReleasesResult.Partial
+        assertEquals(1, dao.reads)
+        assertTrue(partial.items.any { "/old/" in it.detailsUrl })
+        assertTrue(partial.items.any { "/show1/" in it.detailsUrl })
+        fail = false
+        val complete = favoritesRepository.observeFavoriteReleases().last()
+            as FavoriteReleasesResult.Success
+        assertEquals(listOf("Show1", "Show2"), complete.items.map { it.titleRu })
+        assertEquals(
+            listOf("Show1", "Show2"),
+            releaseDao.getFavoriteReleasesCache().map {
+                it.titleRu
+            },
+        )
+        assertEquals(NOW, releaseDao.getFavoriteReleaseCacheMetadata()!!.fetchedAt)
+    }
+
+    // Keep real Room work outside virtual time, so a slow database cannot advance the batch clock.
+    private class CountingFavoritesDao(private val delegate: ReleaseDao) : ReleaseDao by delegate {
+        var reads = 0
+        var metadataReads = 0
+        var writes = 0
+
+        override suspend fun getFavoriteReleaseCacheMetadata() =
+            runBlocking { delegate.getFavoriteReleaseCacheMetadata() }.also { metadataReads++ }
+
+        override suspend fun getFavoriteReleasesCache(): List<FavoriteReleaseCacheEntity> {
+            reads++
+            return runBlocking { delegate.getFavoriteReleasesCache() }
+        }
+
+        override suspend fun replaceFavoriteReleasesCache(
+            items: List<FavoriteReleaseCacheEntity>,
+            metadata: FavoriteReleaseCacheMetadataEntity,
+        ) {
+            writes++
+            runBlocking { delegate.replaceFavoriteReleasesCache(items, metadata) }
+        }
+
+        override suspend fun upsertFavoriteReleasesCacheMetadata(
+            metadata: FavoriteReleaseCacheMetadataEntity,
+        ) = runBlocking { delegate.upsertFavoriteReleasesCacheMetadata(metadata) }
+    }
+
+    @Test
+    fun overlappingRefreshesShareOnlyTheSeasonPage() = runTest {
+        releaseDao = CountingFavoritesDao(releaseDao)
+        val gate = CompletableDeferred<Unit>()
+        var accounts = 0
+        var seasons = 0
+        createRepository(
+            pageHandler = { error("Unexpected page") },
+            accountPageHandler = {
+                accounts++
+                batchAccount(1)
+            },
+            favoriteDispatcher = StandardTestDispatcher(testScheduler),
+            detailsHandler = {
+                if (it.endsWith("/seasons")) {
+                    seasons++
+                    gate.await()
+                }
+                batchSeason(it)
+            },
+            isAuthenticated = true,
+        )
+        val home = async { favoritesRepository.observeFavoriteReleases().last() }
+        val channel = async { favoritesRepository.observeFavoriteReleases().last() }
+        testScheduler.runCurrent()
+        gate.complete(Unit)
+        assertTrue(home.await() is FavoriteReleasesResult.Success)
+        assertEquals(home.await(), channel.await())
+        assertEquals(2, accounts)
+        assertEquals(1, seasons)
+        assertEquals(listOf("Show1"), releaseDao.getFavoriteReleasesCache().map { it.titleRu })
+    }
+
+    @Test
+    fun fastFavoriteBatch() = runTest {
+        val delegate = releaseDao
+        val dao = CountingFavoritesDao(delegate)
+        releaseDao = dao
+        createRepository(
+            pageHandler = { error("Unexpected request") },
+            accountPageHandler = { batchAccount(60) },
+            favoriteDispatcher = StandardTestDispatcher(testScheduler),
+            detailsHandler = { batchSeason(it) },
+            isAuthenticated = true,
+        )
+        val results = favoritesRepository.observeFavoriteReleases().toList()
+        val partials = results.filterIsInstance<FavoriteReleasesResult.Partial>()
+        val successes = results.filterIsInstance<FavoriteReleasesResult.Success>()
+        val rows = delegate.getFavoriteReleasesCache()
+        assertEquals(60, rows.size)
+        assertEquals((1..60).map { "Show$it" }, rows.map { it.titleRu })
+        assertTrue(results.last() is FavoriteReleasesResult.Success)
+        assertEquals(
+            listOf(0, 2, 1, 1),
+            listOf(dao.reads, dao.writes, partials.size, successes.size),
+        )
+    }
+
+    @Test
+    fun unrelatedMarkKeepsThreeShows() = checkMarkRequests(3)
+
+    @Test
+    fun unrelatedMarkKeepsThirtyShows() = checkMarkRequests(30)
+
+    @Test
+    fun favoriteMarkAndRemovalKeepOtherShows() = checkMarkRequests(3, favorite = true)
+
+    private fun checkMarkRequests(count: Int, favorite: Boolean = false) = runTest {
+        val requests = ConcurrentLinkedQueue<String>()
+        val repository = createRepository(
+            pageHandler = { error("Unexpected request") },
+            accountPageHandler = {
+                requests += it
+                batchAccount(count)
+            },
+            detailsHandler = {
+                requests += it
+                if (it.endsWith(
+                        "/seasons",
+                    )
+                ) {
+                    batchSeason(it)
+                } else {
+                    seriesDetailsWithFavoriteState(false, true)
+                }
+            },
+            watchedEpisodeMarksHandler = {
+                requests += it
+                """["${it}001002"]"""
+            },
+            markEpisodeHandler = { _, _, _, _ -> true },
+            isAuthenticated = true,
+        )
+        suspend fun read(): FavoriteReleasesResult.Success {
+            requests.clear()
+            val results = favoritesRepository.observeFavoriteReleases().toList()
+            return results.last() as FavoriteReleasesResult.Success
+        }
+        val first = read().items.first()
+        assertEquals(1 + 2 * count, requests.size)
+        read()
+        assertEquals(0, requests.size)
+        val url = if (favorite) first.detailsUrl else "/series/other/season_1/episode_1/"
+        val id = if (favorite) "1001001001" else "9999001001"
+        advanceClockBy(60_000L)
+        for (target in listOf(true, false)) {
+            assertEquals(target, repository.setEpisodeWatched(url, id, target))
+            val result = read()
+            assertEquals(0, requests.size)
+            assertEquals(first.copy(isWatched = favorite && target), result.items.first())
+            assertEquals(NOW, releaseDao.getFavoriteReleaseCacheMetadata()!!.fetchedAt)
+            val filtered = favoritesRepository.observeFavoriteReleases(
+                filter = ReleaseWatchFilter.Unwatched,
+                latestOnly = true,
+            ).last() as FavoriteReleasesResult.Success
+            assertEquals(!(favorite && target), first in filtered.items)
+            assertEquals(0, requests.size)
+        }
+    }
+
+    @Test
+    fun secondPageKeepsChangesInMemoryAndUnmarkOverridesOlderSeasonMarkup() = runTest {
+        val dao = CountingFavoritesDao(releaseDao)
+        releaseDao = dao
+        val repository = createRepository(
+            pageHandler = { error("Unexpected request") },
+            accountPageHandler = { batchAccount(31) },
+            detailsHandler = {
+                when {
+                    !it.endsWith("/seasons") -> seriesDetailsWithFavoriteState(false, true)
+                    "show31/" in it -> batchSeason(
+                        it,
+                    ).replace("haveseen-btn", "haveseen-btn checked")
+                    else -> batchSeason(it)
+                }
+            },
+            watchedEpisodeMarksHandler = { """["${it}001001"]""" },
+            markEpisodeHandler = { _, _, _, _ -> true },
+            isAuthenticated = true,
+        )
+        suspend fun secondPage() = (
+            favoritesRepository.observeFavoriteReleases(2).last()
+                as FavoriteReleasesResult.Success
+            ).items.single()
+
+        val episode = secondPage()
+        assertTrue(episode.isWatched)
+        val reads = dao.reads
+        for (target in listOf(false, true, false)) {
+            assertEquals(
+                target,
+                repository.setEpisodeWatched(episode.detailsUrl, "1031001001", target),
+            )
+            assertEquals(target, secondPage().isWatched)
+            assertEquals(reads, dao.reads)
+        }
+        advanceClockBy(15 * 60_000L)
+        assertFalse(secondPage().isWatched)
+    }
+
+    @Test
+    fun lateMarksCannotUndoConfirmedChange() = runTest {
+        val started = CompletableDeferred<Unit>()
+        val finish = CompletableDeferred<Unit>()
+        val repository = createRepository(
+            pageHandler = { error("Unexpected request") },
+            accountPageHandler = { batchAccount(1) },
+            detailsHandler = {
+                if (it.endsWith(
+                        "/seasons",
+                    )
+                ) {
+                    batchSeason(it)
+                } else {
+                    seriesDetailsWithFavoriteState(false, true)
+                }
+            },
+            watchedEpisodeMarksHandler = {
+                if (releaseDao.getFavoriteReleaseCacheMetadata() != null) {
+                    started.complete(Unit)
+                    finish.await()
+                }
+                """["1001001002"]"""
+            },
+            markEpisodeHandler = { _, _, _, _ -> true },
+            isAuthenticated = true,
+        )
+        favoritesRepository.observeFavoriteReleases().last()
+        val url = releaseDao.getFavoriteReleasesCache().single().detailsUrl
+        advanceClockBy(31 * 60_000L)
+        val refresh = async { favoritesRepository.observeFavoriteReleases().last() }
+        started.await()
+        assertEquals(true, repository.setEpisodeWatched(url, "1001001001", true))
+        finish.complete(Unit)
+        assertTrue(refresh.await() is FavoriteReleasesResult.Unavailable)
+        assertTrue(releaseDao.getFavoriteReleasesCache().single().isWatched)
+    }
+
+    @Test
+    fun lateConfirmationAfterClearCannotChangeReplacementRows() = runTest {
+        seedFreshFavorites(NOW)
+        val repository = createRepository(
+            pageHandler = { error("Unexpected request") },
+            detailsHandler = { seriesDetailsWithFavoriteState(false, true) },
+            markEpisodeHandler = { _, _, _, _ ->
+                val rows = releaseDao.getFavoriteReleasesCache()
+                val metadata = releaseDao.getFavoriteReleaseCacheMetadata()!!
+                favoritesRepository.invalidateCache()
+                releaseDao.replaceFavoriteReleasesCache(rows, metadata)
+                true
+            },
+            isAuthenticated = true,
+        )
+        val url = releaseDao.getFavoriteReleasesCache().first().detailsUrl
+        assertNull(repository.setEpisodeWatched(url, "1001001001", true))
+        assertTrue(!releaseDao.getFavoriteReleasesCache().first().isWatched)
+    }
+
+    private fun batchAccount(count: Int) = (1..count).joinToString(
+        prefix = """<div class="serials-list-box">""",
+        postfix = "</div>",
+    ) {
+        """<div class="serial-box"><div class="subscribe-box active"></div>
+            <a class="body" href="/series/show$it"><span class="title-ru">Show$it</span></a></div>"""
+    }
+
+    private fun batchSeason(url: String): String {
+        if (!url.endsWith("/seasons")) return "<html></html>"
+        val slug = url.substringBeforeLast('/').substringAfterLast('/')
+        val id = (1000 + slug.removePrefix("show").toInt()).toString()
+        return favoriteSeriesSeasonsPageHtml(
+            slug,
+            id,
+            listOf(SeasonEpisodeRow(1, 1, "Episode", "12.03.2026", "${id}001001")),
+        )
+    }
 
     @Test
     fun loadFavoriteReleases_returnsEmptySuccess_whenFavoriteSeriesPageHasNoActiveFavorites() =
@@ -1057,6 +1610,94 @@ class LostFilmRepositoryFavoritesFeedTest : LostFilmRepositoryTestBase() {
     }
 
     @Test
+    fun latestFavoriteEpisodesApplyToPartialAndFinalFeedWithoutDroppingCachedEpisodes() = runTest {
+        createRepository(
+            pageHandler = { error("Unexpected request") },
+            accountPageHandler = { favoriteSeriesAccountPageHtml() },
+            detailsHandler = { url ->
+                if (url.endsWith("/seasons")) {
+                    val slug = url.substringBeforeLast('/').substringAfterLast('/')
+                    val id = if (slug == "alpha") "1001" else "2003"
+                    favoriteSeriesSeasonsPageHtml(
+                        slug,
+                        id,
+                        listOf(
+                            SeasonEpisodeRow(1, 1, "Первый", "12.03.2026", "${id}001001"),
+                            SeasonEpisodeRow(1, 2, "Второй", "14.03.2026", "${id}001002"),
+                        ),
+                    )
+                } else {
+                    "<html></html>"
+                }
+            },
+            isAuthenticated = true,
+        )
+
+        val results = favoritesRepository.observeFavoriteReleases(latestOnly = true).toList()
+        val partials = results.filterIsInstance<FavoriteReleasesResult.Partial>()
+        assertTrue(partials.isNotEmpty())
+        partials.forEach { partial ->
+            assertTrue(partial.items.isNotEmpty())
+            assertTrue(partial.items.all { it.episodeNumber == 2 })
+            assertEquals(partial.items.size, partial.items.distinctBy { it.titleRu }.size)
+        }
+        val result = results.last() as FavoriteReleasesResult.Success
+        assertEquals(listOf(2, 2), result.items.map { it.episodeNumber })
+        val all = favoritesRepository.observeFavoriteReleases().last()
+            as FavoriteReleasesResult.Success
+        assertEquals(listOf(2, 2, 1, 1), all.items.map { it.episodeNumber })
+    }
+
+    @Test
+    fun latestFavoriteEpisodesGroupAfterWatchFilterAndBeforePaging() = runTest {
+        createRepository(pageHandler = { error("Unexpected request") }, isAuthenticated = true)
+        val items = (1..31).flatMap { series ->
+            listOf(2, 1).map { episode ->
+                FavoriteReleaseCacheEntity(
+                    detailsUrl = "/series/show$series/season_1/episode_$episode/",
+                    kind = "SERIES", titleRu = "Одно название", episodeTitleRu = null,
+                    seasonNumber = 1, episodeNumber = episode, releaseDateRu = "14.03.2026",
+                    posterUrl = "", positionInList = series * 2 - episode, fetchedAt = NOW,
+                    isWatched = episode == 2,
+                )
+            }
+        }
+        releaseDao.replaceFavoriteReleasesCache(
+            items,
+            FavoriteReleaseCacheMetadataEntity(
+                fetchedAt = NOW,
+                favoriteSeriesCount = 31,
+                itemCount = items.size,
+            ),
+        )
+
+        val first = favoritesRepository.observeFavoriteReleases(latestOnly = true)
+            .last() as FavoriteReleasesResult.Success
+        val second = favoritesRepository.observeFavoriteReleases(2, latestOnly = true)
+            .last() as FavoriteReleasesResult.Success
+        assertTrue(first.hasNextPage)
+        assertFalse(second.hasNextPage)
+        assertEquals(30, first.items.size)
+        assertEquals(30, second.items.single().positionInPage)
+        assertEquals(
+            items.filter { it.isWatched }.map { it.detailsUrl },
+            (first.items + second.items).map { it.detailsUrl },
+        )
+
+        val unwatched = favoritesRepository.observeFavoriteReleases(
+            filter = ReleaseWatchFilter.Unwatched,
+            latestOnly = true,
+        ).last() as FavoriteReleasesResult.Success
+        assertEquals(
+            items.filterNot { it.isWatched }.take(30).map { it.detailsUrl },
+            unwatched.items.map { it.detailsUrl },
+        )
+        val all = favoritesRepository.observeFavoriteReleases().last()
+            as FavoriteReleasesResult.Success
+        assertEquals(items.take(30).map { it.detailsUrl }, all.items.map { it.detailsUrl })
+    }
+
+    @Test
     fun loadFavoriteReleases_filtersWatchedBeforePaging() = runTest {
         createRepository(pageHandler = { error("Unexpected request") }, isAuthenticated = true)
         val items = (1..61).map { episode ->
@@ -1347,8 +1988,17 @@ class LostFilmRepositoryFavoritesFeedTest : LostFilmRepositoryTestBase() {
 
         checkRequests(fullRefresh)
         checkRequests(emptyList())
-        advanceClockBy(15 * 60 * 1000L)
+        advanceClockBy(60_000L)
+        val beta = releaseDao.getFavoriteReleasesCache().single()
+        assertTrue(
+            favoritesRepository.applyWatched(
+                favoritesRepository.readRevision(),
+                EpisodeWatchedChange(beta.detailsUrl, "2003003001", true),
+            ),
+        )
+        advanceClockBy(14 * 60 * 1000L)
         checkRequests(pages)
+        assertTrue(releaseDao.getFavoriteReleasesCache().single().isWatched)
         advanceClockBy(15 * 60 * 1000L)
         checkRequests(fullRefresh)
     }

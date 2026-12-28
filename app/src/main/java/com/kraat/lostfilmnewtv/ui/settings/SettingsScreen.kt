@@ -30,6 +30,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,8 +46,12 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -70,6 +75,12 @@ import com.kraat.lostfilmnewtv.ui.theme.RemoteKeySpacing
 import com.kraat.lostfilmnewtv.ui.theme.TextPrimary
 import com.kraat.lostfilmnewtv.updates.UpdateCheckMode
 
+private enum class InterfacePicker(val opener: SettingsFocusTarget) {
+    THEME(SettingsFocusTarget.ThemePicker),
+    TABS(SettingsFocusTarget.HomeTabs),
+    CHANNEL(SettingsFocusTarget.ChannelPicker),
+}
+
 @Composable
 fun SettingsScreen(
     state: SettingsUiState,
@@ -80,6 +91,12 @@ fun SettingsScreen(
     val visibleSections = SettingsSection.entries
     var selectedSectionName by rememberSaveable { mutableStateOf(state.currentSection.name) }
     val selectedSection = SettingsSection.fromName(selectedSectionName) ?: SettingsSection.PLAYBACK
+    var picker by rememberSaveable(selectedSection) { mutableStateOf<InterfacePicker?>(null) }
+    var restorePickerFocus by remember { mutableStateOf<SettingsFocusTarget?>(null) }
+    val dismissPicker = {
+        restorePickerFocus = picker?.opener
+        picker = null
+    }
     var torrServeExpanded by rememberSaveable { mutableStateOf(false) }
     var mirrorExpanded by rememberSaveable { mutableStateOf(false) }
     val qualityOptions =
@@ -91,15 +108,9 @@ fun SettingsScreen(
             )
         }
     val updateModes = remember { listOf(UpdateCheckMode.QUIET_CHECK, UpdateCheckMode.MANUAL) }
-    val channelModes =
-        remember {
-            listOf(
-                AndroidTvChannelMode.ALL_NEW,
-                AndroidTvChannelMode.UNWATCHED,
-                AndroidTvChannelMode.DISABLED,
-            )
-        }
-    val contentScrollState = rememberScrollState()
+    val contentScrollStates = remember {
+        visibleSections.associateWith { ScrollState(0) }
+    }
     val railRequesters = remember(visibleSections) {
         visibleSections.associateWith { FocusRequester() }
     }
@@ -112,14 +123,12 @@ fun SettingsScreen(
             put(SettingsFocusTarget.ServerCancel.toTag(), FocusRequester())
             put(SettingsFocusTarget.MirrorCancel.toTag(), FocusRequester())
             put(SettingsFocusTarget.ThemePicker.toTag(), FocusRequester())
-            channelModes.forEach { put(it.buttonTag(), FocusRequester()) }
             put(SettingsFocusTarget.WatchedMarking.toTag(), FocusRequester())
-            put(SettingsFocusTarget.HomeFavoritesToggle.toTag(), FocusRequester())
+            put(SettingsFocusTarget.HomeTabs.toTag(), FocusRequester())
             put(SettingsFocusTarget.HomeFavoritesView.toTag(), FocusRequester())
-            put(SettingsFocusTarget.HomeMoviesToggle.toTag(), FocusRequester())
-            put(SettingsFocusTarget.HomeSeriesToggle.toTag(), FocusRequester())
             put(SettingsFocusTarget.HintsToggle.toTag(), FocusRequester())
             put(SettingsFocusTarget.HomeMenuLabelsToggle.toTag(), FocusRequester())
+            put(SettingsFocusTarget.HomeMenuAutoHideToggle.toTag(), FocusRequester())
             put(SettingsFocusTarget.TorrServePhoneAddress.toTag(), FocusRequester())
             put(SettingsFocusTarget.TorrServeConfigure.toTag(), FocusRequester())
             put(SettingsFocusTarget.TorrServeLogin.toTag(), FocusRequester())
@@ -131,8 +140,10 @@ fun SettingsScreen(
             put(SettingsFocusTarget.RememberPosition.toTag(), FocusRequester())
             put(SettingsFocusTarget.SyncPosition.toTag(), FocusRequester())
             put(SettingsFocusTarget.ClearPosition.toTag(), FocusRequester())
+            put(SettingsFocusTarget.Readiness.toTag(), FocusRequester())
             put(SettingsFocusTarget.SaveTorrents.toTag(), FocusRequester())
             put(SettingsFocusTarget.MatrixSpeed.toTag(), FocusRequester())
+            put(SettingsFocusTarget.TorrServeSearch.toTag(), FocusRequester())
             put(SettingsFocusTarget.TorrServeCheck.toTag(), FocusRequester())
             put(SettingsFocusTarget.TorrServeReset.toTag(), FocusRequester())
             put(SettingsFocusTarget.LostFilmPhoneAddress.toTag(), FocusRequester())
@@ -141,9 +152,7 @@ fun SettingsScreen(
             put(SettingsFocusTarget.LostFilmHostReset.toTag(), FocusRequester())
             put(SettingsFocusTarget.LostFilmHostCheck.toTag(), FocusRequester())
             put(SettingsFocusTarget.LostFilmAutomaticMirror.toTag(), FocusRequester())
-            LostFilmBaseUrl.selectableMirrors.forEach { url ->
-                put(SettingsFocusTarget.LostFilmMirror(url).toTag(), FocusRequester())
-            }
+            put(SettingsFocusTarget.MirrorPicker.toTag(), FocusRequester())
             put(SettingsFocusTarget.CheckForUpdates.toTag(), FocusRequester())
             put(SettingsFocusTarget.InstallUpdate.toTag(), FocusRequester())
             put(SettingsFocusTarget.AccountAuth.toTag(), FocusRequester())
@@ -162,9 +171,10 @@ fun SettingsScreen(
         mutableStateOf(emptyMap<String, SettingsFocusTarget>())
     }
 
+    val rowFocus = remember { SettingsRowFocus() }
     var activeAction by remember { mutableStateOf<SettingsFocusTarget?>(null) }
     val replacement = activeAction?.replacement(state, torrServeExpanded)
-    val restoring by rememberUpdatedState(replacement != null)
+    val restoring by rememberUpdatedState(replacement != null || restorePickerFocus != null)
     LaunchedEffect(activeAction, replacement) {
         if (replacement != null) {
             val requester = contentRequesters.getValue(replacement.toTag())
@@ -172,10 +182,13 @@ fun SettingsScreen(
         }
     }
 
-    LaunchedEffect(selectedSection) {
-        contentScrollState.scrollTo(0)
+    LaunchedEffect(restorePickerFocus) {
+        val opener = restorePickerFocus ?: return@LaunchedEffect
+        requestFocusWhenReady(contentRequesters.getValue(opener.toTag()))
+        restorePickerFocus = null
     }
     LaunchedEffect(state.currentSection) {
+        if (picker != null && selectedSection == state.currentSection) return@LaunchedEffect
         if (!initialFocusRequested || selectedSectionName != state.currentSection.name) {
             selectedSectionName = state.currentSection.name
             val target = if (returningFromAuth && state.currentSection == SettingsSection.SOURCE) {
@@ -194,23 +207,27 @@ fun SettingsScreen(
     }
     var phoneDialogWasOpen by remember { mutableStateOf(false) }
     LaunchedEffect(state.phoneAddressInput, state.phoneAddressSection, selectedSection) {
-        when {
-            showPhoneDialog -> phoneDialogWasOpen = true
-            state.phoneAddressInput == PhoneAddressInput.Received -> {
-                phoneDialogWasOpen = false
-                if (state.phoneAddressSection == SettingsSection.SOURCE) mirrorExpanded = true
+        val returning = phoneDialogWasOpen
+        phoneDialogWasOpen = showPhoneDialog
+        val received = state.phoneAddressInput == PhoneAddressInput.Received
+        if (!showPhoneDialog && (returning || received)) {
+            val mirror = state.phoneAddressSection == SettingsSection.SOURCE
+            val opener = if (mirror) {
+                SettingsFocusTarget.LostFilmPhoneAddress
+            } else {
+                SettingsFocusTarget.TorrServePhoneAddress
             }
-            phoneDialogWasOpen -> {
-                phoneDialogWasOpen = false
-                if (selectedSection == state.phoneAddressSection) {
-                    val target = if (state.phoneAddressSection == SettingsSection.SOURCE) {
-                        SettingsFocusTarget.LostFilmPhoneAddress
-                    } else {
-                        SettingsFocusTarget.TorrServePhoneAddress
-                    }
-                    requestFocusWhenReady(contentRequesters.getValue(target.toTag()))
+            val target = when {
+                !received -> opener
+                mirror -> SettingsFocusTarget.LostFilmHostSave
+                else -> SettingsFocusTarget.TorrServeSave
+            }
+            if (selectedSection == state.phoneAddressSection && activeAction == opener) {
+                requestFocusWhenReady(contentRequesters.getValue(target.toTag())) {
+                    activeAction == opener
                 }
             }
+            if (received) actions.onClosePhoneAddressInput()
         }
     }
     if (showPhoneDialog) {
@@ -221,10 +238,15 @@ fun SettingsScreen(
         )
     }
 
+    val pendingEntry = remember { mutableStateOf<SettingsSection?>(null) }
     var confirmExit by remember { mutableStateOf(false) }
     if (confirmExit) DraftDialog(state, actions) { confirmExit = false }
     BackHandler {
-        if (contentHasFocus) {
+        if (picker != null) {
+            dismissPicker()
+        } else if (pendingEntry.value != null) {
+            pendingEntry.value = null
+        } else if (contentHasFocus) {
             railRequesters.getValue(selectedSection).requestFocus()
             contentHasFocus = false
         } else if (state.hasDrafts || state.savingServer || state.savingMirror) {
@@ -266,13 +288,11 @@ fun SettingsScreen(
         )
     val aboutSummary = BuildConfig.VERSION_NAME
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(BackgroundPrimary)
-            .imePadding()
-            .padding(CompactScreenPadding),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+    SettingsFrame(
+        picker = picker,
+        state = state,
+        actions = actions,
+        onDismissPicker = dismissPicker,
     ) {
         LostFilmWordmark()
         if (!state.settingsSaveErrorText.isNullOrBlank()) {
@@ -285,11 +305,16 @@ fun SettingsScreen(
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             SettingsSectionRail(
+                pendingEntry = pendingEntry,
                 selectedSection = selectedSection,
                 summaries = mapOf(
                     SettingsSection.PLAYBACK to playbackSummary,
                     SettingsSection.TORRSERVE to state.serverSummary(),
-                    SettingsSection.SOURCE to "$serverSummary · $accountSummary",
+                    SettingsSection.SOURCE to if (state.hasMirrorDraft) {
+                        stringResource(R.string.settings_draft_check, accountSummary)
+                    } else {
+                        "$serverSummary · $accountSummary"
+                    },
                     SettingsSection.INTERFACE to "${state.appTheme.label()} · $channelSummary",
                     SettingsSection.UPDATES to updateSummary,
                     SettingsSection.ABOUT to aboutSummary,
@@ -326,9 +351,10 @@ fun SettingsScreen(
                     .focusGroup()
                     .padding(horizontal = 16.dp, vertical = 12.dp),
             ) {
-                SettingsContentColumn(contentScrollState) {
+                SettingsContentColumn(contentScrollStates.getValue(selectedSection)) {
                     SettingsPanelTitle(selectedSection)
                     val rememberAction: (SettingsFocusTarget) -> Unit = { target ->
+                        rowFocus.record(target)
                         activeAction = target
                         rememberedActionBySection =
                             rememberedActionBySection + (selectedSection.name to target)
@@ -336,6 +362,7 @@ fun SettingsScreen(
                     when (selectedSection) {
                         SettingsSection.PLAYBACK -> {
                             PlaybackSettingsSection(
+                                rowFocus = rowFocus,
                                 autoNext = state.autoNext,
                                 rememberPosition = state.rememberPosition,
                                 syncPosition = state.syncPosition,
@@ -354,6 +381,7 @@ fun SettingsScreen(
                         }
                         SettingsSection.TORRSERVE -> {
                             TorrServeSettingsSection(
+                                rowFocus = rowFocus,
                                 state = state,
                                 actions = actions,
                                 expanded = torrServeExpanded,
@@ -367,38 +395,26 @@ fun SettingsScreen(
                         SettingsSection.INTERFACE -> {
                             AppearanceSettingsSection(
                                 selectedTheme = state.appTheme,
-                                onThemeSelected = actions.onThemeSelected,
+                                onOpenThemes = { picker = InterfacePicker.THEME },
                                 railRequester = railRequesters.getValue(SettingsSection.INTERFACE),
                                 contentRequesters = contentRequesters,
                                 onActionFocused = rememberAction,
                             )
 
                             HomeScreenSettingsSection(
-                                isHomeFavoritesRailEnabled = state.isHomeFavoritesRailEnabled,
-                                showFavoriteSeries = state.showFavoriteSeries,
-                                isHomeMoviesEnabled = state.isHomeMoviesEnabled,
-                                isHomeSeriesEnabled = state.isHomeSeriesEnabled,
-                                isHomeMenuLabelsEnabled = state.isHomeMenuLabelsEnabled,
-                                onFavoriteSeriesSelected = actions.onFavoriteSeriesSelected,
-                                onHomeFavoritesRailVisibilitySelected =
-                                actions.onHomeFavoritesRailVisibilitySelected,
-                                onHomeMoviesVisibilitySelected =
-                                actions.onHomeMoviesVisibilitySelected,
-                                onHomeSeriesVisibilitySelected =
-                                actions.onHomeSeriesVisibilitySelected,
-                                onHomeMenuLabelsVisibilitySelected =
-                                actions.onHomeMenuLabelsVisibilitySelected,
+                                state = state,
+                                actions = actions,
+                                onOpenTabs = { picker = InterfacePicker.TABS },
                                 railRequester = railRequesters.getValue(SettingsSection.INTERFACE),
                                 contentRequesters = contentRequesters,
                                 onActionFocused = rememberAction,
                             )
                             ChannelSettingsSection(
-                                state.channelMode,
-                                actions.onChannelModeSelected,
-                                channelModes,
-                                railRequesters.getValue(SettingsSection.INTERFACE),
-                                contentRequesters,
-                                rememberAction,
+                                selectedChannelMode = state.channelMode,
+                                onOpenChannelModes = { picker = InterfacePicker.CHANNEL },
+                                railRequester = railRequesters.getValue(SettingsSection.INTERFACE),
+                                contentRequesters = contentRequesters,
+                                onActionFocused = rememberAction,
                             )
                         }
 
@@ -415,14 +431,11 @@ fun SettingsScreen(
                                 onActionFocused = rememberAction,
                             )
                             LostFilmServerSettingsSection(
+                                rowFocus = rowFocus,
                                 expanded = mirrorExpanded,
                                 onExpand = { mirrorExpanded = it },
                                 appliedLostFilmHost = state.appliedLostFilmHost,
                                 onStartPhoneAddressInput = actions.onStartPhoneMirrorAddressInput,
-                                focusSaveAfterPhoneInput =
-                                state.phoneAddressSection == SettingsSection.SOURCE &&
-                                    state.phoneAddressInput == PhoneAddressInput.Received,
-                                onPhoneAddressHandled = actions.onClosePhoneAddressInput,
                                 railRequester = railRequesters.getValue(SettingsSection.SOURCE),
                                 lostFilmHost = state.lostFilmHost,
                                 lostFilmHostStatusText = state.lostFilmHostStatusText,
@@ -443,14 +456,12 @@ fun SettingsScreen(
 
                         SettingsSection.UPDATES -> {
                             SettingsOptionsSection {
-                                if (state.updateFailed && state.statusText != null) {
-                                    TvErrorPanel(state.statusText)
-                                }
                                 UpdatesSectionContent(
                                     selectedUpdateMode = state.updateMode,
                                     installedVersionText = state.installedVersionText,
                                     latestVersionText = state.latestVersionText,
-                                    statusText = state.statusText.takeUnless { state.updateFailed },
+                                    statusText = state.statusText,
+                                    updateFailed = state.updateFailed,
                                     isCheckingForUpdates = state.isCheckingForUpdates,
                                     isDownloadingUpdate = state.isDownloadingUpdate,
                                     installDownloadProgress = state.installDownloadProgress,
@@ -486,6 +497,42 @@ fun SettingsScreen(
             contentHasFocus = contentHasFocus,
             focusedAction = rememberedActionBySection[selectedSection.name],
         )
+    }
+}
+
+@Composable
+private fun SettingsFrame(
+    picker: InterfacePicker?,
+    state: SettingsUiState,
+    actions: SettingsActions,
+    onDismissPicker: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Box(Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(BackgroundPrimary)
+                .imePadding()
+                .padding(CompactScreenPadding)
+                .then(if (picker == null) Modifier else Modifier.clearAndSetSemantics {}),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+            content = content,
+        )
+        when (picker) {
+            InterfacePicker.THEME -> ThemePickerOverlay(
+                state.appTheme,
+                actions.onThemeSelected,
+                onDismissPicker,
+            )
+            InterfacePicker.TABS -> HomeTabsOverlay(state, actions, onDismissPicker)
+            InterfacePicker.CHANNEL -> ChannelPickerOverlay(
+                state.channelMode,
+                actions.onChannelModeSelected,
+                onDismissPicker,
+            )
+            null -> Unit
+        }
     }
 }
 
@@ -529,7 +576,7 @@ private fun SettingsRemoteHints(contentHasFocus: Boolean, focusedAction: Setting
             "OK / →" to stringResource(R.string.settings_hint_open_section),
             back to stringResource(R.string.settings_hint_exit),
         )
-        focusedAction is SettingsFocusTarget.PlaybackQuality -> listOf(
+        focusedAction?.row != null -> listOf(
             "← →" to stringResource(R.string.settings_hint_move_focus),
             "OK" to stringResource(R.string.settings_hint_select),
             back to stringResource(R.string.settings_hint_to_sections),
@@ -625,6 +672,7 @@ enum class SettingsSection(
 
 @Composable
 private fun SettingsSectionRail(
+    pendingEntry: MutableState<SettingsSection?>,
     selectedSection: SettingsSection,
     summaries: Map<SettingsSection, String>,
     sections: List<SettingsSection>,
@@ -633,6 +681,12 @@ private fun SettingsSectionRail(
     contentRequesterForSection: (SettingsSection) -> FocusRequester,
     modifier: Modifier = Modifier,
 ) {
+    LaunchedEffect(selectedSection, pendingEntry.value) {
+        if (pendingEntry.value == selectedSection) {
+            contentRequesterForSection(selectedSection).requestFocus()
+            pendingEntry.value = null
+        }
+    }
     BoxWithConstraints(modifier) {
         val showGroupLabels = maxHeight >= 388.dp
         val spacing = if (maxHeight >= 420.dp) 6.dp else 2.dp
@@ -664,18 +718,29 @@ private fun SettingsSectionRail(
                     isSelected = section == selectedSection,
                     tag = section.tag,
                     onClick = { onSectionSelected(section) },
-                    onFocused = { onSectionSelected(section) },
+                    onFocused = {
+                        pendingEntry.value = null
+                        onSectionSelected(section)
+                    },
                     modifier = Modifier
                         .focusRequester(focusRequesterForSection(section))
-                        .openSectionOnConfirm(section == selectedSection) {
-                            contentRequesterForSection(section).requestFocus()
+                        .onPreviewKeyEvent { event ->
+                            // На границе не запускаем общий поиск фокуса, в том числе при удержании.
+                            when (event.key) {
+                                Key.DirectionUp -> index == 0
+                                Key.DirectionDown -> index == sections.lastIndex
+                                else -> false
+                            }
+                        }
+                        .openSectionOnConfirm(onLeft = { pendingEntry.value = null }) {
+                            if (section == selectedSection) {
+                                contentRequesterForSection(section).requestFocus()
+                            } else {
+                                pendingEntry.value = section
+                            }
                         }
                         .focusProperties {
-                            right = if (section == selectedSection) {
-                                contentRequesterForSection(section)
-                            } else {
-                                FocusRequester.Cancel
-                            }
+                            left = FocusRequester.Cancel
                             up =
                                 if (index >
                                     0
@@ -733,7 +798,7 @@ private fun SettingsSection.iconPath(): String = when (this) {
 }
 
 @Composable
-internal fun SettingsGroupLabel(text: String, color: Color = HomeTextMuted) {
+internal fun SettingsGroupLabel(text: String, color: Color = HomeAccentGold) {
     Text(
         text = text.uppercase(),
         color = color,
@@ -752,34 +817,6 @@ internal fun SettingsOptionsSection(content: @Composable ColumnScope.() -> Unit)
         verticalArrangement = Arrangement.spacedBy(10.dp),
         content = content,
     )
-}
-
-private fun SettingsSection.targetContentTag(
-    state: SettingsUiState,
-    torrServeExpanded: Boolean,
-    isAuthenticated: Boolean,
-    activeLostFilmHost: String,
-    rememberedActionBySection: Map<String, SettingsFocusTarget>,
-): SettingsFocusTarget {
-    val remembered = rememberedActionBySection[name]
-    if (remembered != null) return remembered.replacement(state, torrServeExpanded) ?: remembered
-    return when (this) {
-        SettingsSection.PLAYBACK -> SettingsFocusTarget.PlaybackQuality(state.playbackQuality)
-        SettingsSection.INTERFACE -> SettingsFocusTarget.ThemePicker
-        SettingsSection.TORRSERVE -> SettingsFocusTarget.TorrServePhoneAddress
-        SettingsSection.UPDATES -> SettingsFocusTarget.UpdateChannel(state.updateMode)
-        SettingsSection.SOURCE -> {
-            val host = activeLostFilmHost.ifBlank { LostFilmBaseUrl.DEFAULT }
-            if (!isAuthenticated) {
-                SettingsFocusTarget.AccountAuth
-            } else if (host in LostFilmBaseUrl.selectableMirrors) {
-                SettingsFocusTarget.LostFilmMirror(host)
-            } else {
-                SettingsFocusTarget.CustomMirror
-            }
-        }
-        SettingsSection.ABOUT -> SettingsFocusTarget.RemoteHelp
-    }
 }
 
 @Composable

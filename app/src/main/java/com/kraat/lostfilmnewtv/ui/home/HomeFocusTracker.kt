@@ -19,8 +19,21 @@ internal class HomeFocusTracker(
     )
     val state = current.asStateFlow()
 
-    fun onItemFocused(mode: HomeFeedMode, selectedMode: HomeFeedMode, itemKey: String, index: Int) {
-        val normalizedKey = preferredDetailsUrl(itemKey) ?: itemKey
+    fun onItemFocused(
+        mode: HomeFeedMode,
+        selectedMode: HomeFeedMode,
+        normalizedKey: String,
+        index: Int,
+    ) {
+        val previous = current.value
+        val sameItem = previous.selectedItemKey == normalizedKey &&
+            previous.selectedItemIndex == index
+        if (mode == selectedMode &&
+            sameItem &&
+            previous.rememberedItemKeyByMode[mode] == normalizedKey
+        ) {
+            return
+        }
         current.update { focus ->
             focus.copy(
                 rememberedItemKeyByMode = focus.rememberedItemKeyByMode + (mode to normalizedKey),
@@ -35,7 +48,9 @@ internal class HomeFocusTracker(
             )
         }
 
-        savedStateHandle[FOCUS_KEY] = normalizedKey
+        if (savedStateHandle.get<String>(FOCUS_KEY) != normalizedKey) {
+            savedStateHandle[FOCUS_KEY] = normalizedKey
+        }
         if (mode == selectedMode) savedStateHandle[FOCUS_INDEX_KEY] = index
     }
 

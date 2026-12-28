@@ -30,6 +30,56 @@ class MatrixAddressTest {
     private fun result(url: String, code: Int = Activity.RESULT_OK) =
         ActivityResult(code, Intent(Intent.ACTION_VIEW, Uri.parse(url)))
 
+    private val marker = context.noBackupFilesDir.resolve(name)
+    private val address = "http://192.168.1.42:9090"
+
+    @Test
+    fun firstLaunchPersistsOnlyOneDistinctWorkingServer() = runBlocking {
+        discoverOnFirstLaunch(marker, store) { listOf(address, address) }
+        assertEquals(address, store.readTorrServeBaseUrl())
+        store.resetTorrServeBaseUrl().getOrThrow()
+        discoverOnFirstLaunch(marker, store) { error("Must run once per install") }
+        assertTrue(store.needsMatrixAddress())
+    }
+
+    @Test
+    fun noServerOrSeveralKeepClientFallbackWithoutRepeatingDiscovery() = runBlocking {
+        discoverOnFirstLaunch(marker, store) { emptyList() }
+        discoverOnFirstLaunch(marker, store) { error("Must not retry after empty search") }
+        val second = context.noBackupFilesDir.resolve("${name}_second")
+        val servers = listOf(address, "http://10.0.0.4:8090", "http://10.0.0.5:8090")
+        val choices = discoverOnFirstLaunch(second, store, matrixInstalled = { true }) {
+            servers + address
+        }
+        assertTrue(choices.offerMatrix)
+        assertEquals(servers, choices.addresses)
+        assertTrue(store.needsMatrixAddress())
+    }
+
+    @Test
+    fun installedMatrixStillSavesSingleAddress() = runBlocking {
+        val options = discoverOnFirstLaunch(marker, store, matrixInstalled = { true }) {
+            listOf(address)
+        }
+        assertTrue(options.addresses.isEmpty())
+        assertFalse(options.offerMatrix)
+        assertEquals(address, store.readTorrServeBaseUrl())
+    }
+
+    @Test
+    fun discoverySkipsConfiguredServerAndRespectsConcurrentEdits() = runBlocking {
+        store.writeTorrServeBaseUrl(DEFAULT_TORRSERVE_BASE_URL)
+        discoverOnFirstLaunch(marker, store) { error("Configured server") }
+        store.resetTorrServeBaseUrl().getOrThrow()
+        discoverOnFirstLaunch(marker, store) { error("Must not retry after reset") }
+        val second = context.noBackupFilesDir.resolve("${name}_second")
+        discoverOnFirstLaunch(second, store) {
+            store.writeTorrServeBaseUrl("http://manual.local")
+            listOf(address)
+        }
+        assertEquals("http://manual.local", store.readTorrServeBaseUrl())
+    }
+
     @Test
     fun extractsOnlyOriginOfValidMatrixStream() {
         val remote = "https://media.example.org:9443"

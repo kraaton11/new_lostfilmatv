@@ -108,7 +108,7 @@ private fun AuthPanel(uiState: AuthUiState, viewModel: AuthViewModel, onNavigate
                 onCancel = onNavigateBack,
             )
 
-            AuthUiState.Idle, AuthUiState.CreatingCode -> {
+            AuthUiState.Checking, AuthUiState.Idle, AuthUiState.CreatingCode -> {
                 Text(
                     text = stringResource(R.string.auth_title),
                     style = MaterialTheme.typography.headlineMedium,

@@ -43,6 +43,8 @@ data class LostFilmColors(
     val posterPlaceholderMid: Color,
     val posterPlaceholderEnd: Color,
     val remoteKeyColors: List<Color>,
+    internal val isAmoled: Boolean = false,
+    internal val usesVelvetBackdrop: Boolean = false,
 )
 
 internal val ClassicColors = LostFilmColors(

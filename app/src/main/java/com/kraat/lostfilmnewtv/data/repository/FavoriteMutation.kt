@@ -3,27 +3,25 @@ package com.kraat.lostfilmnewtv.data.repository
 import android.util.Log
 import com.kraat.lostfilmnewtv.AppStrings
 import com.kraat.lostfilmnewtv.R
-import com.kraat.lostfilmnewtv.data.db.ReleaseDao
 import com.kraat.lostfilmnewtv.data.mirror.LostFilmBaseUrl
 import com.kraat.lostfilmnewtv.data.model.FavoriteMetadata
 import com.kraat.lostfilmnewtv.data.model.FavoriteMutationResult
 import com.kraat.lostfilmnewtv.data.model.FavoriteToggleNetworkResult
-import com.kraat.lostfilmnewtv.data.model.ReleaseDetails
 import com.kraat.lostfilmnewtv.data.network.LostFilmHttpClient
 import com.kraat.lostfilmnewtv.data.parser.LostFilmDetailsParser
 import com.kraat.lostfilmnewtv.data.parser.resolveUrl
-import com.kraat.lostfilmnewtv.data.parser.toEntity
 import java.io.IOException
+import kotlin.coroutines.coroutineContext
 
 private const val TAG = "FavoriteMutation"
 
 internal class FavoriteMutation(
     private val strings: AppStrings,
     private val httpClient: LostFilmHttpClient,
-    private val releaseDao: ReleaseDao,
     private val detailsParser: LostFilmDetailsParser,
     private val hasAuthenticatedSession: suspend () -> Boolean,
     private val mirror: LostFilmBaseUrl,
+    private val confirm: suspend (String, FavoriteMetadata) -> Boolean,
 ) {
     private fun seriesFavoritePageRegex() =
         Regex("""${Regex.escape(mirror.get())}/series/([^/]+)/season_\d+/episode_\d+/?""")
@@ -39,17 +37,22 @@ internal class FavoriteMutation(
             return FavoriteMutationResult.RequiresLogin
         }
 
+        val account = checkNotNull(coroutineContext[AccountRead])
         val normalizedDetailsUrl = resolveUrl(detailsUrl, mirror.get())
         return try {
-            val favoritePage = fetchFavoriteMetadataPage(normalizedDetailsUrl)
+            val favoritePage = fetchFavoriteMetadataPage(normalizedDetailsUrl, account)
                 ?: return FavoriteMutationResult.Error(
                     strings[R.string.details_favorite_update_failed],
                 )
+            if (!account.current) return FavoriteMutationResult.RequiresLogin
             val favoriteMetadata = favoritePage.metadata
-            persistFavoriteMetadata(normalizedDetailsUrl, favoriteMetadata)
 
             if (favoriteMetadata.isFavorite == targetFavorite) {
-                return FavoriteMutationResult.NoOp
+                return if (confirm(normalizedDetailsUrl, favoriteMetadata)) {
+                    FavoriteMutationResult.NoOp
+                } else {
+                    FavoriteMutationResult.RequiresLogin
+                }
             }
 
             val ajaxSessionToken = detailsParser.parseAjaxSessionToken(favoritePage.html)
@@ -66,21 +69,22 @@ internal class FavoriteMutation(
                 FavoriteToggleNetworkResult.ToggledOn -> true
                 FavoriteToggleNetworkResult.ToggledOff -> false
                 FavoriteToggleNetworkResult.Unknown -> {
-                    val refreshedHtml = httpClient.fetchDetails(favoritePage.url)
-                    detailsParser.parseFavoriteMetadata(refreshedHtml)?.isFavorite
+                    if (!account.current) {
+                        return FavoriteMutationResult.RequiresLogin
+                    }
+                    refreshedState(favoritePage)
                 }
             }
-            effectiveFavoriteState?.let { state ->
-                persistFavoriteMetadata(
+            if (effectiveFavoriteState != targetFavorite) {
+                FavoriteMutationResult.Error(strings[R.string.details_favorite_update_failed])
+            } else if (confirm(
                     normalizedDetailsUrl,
-                    favoriteMetadata.copy(isFavorite = state),
+                    favoriteMetadata.copy(isFavorite = targetFavorite),
                 )
-            }
-
-            if (effectiveFavoriteState == targetFavorite) {
+            ) {
                 FavoriteMutationResult.Updated
             } else {
-                FavoriteMutationResult.Error(strings[R.string.details_favorite_update_failed])
+                FavoriteMutationResult.RequiresLogin
             }
         } catch (e: IOException) {
             Log.w(TAG, "Failed to toggle favorite", e)
@@ -88,14 +92,11 @@ internal class FavoriteMutation(
         }
     }
 
-    private suspend fun persistFavoriteMetadata(
-        detailsUrl: String,
-        favoriteMetadata: FavoriteMetadata,
-    ) {
-        val cachedDetails = releaseDao.getReleaseDetails(detailsUrl)?.toModel() ?: return
-        releaseDao.upsertDetails(
-            cachedDetails.withFavoriteMetadata(favoriteMetadata).toEntity(),
-        )
+    private suspend fun refreshedState(page: FavoriteMetadataPage): Boolean? {
+        val html = httpClient.fetchDetails(page.url)
+        return detailsParser.parseFavoriteMetadata(html)?.takeIf {
+            it.targetKind == page.metadata.targetKind && it.targetId == page.metadata.targetId
+        }?.isFavorite
     }
 
     private fun favoriteMetadataPageUrl(detailsUrl: String): String {
@@ -108,30 +109,25 @@ internal class FavoriteMutation(
         }
     }
 
-    private suspend fun fetchFavoriteMetadataPage(detailsUrl: String): FavoriteMetadataPage? {
+    private suspend fun fetchFavoriteMetadataPage(
+        detailsUrl: String,
+        account: AccountRead,
+    ): FavoriteMetadataPage? {
         var lastException: IOException? = null
-        for (candidateUrl in listOf(favoriteMetadataPageUrl(detailsUrl), detailsUrl).distinct()) {
+        val candidates = listOf(favoriteMetadataPageUrl(detailsUrl), detailsUrl).distinct()
+        val result = candidates.firstNotNullOfOrNull { candidateUrl ->
+            if (!account.current) return null
             try {
                 val html = httpClient.fetchDetails(candidateUrl)
-                val metadata = detailsParser.parseFavoriteMetadata(html) ?: continue
-                return FavoriteMetadataPage(
-                    url = candidateUrl,
-                    html = html,
-                    metadata = metadata,
-                )
+                val metadata =
+                    detailsParser.parseFavoriteMetadata(html) ?: return@firstNotNullOfOrNull null
+                FavoriteMetadataPage(candidateUrl, html, metadata)
             } catch (exception: IOException) {
                 lastException = exception
+                null
             }
         }
-        lastException?.let { throw it }
-        return null
+        if (result == null) lastException?.let { throw it }
+        return result
     }
-
-    private fun ReleaseDetails.withFavoriteMetadata(
-        favoriteMetadata: FavoriteMetadata,
-    ): ReleaseDetails = copy(
-        favoriteTargetId = favoriteMetadata.targetId,
-        favoriteTargetKind = favoriteMetadata.targetKind,
-        isFavorite = favoriteMetadata.isFavorite,
-    )
 }

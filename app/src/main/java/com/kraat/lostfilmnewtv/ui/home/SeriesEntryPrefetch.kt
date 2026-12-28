@@ -1,5 +1,6 @@
 package com.kraat.lostfilmnewtv.ui.home
 
+import com.kraat.lostfilmnewtv.data.network.RequestDemand
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -20,7 +21,7 @@ internal class SeriesEntryPrefetch(
         job = null
         loadingUrl = null
         if (url == null) return
-        job = scope.launch {
+        job = scope.launch(RequestDemand.preview) {
             delay(SERIES_FOCUS_DELAY_MS)
             loadingUrl = url
             try {

@@ -57,7 +57,7 @@ class LostFilmSeriesCatalogParser(private val baseUrl: () -> String) {
                         kind = ReleaseKind.SERIES,
                         titleRu = titleRu,
                         episodeTitleRu = titleEn,
-                        seasonNumber = null,
+                        seasonNumber = if (favoritesOnly) item.statusSeason() else null,
                         episodeNumber = null,
                         releaseDateRu = year?.toString().orEmpty(),
                         posterUrl = posterUrl,
@@ -114,6 +114,9 @@ class LostFilmSeriesCatalogParser(private val baseUrl: () -> String) {
 
 private fun JsonObject.stringValue(key: String): String =
     (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull.orEmpty()
+
+private fun JsonObject.statusSeason(): Int? =
+    (this["status_season"] as? JsonPrimitive)?.contentOrNull?.toIntOrNull()?.takeIf { it > 0 }
 
 private fun JsonObject.booleanValue(key: String): Boolean =
     (this[key] as? JsonPrimitive)?.let { it.booleanOrNull ?: (it.content == "1") } ?: false

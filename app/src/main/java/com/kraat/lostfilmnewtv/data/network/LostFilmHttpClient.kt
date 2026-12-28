@@ -87,41 +87,43 @@ class OkHttpLostFilmHttpClient(
 
     private fun accountOrigins(): Set<String> = accountOrigins(mirror)
 
-    override suspend fun fetchNewPage(pageNumber: Int): String = withContext(Dispatchers.IO) {
+    private suspend fun readPage(block: suspend () -> String): String =
+        withContext(Dispatchers.IO) { lostFilmAdmission.execute(block) }
+
+    override suspend fun fetchNewPage(pageNumber: Int): String = readPage {
         executeLostFilm(expectReleasePage = true) { baseUrl ->
             if (pageNumber <= 1) "$baseUrl/new/" else "$baseUrl/new/page_$pageNumber"
         }
     }
 
-    override suspend fun fetchMoviesPage(pageNumber: Int, sort: CatalogSort): String =
-        withContext(Dispatchers.IO) {
-            executeLostFilm { moviesPageUrl(pageNumber, sort, it) }
-        }
+    override suspend fun fetchMoviesPage(pageNumber: Int, sort: CatalogSort): String = readPage {
+        executeLostFilm { moviesPageUrl(pageNumber, sort, it) }
+    }
 
     override suspend fun fetchSeriesCatalogPage(
         pageNumber: Int,
         sort: CatalogSort,
         status: SeriesStatus,
-    ): String = withContext(Dispatchers.IO) {
+    ): String = readPage {
         executeSeriesCatalogSearch(pageNumber, sort, status.queryValue)
     }
 
-    override suspend fun fetchSchedulePage(): String = withContext(Dispatchers.IO) {
+    override suspend fun fetchSchedulePage(): String = readPage {
         executeLostFilm(url = ::schedulePageUrl)
     }
 
-    override suspend fun fetchDetails(detailsUrl: String): String = withContext(Dispatchers.IO) {
+    override suspend fun fetchDetails(detailsUrl: String): String = readPage {
         executeLostFilm { resolveUrl(detailsUrl, it) }
     }
 
-    override suspend fun fetchAccountPage(path: String): String = withContext(Dispatchers.IO) {
+    override suspend fun fetchAccountPage(path: String): String = readPage {
         executeLostFilm(publicPage = false) { resolveUrl(path, it) }
     }
 
     override suspend fun fetchSeasonWatchedEpisodeMarks(
         refererUrl: String,
         serialId: String,
-    ): String = withContext(Dispatchers.IO) {
+    ): String = readPage {
         ajaxPost(mirror.get(), refererUrl, "getmarks") {
             add("id", serialId)
         }

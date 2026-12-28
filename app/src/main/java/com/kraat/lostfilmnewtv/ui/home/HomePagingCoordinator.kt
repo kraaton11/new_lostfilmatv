@@ -49,9 +49,6 @@ internal class HomePagingCoordinator(
             HomeFeedMode.AllNew -> Unit
         }
         loadPage(1, false)
-        loadMovies(1, false)
-        loadSeriesCatalog(1, false)
-        loadFavorites(1, false)
     }
 
     @Suppress("ReturnCount", "CyclomaticComplexMethod")
@@ -95,9 +92,9 @@ internal class HomePagingCoordinator(
         val state = uiState.value
         val mode = state.selectedMode
         val md = state.modeData(mode)
+        if (md.pagingErrorMessage != null) return
         when (mode) {
             HomeFeedMode.AllNew -> {
-                if (md.pagingErrorMessage != null) return
                 if (cannotLoadNextAllNewPage(state, md)) {
                     return
                 }
@@ -115,7 +112,6 @@ internal class HomePagingCoordinator(
             HomeFeedMode.Favorites -> {
                 if (md.isPaging ||
                     !md.hasNextPage ||
-                    md.pagingErrorMessage != null ||
                     md.contentState !is HomeModeContentState.Content
                 ) {
                     return

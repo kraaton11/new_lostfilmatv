@@ -34,4 +34,13 @@ keystore.properties
 
 # Local Claude Code settings and helper scripts (were only in global gitignore / info/exclude)
 /.claude/settings.local.json
-/scripts/
+/scripts/*
+!/scripts/tv-performance-check.sh
+!/scripts/tv_performance.py
+!/scripts/test_tv_performance.py
+!/scripts/settings-tv-smoke.sh
+!/scripts/settings_tv_smoke.py
+!/scripts/settings_tv_tabs.py
+!/scripts/test_settings_tv_smoke.py
+!/scripts/artwork_stats.py
+!/scripts/test_artwork_stats.py

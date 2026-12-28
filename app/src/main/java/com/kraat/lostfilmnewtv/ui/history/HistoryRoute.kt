@@ -1,25 +1,16 @@
 package com.kraat.lostfilmnewtv.ui.history
 
 import android.view.KeyEvent
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -30,52 +21,35 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.tv.material3.Border
 import androidx.tv.material3.Button
 import androidx.tv.material3.ButtonDefaults
 import com.kraat.lostfilmnewtv.R
-import com.kraat.lostfilmnewtv.data.model.WatchHistoryEntry
 import com.kraat.lostfilmnewtv.data.model.WatchHistoryFilter
-import com.kraat.lostfilmnewtv.ui.components.PosterImage
 import com.kraat.lostfilmnewtv.ui.components.RemoteColorKey
 import com.kraat.lostfilmnewtv.ui.components.TvColorKeyLabel
 import com.kraat.lostfilmnewtv.ui.components.TvLoadError
 import com.kraat.lostfilmnewtv.ui.components.TvStateMessage
 import com.kraat.lostfilmnewtv.ui.components.TvStatePanel
-import com.kraat.lostfilmnewtv.ui.components.resolveArtworkForDisplay
+import com.kraat.lostfilmnewtv.ui.home.LostFilmWordmark
 import com.kraat.lostfilmnewtv.ui.home.requestFocusWhenReady
 import com.kraat.lostfilmnewtv.ui.theme.BackgroundPrimary
+import com.kraat.lostfilmnewtv.ui.theme.CompactScreenPadding
 import com.kraat.lostfilmnewtv.ui.theme.DetailsAccentGold
 import com.kraat.lostfilmnewtv.ui.theme.DetailsAccentGoldFocus
-import com.kraat.lostfilmnewtv.ui.theme.DetailsBackgroundMid
-import com.kraat.lostfilmnewtv.ui.theme.DetailsBackgroundTop
-import com.kraat.lostfilmnewtv.ui.theme.DetailsSurfaceReadable
 import com.kraat.lostfilmnewtv.ui.theme.DetailsTextSecondary
-import com.kraat.lostfilmnewtv.ui.theme.FocusBorder
-import com.kraat.lostfilmnewtv.ui.theme.HomePanelBorder
 import com.kraat.lostfilmnewtv.ui.theme.LocalLostFilmColors
-import com.kraat.lostfilmnewtv.ui.theme.LostFilmFocus
-import com.kraat.lostfilmnewtv.ui.theme.LostFilmShapes
-import com.kraat.lostfilmnewtv.ui.theme.LostFilmTypography
-import com.kraat.lostfilmnewtv.ui.theme.PanelBorderWidth
-import com.kraat.lostfilmnewtv.ui.theme.ScreenPadding
-import com.kraat.lostfilmnewtv.ui.theme.ScreenSectionSpacing
 import com.kraat.lostfilmnewtv.ui.theme.TextPrimary
-
-private val HistoryRowShape = LostFilmShapes.Small
 
 private data class HistoryFilterOption(
     val filter: WatchHistoryFilter,
@@ -115,8 +89,9 @@ internal fun HistoryRoute(
     val selectedFilter by routeViewModel.selectedFilter.collectAsStateWithLifecycle()
     val state = if (isAuthenticated) loadedState else HistoryState.SignIn
     val focusRequester = remember { FocusRequester() }
-    val filtersRequester = remember { FocusRequester() }
     val optionRequesters = remember { List(HistoryFilterOptions.size) { FocusRequester() } }
+    val selectedIndex = HistoryFilterOptions.indexOfFirst { it.filter == selectedFilter }
+    val filtersRequester = optionRequesters[selectedIndex]
     val focusFilters =
         state == HistoryState.Loading || state is HistoryState.Loaded && state.entries.isEmpty()
     val listState = rememberLazyListState()
@@ -133,7 +108,7 @@ internal fun HistoryRoute(
 
     LaunchedEffect(isAuthenticated) { routeViewModel.setAuthenticated(isAuthenticated) }
 
-    LaunchedEffect(state) {
+    LaunchedEffect(state, selectedFilter) {
         if (state == HistoryState.SignIn || state == HistoryState.Error) {
             focusedSeriesUrl = null
             if (state == HistoryState.SignIn) requestFocusWhenReady(focusRequester)
@@ -155,39 +130,27 @@ internal fun HistoryRoute(
                 }
                 true
             }
-            .background(
-                Brush.verticalGradient(
-                    0f to DetailsBackgroundTop,
-                    0.32f to DetailsBackgroundMid,
-                    1f to BackgroundPrimary,
-                ),
-            )
-            .padding(ScreenPadding),
-        verticalArrangement = Arrangement.spacedBy(ScreenSectionSpacing),
+            .background(BackgroundPrimary)
+            .padding(CompactScreenPadding),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(
-            stringResource(R.string.details_history_title),
-            color = TextPrimary,
-            style = LostFilmTypography.ScreenTitle,
-        )
-        if (isAuthenticated) {
-            Row(
-                modifier = Modifier,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.weight(1f)) { LostFilmWordmark() }
+            if (isAuthenticated) {
                 HistoryFilterOptions.forEachIndexed { index, option ->
                     TvColorKeyLabel(
                         stringResource(option.labelRes),
                         option.key,
                         selectedFilter == option.filter,
-                        modifier = Modifier.focusRequester(
-                            if (selectedFilter == option.filter) {
-                                filtersRequester
-                            } else {
-                                optionRequesters[index]
-                            },
-                        ),
+                        modifier = Modifier
+                            .focusRequester(optionRequesters[index])
+                            .semantics { selected = selectedFilter == option.filter },
                         isFocusable = true,
+                        underlineSelection = true,
                         onFocusChanged = { focused ->
                             if (focused) {
                                 val loadedEntries = (state as? HistoryState.Loaded)?.entries
@@ -203,6 +166,12 @@ internal fun HistoryRoute(
                 }
             }
         }
+        Text(
+            stringResource(R.string.details_history_title),
+            color = TextPrimary,
+            fontSize = 34.sp,
+            fontWeight = FontWeight.Bold,
+        )
         when (state) {
             HistoryState.SignIn -> HistoryStatePanel(
                 stringResource(R.string.history_sign_in_to_see),
@@ -213,12 +182,7 @@ internal fun HistoryRoute(
                     Modifier.focusRequester(focusRequester),
                 )
             }
-            HistoryState.Loading -> Box(
-                Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center,
-            ) {
-                CircularProgressIndicator(color = DetailsAccentGold)
-            }
+            HistoryState.Loading -> HistoryLoadingSkeleton()
             HistoryState.Error -> TvLoadError(
                 message = stringResource(R.string.history_load_failed),
                 onRetry = routeViewModel::load,
@@ -239,15 +203,13 @@ internal fun HistoryRoute(
                         }
                         requestFocusWhenReady(focusRequester)
                     }
-                    val missing = focusedSeriesUrl != null &&
-                        entries.none { it.seriesUrl == focusedSeriesUrl }
+                    val focusedEntry = entries.firstOrNull { it.seriesUrl == focusedSeriesUrl }
+                    val missing = focusedSeriesUrl != null && focusedEntry == null
                     val fallbackIndex = (focusedIndex - 1).coerceIn(0, entries.lastIndex)
-                    val focusUrl = when {
-                        missing -> entries[fallbackIndex].seriesUrl
-                        focusedSeriesUrl != null -> focusedSeriesUrl
-                        else -> lastOpenedSeries?.takeIf { url ->
-                            entries.any { it.seriesUrl == url }
-                        } ?: entries.first().seriesUrl
+                    val preview = focusedEntry ?: if (missing) {
+                        entries[fallbackIndex]
+                    } else {
+                        entries.firstOrNull { it.seriesUrl == lastOpenedSeries } ?: entries.first()
                     }
                     LaunchedEffect(entries) {
                         if (missing) {
@@ -258,109 +220,26 @@ internal fun HistoryRoute(
                             requestFocusWhenReady(focusRequester)
                         }
                     }
-                    LazyColumn(
-                        state = listState,
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        itemsIndexed(
-                            entries,
-                            key = { _, entry -> entry.seriesUrl },
-                        ) { index, entry ->
-                            HistoryRow(
-                                entry = entry,
-                                modifier = if (entry.seriesUrl == focusUrl) {
-                                    Modifier.focusRequester(focusRequester)
-                                } else {
-                                    Modifier
-                                },
-                                onFocused = {
-                                    focusedSeriesUrl = entry.seriesUrl
-                                    focusedIndex = index
-                                },
-                                onClick = {
-                                    lastOpenedSeries = entry.seriesUrl
-                                    onOpenSeries(entry.seriesUrl)
-                                },
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun HistoryRow(
-    entry: WatchHistoryEntry,
-    onFocused: () -> Unit,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Button(
-        onClick = onClick,
-        modifier = modifier
-            .fillMaxWidth()
-            .height(74.dp)
-            .onFocusChanged { if (it.isFocused) onFocused() },
-        shape = ButtonDefaults.shape(shape = HistoryRowShape),
-        colors = ButtonDefaults.colors(
-            containerColor = DetailsSurfaceReadable,
-            focusedContainerColor = lerp(
-                DetailsSurfaceReadable,
-                LocalLostFilmColors.current.highlight,
-                0.08f,
-            ),
-            contentColor = TextPrimary,
-            focusedContentColor = TextPrimary,
-        ),
-        scale = ButtonDefaults.scale(focusedScale = 1f),
-        border = ButtonDefaults.border(
-            border = Border(
-                BorderStroke(PanelBorderWidth, HomePanelBorder),
-                shape = HistoryRowShape,
-            ),
-            focusedBorder = Border(
-                BorderStroke(LostFilmFocus.Width, FocusBorder),
-                shape = HistoryRowShape,
-            ),
-        ),
-        contentPadding = PaddingValues(start = 10.dp, end = 18.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxSize(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            PosterImage(
-                model = resolveArtworkForDisplay(entry.posterUrl),
-                contentDescription = null,
-                modifier = Modifier.size(54.dp).clip(LostFilmShapes.Small),
-            )
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(
-                    entry.titleRu,
-                    color = TextPrimary,
-                    style = LocalTextStyle.current.merge(LostFilmTypography.ListTitle),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (entry.titleEn.isNotBlank() && entry.titleEn != entry.titleRu) {
-                    Text(
-                        entry.titleEn,
-                        color = DetailsTextSecondary,
-                        style = LocalTextStyle.current.merge(LostFilmTypography.ListSubtitle),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                    HistoryContent(
+                        entries = entries,
+                        preview = preview,
+                        listState = listState,
+                        focusRequester = focusRequester,
+                        filtersRequester = filtersRequester,
+                        onFocused = { index ->
+                            // При удалении строки Compose может сначала выбрать первую видимую.
+                            if (!missing || index == fallbackIndex) {
+                                focusedSeriesUrl = entries[index].seriesUrl
+                                focusedIndex = index
+                            }
+                        },
+                        onOpen = { url ->
+                            lastOpenedSeries = url
+                            onOpenSeries(url)
+                        },
                     )
                 }
             }
-            Text(
-                stringResource(R.string.history_watched_of, entry.watchedCount, entry.totalCount),
-                color = DetailsAccentGold,
-                fontSize = 15.sp,
-                maxLines = 1,
-            )
         }
     }
 }

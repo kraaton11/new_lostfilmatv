@@ -166,6 +166,7 @@ class TestFakeRepository :
     override fun observeFavoriteReleases(
         pageNumber: Int,
         filter: ReleaseWatchFilter,
+        latestOnly: Boolean,
     ): Flow<FavoriteReleasesResult> = flowOf(favoriteReleasesResult)
 
     override suspend fun invalidateCache() = Unit

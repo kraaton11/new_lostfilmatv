@@ -7,6 +7,7 @@ import com.kraat.lostfilmnewtv.BuildConfig
 import com.kraat.lostfilmnewtv.data.auth.EncryptedSessionStore
 import com.kraat.lostfilmnewtv.data.db.ReleaseDao
 import com.kraat.lostfilmnewtv.data.mirror.LostFilmBaseUrl
+import com.kraat.lostfilmnewtv.data.network.RequestDemand
 import com.kraat.lostfilmnewtv.data.parser.hasLegacyArtwork
 import com.kraat.lostfilmnewtv.data.repository.DetailsResult
 import com.kraat.lostfilmnewtv.data.repository.FavoritesRepository
@@ -15,9 +16,9 @@ import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeActionHandler
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeAvailabilityProbe
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeLauncher
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeLinkBuilder
-import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeTorrentDownloader
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrentServerClient
 import com.kraat.lostfilmnewtv.playback.PlaybackPreferencesStore
+import com.kraat.lostfilmnewtv.playback.TorrServeFinder
 import com.kraat.lostfilmnewtv.tvchannel.AndroidHomeChannelPublisher
 import com.kraat.lostfilmnewtv.tvchannel.HomeChannelBackgroundRefreshRunner
 import com.kraat.lostfilmnewtv.tvchannel.HomeChannelBackgroundScheduler
@@ -40,6 +41,7 @@ import dagger.hilt.components.SingletonComponent
 import javax.inject.Qualifier
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.last
+import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 
 @Qualifier
@@ -92,18 +94,13 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideTorrServeAvailabilityProbe(
-        @ApplicationContext context: Context,
-    ): TorrServeAvailabilityProbe = TorrServeAvailabilityProbe(context)
-
-    @Provides
-    @Singleton
     fun provideTorrServeEndpointChecker(
         okHttpClient: OkHttpClient,
         probe: TorrServeAvailabilityProbe,
         server: TorrentServerClient,
+        finder: TorrServeFinder,
     ): TorrServeEndpointChecker =
-        OkHttpTorrServeEndpointChecker(okHttpClient, probe, server = server)
+        OkHttpTorrServeEndpointChecker(okHttpClient, probe, server = server, search = finder::find)
 
     @Provides
     @Singleton
@@ -112,20 +109,11 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideTorrServeTorrentDownloader(
-        okHttpClient: OkHttpClient,
-        mirror: LostFilmBaseUrl,
-    ): TorrServeTorrentDownloader = TorrServeTorrentDownloader(okHttpClient, mirror::get)
-
-    @Provides
-    @Singleton
     fun provideTorrentServerClient(
-        downloader: TorrServeTorrentDownloader,
         okHttpClient: OkHttpClient,
         preferences: PlaybackPreferencesStore,
     ): TorrentServerClient = TorrentServerClient(
         okHttpClient,
-        downloader = downloader,
         saveTorrents = preferences::awaitSaveTorrents,
     )
 
@@ -136,14 +124,12 @@ object AppModule {
         linkBuilder: TorrServeLinkBuilder,
         probe: TorrServeAvailabilityProbe,
         launcher: TorrServeLauncher,
-        torrentDownloader: TorrServeTorrentDownloader,
         serverClient: TorrentServerClient,
         playbackPreferencesStore: PlaybackPreferencesStore,
     ): TorrServeActionHandler = TorrServeActionHandler(
         builder = linkBuilder,
         probe = probe,
         launcher = launcher,
-        torrentDownloader = torrentDownloader,
         clientResolver = probe,
         serverBaseUrl = playbackPreferencesStore::readTorrServeBaseUrl,
         matrixAuthorization = playbackPreferencesStore::readMatrixAuthorization,
@@ -164,10 +150,17 @@ object AppModule {
     ): HomeChannelContentRepository = HomeChannelContentRepository(
         releaseDao = releaseDao,
         mirror = mirror,
+        sessionRevision = { favoritesRepository.sessionRevision },
         loadMovieDetails = { url ->
-            (repository.loadMovieDetailsPreview(url) as? DetailsResult.Success)?.details
+            withContext(RequestDemand.background) {
+                (repository.loadMovieDetailsPreview(url) as? DetailsResult.Success)?.details
+            }
         },
-        loadFavoriteReleases = { favoritesRepository.observeFavoriteReleases().last() },
+        loadFavoriteReleases = {
+            withContext(RequestDemand.background) {
+                favoritesRepository.observeFavoriteReleases().last()
+            }
+        },
     )
 
     @Provides
@@ -205,7 +198,9 @@ object AppModule {
         readMode = playbackPreferencesStore::readAndroidTvChannelMode,
         readSession = sessionStore::read,
         isSessionExpired = sessionStore::isExpired,
-        refreshFirstPage = { repository.loadPage(pageNumber = 1) },
+        refreshFirstPage = {
+            withContext(RequestDemand.background) { repository.loadPage(pageNumber = 1) }
+        },
         syncChannel = homeChannelSyncManager::syncNow,
         readFirstPageFetchedAt = {
             releaseDao.getPageMetadata(pageNumber = 1)?.fetchedAt?.takeUnless {

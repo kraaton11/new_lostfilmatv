@@ -29,6 +29,7 @@ data class TorrServeEndpointCheck(
 )
 
 interface TorrServeEndpointChecker {
+    suspend fun findServers(): List<String> = emptyList()
     suspend fun speed(baseUrl: String, login: String, password: String): MatrixSpeed? = null
     suspend fun isClientAvailable(): Boolean
     suspend fun installedClients(): List<TorrServeClient> =
@@ -45,7 +46,10 @@ class OkHttpTorrServeEndpointChecker(
     private val availabilityChecker: TorrServeAvailabilityChecker,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val server: TorrentServerClient = TorrentServerClient(okHttpClient),
+    private val search: suspend () -> List<String> = { emptyList() },
 ) : TorrServeEndpointChecker {
+    override suspend fun findServers(): List<String> = search()
+
     override suspend fun isClientAvailable(): Boolean = availabilityChecker.isAvailable()
 
     override suspend fun installedClients(): List<TorrServeClient> =

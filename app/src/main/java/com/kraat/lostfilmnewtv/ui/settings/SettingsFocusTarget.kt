@@ -6,11 +6,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import com.kraat.lostfilmnewtv.data.mirror.LostFilmBaseUrl
 import com.kraat.lostfilmnewtv.playback.PlaybackQualityPreference
 import com.kraat.lostfilmnewtv.tvchannel.AndroidTvChannelMode
 import com.kraat.lostfilmnewtv.updates.UpdateCheckMode
@@ -28,23 +30,24 @@ sealed class SettingsFocusTarget {
     data object RememberPosition : SettingsFocusTarget()
     data object SyncPosition : SettingsFocusTarget()
     data object ClearPosition : SettingsFocusTarget()
+    data object Readiness : SettingsFocusTarget()
     data object SaveTorrents : SettingsFocusTarget()
     data object MatrixSpeed : SettingsFocusTarget()
+    data object TorrServeSearch : SettingsFocusTarget()
     data object TorrServeCheck : SettingsFocusTarget()
     data object TorrServeReset : SettingsFocusTarget()
     data object LostFilmPhoneAddress : SettingsFocusTarget()
     data object LostFilmHost : SettingsFocusTarget()
     data object LostFilmHostSave : SettingsFocusTarget()
-    data class LostFilmMirror(val url: String) : SettingsFocusTarget()
+    data object MirrorPicker : SettingsFocusTarget()
     data object LostFilmAutomaticMirror : SettingsFocusTarget()
     data object LostFilmHostCheck : SettingsFocusTarget()
     data object LostFilmHostReset : SettingsFocusTarget()
-    data object HomeFavoritesToggle : SettingsFocusTarget()
+    data object HomeTabs : SettingsFocusTarget()
     data object HomeFavoritesView : SettingsFocusTarget()
-    data object HomeMoviesToggle : SettingsFocusTarget()
-    data object HomeSeriesToggle : SettingsFocusTarget()
     data object HintsToggle : SettingsFocusTarget()
     data object HomeMenuLabelsToggle : SettingsFocusTarget()
+    data object HomeMenuAutoHideToggle : SettingsFocusTarget()
     data class UpdateChannel(val mode: UpdateCheckMode) : SettingsFocusTarget()
     data object CheckForUpdates : SettingsFocusTarget()
     data object InstallUpdate : SettingsFocusTarget()
@@ -77,23 +80,24 @@ fun SettingsFocusTarget.toTag(): String = when (this) {
     SettingsFocusTarget.RememberPosition -> "settings-remember-position"
     SettingsFocusTarget.SyncPosition -> "settings-sync-position"
     SettingsFocusTarget.ClearPosition -> "settings-clear-position"
+    SettingsFocusTarget.Readiness -> "settings-readiness"
     SettingsFocusTarget.SaveTorrents -> "settings-save-torrents"
     SettingsFocusTarget.MatrixSpeed -> "settings-matrix-speed"
+    SettingsFocusTarget.TorrServeSearch -> "settings-torrserve-search"
     SettingsFocusTarget.TorrServeCheck -> "settings-torrserve-check"
     SettingsFocusTarget.TorrServeReset -> "settings-torrserve-reset"
     SettingsFocusTarget.LostFilmPhoneAddress -> "settings-lostfilm-phone-address"
     SettingsFocusTarget.LostFilmHost -> "settings-lostfilm-host"
     SettingsFocusTarget.LostFilmHostSave -> "settings-lostfilm-host-save"
-    is SettingsFocusTarget.LostFilmMirror -> "settings-lostfilm-mirror-${url.substringAfter("://")}"
+    SettingsFocusTarget.MirrorPicker -> "settings-mirror-picker"
     SettingsFocusTarget.LostFilmAutomaticMirror -> "settings-lostfilm-automatic-mirror"
     SettingsFocusTarget.LostFilmHostCheck -> "settings-lostfilm-host-check"
     SettingsFocusTarget.LostFilmHostReset -> "settings-lostfilm-host-reset"
-    SettingsFocusTarget.HomeFavoritesToggle -> "settings-home-favorites-toggle"
+    SettingsFocusTarget.HomeTabs -> "settings-home-tabs"
     SettingsFocusTarget.HomeFavoritesView -> "settings-home-favorites-view"
-    SettingsFocusTarget.HomeMoviesToggle -> "settings-home-movies-toggle"
-    SettingsFocusTarget.HomeSeriesToggle -> "settings-home-series-toggle"
     SettingsFocusTarget.HintsToggle -> "settings-hints-toggle"
     SettingsFocusTarget.HomeMenuLabelsToggle -> "settings-home-menu-labels-toggle"
+    SettingsFocusTarget.HomeMenuAutoHideToggle -> "settings-home-menu-auto-hide-toggle"
     is SettingsFocusTarget.UpdateChannel -> when (mode) {
         UpdateCheckMode.MANUAL -> "settings-update-mode-manual"
         UpdateCheckMode.QUIET_CHECK -> "settings-update-mode-quiet"
@@ -125,7 +129,7 @@ internal fun SettingsFocusTarget.replacement(
     expanded: Boolean,
 ): SettingsFocusTarget? = when (this) {
     SettingsFocusTarget.MatrixSpeed ->
-        SettingsFocusTarget.TorrServeCheck.takeUnless { state.showSpeedTest }
+        SettingsFocusTarget.SaveTorrents.takeUnless { state.showSpeedTest }
     SettingsFocusTarget.TorrServeLogin,
     SettingsFocusTarget.TorrServePassword,
     SettingsFocusTarget.TorrServePasswordVisibility,
@@ -137,7 +141,7 @@ internal fun SettingsFocusTarget.replacement(
     SettingsFocusTarget.TorrServeConfigure ->
         SettingsFocusTarget.TorrServeBaseUrl.takeUnless { state.needsCredentials }
     SettingsFocusTarget.HomeFavoritesView ->
-        SettingsFocusTarget.HomeFavoritesToggle.takeUnless { state.isHomeFavoritesRailEnabled }
+        SettingsFocusTarget.HomeTabs.takeUnless { state.isHomeFavoritesRailEnabled }
     SettingsFocusTarget.SyncPosition ->
         SettingsFocusTarget.RememberPosition.takeUnless { state.rememberPosition }
     SettingsFocusTarget.CheckForUpdates,
@@ -159,22 +163,87 @@ private fun SettingsUiState.updateFallback(target: SettingsFocusTarget): Setting
     }
 }
 
+internal enum class SettingsRow { QUALITY, SERVER, SERVER_SAVE, MIRROR_SAVE }
+
+internal val SettingsFocusTarget.row: SettingsRow?
+    get() = when (this) {
+        is SettingsFocusTarget.PlaybackQuality -> SettingsRow.QUALITY
+        SettingsFocusTarget.TorrServePhoneAddress,
+        SettingsFocusTarget.TorrServeCheck,
+        SettingsFocusTarget.TorrServeSearch,
+        -> SettingsRow.SERVER
+        SettingsFocusTarget.TorrServeSave,
+        SettingsFocusTarget.ServerCancel,
+        -> SettingsRow.SERVER_SAVE
+        SettingsFocusTarget.LostFilmHostSave,
+        SettingsFocusTarget.MirrorCancel,
+        -> SettingsRow.MIRROR_SAVE
+        else -> null
+    }
+
+// Read at key dispatch, even when several moves arrive before the next composition.
+internal class SettingsRowFocus {
+    private val last = mutableMapOf<SettingsRow, SettingsFocusTarget>()
+
+    fun record(target: SettingsFocusTarget) {
+        target.row?.let { last[it] = target }
+    }
+
+    fun resolve(default: SettingsFocusTarget): SettingsFocusTarget = last[default.row] ?: default
+}
+
 // Home opens Settings on key down. Ignore a release that started on another screen.
 @Composable
-internal fun Modifier.openSectionOnConfirm(selected: Boolean, open: () -> Unit): Modifier {
-    var pressed by remember(selected) { mutableStateOf<Key?>(null) }
-    return onPreviewKeyEvent { event ->
+internal fun Modifier.openSectionOnConfirm(onLeft: () -> Unit, open: () -> Unit): Modifier {
+    var pressed by remember { mutableStateOf<Key?>(null) }
+    return onFocusChanged { if (!it.hasFocus) pressed = null }.onPreviewKeyEvent { event ->
         when (event.key) {
+            Key.DirectionLeft -> {
+                if (event.type == KeyEventType.KeyDown) onLeft()
+                true
+            }
+            Key.DirectionRight -> {
+                if (event.type == KeyEventType.KeyDown) open()
+                true
+            }
             Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> {
-                if (selected && event.type == KeyEventType.KeyDown) {
+                if (event.type == KeyEventType.KeyDown) {
                     if (event.nativeKeyEvent.repeatCount == 0) pressed = event.key
                 } else {
-                    if (selected && pressed == event.key) open()
+                    if (pressed == event.key && !event.nativeKeyEvent.isCanceled) open()
                     pressed = null
                 }
                 true
             }
             else -> false
         }
+    }
+}
+
+internal fun SettingsSection.targetContentTag(
+    state: SettingsUiState,
+    torrServeExpanded: Boolean,
+    isAuthenticated: Boolean,
+    activeLostFilmHost: String,
+    rememberedActionBySection: Map<String, SettingsFocusTarget>,
+): SettingsFocusTarget {
+    val remembered = rememberedActionBySection[name]
+    if (remembered != null) return remembered.replacement(state, torrServeExpanded) ?: remembered
+    return when (this) {
+        SettingsSection.PLAYBACK -> SettingsFocusTarget.PlaybackQuality(state.playbackQuality)
+        SettingsSection.INTERFACE -> SettingsFocusTarget.ThemePicker
+        SettingsSection.TORRSERVE -> SettingsFocusTarget.TorrServePhoneAddress
+        SettingsSection.UPDATES -> SettingsFocusTarget.UpdateChannel(state.updateMode)
+        SettingsSection.SOURCE -> {
+            val host = activeLostFilmHost.ifBlank { LostFilmBaseUrl.DEFAULT }
+            if (!isAuthenticated) {
+                SettingsFocusTarget.AccountAuth
+            } else if (host in LostFilmBaseUrl.selectableMirrors) {
+                SettingsFocusTarget.MirrorPicker
+            } else {
+                SettingsFocusTarget.CustomMirror
+            }
+        }
+        SettingsSection.ABOUT -> SettingsFocusTarget.RemoteHelp
     }
 }

@@ -25,16 +25,16 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class PlaybackPreferencesStoreTest {
     @Test
-    fun autoNextIsOptInAndPersists() = runBlocking {
+    fun autoNextDefaultsToTrueAndPersistsChanges() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val name = "auto_next_${System.nanoTime()}"
         val store = PlaybackPreferencesStore(context, name)
         store.awaitInitialRead()
-        assertEquals(false, store.readAutoNext())
-        store.writeAutoNext(true).getOrThrow()
-        assertEquals(true, PlaybackPreferencesStore(context, name).readAutoNext())
+        assertEquals(true, store.readAutoNext())
         store.writeAutoNext(false).getOrThrow()
-        assertEquals(false, store.readAutoNext())
+        assertEquals(false, PlaybackPreferencesStore(context, name).readAutoNext())
+        store.writeAutoNext(true).getOrThrow()
+        assertEquals(true, store.readAutoNext())
     }
 
     @Test
@@ -469,6 +469,16 @@ class PlaybackPreferencesStoreTest {
             store.awaitInitialRead()
         }
         assertEquals(true, store.readHomeMoviesEnabled())
+        assertEquals(true, store.readHomeScheduleEnabled())
+        runBlocking { store.writeHomeScheduleEnabled(false).getOrThrow() }
+        assertEquals(false, store.readHomeScheduleEnabled())
+        assertEquals(true, store.readHomeHistoryEnabled())
+        runBlocking { store.writeHomeHistoryEnabled(false).getOrThrow() }
+        assertEquals(false, store.readHomeHistoryEnabled())
+        assertEquals(true, store.readHomeFiltersEnabled())
+        runBlocking { store.writeHomeFiltersEnabled(false).getOrThrow() }
+        assertEquals(false, store.readHomeFiltersEnabled())
+
         assertEquals(true, store.readHomeSeriesEnabled())
 
         runBlocking {

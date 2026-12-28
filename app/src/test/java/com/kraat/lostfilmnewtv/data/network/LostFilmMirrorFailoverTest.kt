@@ -23,6 +23,19 @@ class LostFilmMirrorFailoverTest {
     }
 
     @Test
+    fun reachesNewMirrorsWhenEarlierHostsAreBlocked() {
+        for (host in listOf("www.lostfilm.one", "www.lostfilm.uno")) {
+            mirror.set(LostFilmBaseUrl.DEFAULT)
+            mirror.setAutomatic(true)
+            val client = client { url ->
+                200 to if (url.host == host) RELEASES else "<html>Blocked</html>"
+            }
+            assertEquals(RELEASES, runBlocking { client.fetchNewPage(1) })
+            assertEquals("https://$host", mirror.get())
+        }
+    }
+
+    @Test
     fun retriesRequestedPageOnFirstAvailableMirror() {
         mirror.setAutomatic(true)
         val requests = mutableListOf<String>()

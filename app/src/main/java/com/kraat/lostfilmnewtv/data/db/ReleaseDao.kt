@@ -5,8 +5,29 @@ import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Upsert
 
+// Строки страницы могут пережить очистку состаренных метаданных.
+data class FeedPageInfo(val fetchedAt: Long?, val hasNextPage: Boolean?)
+
 @Dao
 interface ReleaseDao {
+    @Query("UPDATE release_summaries SET isWatched = 0 WHERE isWatched = 1")
+    suspend fun clearWatchedMarks()
+
+    @Query("UPDATE release_details SET isFavorite = NULL, torrentLinksJson = NULL")
+    suspend fun clearPersonalDetails()
+
+    @Query("UPDATE page_cache_metadata SET fetchedAt = :cutoff WHERE fetchedAt > :cutoff")
+    suspend fun expireFreshPages(cutoff: Long)
+
+    @Transaction
+    suspend fun clearAccountData(cutoff: Long) {
+        clearWatchedMarks()
+        clearPersonalDetails()
+        expireFreshPages(cutoff)
+        deleteAllFavoriteReleasesCache()
+        deleteAllFavoriteReleasesCacheMetadata()
+    }
+
     @Query(
         """
         SELECT * FROM release_summaries
@@ -44,6 +65,17 @@ interface ReleaseDao {
     )
     suspend fun getLatestUnwatchedSummariesForChannel(limit: Int): List<ReleaseSummaryEntity>
 
+    @Query(
+        """
+        SELECT m.fetchedAt, m.hasNextPage
+        FROM (SELECT :pageNumber AS pageNumber) AS p
+        LEFT JOIN page_cache_metadata AS m ON m.pageNumber = p.pageNumber
+        WHERE m.pageNumber IS NOT NULL
+           OR EXISTS (SELECT 1 FROM release_summaries WHERE pageNumber = :pageNumber)
+        """,
+    )
+    suspend fun getFeedPageInfo(pageNumber: Int): FeedPageInfo?
+
     @Query("SELECT * FROM page_cache_metadata WHERE pageNumber = :pageNumber")
     suspend fun getPageMetadata(pageNumber: Int): PageCacheMetadataEntity?
 
@@ -63,13 +95,56 @@ interface ReleaseDao {
         """
         UPDATE release_details
         SET episodeOverviewRu = :overview, episodeOverviewSource = :source
-        WHERE detailsUrl = :detailsUrl
+        WHERE detailsUrl = :detailsUrl AND fetchedAt = :expectedTimestamp
+          AND episodeOverviewSource IS NOT :source
     """,
     )
-    suspend fun updateDetailsOverview(detailsUrl: String, overview: String?, source: String)
+    suspend fun updateDetailsOverview(
+        detailsUrl: String,
+        overview: String?,
+        source: String,
+        expectedTimestamp: Long,
+    ): Int
+
+    @Query(
+        """
+        UPDATE release_details
+        SET isFavorite = :favorite, favoriteTargetKind = :kind, favoriteTargetId = :id
+        WHERE (favoriteTargetKind = :kind AND favoriteTargetId = :id)
+           OR (detailsUrl = :url AND (favoriteTargetKind IS NULL OR favoriteTargetKind = :kind)
+               AND (favoriteTargetId IS NULL OR favoriteTargetId = :id))
+        """,
+    )
+    suspend fun updateFavorite(url: String, kind: String, id: Int, favorite: Boolean)
 
     @Upsert
     suspend fun upsertDetails(details: ReleaseDetailsEntity)
+
+    @Transaction
+    suspend fun savePreview(preview: ReleaseDetailsEntity, expectedTimestamp: Long?) {
+        val current = getReleaseDetails(preview.detailsUrl)
+        if (current?.fetchedAt != expectedTimestamp) return
+        if (current == null) {
+            upsertDetails(preview)
+            return
+        }
+        upsertDetails(
+            preview.copy(
+                playEpisodeId = preview.playEpisodeId ?: current.playEpisodeId,
+                torrentLinksJson = if (preview.playEpisodeId == null ||
+                    preview.playEpisodeId == current.playEpisodeId
+                ) {
+                    current.torrentLinksJson ?: preview.torrentLinksJson
+                } else {
+                    preview.torrentLinksJson
+                },
+                seriesStatusRu = preview.seriesStatusRu ?: current.seriesStatusRu,
+                favoriteTargetId = preview.favoriteTargetId ?: current.favoriteTargetId,
+                favoriteTargetKind = preview.favoriteTargetKind ?: current.favoriteTargetKind,
+                isFavorite = preview.isFavorite ?: current.isFavorite,
+            ),
+        )
+    }
 
     // Playback and metadata finish independently. Never replace the other result
     // or apply an old request to a newer preview of the same episode.
@@ -116,6 +191,17 @@ interface ReleaseDao {
     @Query("DELETE FROM page_cache_metadata WHERE fetchedAt < :threshold")
     suspend fun deleteExpiredPageMetadata(threshold: Long)
 
+    @Query(
+        "UPDATE favorite_release_cache SET isWatched = :isWatched WHERE detailsUrl = :detailsUrl",
+    )
+    suspend fun updateFavoriteWatched(detailsUrl: String, isWatched: Boolean)
+
+    @Transaction
+    suspend fun updateEpisodeWatched(detailsUrl: String, isWatched: Boolean) {
+        updateSummaryWatched(detailsUrl, isWatched)
+        updateFavoriteWatched(detailsUrl, isWatched)
+    }
+
     @Query("SELECT * FROM favorite_release_cache ORDER BY positionInList ASC")
     suspend fun getFavoriteReleasesCache(): List<FavoriteReleaseCacheEntity>
 
@@ -151,12 +237,26 @@ interface ReleaseDao {
         upsertFavoriteReleasesCacheMetadata(metadata)
     }
 
+    @Query(
+        "SELECT detailsUrl FROM release_summaries " +
+            "WHERE detailsUrl IN (:urls) AND pageNumber < :pageNumber",
+    )
+    suspend fun earlierPageUrls(pageNumber: Int, urls: List<String>): List<String>
+
+    @Query(
+        "UPDATE page_cache_metadata SET fetchedAt = :cutoff " +
+            "WHERE pageNumber > :pageNumber AND fetchedAt > :cutoff",
+    )
+    suspend fun expireFollowingPages(pageNumber: Int, cutoff: Long)
+
     @Transaction
     suspend fun replacePage(
         pageNumber: Int,
         summaries: List<ReleaseSummaryEntity>,
         metadata: PageCacheMetadataEntity,
+        expireFollowingAt: Long? = null,
     ) {
+        expireFollowingAt?.let { expireFollowingPages(pageNumber, it) }
         deleteSummariesForPage(pageNumber)
         upsertSummaries(summaries)
         upsertPageMetadata(metadata)

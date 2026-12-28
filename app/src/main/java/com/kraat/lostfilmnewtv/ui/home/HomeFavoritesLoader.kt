@@ -4,12 +4,15 @@ import com.kraat.lostfilmnewtv.AppStrings
 import com.kraat.lostfilmnewtv.R
 import com.kraat.lostfilmnewtv.data.model.CatalogSort
 import com.kraat.lostfilmnewtv.data.model.FavoriteReleasesResult
+import com.kraat.lostfilmnewtv.data.model.sameFavoriteCards
 import com.kraat.lostfilmnewtv.data.repository.FavoritesRepository
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.onCompletion
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -31,7 +34,13 @@ internal class HomeFavoritesLoader(
 ) {
     private var loadJob: Job? = null
 
+    @Volatile
     internal var requestToken: Long = 0
+
+    internal fun cancel() {
+        requestToken++
+        loadJob?.cancel()
+    }
 
     internal fun restartFavorites(
         sort: CatalogSort? = null,
@@ -46,8 +55,7 @@ internal class HomeFavoritesLoader(
                 },
             )
         }
-        requestToken++
-        loadJob?.cancel()
+        cancel()
         uiState.update {
             updateSelection(it).copy(
                 rememberedItemKeyByMode = it.rememberedItemKeyByMode - HomeFeedMode.Favorites,
@@ -63,7 +71,6 @@ internal class HomeFavoritesLoader(
                 )
             }.let(resolveSelection)
         }
-        if (uiState.value.isFavoritesRailVisible) loadFavorites()
     }
 
     internal fun loadFavorites(
@@ -71,12 +78,17 @@ internal class HomeFavoritesLoader(
         isPagingRequest: Boolean = false,
         retainVisibleItemsOnFailure: Boolean = false,
     ) {
-        if (uiState.value.showFavoriteSeries) {
+        val initial = uiState.value
+        if (!initial.isFavoritesRailVisible) return
+        val demand = uiState.demandFor(HomeFeedMode.Favorites)
+        if (initial.showFavoriteSeries) {
             loadSeriesCatalog(pageNumber, isPagingRequest, HomeFeedMode.Favorites)
             return
         }
-        val filter = uiState.value.favoriteReleaseFilter
-        val previousHasNextPage = uiState.value.favoritesHasNextPage
+        val revision = favoritesRepository.sessionRevision
+        val filter = initial.favoriteReleaseFilter
+        val latestOnly = initial.latestFavoriteEpisodesOnly
+        val previousHasNextPage = initial.favoritesHasNextPage
         requestToken += 1
         val capturedToken = requestToken
         if (!isPagingRequest) {
@@ -88,7 +100,10 @@ internal class HomeFavoritesLoader(
                     isPaging = isPagingRequest,
                     pagingErrorMessage = null,
                     hasNextPage = isPagingRequest && md.hasNextPage,
-                    contentState = if (isPagingRequest || retainVisibleItemsOnFailure) {
+                    contentState = if (isPagingRequest ||
+                        md.items.isNotEmpty() ||
+                        retainVisibleItemsOnFailure
+                    ) {
                         md.contentState
                     } else {
                         HomeModeContentState.Loading
@@ -96,41 +111,57 @@ internal class HomeFavoritesLoader(
                 )
             }
         }
-        loadJob = scope.launch(ioDispatcher) {
-            favoritesRepository.observeFavoriteReleases(pageNumber, filter).collect { result ->
+        loadJob = scope.launch(ioDispatcher + demand) {
+            val releases = favoritesRepository.observeFavoriteReleases(
+                pageNumber = pageNumber,
+                filter = filter,
+                latestOnly = latestOnly,
+            )
+            var incompletePage = false
+            releases.onEach { result ->
+                incompletePage = result is FavoriteReleasesResult.Partial &&
+                    (isPagingRequest || result.items.isEmpty())
+            }.onCompletion { error ->
+                if (error == null && incompletePage) emit(FavoriteReleasesResult.Unavailable())
+            }.collect { result ->
                 if (this@HomeFavoritesLoader.requestToken != capturedToken) {
                     return@collect
                 }
                 uiState.update { state ->
-                    if (state.showFavoriteSeries ||
+                    if (this@HomeFavoritesLoader.requestToken != capturedToken) return@update state
+                    if (favoritesRepository.sessionRevision != revision) return@update state
+                    if (
+                        state.showFavoriteSeries ||
                         state.favoriteReleaseFilter != filter ||
-                        this@HomeFavoritesLoader.requestToken != capturedToken
+                        state.latestFavoriteEpisodesOnly != latestOnly
                     ) {
                         return@update state
                     }
                     val md = state.modeData(HomeFeedMode.Favorites)
                     when (result) {
                         is FavoriteReleasesResult.Partial -> {
-                            if (isPagingRequest) return@update state
-                            val updatedItems = result.items
-                            val favoriteState = if (updatedItems.isEmpty()) {
-                                md.contentState // keep Loading while streaming
-                            } else {
-                                HomeModeContentState.Content(updatedItems)
-                            }
-                            state.updateMode(HomeFeedMode.Favorites) {
-                                it.copy(
-                                    items = updatedItems,
-                                    contentState = favoriteState,
-                                    isPaging = false,
-                                )
-                            }.let(resolveSelection)
+                            if (isPagingRequest) state else applyPartial(state, result)
                         }
                         is FavoriteReleasesResult.Success -> {
                             val updatedItems = if (isPagingRequest) {
-                                (md.items + result.items).distinctBy { it.detailsUrl }
+                                val seen = md.items.mapTo(hashSetOf()) { it.detailsUrl }
+                                val added = result.items.filter { seen.add(it.detailsUrl) }
+                                if (added.isEmpty()) md.items else md.items + added
+                            } else if (md.items.sameFavoriteCards(result.items)) {
+                                md.items
                             } else {
                                 result.items
+                            }
+                            val samePage = !md.isPaging &&
+                                md.nextPage == result.pageNumber + 1 &&
+                                md.hasNextPage == result.hasNextPage
+                            val sameItems = updatedItems === md.items &&
+                                state.favoriteSeriesCount == result.favoriteSeriesCount
+                            if (sameItems &&
+                                samePage &&
+                                md.contentState is HomeModeContentState.Content
+                            ) {
+                                return@update state
                             }
                             val favoriteState = if (updatedItems.isEmpty()) {
                                 HomeModeContentState.Empty
@@ -148,22 +179,24 @@ internal class HomeFavoritesLoader(
                                     nextPage = result.pageNumber + 1,
                                     hasNextPage = result.hasNextPage,
                                 )
-                            }.let(resolveSelection)
+                            }.let { if (updatedItems === md.items) it else resolveSelection(it) }
                         }
                         is FavoriteReleasesResult.Unavailable -> {
                             val fallback = strings[R.string.home_favorites_load_failed]
-                            if (retainVisibleItemsOnFailure) {
+                            val keepItems = retainVisibleItemsOnFailure ||
+                                (!isPagingRequest && md.items.isNotEmpty())
+                            if (!result.requiresLogin && keepItems) {
                                 return@update state.updateMode(HomeFeedMode.Favorites) {
                                     it.copy(isPaging = false, hasNextPage = previousHasNextPage)
-                                }.let(resolveSelection)
+                                }
                             }
-                            if (isPagingRequest && md.items.isNotEmpty()) {
+                            if (!result.requiresLogin && isPagingRequest && md.items.isNotEmpty()) {
                                 return@update state.updateMode(HomeFeedMode.Favorites) {
                                     it.copy(
                                         isPaging = false,
                                         pagingErrorMessage = result.message ?: fallback,
                                     )
-                                }.let(resolveSelection)
+                                }
                             }
                             val favoriteState = when {
                                 result.message.isNullOrBlank() ->
@@ -186,6 +219,40 @@ internal class HomeFavoritesLoader(
                     }
                 }
             }
+        }
+    }
+
+    private fun applyPartial(
+        state: HomeUiState,
+        result: FavoriteReleasesResult.Partial,
+    ): HomeUiState {
+        if (result.items.isEmpty()) return state
+        val md = state.modeData(HomeFeedMode.Favorites)
+        val counted = if (state.favoriteSeriesCount == result.favoriteSeriesCount) {
+            state
+        } else {
+            state.copy(favoriteSeriesCount = result.favoriteSeriesCount)
+        }
+        val keepCurrent = if (md.contentState is HomeModeContentState.Content) {
+            val selected = focusTracker.state.value.selectedItemKey ?: state.selectedItemKey
+            val losesFocus = selected != null &&
+                result.items.none { it.detailsUrl == selected } &&
+                md.items.any { it.detailsUrl == selected }
+            md.items.sameFavoriteCards(result.items) ||
+                (state.selectedMode == HomeFeedMode.Favorites && losesFocus)
+        } else {
+            false
+        }
+        return if (keepCurrent) {
+            counted
+        } else {
+            counted.updateMode(HomeFeedMode.Favorites) {
+                it.copy(
+                    items = result.items,
+                    contentState = HomeModeContentState.Content(result.items),
+                    isPaging = false,
+                )
+            }.let(resolveSelection)
         }
     }
 }

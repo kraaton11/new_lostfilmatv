@@ -5,6 +5,7 @@ import com.kraat.lostfilmnewtv.di.NetworkModule
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeAvailabilityChecker
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeClient
 import com.kraat.lostfilmnewtv.platform.torrserve.TorrServeClientResolver
+import com.kraat.lostfilmnewtv.platform.torrserve.TorrentServerClient
 import java.io.IOException
 import java.net.InetAddress
 import java.net.InetSocketAddress
@@ -86,8 +87,12 @@ class TorrServeEndpointCheckerTest {
         MockWebServer().use { server ->
             repeat(5) { server.enqueue(MockResponse().setBody("unrelated")) }
             server.enqueue(MockResponse().setBody("""{"status":"ok"}"""))
-            val checker =
-                OkHttpTorrServeEndpointChecker(OkHttpClient(), Clients(TorrServeClient.SILO))
+            val http = OkHttpClient()
+            val checker = OkHttpTorrServeEndpointChecker(
+                http,
+                Clients(TorrServeClient.SILO),
+                server = TorrentServerClient(http, siloEnabled = true),
+            )
             val address = server.url("/").toString()
             assertFalse(checker.check(address).isEndpointReachable)
             assertTrue(checker.check(address).isEndpointReachable)
@@ -176,8 +181,12 @@ class TorrServeEndpointCheckerTest {
             server.enqueue(MockResponse().setResponseCode(401))
             server.enqueue(MockResponse().setResponseCode(404))
             server.enqueue(MockResponse().setBody("""{"status":"ok"}"""))
-            val result = OkHttpTorrServeEndpointChecker(OkHttpClient(), Clients())
-                .check(server.url("/").toString(), "viewer", "test-password")
+            val http = OkHttpClient()
+            val result = OkHttpTorrServeEndpointChecker(
+                http,
+                Clients(),
+                server = TorrentServerClient(http, siloEnabled = true),
+            ).check(server.url("/").toString(), "viewer", "test-password")
             assertFalse(result.isAppInstalled)
             assertTrue(result.isEndpointReachable)
             assertEquals(TorrServeClient.SILO, result.client)
@@ -196,7 +205,6 @@ class TorrServeEndpointCheckerTest {
         MockWebServer().use { server ->
             server.enqueue(MockResponse().setResponseCode(404))
             server.enqueue(MockResponse().setResponseCode(401))
-            server.enqueue(MockResponse().setResponseCode(404))
             server.enqueue(MockResponse().setBody("MatriX"))
             val checker =
                 OkHttpTorrServeEndpointChecker(
@@ -212,11 +220,11 @@ class TorrServeEndpointCheckerTest {
             assertEquals("/echo", echo.path)
             assertEquals(null, echo.getHeader("Authorization"))
             assertEquals("/settings", server.takeRequest().path)
-            assertEquals("/api/system/ping", server.takeRequest().path)
+            assertEquals(2, server.requestCount)
 
             val connected = checker.check(baseUrl, "viewer", "test-password")
             assertTrue(connected.isEndpointReachable)
-            assertEquals(4, server.requestCount)
+            assertEquals(3, server.requestCount)
             val request = server.takeRequest()
             assertEquals("/echo", request.path)
             assertEquals(

@@ -100,6 +100,49 @@ class LostFilmSeasonEpisodesParserTest {
     }
 
     @Test
+    fun favoritesSkipUnavailablePremiereBeforeSelectingLatestSeasonButKeepItInGuide() {
+        val html = """
+            <div class="serie-block"><table class="movie-parts-list">
+                <tr class="not-available">
+                    <td class="alpha"><div class="haveseen-btn"></div></td>
+                    <td class="beta" onclick="goTo('/series/Neighbors/season_3/episode_1/')"></td>
+                    <td class="gamma">Episode #3.1</td>
+                    <td class="delta">Ru: 02.12.2025<br>Eng: 30.11.2025</td>
+                </tr>
+            </table></div>
+            <div class="serie-block">
+                <div class="movie-cover-box">
+                    <img class="cover" src="/Static/Images/956/Posters/t_shmoster_s2.jpg">
+                </div>
+                <table class="movie-parts-list"><tr>
+                    <td class="alpha"><div class="haveseen-btn" data-episode="956002010"></div></td>
+                    <td class="beta" onclick="goTo('/series/Neighbors/season_2/episode_10/')"></td>
+                    <td class="gamma">Ночь охотника</td>
+                    <td class="delta">Ru: <span data-released="07.06.2026">07.06.2026</span></td>
+                </tr></table>
+            </div>
+        """.trimIndent()
+        val series = FavoriteSeriesRef(
+            "Друзья и соседи",
+            "/Static/Images/956/Posters/icon.jpg",
+            "$BASE_URL/series/Neighbors",
+        )
+
+        val page = parser.parseFavoriteSeasons(html, series, 0L, Int.MAX_VALUE, maxSeasons = 1)
+        val latest = page.withWatchedIds(setOf("956002010")).single()
+
+        assertEquals("Ночь охотника", latest.episodeTitleRu)
+        assertEquals("$BASE_URL/series/Neighbors/season_2/episode_10/", latest.detailsUrl)
+        assertTrue(latest.isWatched)
+        assertEquals(mapOf(latest.detailsUrl to "956002010"), page.episodeIdsByUrl)
+        assertEquals(
+            "$BASE_URL/Static/Images/956/Posters/shmoster_s2.jpg",
+            lostFilmPortraitUrl(latest.posterUrl, BASE_URL),
+        )
+        assertEquals(listOf(3, 2), parser.parseGuide(html).map { it.seasonNumber })
+    }
+
+    @Test
     fun parseGuide_marksEpisodeWatched_whenEpisodeIdPresentInWatchedSetOrCheckedInPage() {
         val guide = parser.parseGuide(
             html = fixture("series-guide-ted-seasons.html"),

@@ -1,5 +1,6 @@
 package com.kraat.lostfilmnewtv.ui.settings
 
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -9,7 +10,13 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.sp
 import com.kraat.lostfilmnewtv.R
+import com.kraat.lostfilmnewtv.ui.theme.HomeStatusError
+import com.kraat.lostfilmnewtv.ui.theme.HomeTextSecondary
 import com.kraat.lostfilmnewtv.updates.UpdateCheckMode
 
 @Composable
@@ -18,6 +25,7 @@ internal fun UpdatesSectionContent(
     installedVersionText: String,
     latestVersionText: String?,
     statusText: String?,
+    updateFailed: Boolean,
     isCheckingForUpdates: Boolean,
     isDownloadingUpdate: Boolean,
     installDownloadProgress: Int?,
@@ -63,7 +71,14 @@ internal fun UpdatesSectionContent(
                 latestVersionText ?: "-",
             ),
         )
-        if (updateStatus != null) SettingsOverviewValue(text = updateStatus)
+        Text(
+            text = updateStatus.orEmpty(),
+            color = if (updateFailed) HomeStatusError else HomeTextSecondary,
+            fontSize = 15.sp,
+            modifier = Modifier.semantics {
+                if (updateFailed) liveRegion = LiveRegionMode.Polite
+            },
+        )
     }
     SettingsOptionGroup {
         val orderedTags = buildList {
@@ -73,6 +88,7 @@ internal fun UpdatesSectionContent(
                 add(SettingsFocusTarget.InstallUpdate.toTag())
             }
         }
+        SettingsGroupLabel(stringResource(R.string.settings_check_mode))
         updateModes.forEach { mode ->
             val tag = mode.buttonTag()
             val focusTarget = SettingsFocusTarget.UpdateChannel(mode)

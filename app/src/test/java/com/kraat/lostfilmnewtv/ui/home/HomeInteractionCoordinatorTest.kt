@@ -22,6 +22,39 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35], qualifiers = "ru")
 class HomeInteractionCoordinatorTest {
     @Test
+    fun focusUsesVisibleIndexAndResolvesStaleIndexByUrl() = runTest {
+        val first = homeSummary("first", isWatched = true)
+        val second = homeSummary("second")
+        val state = MutableStateFlow(
+            HomeUiState(
+                items = listOf(first, second),
+            ).copy(newReleaseFilter = ReleaseWatchFilter.Unwatched),
+        )
+        val saved = SavedStateHandle()
+        val tracker = HomeFocusTracker(state.value, saved)
+        val coordinator = HomeInteractionCoordinator(
+            preferencesStore = mock(PlaybackPreferencesStore::class.java),
+            scope = backgroundScope,
+            uiState = state,
+            resolveSelection = { it },
+            focusTracker = tracker,
+            isStarted = { false },
+            loadFavorites = {},
+            restartFavorites = { it },
+            onEndReached = {},
+        )
+        coordinator.onItemFocused(second.detailsUrl, 1)
+        assertEquals(0, saved.get<Int>(FOCUS_INDEX_KEY))
+        coordinator.onItemWatchedStateChanged(first.detailsUrl, false)
+        coordinator.onItemFocused(second.detailsUrl, 0)
+        assertEquals(1, saved.get<Int>(FOCUS_INDEX_KEY))
+        assertEquals(
+            second,
+            state.value.withResolvedHomeSelection(tracker.state.value).selectedItem,
+        )
+    }
+
+    @Test
     fun rapidReleaseFilterChanges_writeLatestSelectionLast() = runTest {
         val store = mock(PlaybackPreferencesStore::class.java)
         val writes = Collections.synchronizedList(mutableListOf<ReleaseWatchFilter>())

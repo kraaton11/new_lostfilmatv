@@ -69,6 +69,10 @@ internal class TorrServeAndMirrorSettingsController(
         it.copy(torrServeBaseUrl = value)
     }
 
+    internal fun onSelectTorrServe(value: String) = editTorrServe {
+        it.copy(torrServeBaseUrl = value, torrServeLogin = "", torrServePassword = "")
+    }
+
     internal fun onTorrServeLoginChanged(value: String) = editTorrServe {
         it.copy(torrServeLogin = value)
     }

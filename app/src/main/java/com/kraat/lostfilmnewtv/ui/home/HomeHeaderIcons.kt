@@ -30,7 +30,9 @@ internal fun HeaderVectorIcon(icon: HeaderActionIcon, color: Color) {
         HeaderActionIcon.Search -> SearchIcon(color = color)
         HeaderActionIcon.Calendar -> CalendarIcon(color = color)
         HeaderActionIcon.History -> HistoryIcon(color = color)
+        HeaderActionIcon.SignIn -> SignInIcon(color = color)
         HeaderActionIcon.Refresh -> RefreshIcon(color = color)
+        HeaderActionIcon.Filters -> FiltersIcon(color, Modifier.size(24.dp))
         HeaderActionIcon.Settings -> SettingsLineIcon(color = color)
         HeaderActionIcon.MenuCollapse -> MenuVisibilityIcon(color = color, collapsed = false)
         HeaderActionIcon.MenuExpand -> MenuVisibilityIcon(color = color, collapsed = true)
@@ -330,6 +332,24 @@ private fun MenuVisibilityIcon(color: Color, collapsed: Boolean) {
 }
 
 @Composable
+private fun SignInIcon(color: Color) {
+    androidx.compose.foundation.Canvas(modifier = Modifier.size(24.dp)) {
+        val stroke = 2.dp.toPx()
+        val door = androidx.compose.ui.graphics.Path().apply {
+            moveTo(size.width * 0.5f, size.height * 0.14f)
+            lineTo(size.width * 0.86f, size.height * 0.14f)
+            lineTo(size.width * 0.86f, size.height * 0.86f)
+            lineTo(size.width * 0.5f, size.height * 0.86f)
+        }
+        drawPath(door, color, style = androidx.compose.ui.graphics.drawscope.Stroke(stroke))
+        val tip = Offset(size.width * 0.6f, center.y)
+        drawLine(color, Offset(size.width * 0.1f, center.y), tip, stroke)
+        drawLine(color, Offset(size.width * 0.39f, size.height * 0.29f), tip, stroke)
+        drawLine(color, Offset(size.width * 0.39f, size.height * 0.71f), tip, stroke)
+    }
+}
+
+@Composable
 private fun HistoryIcon(color: Color) {
     androidx.compose.foundation.Canvas(modifier = Modifier.size(24.dp)) {
         val stroke = 2.1f
@@ -482,5 +502,27 @@ private fun SettingsLineIcon(color: Color) {
             center = Offset(cx, cy),
             style = stroke,
         )
+    }
+}
+
+@Composable
+internal fun FiltersIcon(color: Color, modifier: Modifier) {
+    androidx.compose.foundation.Canvas(modifier) {
+        val unit = size.minDimension / 24f
+        listOf(15f, 8f, 14f).forEachIndexed { index, x ->
+            val y = (5 + index * 7) * unit
+            val center = Offset(x * unit, y)
+            val gap = Offset(2 * unit, 0f)
+            drawLine(color, Offset(unit, y), center - gap, 1.6f * unit)
+            drawLine(color, center + gap, Offset(23 * unit, y), 1.6f * unit)
+            drawCircle(
+                color,
+                2 * unit,
+                center,
+                style = androidx.compose.ui.graphics.drawscope.Stroke(
+                    1.5f * unit,
+                ),
+            )
+        }
     }
 }

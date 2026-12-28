@@ -13,7 +13,12 @@ class LostFilmBaseUrl @Inject constructor() {
     companion object {
         const val DEFAULT = "https://www.lostfilm.today"
         internal val failoverMirrors =
-            listOf("https://www.lostfilm.download", "https://www.lostfilm.tv")
+            listOf(
+                "https://www.lostfilm.download",
+                "https://www.lostfilm.tv",
+                "https://www.lostfilm.one",
+                "https://www.lostfilm.uno",
+            )
         val selectableMirrors = listOf(DEFAULT) + failoverMirrors
     }
 

@@ -76,7 +76,7 @@ class SeriesGuideRouteTest {
         last.assertIsFocused().performKeyInput { pressKey(Key.DirectionDown) }
         last.assertIsFocused().performKeyInput { pressKey(Key.DirectionLeft) }
         val season = composeRule.onNodeWithTag("series-guide-season-1")
-        season.assertIsFocused().performKeyInput { pressKey(Key.DirectionDown) }
+        season.assertIsFocused().performKeyInput { pressKey(Key.DirectionUp) }
         season.assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
         last.assertIsFocused()
     }
@@ -112,10 +112,10 @@ class SeriesGuideRouteTest {
         }
         move("row-$url", Key.DirectionDown)
         move("row-$next", Key.DirectionLeft)
-        move("season-1", Key.DirectionUp)
+        move("season-1", Key.DirectionDown)
         move("season-2", Key.DirectionRight)
         move("row-$other", Key.DirectionLeft)
-        move("season-2", Key.DirectionDown)
+        move("season-2", Key.DirectionUp)
         move("season-1", Key.DirectionRight)
         move("row-$next", Key.DirectionCenter)
         assertEquals(next, opened)
@@ -129,7 +129,53 @@ class SeriesGuideRouteTest {
         val url = requireNotNull(guide.selectedEpisodeDetailsUrl)
         val viewModel = routeViewModel(url, FakeSeriesGuideRepository.success(url, guide))
         viewModel.onStart()
-        assertEquals(1, viewModel.uiState.value.selectedSeasonIndex)
+        val state = viewModel.uiState.value
+        assertEquals(1, state.seasons[state.selectedSeasonIndex].seasonNumber)
+        assertEquals(url, state.selectedEpisodeDetailsUrl)
+    }
+
+    @Test
+    fun sortsSeasonsAndOpensFirstSeasonWhenEpisodeIsMissing() {
+        val state = loadMixedGuide("/missing/")
+        assertEquals(listOf(1, 2, 0), state.seasons.map { it.seasonNumber })
+        assertEquals(1, state.seasons[state.selectedSeasonIndex].seasonNumber)
+        assertEquals(null, state.selectedEpisodeDetailsUrl)
+    }
+
+    @Test
+    fun sortsEpisodesNumericallyIncludingSpecials() {
+        val state = loadMixedGuide("/series/Test/season_2/episode_2/")
+        assertEquals(2, state.seasons[state.selectedSeasonIndex].seasonNumber)
+        state.seasons.forEach { season ->
+            assertEquals(listOf(1, 2, 10), season.episodes.map { it.episodeNumber })
+        }
+    }
+
+    @Test
+    fun opensSpecialByReleasePath() {
+        val url = "/series/Test/season_0/episode_2/"
+        val state = loadMixedGuide("https://example.org$url?from=details")
+        assertEquals(0, state.seasons[state.selectedSeasonIndex].seasonNumber)
+        assertEquals(url, state.selectedEpisodeDetailsUrl)
+        assertEquals(2, state.selectedSeasonIndex)
+    }
+
+    private fun loadMixedGuide(url: String): SeriesGuideUiState {
+        val template = longGuide().seasons.last().episodes.first()
+        val seasons = listOf(2, 0, 1).map { season ->
+            val episodes = listOf(10, 2, 1).map { number ->
+                template.copy(
+                    detailsUrl = "/series/Test/season_$season/episode_$number/",
+                    seasonNumber = season,
+                    episodeNumber = number,
+                )
+            }
+            SeriesGuideSeason(season, episodes)
+        }
+        val guide = testGuide(url).copy(seasons = seasons)
+        val viewModel = routeViewModel(url, FakeSeriesGuideRepository.success(url, guide))
+        viewModel.onStart()
+        return viewModel.uiState.value
     }
 
     @Test
@@ -305,6 +351,7 @@ private class FakeSeriesGuideRepository(
     override fun observeFavoriteReleases(
         pageNumber: Int,
         filter: ReleaseWatchFilter,
+        latestOnly: Boolean,
     ): Flow<FavoriteReleasesResult> = flow { emit(FavoriteReleasesResult.Unavailable()) }
     override suspend fun invalidateCache() {}
     val loadedGuideUrls = CopyOnWriteArrayList<String>()

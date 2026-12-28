@@ -38,6 +38,11 @@ private val lostFilmSeasonThumbnail =
 private val lostFilmSeriesThumbnail =
     Regex("""(/Static/Images/\d+/Posters/)(?:image|icon)\.jpg""", RegexOption.IGNORE_CASE)
 
+internal fun seriesCoverPath(posterPath: String?): String? {
+    val path = posterPath?.substringBefore('?') ?: return null
+    return lostFilmSeriesThumbnail.matchEntire(path)?.let { "${it.groupValues[1]}image.jpg" }
+}
+
 private val lostFilmSeriesIcon =
     Regex("""(/Static/Images/\d+/Posters/)icon\.jpg""", RegexOption.IGNORE_CASE)
 
@@ -53,15 +58,12 @@ internal fun lostFilmPortraitUrl(
         val (directory, seasonFileSuffix) = match.destructured
         return lostFilmArtworkUrl("${directory}shmoster$seasonFileSuffix", baseUrl)
     }
-    if (episodeSeason != null && episodeSeason > 0) {
-        lostFilmSeriesIcon.matchEntire(path)?.let { match ->
-            return lostFilmArtworkUrl(
-                "${match.groupValues[1]}shmoster_s$episodeSeason.jpg",
-                baseUrl,
-            )
-        }
+    val season = episodeSeason?.takeIf { it > 0 }
+    val thumbnail = when {
+        preferSeriesPortrait -> lostFilmSeriesThumbnail
+        season != null -> lostFilmSeriesIcon
+        else -> return null
     }
-    if (!preferSeriesPortrait) return null
-    val series = lostFilmSeriesThumbnail.matchEntire(path) ?: return null
-    return lostFilmArtworkUrl("${series.groupValues[1]}shmoster_s1.jpg", baseUrl)
+    val series = thumbnail.matchEntire(path) ?: return null
+    return lostFilmArtworkUrl("${series.groupValues[1]}shmoster_s${season ?: 1}.jpg", baseUrl)
 }

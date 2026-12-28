@@ -30,6 +30,7 @@ import com.kraat.lostfilmnewtv.ui.theme.TextPrimary
 
 @Composable
 internal fun PlaybackSettingsSection(
+    rowFocus: SettingsRowFocus,
     rememberPosition: Boolean,
     syncPosition: Boolean,
     onToggleRememberPosition: () -> Unit,
@@ -45,9 +46,9 @@ internal fun PlaybackSettingsSection(
     contentRequesters: Map<String, FocusRequester>,
     onActionFocused: (SettingsFocusTarget) -> Unit,
 ) {
-    var lastFocusedQuality by remember { mutableStateOf<PlaybackQualityPreference?>(null) }
     val position = SettingsFocusTarget.RememberPosition
     val sync = SettingsFocusTarget.SyncPosition
+    val readiness = SettingsFocusTarget.Readiness
     val clear = SettingsFocusTarget.ClearPosition
     var confirm by remember { mutableStateOf(false) }
     val progress = LocalProgressActions.current
@@ -82,10 +83,7 @@ internal fun PlaybackSettingsSection(
                         },
                         isSelected = quality == selectedQuality,
                         tag = target.toTag(),
-                        onFocused = {
-                            lastFocusedQuality = quality
-                            onActionFocused(target)
-                        },
+                        onFocused = { onActionFocused(target) },
                         modifier = Modifier
                             .weight(1f)
                             .focusRequester(requester)
@@ -119,7 +117,9 @@ internal fun PlaybackSettingsSection(
                 modifier = Modifier.focusRequester(watchedRequester).focusProperties {
                     left = railRequester
                     up = contentRequesters.getValue(
-                        (lastFocusedQuality ?: selectedQuality).buttonTag(),
+                        rowFocus.resolve(
+                            SettingsFocusTarget.PlaybackQuality(selectedQuality),
+                        ).toTag(),
                     )
                     down = nextRequester
                 },
@@ -139,6 +139,7 @@ internal fun PlaybackSettingsSection(
                     down = contentRequesters.getValue(position.toTag())
                 },
             )
+            SettingsGroupLabel(stringResource(R.string.settings_position_group))
             SettingsRowButton(
                 title = stringResource(R.string.settings_position_short),
                 value = "",
@@ -196,8 +197,18 @@ internal fun PlaybackSettingsSection(
                         contentRequesters.getValue(
                             if (rememberPosition) sync.toTag() else position.toTag(),
                         )
-                    down = FocusRequester.Cancel
+                    down = contentRequesters.getValue(readiness.toTag())
                 },
+            )
+            PlaybackReadiness(
+                modifier = Modifier
+                    .focusRequester(contentRequesters.getValue(readiness.toTag()))
+                    .focusProperties {
+                        left = railRequester
+                        up = contentRequesters.getValue(clear.toTag())
+                        down = FocusRequester.Cancel
+                    },
+                onFocused = { onActionFocused(readiness) },
             )
         }
     }
@@ -216,7 +227,7 @@ internal fun PlaybackQualityPreference.buttonTag(): String =
 @Composable
 internal fun ClearProgressDialog(onDismiss: () -> Unit, onConfirm: () -> Unit) {
     TvDialog(onDismissRequest = onDismiss, interceptBackHold = false) {
-        TvDialogPanel(title = stringResource(R.string.settings_progress)) {
+        TvDialogPanel(title = stringResource(R.string.resume_clear)) {
             Text(stringResource(R.string.resume_hint_rewind), color = TextPrimary)
             Text(stringResource(R.string.resume_confirm), color = TextPrimary)
             FlowRow(

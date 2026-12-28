@@ -30,6 +30,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.dp
 import com.kraat.lostfilmnewtv.ui.theme.DetailsTextSecondary
 import com.kraat.lostfilmnewtv.ui.theme.FocusBorder
+import com.kraat.lostfilmnewtv.ui.theme.LocalLostFilmColors
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmFocus
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmShapes
 import com.kraat.lostfilmnewtv.ui.theme.LostFilmTypography
@@ -45,59 +46,81 @@ internal fun TvColorKeyLabel(
     modifier: Modifier = Modifier,
     isFocusable: Boolean = false,
     underlineSelection: Boolean = !isFocusable,
+    fillSelection: Boolean = false,
     onFocusChanged: (Boolean) -> Unit = {},
+    enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
     val color = key.color
-    val marked = selected && !underlineSelection
+    val colors = LocalLostFilmColors.current
+    val filled = selected && fillSelection
+    val marked = selected && (!underlineSelection || fillSelection)
     var isFocused by remember { mutableStateOf(false) }
     val highlighted = isFocusable && isFocused
     Row(
         modifier = modifier
-            .then(
-                if (isFocusable) {
-                    Modifier
-                        .onFocusChanged {
-                            isFocused = it.isFocused
-                            onFocusChanged(it.isFocused)
-                        }
-                        .onPreviewKeyEvent { event ->
-                            if (!event.key.isTvActivationKey()) return@onPreviewKeyEvent false
-                            if (event.type == KeyEventType.KeyUp) onClick()
-                            true
-                        }
-                        .focusable()
-                } else {
-                    Modifier.focusProperties { canFocus = false }
-                },
-            )
-            .clickable(onClick = onClick)
-            .background(
-                color = if (highlighted) color.copy(alpha = 0.20f) else Color.Transparent,
-                shape = LostFilmShapes.Small,
-            )
-            .border(
-                LostFilmFocus.Width,
-                when {
-                    highlighted -> color
-                    marked -> color.copy(alpha = 0.85f)
-                    else -> Color.Transparent
-                },
-                LostFilmShapes.Small,
-            )
-            .selectionUnderline(selected && underlineSelection)
+            .colorKeyFocus(isFocusable, onClick) {
+                isFocused = it
+                onFocusChanged(it)
+            }
+            .clickable(enabled = enabled, onClick = onClick)
+            .keySurface(color, highlighted, marked, fillSelection)
+            .selectionUnderline(selected && !marked)
             .padding(horizontal = 8.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(RemoteKeySpacing),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(7.dp).background(color, LostFilmShapes.Pill))
+        val dot = if (filled && key == RemoteColorKey.Red) colors.onAccent else color
+        Box(Modifier.size(7.dp).background(dot, LostFilmShapes.Pill))
         Text(
             text = if (marked) "$label ✓" else label,
-            color = if (selected || highlighted) TextPrimary else DetailsTextSecondary,
+            color = when {
+                filled -> colors.onAccent
+                selected || highlighted -> TextPrimary
+                else -> DetailsTextSecondary
+            },
             style = LostFilmTypography.RemoteLabel,
             maxLines = 1,
         )
     }
+}
+
+private fun Modifier.colorKeyFocus(
+    isFocusable: Boolean,
+    onClick: () -> Unit,
+    onFocus: (Boolean) -> Unit,
+): Modifier {
+    if (!isFocusable) return focusProperties { canFocus = false }
+    return onFocusChanged { onFocus(it.isFocused) }
+        .onPreviewKeyEvent { event ->
+            if (!event.key.isTvActivationKey()) return@onPreviewKeyEvent false
+            if (event.type == KeyEventType.KeyUp) onClick()
+            true
+        }
+        .focusable()
+}
+
+@Composable
+private fun Modifier.keySurface(
+    color: Color,
+    highlighted: Boolean,
+    marked: Boolean,
+    fillSelection: Boolean,
+): Modifier {
+    val colors = LocalLostFilmColors.current
+    val fillColor = when {
+        fillSelection && marked -> colors.accent
+        highlighted -> color.copy(alpha = 0.20f)
+        else -> Color.Transparent
+    }
+    val outline = when {
+        highlighted && fillSelection -> colors.focusBorder
+        highlighted -> color
+        marked && !fillSelection -> color.copy(alpha = 0.85f)
+        else -> Color.Transparent
+    }
+    return background(fillColor, LostFilmShapes.Small)
+        .border(LostFilmFocus.Width, outline, LostFilmShapes.Small)
 }
 
 @Composable

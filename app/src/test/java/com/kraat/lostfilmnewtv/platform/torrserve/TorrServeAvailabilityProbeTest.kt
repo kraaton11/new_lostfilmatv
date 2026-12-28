@@ -48,14 +48,14 @@ class TorrServeAvailabilityProbeTest {
     }
 
     @Test
-    fun available_whenOnlySiloResolves() = runTest {
+    fun unavailable_whenOnlySiloResolves() = runTest {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         registerSilo(context)
 
         val probe = TorrServeAvailabilityProbe(context)
 
-        assertTrue(probe.isAvailable())
-        assertEquals(TorrServeClient.SILO, probe.resolveClient())
+        assertFalse(probe.isAvailable())
+        assertNull(probe.resolveClient())
     }
 
     @Test
@@ -68,7 +68,7 @@ class TorrServeAvailabilityProbeTest {
 
         assertEquals(TorrServeClient.MATRIX, probe.resolveClient())
         assertEquals(
-            listOf(TorrServeClient.MATRIX, TorrServeClient.SILO),
+            listOf(TorrServeClient.MATRIX),
             probe.resolveClients(),
         )
     }

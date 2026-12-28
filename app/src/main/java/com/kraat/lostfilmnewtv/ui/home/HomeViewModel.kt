@@ -7,6 +7,7 @@ import com.kraat.lostfilmnewtv.AppStrings
 import com.kraat.lostfilmnewtv.data.model.CatalogSort
 import com.kraat.lostfilmnewtv.data.model.ReleaseWatchFilter
 import com.kraat.lostfilmnewtv.data.model.SeriesStatus
+import com.kraat.lostfilmnewtv.data.network.lostFilmAdmission
 import com.kraat.lostfilmnewtv.data.repository.FavoritesRepository
 import com.kraat.lostfilmnewtv.data.repository.LostFilmRepository
 import com.kraat.lostfilmnewtv.di.IoDispatcher
@@ -20,12 +21,15 @@ import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+private const val RAIL_LOAD_DELAY_MS = 300L
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
@@ -36,7 +40,7 @@ class HomeViewModel @Inject constructor(
     private val preferencesStore: PlaybackPreferencesStore,
     private val homeChannelSyncManager: HomeChannelSyncManager,
     private val appUpdateCoordinator: AppUpdateCoordinator,
-    @MainDispatcher mainDispatcher: CoroutineDispatcher,
+    @MainDispatcher private val mainDispatcher: CoroutineDispatcher,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
     internal var clock: () -> Long = { System.currentTimeMillis() }
@@ -81,9 +85,14 @@ class HomeViewModel @Inject constructor(
         isMoviesModeVisible = initialMoviesModeVisible,
         isSeriesModeVisible = initialSeriesModeVisible,
         isHomeMenuLabelsEnabled = initialHomeMenuLabelsEnabled,
+        isHomeMenuAutoHideEnabled = preferencesStore.readHomeMenuAutoHideEnabled(),
+        isHomeScheduleEnabled = preferencesStore.readHomeScheduleEnabled(),
+        isHomeHistoryEnabled = preferencesStore.readHomeHistoryEnabled(),
+        isHomeFiltersEnabled = preferencesStore.readHomeFiltersEnabled(),
     ).copy(
         newReleaseFilter = preferencesStore.readReleaseFilter(HomeFeedMode.AllNew)
             .takeUnless { it == ReleaseWatchFilter.Favorites } ?: ReleaseWatchFilter.All,
+        latestFavoriteEpisodesOnly = preferencesStore.readLatestFavoriteEpisodesOnly(),
         showFavoriteSeries = preferencesStore.readHomeFavoriteSeriesEnabled(),
         favoriteReleaseFilter = preferencesStore.readReleaseFilter(HomeFeedMode.Favorites),
     ).updateModes(
@@ -128,7 +137,8 @@ class HomeViewModel @Inject constructor(
         uiState = _uiState,
         resolveSelection = { it.resolveSelection() },
         homeChannelSyncManager = homeChannelSyncManager,
-        onFreshAllNewContent = { lastAllNewRefreshAt = clock() },
+        onFreshAllNewContent = { lastAllNewRefreshAt = it ?: clock() },
+        focusedKey = { focusState.value.selectedItemKey },
         continueFilteredFeed = { visibleCount ->
             interactionCoordinator.continueFilteredNewFeed(visibleCount)
         },
@@ -166,7 +176,7 @@ class HomeViewModel @Inject constructor(
             resolveSelection = { it.resolveSelection() },
             currentFavoritesRequestToken = { favoriteRequestToken },
             nextFavoritesRequestToken = {
-                favoritesLoader.requestToken++
+                favoritesLoader.cancel()
                 ++favoriteRequestToken
             },
         )
@@ -182,7 +192,7 @@ class HomeViewModel @Inject constructor(
             restartFavorites = { updateSelection ->
                 restartFavorites(updateSelection = updateSelection)
             },
-            onEndReached = { pagingCoordinator.onEndReached() },
+            onEndReached = ::onEndReached,
         )
     }
 
@@ -209,6 +219,10 @@ class HomeViewModel @Inject constructor(
         restartFavorites = { updateSelection ->
             restartFavorites(updateSelection = updateSelection)
         },
+        awaitRailSelection = {
+            // После отмены таймера следующее нажатие могло запустить новый.
+            while (railJob?.isActive == true) railJob?.join()
+        },
         loadFirstPage = { loadPage(pageNumber = 1, isPagingRequest = false) },
         loadCatalogForMode = { mode ->
             when (mode) {
@@ -224,7 +238,10 @@ class HomeViewModel @Inject constructor(
             }
         },
         loadFavorites = { loadFavorites() },
-        cancelCatalog = { mode -> catalogLoader.cancel(mode) },
+        cancelCatalog = { mode ->
+            if (mode == HomeFeedMode.Favorites) favoritesLoader.cancel()
+            catalogLoader.cancel(mode)
+        },
     )
 
     private val pagingCoordinator = HomePagingCoordinator(
@@ -242,6 +259,7 @@ class HomeViewModel @Inject constructor(
     )
 
     private var watchedChangesJob: Job? = null
+    private var continueWriteJob: Job? = null
 
     fun onStart() {
         lifecycleCoordinator.onStart(initialSelectedMode)
@@ -259,7 +277,9 @@ class HomeViewModel @Inject constructor(
 
     fun onPagingRetry() = pagingCoordinator.onPagingRetry()
 
-    fun onEndReached() = pagingCoordinator.onEndReached()
+    fun onEndReached() {
+        if (railOrigin == null) pagingCoordinator.onEndReached() else pendingPaging = true
+    }
 
     suspend fun loadReleasePreview(detailsUrl: String): HomeReleasePreview =
         previewLoader.loadReleasePreview(detailsUrl)
@@ -271,6 +291,8 @@ class HomeViewModel @Inject constructor(
     fun onSeriesFocus(url: String?) = seriesPrefetch.focus(url)
 
     fun onSeriesOpening(url: String) = seriesPrefetch.opening(url)
+
+    fun onCardFocused(url: String, index: Int) = interactionCoordinator.onItemFocused(url, index)
 
     fun onItemFocused(itemKey: String) = interactionCoordinator.onItemFocused(itemKey)
 
@@ -294,7 +316,7 @@ class HomeViewModel @Inject constructor(
         if (!started) return
         favoriteSessionRevision = favoritesRepository.sessionRevision
         favoriteRequestToken++
-        favoritesLoader.requestToken++
+        favoritesLoader.cancel()
         catalogLoader.cancel(HomeFeedMode.Favorites)
         _uiState.update { state ->
             state.copy(favoriteSeriesCount = null)
@@ -309,7 +331,11 @@ class HomeViewModel @Inject constructor(
         }
         if (_uiState.value.isFavoritesRailVisible) loadFavorites()
         val series = _uiState.value.modeData(HomeFeedMode.Series)
-        if (series.isVisible && series.seriesStatus == SeriesStatus.Favorites) {
+        if (series.isVisible &&
+            series.seriesStatus == SeriesStatus.Favorites &&
+            !lifecycleCoordinator.isDeferred(HomeFeedMode.Series)
+        ) {
+            lifecycleCoordinator.markRequested(HomeFeedMode.Series)
             catalogLoader.loadSeriesCatalog(pageNumber = 1, isPagingRequest = false)
         }
     }
@@ -337,15 +363,74 @@ class HomeViewModel @Inject constructor(
         }
         if (_uiState.value.isFavoritesRailVisible) loadFavorites(retainVisibleItemsOnFailure = true)
         val series = _uiState.value.modeData(HomeFeedMode.Series)
-        if (series.isVisible && series.seriesStatus == SeriesStatus.Favorites) {
+        if (series.isVisible &&
+            series.seriesStatus == SeriesStatus.Favorites &&
+            !lifecycleCoordinator.isDeferred(HomeFeedMode.Series)
+        ) {
+            lifecycleCoordinator.markRequested(HomeFeedMode.Series)
             catalogLoader.loadSeriesCatalog(pageNumber = 1, isPagingRequest = false)
         }
     }
 
-    fun onModeSelected(mode: HomeFeedMode) {
-        viewModelScope.launch(ioDispatcher) {
-            preferencesStore.writeHomeSelectedFeedMode(mode)
+    fun readContinueFilter() = preferencesStore.readContinueFilter()
+
+    fun readContinueAllEpisodes() = preferencesStore.readContinueAllEpisodes()
+
+    fun onContinueOptionsSelected(filter: ContinueFilter, allEpisodes: Boolean) {
+        continueWriteJob?.cancel()
+        continueWriteJob = viewModelScope.launch(ioDispatcher) {
+            preferencesStore.writeContinueOptions(filter, allEpisodes)
         }
+    }
+
+    fun onContinuingChanged(continuing: Boolean) {
+        if (_uiState.value.isContinuing == continuing) return
+        _uiState.update { it.copy(isContinuing = continuing) }
+        if (!continuing && started && railOrigin == null) {
+            lifecycleCoordinator.loadPendingMode(_uiState.value.selectedMode)
+            interactionCoordinator.continueFilteredNewFeed()
+        }
+    }
+
+    // До остановки ввода меняется только видимая лента. Очередь загрузок остаётся целой.
+    private var railOrigin: HomeFeedMode? = null
+    private var railJob: Job? = null
+    private var pendingPaging = false
+
+    fun onRailModeSelected(mode: HomeFeedMode) {
+        if (mode !in _uiState.value.availableModes) return
+        railJob?.cancel()
+        pendingPaging = false
+        if (railOrigin == null) railOrigin = _uiState.value.selectedMode
+        showMode(mode)
+        railJob = viewModelScope.launch(mainDispatcher) {
+            delay(RAIL_LOAD_DELAY_MS)
+            if (_uiState.value.selectedMode == mode) {
+                commitMode(mode, persist = mode != railOrigin)
+            }
+            railOrigin = null
+            if (pendingPaging && _uiState.value.activeMode == mode) onEndReached()
+            pendingPaging = false
+        }
+    }
+
+    fun cancelRailSelection() {
+        val origin = railOrigin ?: return
+        railJob?.cancel()
+        railOrigin = null
+        pendingPaging = false
+        showMode(origin)
+    }
+
+    fun onModeSelected(mode: HomeFeedMode) {
+        railJob?.cancel()
+        railOrigin = null
+        pendingPaging = false
+        showMode(mode)
+        commitMode(mode, persist = true)
+    }
+
+    private fun showMode(mode: HomeFeedMode) {
         _uiState.update { state ->
             if (mode == state.selectedMode || mode !in state.availableModes) {
                 state
@@ -363,6 +448,15 @@ class HomeViewModel @Inject constructor(
                 resolved
             }
         }
+        lostFilmAdmission.reconsider()
+    }
+
+    private fun commitMode(mode: HomeFeedMode, persist: Boolean) {
+        if (persist) {
+            viewModelScope.launch(ioDispatcher) {
+                preferencesStore.writeHomeSelectedFeedMode(mode)
+            }
+        }
         if (_uiState.value.selectedMode == mode) lifecycleCoordinator.loadPendingMode(mode)
         if (mode == HomeFeedMode.AllNew) interactionCoordinator.continueFilteredNewFeed()
     }
@@ -372,7 +466,22 @@ class HomeViewModel @Inject constructor(
     }
 
     fun onReleaseFilterSelected(filter: ReleaseWatchFilter) =
-        interactionCoordinator.onReleaseFilterSelected(filter)
+        onReleaseFilterSelected(_uiState.value.selectedMode, filter)
+
+    fun onReleaseFilterSelected(mode: HomeFeedMode, filter: ReleaseWatchFilter) {
+        val previous = _uiState.value
+        interactionCoordinator.onReleaseFilterSelected(filter, mode)
+        if (previous.activeMode != HomeFeedMode.AllNew &&
+            previous.newReleaseFilter != _uiState.value.newReleaseFilter
+        ) {
+            lifecycleCoordinator.deferPendingNewFeed()
+        }
+    }
+
+    fun onLatestFavoriteEpisodesSelected(latestOnly: Boolean) =
+        interactionCoordinator.onLatestFavoriteEpisodesSelected(latestOnly)
+
+    fun onToggleFavoriteEpisodes() = interactionCoordinator.onToggleFavoriteEpisodes()
 
     fun onFavoriteSeriesSelected(showSeries: Boolean) =
         interactionCoordinator.onFavoriteSeriesSelected(showSeries)
@@ -381,7 +490,19 @@ class HomeViewModel @Inject constructor(
         sort: CatalogSort? = null,
         updateSelection: (HomeUiState) -> HomeUiState = { it },
     ) {
+        favoriteRequestToken++
+        catalogLoader.cancel(HomeFeedMode.Favorites)
         favoritesLoader.restartFavorites(sort, updateSelection)
+        if (shouldLoadSelection(HomeFeedMode.Favorites)) loadFavorites()
+    }
+
+    private fun shouldLoadSelection(mode: HomeFeedMode): Boolean {
+        if (!started || railOrigin != null || _uiState.value.activeMode != mode) {
+            lifecycleCoordinator.deferUntilOpen(mode)
+            return false
+        }
+        lifecycleCoordinator.markRequested(mode)
+        return true
     }
 
     private fun loadFavorites(
@@ -389,34 +510,37 @@ class HomeViewModel @Inject constructor(
         isPagingRequest: Boolean = false,
         retainVisibleItemsOnFailure: Boolean = false,
     ) {
+        if (lifecycleCoordinator.isDeferred(HomeFeedMode.Favorites)) return
+        lifecycleCoordinator.markRequested(HomeFeedMode.Favorites)
         favoritesLoader.loadFavorites(pageNumber, isPagingRequest, retainVisibleItemsOnFailure)
     }
 
-    fun onCatalogSortSelected(sort: CatalogSort) {
+    fun onCatalogSortSelected(sort: CatalogSort) =
+        onCatalogSortSelected(_uiState.value.selectedMode, sort)
+
+    fun onCatalogSortSelected(mode: HomeFeedMode, sort: CatalogSort) {
         val state = _uiState.value
-        val mode = state.selectedMode
         val data = state.modeData(mode)
-        if (data.catalogSort == sort) return
-        if (mode == HomeFeedMode.Favorites && state.showFavoriteSeries) {
-            viewModelScope.launch(ioDispatcher) {
-                preferencesStore.writeCatalogSelection(mode, sort, data.seriesStatus)
-            }
+        if (data.catalogSort == sort || !state.acceptsSort(mode, sort)) return
+        if (mode == HomeFeedMode.Favorites) {
+            catalogLoader.persistSelection(mode, sort, data.seriesStatus)
             restartFavorites(sort = sort)
         } else {
-            catalogLoader.restartCatalog(mode, sort, data.seriesStatus)
+            catalogLoader.restartCatalog(mode, sort, data.seriesStatus, shouldLoadSelection(mode))
         }
     }
 
     fun onSeriesStatusSelected(status: SeriesStatus) {
         val state = _uiState.value
         val data = state.modeData(HomeFeedMode.Series)
-        if (state.selectedMode != HomeFeedMode.Series || data.seriesStatus == status) return
+        if (data.seriesStatus == status) return
 
         val sort = when {
             status == SeriesStatus.Completed -> CatalogSort.CompletionDate
             data.catalogSort == CatalogSort.CompletionDate -> CatalogSort.Newest
             else -> data.catalogSort
         }
-        catalogLoader.restartCatalog(HomeFeedMode.Series, sort, status)
+        val mode = HomeFeedMode.Series
+        catalogLoader.restartCatalog(mode, sort, status, shouldLoadSelection(mode))
     }
 }

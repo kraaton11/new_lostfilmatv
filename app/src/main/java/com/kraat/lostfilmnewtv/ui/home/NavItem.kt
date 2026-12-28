@@ -5,6 +5,7 @@ enum class NavItem {
     SEARCH,
     SCHEDULE,
     HISTORY,
+    AUTH,
     UPDATE,
     SETTINGS,
 }
